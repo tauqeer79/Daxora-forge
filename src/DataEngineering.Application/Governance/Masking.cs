@@ -98,8 +98,18 @@ public sealed class SensitiveDataService(AccessGuard guard, ICatalogRepository c
         var sourceNames = d.Columns.Select(c => c.SourceName).Concat(names).ToList();
         var sensitive = new HashSet<string>(await ColumnsAsync(d.Source.ConnectionId, d.Source.IsQuery ? "(query)" : d.Source.ObjectPath, sourceNames, ct), StringComparer.OrdinalIgnoreCase);
         foreach (var m in d.Columns.Where(m => sensitive.Contains(m.SourceName))) sensitive.Add(m.TargetName.Trim());
-        foreach (var o in d.Steps.Where(s => s.Enabled && s.Other is not null).Select(s => s.Other!))
-            foreach (var n in await ColumnsAsync(o.ConnectionId, o.ObjectPath, names, ct)) sensitive.Add(n);
+        var steps = d.Steps.Concat(d.Branches.Where(b => b.Enabled).SelectMany(b => b.Steps));
+        var objects = steps.Where(s => s.Enabled && s.Other is { BranchId: null }).Select(s => s.Other!)
+            .GroupBy(o => (o.ConnectionId, o.ObjectPath));
+        foreach (var group in objects)
+        {
+            var fields = group.SelectMany(o => o.Columns).Select(c => c.Name).Concat(names).Distinct(StringComparer.OrdinalIgnoreCase);
+            foreach (var field in await ColumnsAsync(group.Key.ConnectionId, group.Key.ObjectPath, fields, ct))
+            {
+                sensitive.Add(field);
+                sensitive.Add($"{group.Key.ObjectPath}.{field}");
+            }
+        }
         return sensitive;
     }
 
@@ -111,11 +121,11 @@ public sealed class SensitiveDataService(AccessGuard guard, ICatalogRepository c
     {
         var names = p.Columns.Select(c => c.Name).ToList();
         var sensitive = await PipelineColumnsAsync(d, names, ct);
-        var hit = names.Where(sensitive.Contains).ToList();
+        var hit = p.Columns.Where(c => sensitive.Contains(c.Name) || c.Sources.Any(sensitive.Contains)).Select(c => c.Name).ToList();
         if (hit.Count == 0) return (p, []);
         var user = await guard.CurrentAsync(ct);
         if (!ActingUser.MaskSensitive && SensitiveAccess.Allowed(user)) { await AuditViewAsync(user!, d.Name, hit, ct); return (p, []); }
-        var pos = names.Select((n, i) => (n, i)).Where(x => sensitive.Contains(x.n)).Select(x => x.i).ToList();
+        var pos = p.Columns.Select((c, i) => (c, i)).Where(x => hit.Contains(x.c.Name, StringComparer.OrdinalIgnoreCase)).Select(x => x.i).ToList();
         return (p with { Rows = MaskRows(p.Rows, pos) }, hit);
     }
 

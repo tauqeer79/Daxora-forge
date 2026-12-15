@@ -220,7 +220,17 @@ public sealed class PipelineAppService(
     public string NativeTargetType(Guid targetConnectionId, string? connectorKey, ColumnType type) =>
         connectorKey is not null && registry.TryGet(connectorKey, out var c) && c is ITargetConnector t ? t.NativeTypeFor(type) : type.ToString();
 
-    public async Task<SaveResult> SaveAsync(PipelineDefinition input, CancellationToken ct = default)
+    private static readonly SemaphoreSlim[] SaveGates = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1)).ToArray();
+
+    public async Task<SaveResult> SaveAsync(PipelineDefinition input, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
+    {
+        var gate = SaveGates[(int)((uint)input.Id.GetHashCode() % (uint)SaveGates.Length)];
+        await gate.WaitAsync(ct);
+        try { return await SaveCoreAsync(input, expectedRevision, ct); }
+        finally { gate.Release(); }
+    }
+
+    private async Task<SaveResult> SaveCoreAsync(PipelineDefinition input, DateTimeOffset? expectedRevision, CancellationToken ct)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         input.Inputs = input.Inputs.Where(i => !string.IsNullOrWhiteSpace(i.Name)).ToList();
@@ -234,6 +244,8 @@ public sealed class PipelineAppService(
             if (rpt.MaxRows is < 1 or > RunReportSettings.RowLimit) throw new ValidationException($"The report can include 1 to {RunReportSettings.RowLimit:N0} rows.");
         }
         var existing = await pipelines.GetAsync(input.Id, ct);
+        if (expectedRevision.HasValue && existing?.UpdatedAt != expectedRevision)
+            throw new ValidationException("The pipeline changed. Reload before saving your edits.");
         var scope = await projectService.ScopeAsync(ct);
         if (existing is null && input.ProjectId is null) input.ProjectId = scope.Focus;   // new work lands in the project being worked on
         if (existing is not null && !scope.CanOpen(existing.ProjectId)) throw new NotFoundException("The pipeline no longer exists or is in a project you are not a member of.");
@@ -245,6 +257,15 @@ public sealed class PipelineAppService(
         var all = await pipelines.ListAsync(ct);
         if (all.Any(p => p.Id != input.Id && string.Equals(p.Name.Trim(), input.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
             throw new ValidationException($"Another pipeline is already named '{input.Name.Trim()}'.");
+
+        // A saved definition can reference several projects through auxiliary inputs and branch destinations.
+        var allSteps = input.Steps.Concat(input.Branches.SelectMany(b => b.Steps)).ToList();
+        var usedConnections = allSteps.Where(s => s.Other is { BranchId: null }).Select(s => s.Other!.ConnectionId)
+            .Concat(input.QualityRules.Where(r => r.Reference is not null).Select(r => r.Reference!.ConnectionId))
+            .Concat(input.Branches.Select(b => b.Target.ConnectionId))
+            .Append(input.Source.ConnectionId).Append(input.Target.ConnectionId).Where(id => id != Guid.Empty).Distinct().ToHashSet();
+        if ((await connectionStore.ListAsync(ct)).Any(c => usedConnections.Contains(c.Id) && !scope.CanOpen(c.ProjectId)))
+            throw new NotFoundException("A pipeline connection is outside your projects.");
 
         var source = await connectionStore.GetAsync(input.Source.ConnectionId, ct);
         var target = await connectionStore.GetAsync(input.Target.ConnectionId, ct);
@@ -281,7 +302,7 @@ public sealed class PipelineAppService(
         }
         if (input.Source.IsQuery && source is not null && registry.TryGet(source.ConnectorKey, out var qc) && !qc.Descriptor.Supports(ConnectorCapabilities.Query))
             errors.Add($"{qc.Descriptor.DisplayName} sources do not accept SQL queries.");
-        foreach (var st in input.Steps.Where(x => x.Enabled && x.Other is not null))
+        foreach (var st in allSteps.Where(x => x.Enabled && x.Other is { BranchId: null }))
         {
             var oc = await connectionStore.GetAsync(st.Other!.ConnectionId, ct);
             if (oc is null) errors.Add($"Step '{StepLabel(st)}': its connection no longer exists.");
@@ -302,16 +323,16 @@ public sealed class PipelineAppService(
         foreach (var addr in Text.SplitList(input.AlertRecipients).Where(a => !System.Net.Mail.MailAddress.TryCreate(a, out _)))
             errors.Add($"'{addr}' is not a valid alert recipient address.");
         if (input.Source.IsQuery) input.Source.ObjectPath = "(query)";
-        var aiProfiles = input.Steps.Where(s => s.Kind == StepKind.AiEnrich && s.Enabled).Select(s => s.AiProfileId).Distinct().ToList();
+        var aiProfiles = allSteps.Where(s => s.Kind == StepKind.AiEnrich && s.Enabled).Select(s => s.AiProfileId).Distinct().ToList();
         if (aiProfiles.Count > 1) errors.Add("All AI steps in one pipeline must use the same model connection (a run talks to one model).");
         else if (aiProfiles is [{ } chosenProfile] && !(await settings.GetAsync(ct)).LlmProfiles.Any(p => p.Id == chosenProfile))
             errors.Add("An AI step uses a model connection that no longer exists; choose another one.");
-        var pythonSteps = input.Steps.Where(s => s.Kind == StepKind.Python && s.Enabled).ToList();
+        var pythonSteps = allSteps.Where(s => s.Kind == StepKind.Python && s.Enabled).ToList();
         if (pythonSteps.Count > 0)
         {
             var py = (await settings.GetAsync(ct)).Python;
             if (!py.Enabled) errors.Add("Python steps are turned off. An administrator can turn them on in Runtime Settings.");
-            else if (!Code.PythonPolicy.MayAuthor(py, user) && !Code.PythonPolicy.Unchanged(pythonSteps, existing?.Steps)) errors.Add(Code.PythonPolicy.Refusal);
+            else if (!Code.PythonPolicy.MayAuthor(py, user) && !Code.PythonPolicy.Unchanged(pythonSteps, existing is null ? null : existing.Steps.Concat(existing.Branches.SelectMany(b => b.Steps)).ToList())) errors.Add(Code.PythonPolicy.Refusal);
             else
                 foreach (var step in pythonSteps)
                 {
@@ -557,7 +578,7 @@ public sealed class PipelineAppService(
                     yield return o;
                 }
             }
-            var mapped = irCols.Select(x => new FlowColumn(x.TargetName, x.TargetType, x.Nullable, [], [])).ToList();
+            var mapped = irCols.Select(x => new FlowColumn(x.TargetName, x.TargetType, x.Nullable, [x.SourceName], [])).ToList();
             IAiEnricher? ai = null;
             if (d.Steps.FirstOrDefault(s => s.Enabled && s.Kind == StepKind.AiEnrich) is { } aiStep)
             {

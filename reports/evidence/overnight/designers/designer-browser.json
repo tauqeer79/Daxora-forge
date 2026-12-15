@@ -1,0 +1,30 @@
+{
+  "run": "192847",
+  "browser": "Chrome headless",
+  "checks": [
+    "Three source model nodes, including disconnected weather domain",
+    "Saved semantic name survives browser reload",
+    "Stale model editor receives HTTP 409",
+    "Saved human name affects generated destination table after AI application",
+    "Rejected measured relationship is persisted",
+    "Measured relationship acceptance through data evidence",
+    "Independent ticket financial totals by currency",
+    "Compiler rejects incomplete transformation",
+    "New compiled version created and saved after undo/redo",
+    "Stale pipeline save returns HTTP 409",
+    "Saved step preview reads at most two admissions",
+    "Compiled version history displayed",
+    "Removing a step restores original ordered transform definitions",
+    "Independent React pages have no Blazor runtime"
+  ],
+  "generated_tables": [
+    "Dim_VenueHouse",
+    "Fact_WeatherProbeReading",
+    "Fact_AdmissionsReviewed192847"
+  ],
+  "preview_totals": {
+    "USD": "40.0",
+    "EUR": "30.0"
+  },
+  "status": "passed"
+}

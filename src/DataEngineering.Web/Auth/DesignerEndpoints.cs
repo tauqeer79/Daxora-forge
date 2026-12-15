@@ -1,0 +1,125 @@
+using DataEngineering.Application;
+using DataEngineering.Application.Governance;
+using DataEngineering.Application.Modeling;
+using DataEngineering.Application.Pipelines;
+using DataEngineering.Application.Operations;
+using DataEngineering.Compiler;
+using DataEngineering.Domain;
+
+namespace DataEngineering.Web.Auth;
+
+public static class DesignerEndpoints
+{
+    public sealed record DeploymentRequest(int Version, string? Note);
+    public sealed record SavePipeline(DateTimeOffset Revision, PipelineDefinition Design);
+    public sealed record SaveEntity(DateTimeOffset Revision, string Name, string Description, EntityRole Role, string Grain);
+    public sealed record JoinEdit(DateTimeOffset Revision, Guid Source, string SourceColumn, Guid Target, string TargetColumn);
+    public sealed record Decision(DateTimeOffset Revision, bool Accept, string? Reason);
+
+    public static void MapDesignerEndpoints(this RouteGroupBuilder api)
+    {
+        api.MapGet("/designer/pipelines/{id:guid}", async (Guid id, PipelineAppService pipelines, CancellationToken ct) =>
+        {
+            var design = await pipelines.GetAsync(id, ct);
+            return Results.Ok(new {
+                design,
+                canEdit = await pipelines.CanEditAsync(id, ct),
+                loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
+                kinds = Enum.GetValues<StepKind>().Select(k => new { value = (int)k, name = k.ToString() })
+            });
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/validate", async (Guid id, PipelineDefinition draft, PipelineAppService pipelines, CancellationToken ct) =>
+        {
+            await pipelines.GetAsync(id, ct);
+            if (draft.Id != id) return Results.BadRequest("Pipeline identifier mismatch.");
+            return Results.Ok(new { errors = PipelineCompiler.Validate(draft) });
+        });
+        api.MapPut("/designer/pipelines/{id:guid}", async (Guid id, SavePipeline input, PipelineAppService pipelines, CancellationToken ct) =>
+        {
+            if (input.Design.Id != id) return Results.BadRequest("Pipeline identifier mismatch.");
+            var existing = await pipelines.GetAsync(id, ct);
+            if (existing.UpdatedAt != input.Revision) return Results.Conflict("Reload the pipeline to see the newer version.");
+            var saved = await pipelines.SaveAsync(input.Design, ct, input.Revision);
+            return Results.Ok(new { saved.Version, saved.NewVersion, design = saved.Pipeline });
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/preview", async (Guid id, Guid? branch, int? steps,
+            PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct) =>
+        {
+            var design = await pipelines.GetAsync(id, ct);
+            var lane = branch.HasValue ? design.Branches.FirstOrDefault(b => b.Id == branch) : null;
+            if (branch.HasValue && lane is null) return Results.NotFound();
+            var count = lane?.Steps.Count ?? design.Steps.Count;
+            if (steps < 0 || steps > count) return Results.BadRequest("Choose a step within the selected branch.");
+            if (lane is null && steps.HasValue) design.Steps = design.Steps.Take(steps.Value).ToList();
+            var preview = await pipelines.PreviewOutputAsync(design, 20, ct, branch, steps);
+            var (result, masked) = await sensitive.ApplyAsync(design, preview, ct);
+            return Results.Ok(new { columns = result.Columns.Select(c => c.Name), result.Rows, result.SourceRowsRead,
+                rejected = result.Rejections.Count, masked });
+        });
+        api.MapGet("/designer/pipelines/{id:guid}/history", async (Guid id, PipelineAppService pipelines, RunAppService runs, CancellationToken ct) =>
+        {
+            await pipelines.GetAsync(id, ct);
+            return Results.Ok(new {
+                versions = (await pipelines.VersionsAsync(id, ct)).Select(v => new { v.Version, v.CreatedAt, v.CreatedBy, v.SizeBytes, v.Sha256 }),
+                runs = (await runs.ListAsync(id, 25, ct)).Select(r => new { r.Id, r.Version, status = r.Status.ToString(), r.QueuedAt, r.StartedAt, r.EndedAt, r.RowsWritten })
+            });
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/deploy", async (Guid id, DeploymentRequest input, PipelineAppService pipelines, DeploymentAppService deployments, CancellationToken ct) =>
+        {
+            await pipelines.GetAsync(id, ct);
+            var result = await deployments.RequestDeployAsync(id, input.Version, input.Note, ct);
+            return Results.Ok(new { deployed = result.Deployed is not null, pending = result.Pending is not null });
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/execute", async (Guid id, Dictionary<string,string> inputs, RunAppService runs, CancellationToken ct) =>
+        {
+            var result = await runs.RunNowAsync(id, inputs, ct);
+            return Results.Accepted(value: new { result.Run.Id, result.Warning });
+        });
+
+        api.MapGet("/designer/models/{id:guid}", async (Guid id, HttpContext http, ModelAppService models, CancellationToken ct) =>
+        {
+            var model = await models.GetAsync(id, ct);
+            return Results.Ok(new { model,
+                canEdit = http.User.Can(Permission.ManagePipelines) && (http.User.UserId() == model.OwnerId || http.User.Can(Permission.ManageAllConnections)),
+                semantics = Enum.GetNames<ColumnSemantic>(), roles = Enum.GetNames<EntityRole>(), statuses = Enum.GetNames<RelationshipStatus>(), cardinalities = Enum.GetNames<Cardinality>(),
+                composites = model.CompositeCandidates.Select(c => new { id = c.DecisionId, c.Source, c.Target, c.Columns, c.OrphanRows, c.Status, c.ComparedRows }) });
+        });
+        api.MapPut("/designer/models/{id:guid}/entities/{entityId:guid}", async (Guid id, Guid entityId, SaveEntity input,
+            ModelAppService models, CancellationToken ct) =>
+        {
+            var model = await models.GetAsync(id, ct);
+            if (input.Revision != model.UpdatedAt) return Results.Conflict("Reload the model to see the newer design.");
+            var entity = model.Entities.FirstOrDefault(e => e.Id == entityId);
+            if (entity is null) return Results.NotFound();
+            if (!Enum.IsDefined(input.Role) || string.IsNullOrWhiteSpace(input.Name)) return Results.BadRequest("Choose a valid role and business name.");
+            entity.FriendlyName = input.Name;
+            entity.Description = input.Description;
+            entity.Role = input.Role;
+            entity.Grain = input.Grain;
+            var saved = await models.SaveDesignAsync(model, ct, input.Revision);
+            return Results.Ok(new { revision = saved.UpdatedAt });
+        });
+        api.MapPost("/designer/models/{id:guid}/joins", async (Guid id, JoinEdit input, ModelAppService models, CancellationToken ct) =>
+        {
+            var relationship = await models.AddRelationshipAsync(id, input.Source, input.SourceColumn, input.Target, input.TargetColumn, ct, input.Revision);
+            return Results.Ok(new { relationship.Id });
+        });
+        api.MapPut("/designer/models/{id:guid}/joins/{relationshipId:guid}", async (Guid id, Guid relationshipId, JoinEdit input, ModelAppService models, CancellationToken ct) =>
+        {
+            await models.EditRelationshipAsync(id, relationshipId, input.SourceColumn, input.Target, input.TargetColumn, ct, input.Revision);
+            return Results.NoContent();
+        });
+        api.MapPost("/designer/models/{id:guid}/relationships/{relationshipId:guid}", async (Guid id, Guid relationshipId,
+            Decision input, ModelAppService models, CancellationToken ct) =>
+        {
+            var model = await models.GetAsync(id, ct);
+            if (input.Revision != model.UpdatedAt) return Results.Conflict("Reload the model to review current evidence.");
+            var answer = await models.DecideAsync(id, relationshipId, input.Accept, input.Reason, ct, input.Revision);
+            return Results.Ok(answer);
+        });
+    }
+}
+
+
+
+

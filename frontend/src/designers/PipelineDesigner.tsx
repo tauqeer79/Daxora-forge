@@ -1,0 +1,677 @@
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api";
+import { Canvas } from "./Canvas";
+import {
+  locate,
+  outputId,
+  pipelineGraph,
+  type Step,
+  type Design,
+  type Document,
+} from "./pipelineGraph";
+
+type Preview = {
+  columns: string[];
+  rows: unknown[][];
+  sourceRowsRead: number;
+  rejected: number;
+  masked: string[];
+};
+type History = {
+  versions: {
+    version: number;
+    sha256: string;
+    createdAt: string;
+    createdBy: string;
+    sizeBytes: number;
+  }[];
+  runs: {
+    id: string;
+    version: number;
+    status: string;
+    queuedAt: string;
+    rowsWritten: number;
+  }[];
+};
+function StepOptions({
+  step,
+  onApply,
+  editable,
+}: {
+  step: Step;
+  onApply: (s: Step) => void;
+  editable: boolean;
+}) {
+  const [raw, write] = useState("");
+  const [problem, error] = useState("");
+  useEffect(() => {
+    write(JSON.stringify(step, null, 2));
+    error("");
+  }, [step]);
+  return (
+    <details>
+      <summary>All transformation settings</summary>
+      <textarea
+        className="designer-code"
+        aria-label="Transformation settings JSON"
+        value={raw}
+        readOnly={!editable}
+        onChange={(e) => write(e.target.value)}
+      />
+      {editable && (
+        <button
+          onClick={() => {
+            try {
+              const value = JSON.parse(raw);
+              if (
+                !value ||
+                typeof value !== "object" ||
+                Array.isArray(value) ||
+                value.id !== step.id ||
+                value.kind !== step.kind
+              )
+                throw Error("The step identifier and type must match.");
+              onApply(value);
+              error("");
+            } catch (e) {
+              error(String(e));
+            }
+          }}
+        >
+          Apply settings
+        </button>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+    </details>
+  );
+}
+export function PipelineDesigner({ id }: { id: string }) {
+  const path = "/designer/pipelines/" + id;
+  const query = useQuery({
+    queryKey: ["designer-pipeline", id],
+    queryFn: () => api<Document>(path),
+    refetchOnWindowFocus: false,
+  });
+  if (query.error) return <p role="alert">{query.error.message}</p>;
+  if (!query.data) return <p role="status">Loading pipeline…</p>;
+  return <Editor key={id} doc={query.data} path={path} />;
+}
+function Editor({ doc, path }: { doc: Document; path: string }) {
+  const [design, set] = useState(doc.design),
+    [base, baseline] = useState(doc.design);
+  const [undo, past] = useState<Design[]>([]),
+    [redo, future] = useState<Design[]>([]);
+  const [selected, select] = useState("source"),
+    [kind, choose] = useState(doc.kinds[0]?.value ?? 0);
+  const [busy, working] = useState(false),
+    [message, notify] = useState(""),
+    [problem, fail] = useState("");
+  const [preview, showPreview] = useState<Preview>(),
+    [history, showHistory] = useState<History>();
+  const [values, params] = useState<Record<string, string>>({});
+  const dirty = base !== design,
+    editable = doc.canEdit && !busy;
+  const graph = useMemo(
+    () => pipelineGraph(design, doc.kinds),
+    [design, doc.kinds],
+  );
+  const stepInfo = locate(design, selected),
+    step = stepInfo?.steps[stepInfo.index];
+  const lane =
+    stepInfo?.lane ??
+    design.branches.find(
+      (b) => selected === "lane:" + b.id || selected === outputId(b.id),
+    );
+  const target = lane?.target ?? design.target;
+  function edit(update: (d: Design) => void) {
+    const copy = structuredClone(design);
+    update(copy);
+    past([...undo.slice(-29), design]);
+    future([]);
+    set(copy);
+    showPreview(undefined);
+    notify("");
+    fail("");
+  }
+  async function action(run: () => Promise<void>) {
+    working(true);
+    fail("");
+    notify("");
+    try {
+      await run();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : String(e));
+    } finally {
+      working(false);
+    }
+  }
+  function updateStep(update: (s: Step) => void) {
+    edit((d) => {
+      const found = locate(d, selected);
+      if (found) update(found.steps[found.index]);
+    });
+  }
+  function move(delta: number) {
+    edit((d) => {
+      const found = locate(d, selected);
+      if (found) {
+        const to = found.index + delta;
+        if (to >= 0 && to < found.steps.length)
+          found.steps.splice(to, 0, ...found.steps.splice(found.index, 1));
+      }
+    });
+  }
+  function add() {
+    const newId = crypto.randomUUID();
+    edit((d) => {
+      const steps = d.branches.find((b) => b.id === lane?.id)?.steps ?? d.steps;
+      steps.splice(stepInfo ? stepInfo.index + 1 : steps.length, 0, {
+        id: newId,
+        kind,
+        name: doc.kinds.find((k) => k.value === kind)?.name ?? "",
+        enabled: true,
+      });
+    });
+    select(newId);
+  }
+  const selectNode = (value: string) => {
+    select(value);
+    showPreview(undefined);
+  };
+  const savedOnly = dirty || busy;
+  const save = () =>
+    action(async () => {
+      const result = await api<{
+        design: Design;
+        version: number;
+        newVersion: boolean;
+      }>(path, "PUT", { revision: base.updatedAt, design });
+      set(result.design);
+      baseline(result.design);
+      past([]);
+      future([]);
+      notify("Saved version " + result.version);
+      showHistory(undefined);
+    });
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{design.name}</h1>
+          <p className="muted">
+            Pipeline designer · Version {design.currentVersion}
+            {dirty ? " · Unsaved changes" : ""}
+          </p>
+        </div>
+        <div className="page-actions">
+          <button
+            disabled={!editable || !undo.length}
+            onClick={() => {
+              set(undo[undo.length - 1]);
+              past(undo.slice(0, -1));
+              future([...redo, design]);
+            }}
+          >
+            Undo
+          </button>
+          <button
+            disabled={!editable || !redo.length}
+            onClick={() => {
+              set(redo[redo.length - 1]);
+              future(redo.slice(0, -1));
+              past([...undo, design]);
+            }}
+          >
+            Redo
+          </button>
+          <button
+            disabled={busy}
+            onClick={() =>
+              action(async () => {
+                const r = await api<{ errors: string[] }>(
+                  path + "/validate",
+                  "POST",
+                  design,
+                );
+                if (r.errors.length) throw Error(r.errors.join(" "));
+                notify("Pipeline definition passed compiler validation.");
+              })
+            }
+          >
+            Validate
+          </button>
+          {doc.canEdit && (
+            <button
+              className="btn primary"
+              disabled={!dirty || busy}
+              onClick={save}
+            >
+              Save pipeline
+            </button>
+          )}
+        </div>
+      </div>
+      {problem && <p role="alert">{problem}</p>}
+      {message && <p role="status">{message}</p>}
+      <Canvas
+        {...graph}
+        selected={selected}
+        onSelect={selectNode}
+        onConnect={
+          editable
+            ? (c) => {
+                if (!c.source || !c.target) return;
+                const from = locate(design, c.source),
+                  to = locate(design, c.target);
+                if (
+                  !from ||
+                  !to ||
+                  from.lane?.id !== to.lane?.id ||
+                  c.source === c.target
+                ) {
+                  fail(
+                    "Connect two transformations in the same branch to reorder them.",
+                  );
+                  return;
+                }
+                edit((d) => {
+                  const dst = locate(d, c.target!)!,
+                    src = locate(d, c.source!)!;
+                  const [item] = dst.steps.splice(dst.index, 1);
+                  src.steps.splice(
+                    src.steps.findIndex((s) => s.id === c.source) + 1,
+                    0,
+                    item,
+                  );
+                });
+              }
+            : undefined
+        }
+      />
+      {doc.canEdit && (
+        <div className="toolbar">
+          <label>
+            Transformation toolbox{" "}
+            <select
+              value={kind}
+              onChange={(e) => choose(Number(e.target.value))}
+            >
+              {doc.kinds.map((k) => (
+                <option key={k.value} value={k.value}>
+                  {k.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button disabled={!editable} onClick={add}>
+            Add transformation
+          </button>
+        </div>
+      )}
+      <section className="panel">
+        <h2>
+          {graph.cards.find((c) => c.id === selected)?.title ?? "Configuration"}
+        </h2>
+        {selected === "source" && (
+          <>
+            <div className="designer-fields">
+              <label>
+                Pipeline name
+                <input
+                  value={design.name}
+                  disabled={!editable}
+                  onChange={(e) =>
+                    edit((d) => {
+                      d.name = e.target.value;
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Load mode
+                <select
+                  value={design.loadMode}
+                  disabled={!editable}
+                  onChange={(e) =>
+                    edit((d) => {
+                      d.loadMode = Number(e.target.value);
+                    })
+                  }
+                >
+                  {doc.loadModes.map((n, i) => (
+                    <option key={n} value={i}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Watermark column
+                <input
+                  value={design.watermarkColumn ?? ""}
+                  disabled={!editable}
+                  onChange={(e) =>
+                    edit((d) => {
+                      d.watermarkColumn = e.target.value || null;
+                    })
+                  }
+                />
+              </label>
+            </div>
+            <div className="designer-table">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Source</th>
+                    <th>Physical type</th>
+                    <th>Destination</th>
+                    <th>Include</th>
+                    <th>Key</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {design.columns.map((c, i) => (
+                    <tr key={i}>
+                      <td>{c.sourceName}</td>
+                      <td>{c.sourceType}</td>
+                      <td>
+                        <input
+                          aria-label={"Destination name for " + c.sourceName}
+                          value={c.targetName}
+                          disabled={!editable}
+                          onChange={(e) =>
+                            edit((d) => {
+                              d.columns[i].targetName = e.target.value;
+                            })
+                          }
+                        />
+                      </td>
+                      {(["include", "isKey"] as const).map((k) => (
+                        <td key={k}>
+                          <input
+                            type="checkbox"
+                            aria-label={k + " " + c.sourceName}
+                            checked={c[k]}
+                            disabled={!editable}
+                            onChange={(e) =>
+                              edit((d) => {
+                                d.columns[i][k] = e.target.checked;
+                              })
+                            }
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        {step && (
+          <>
+            <div className="designer-fields">
+              <label>
+                Step name
+                <input
+                  value={step.name}
+                  disabled={!editable}
+                  onChange={(e) =>
+                    updateStep((s) => {
+                      s.name = e.target.value;
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Enabled
+                <input
+                  type="checkbox"
+                  checked={step.enabled}
+                  disabled={!editable}
+                  onChange={(e) =>
+                    updateStep((s) => {
+                      s.enabled = e.target.checked;
+                    })
+                  }
+                />
+              </label>
+              {["Derive", "Rule", "Filter"].includes(
+                doc.kinds.find((k) => k.value === step.kind)?.name ?? "",
+              ) && (
+                <label>
+                  Expression
+                  <input
+                    value={step.expression ?? ""}
+                    disabled={!editable}
+                    onChange={(e) =>
+                      updateStep((s) => {
+                        s.expression = e.target.value;
+                      })
+                    }
+                  />
+                </label>
+              )}
+            </div>
+            <StepOptions
+              step={step}
+              editable={editable}
+              onApply={(s) =>
+                edit((d) => {
+                  const loc = locate(d, selected)!;
+                  loc.steps[loc.index] = s;
+                })
+              }
+            />
+            {editable && (
+              <div className="toolbar">
+                <button
+                  disabled={stepInfo?.index === 0}
+                  onClick={() => move(-1)}
+                >
+                  Move earlier
+                </button>
+                <button
+                  disabled={
+                    stepInfo?.index === (stepInfo?.steps.length ?? 0) - 1
+                  }
+                  onClick={() => move(1)}
+                >
+                  Move later
+                </button>
+                <button
+                  onClick={() => {
+                    if (design.branches.some((b) => b.afterStep === selected)) {
+                      fail(
+                        "Move or remove the dependent branch before deleting this step.",
+                      );
+                      return;
+                    }
+                    edit((d) => {
+                      const loc = locate(d, selected)!;
+                      loc.steps.splice(loc.index, 1);
+                    });
+                    select("source");
+                  }}
+                >
+                  Remove transformation
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {selected.startsWith("out:") && (
+          <div className="designer-fields">
+            {(["schema", "table"] as const).map((field) => (
+              <label key={field}>
+                Destination {field}
+                <input
+                  value={target[field]}
+                  disabled={!editable}
+                  onChange={(e) =>
+                    edit((d) => {
+                      const t =
+                        d.branches.find((b) => b.id === lane?.id)?.target ??
+                        d.target;
+                      t[field] = e.target.value;
+                    })
+                  }
+                />
+              </label>
+            ))}
+            <label>
+              Write mode
+              <select
+                disabled={!editable}
+                value={target.writeMode}
+                onChange={(e) =>
+                  edit((d) => {
+                    (
+                      d.branches.find((b) => b.id === lane?.id)?.target ??
+                      d.target
+                    ).writeMode = Number(e.target.value);
+                  })
+                }
+              >
+                {doc.writeModes.map((n, i) => (
+                  <option key={n} value={i}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+        <button
+          disabled={savedOnly}
+          onClick={() =>
+            action(async () => {
+              const qs = new URLSearchParams();
+              if (lane) qs.set("branch", lane.id);
+              if (stepInfo) qs.set("steps", String(stepInfo.index + 1));
+              if (selected === "source" || selected.startsWith("lane:"))
+                qs.set("steps", "0");
+              showPreview(await api<Preview>(path + "/preview?" + qs, "POST"));
+            })
+          }
+        >
+          Preview saved output
+        </button>
+        {preview && (
+          <>
+            <p>
+              {preview.rows.length} preview rows · {preview.rejected} rejection
+              messages · {preview.sourceRowsRead} source rows read
+            </p>
+            <div className="designer-table">
+              <table className="data">
+                <thead>
+                  <tr>
+                    {preview.columns.map((c) => (
+                      <th key={c}>{c}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.rows.map((r, i) => (
+                    <tr key={i}>
+                      {r.map((v, j) => (
+                        <td key={j}>{v == null ? "NULL" : String(v)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
+      <section className="panel">
+        <h2>Deployment and execution</h2>
+        {design.inputs.map((input) => (
+          <label key={input.name}>
+            {input.label || input.name}
+            <input
+              value={values[input.name] ?? input.default ?? ""}
+              onChange={(e) =>
+                params({ ...values, [input.name]: e.target.value })
+              }
+            />
+          </label>
+        ))}
+        <div className="toolbar">
+          <button
+            disabled={savedOnly}
+            onClick={() =>
+              action(async () => {
+                const result = await api<{
+                  deployed: boolean;
+                  pending: boolean;
+                }>(path + "/deploy", "POST", {
+                  version: design.currentVersion,
+                });
+                notify(
+                  result.deployed
+                    ? "Version deployed."
+                    : "Deployment submitted for approval.",
+                );
+              })
+            }
+          >
+            Request deployment
+          </button>
+          <button
+            disabled={savedOnly}
+            onClick={() =>
+              action(async () => {
+                const r = await api<{ id: string; warning: string }>(
+                  path + "/execute",
+                  "POST",
+                  values,
+                );
+                notify("Run " + r.id + " queued. " + (r.warning ?? ""));
+                showHistory(await api<History>(path + "/history"));
+              })
+            }
+          >
+            Run deployed version
+          </button>
+          <button
+            disabled={busy}
+            onClick={() =>
+              action(async () =>
+                showHistory(await api<History>(path + "/history")),
+              )
+            }
+          >
+            Version and run history
+          </button>
+        </div>
+        {history && (
+          <>
+            <h3>Versions</h3>
+            <ul>
+              {history.versions.map((v) => (
+                <li key={v.version}>
+                  v{v.version} · {v.createdBy} ·{" "}
+                  {new Date(v.createdAt).toLocaleString()} · {v.sizeBytes} bytes
+                </li>
+              ))}
+            </ul>
+            <h3>Runs</h3>
+            <ul>
+              {history.runs.map((r) => (
+                <li key={r.id}>
+                  v{r.version} · {r.status} · {r.rowsWritten} rows ·{" "}
+                  {new Date(r.queuedAt).toLocaleString()}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
+

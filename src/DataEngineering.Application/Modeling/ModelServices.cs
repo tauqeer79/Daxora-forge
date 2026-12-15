@@ -155,6 +155,8 @@ public sealed record WarehouseWorkflowReview(int ContractVersion, Guid ModelId, 
 
 public sealed class ModelAppService(
     IModelRepository models,
+    IConnectionRepository modelConnections,
+    DataEngineering.Application.Platform.ProjectService modelProjects,
     IProfileStore profiles,
     ProfilingAppService profiling,
     ISettingsStore settings,
@@ -586,14 +588,28 @@ public sealed class ModelAppService(
 
     public async Task<IReadOnlyList<DataModel>> ListAsync(CancellationToken ct = default)
     {
-        await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return (await models.ListAsync(ct)).OrderBy(m => m.Name).ToList();
+        var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
+        var visible = await ModelVisibilityAsync(user, ct);
+        return (await models.ListAsync(ct)).Where(visible).OrderBy(m => m.Name).ToList();
     }
 
     public async Task<DataModel> GetAsync(Guid id, CancellationToken ct = default)
     {
-        await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return await models.GetAsync(id, ct) ?? throw new NotFoundException("The model no longer exists.");
+        var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
+        var model = await models.GetAsync(id, ct);
+        if (model is null || !(await ModelVisibilityAsync(user, ct))(model))
+            throw new NotFoundException("The model no longer exists or its sources are outside your projects.");
+        return model;
+    }
+
+    private async Task<Func<DataModel, bool>> ModelVisibilityAsync(AppUser user, CancellationToken ct)
+    {
+        var scope = await modelProjects.ScopeAsync(ct);
+        var connections = (await modelConnections.ListAsync(ct)).ToDictionary(c => c.Id);
+        return model => model.Entities.All(entity =>
+            connections.TryGetValue(entity.ConnectionId, out var connection)
+                ? scope.CanOpen(connection.ProjectId)
+                : model.OwnerId == user.Id || user.Role == AppRole.Administrator);
     }
 
     public async Task<bool> LlmConfiguredAsync(CancellationToken ct = default)
@@ -809,7 +825,7 @@ public sealed class ModelAppService(
     }
 
     /// <summary>Saves editable design fields only. Relationship decisions go through Accept/Reject so they are evidence-checked and audited.</summary>
-    public async Task<DataModel> SaveDesignAsync(DataModel input, CancellationToken ct = default)
+    public async Task<DataModel> SaveDesignAsync(DataModel input, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var (user, model) = await LoadForEditAsync(input.Id, ct);
         var name = Text.Clean(input.Name);
@@ -826,7 +842,11 @@ public sealed class ModelAppService(
         {
             var src = input.Entities.FirstOrDefault(x => x.Id == e.Id);
             if (src is null) continue;
-            e.FriendlyName = Text.Clean(src.FriendlyName) is { Length: > 0 } fn ? fn : e.FriendlyName;
+            var friendlyName = Text.Clean(src.FriendlyName) is { Length: > 0 } fn ? fn : e.FriendlyName;
+            if (friendlyName != e.FriendlyName) e.BusinessNameReviewed = true;
+            if (src.Role != e.Role) e.RoleReviewed = true;
+            if (Text.Clean(src.Grain) != e.Grain) e.GrainReviewed = true;
+            e.FriendlyName = friendlyName;
             e.Role = src.Role;
             e.Refresh = src.Refresh;
             e.WatermarkSource = src.WatermarkSource;
@@ -847,7 +867,7 @@ public sealed class ModelAppService(
             }
         }
         model.UpdatedAt = DateTimeOffset.UtcNow;
-        await models.SaveAsync(model, ct);
+        await SaveReviewedRevisionAsync(model, expectedRevision, ct);
         await audit.WriteAsync(user.UserName, "model.update", model.Name, "design saved", ct: ct);
         return model;
     }
@@ -856,13 +876,13 @@ public sealed class ModelAppService(
     /// Accept needs sufficient deterministic evidence (compatible types, unique target, ≥90% coverage), or an
     /// explicit override reason that is recorded. An AI suggestion alone is never enough.
     /// </summary>
-    public async Task<DecisionResult> DecideAsync(Guid modelId, Guid relationshipId, bool accept, string? overrideReason, CancellationToken ct = default)
+    public async Task<DecisionResult> DecideAsync(Guid modelId, Guid relationshipId, bool accept, string? overrideReason, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var composite = model.CompositeCandidates.FirstOrDefault(c => c.DecisionId == relationshipId);
         if (composite is not null)
         {
-            await DecideCompositeAsync(modelId, composite, accept, ct);
+            await DecideCompositeAsync(modelId, composite, accept, ct, expectedRevision);
             return new(accept, $"Composite relationship {(accept ? "accepted" : "rejected")}.");
         }
         var r = model.Relationships.FirstOrDefault(x => x.Id == relationshipId) ?? throw new NotFoundException("The relationship no longer exists.");
@@ -890,13 +910,13 @@ public sealed class ModelAppService(
         r.DecidedBy = user.UserName;
         r.DecidedAt = DateTimeOffset.UtcNow;
         model.UpdatedAt = DateTimeOffset.UtcNow;
-        await models.SaveAsync(model, ct);
+        await SaveReviewedRevisionAsync(model, expectedRevision, ct);
         await audit.WriteAsync(user.UserName, accept ? "model.relationship-accept" : "model.relationship-reject", model.Name,
             $"{label}{(r.OverrideReason is null ? "" : $"; OVERRIDE: {r.OverrideReason}")}{(r.Evidence is null ? "; no evidence" : $"; {r.Evidence.Summary}")}", ct: ct);
         return new(accept, accept ? $"Accepted {label}{(r.OverrideReason is null ? "" : " (override recorded)")}." : $"Rejected {label}.");
     }
 
-    public async Task DecideCompositeAsync(Guid modelId, CompositeLink selection, bool accept, CancellationToken ct = default)
+    public async Task DecideCompositeAsync(Guid modelId, CompositeLink selection, bool accept, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var link = model.CompositeCandidates.SingleOrDefault(c => c.Source == selection.Source && c.Target == selection.Target
@@ -911,12 +931,12 @@ public sealed class ModelAppService(
             throw new ValidationException("Review the accepted relationship between these tables before selecting another.");
         link.Status = accept ? RelationshipStatus.Accepted : RelationshipStatus.Rejected;
         model.UpdatedAt = DateTimeOffset.UtcNow;
-        await models.SaveAsync(model, ct);
+        await SaveReviewedRevisionAsync(model, expectedRevision, ct);
         await audit.WriteAsync(user.UserName, "model.composite-decision", model.Name,
             $"{link.Status}: {link.Source} → {link.Target} ({string.Join(", ", link.Columns.Select(c => c.Source + " → " + c.Target))})", ct: ct);
     }
 
-    public async Task<ModelRelationship> AddRelationshipAsync(Guid modelId, Guid fromEntity, string fromColumn, Guid toEntity, string toColumn, CancellationToken ct = default)
+    public async Task<ModelRelationship> AddRelationshipAsync(Guid modelId, Guid fromEntity, string fromColumn, Guid toEntity, string toColumn, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var from = model.Entities.FirstOrDefault(e => e.Id == fromEntity) ?? throw new ValidationException("Choose the 'from' object.");
@@ -930,13 +950,13 @@ public sealed class ModelAppService(
         await ComputeEvidenceAsync(model, rel, ct);
         model.Relationships.Add(rel);
         model.UpdatedAt = DateTimeOffset.UtcNow;
-        await models.SaveAsync(model, ct);
+        await SaveReviewedRevisionAsync(model, expectedRevision, ct);
         await audit.WriteAsync(user.UserName, "model.relationship-add", model.Name, $"{Describe(model, rel)}; {rel.Evidence?.Summary ?? "no evidence"}", ct: ct);
         return rel;
     }
 
     /// <summary>Edits the columns of a relationship; evidence is recomputed and the decision reset to Proposed.</summary>
-    public async Task EditRelationshipAsync(Guid modelId, Guid relationshipId, string fromColumn, Guid toEntity, string toColumn, CancellationToken ct = default)
+    public async Task EditRelationshipAsync(Guid modelId, Guid relationshipId, string fromColumn, Guid toEntity, string toColumn, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var r = model.Relationships.FirstOrDefault(x => x.Id == relationshipId) ?? throw new NotFoundException("The relationship no longer exists.");
@@ -949,7 +969,7 @@ public sealed class ModelAppService(
         r.Status = RelationshipStatus.Proposed; r.OverrideReason = null; r.DecidedBy = null; r.DecidedAt = null;
         await ComputeEvidenceAsync(model, r, ct);
         model.UpdatedAt = DateTimeOffset.UtcNow;
-        await models.SaveAsync(model, ct);
+        await SaveReviewedRevisionAsync(model, expectedRevision, ct);
         await audit.WriteAsync(user.UserName, "model.relationship-edit", model.Name, $"{before} -> {Describe(model, r)}", ct: ct);
     }
 
@@ -1089,10 +1109,10 @@ public sealed class ModelAppService(
         var n = 0;
         foreach (var e in model.Entities.Where(e => e.AiConfidence >= minConfidence))
         {
-            if (e.AiRole is { } role && role != e.Role) { e.Role = role; e.RoleReason = $"AI ({e.AiConfidence:P0}): {e.AiReasoning}"; n++; }
-            if (e.AiName is { } nm && nm != e.FriendlyName) { e.FriendlyName = nm; n++; }
+            if (!e.RoleReviewed && e.AiRole is { } role && role != e.Role) { e.Role = role; e.RoleReason = $"AI ({e.AiConfidence:P0}): {e.AiReasoning}"; n++; }
+            if (!e.BusinessNameReviewed && e.AiName is { } nm && nm != e.FriendlyName) { e.FriendlyName = nm; n++; }
             var profile = await profiles.GetAsync(e.ProfileId, ct);
-            if (e.AiGrain is { } g && g != e.Grain && profile?.DeclaredSchema?.PrimaryColumns().Count is not > 0)
+            if (!e.GrainReviewed && e.AiGrain is { } g && g != e.Grain && profile?.DeclaredSchema?.PrimaryColumns().Count is not > 0)
             { e.Grain = g; n++; }
             if (e.AiDescription is { } description && description != e.Description &&
                 (e.DescriptionSource == "Profile" || e.Description.Length == 0))
@@ -1258,10 +1278,20 @@ public sealed class ModelAppService(
         return new(p, col => sets.GetValueOrDefault(col));
     }
 
+    private async Task SaveReviewedRevisionAsync(DataModel model, DateTimeOffset? expectedRevision, CancellationToken ct)
+    {
+        if (expectedRevision is { } revision)
+        {
+            if (!await models.TrySaveRevisionAsync(model, revision, ct))
+                throw new ValidationException("The model changed. Reload before saving your edits.");
+        }
+        else await models.SaveAsync(model, ct);
+    }
+
     private async Task<(AppUser User, DataModel Model)> LoadForEditAsync(Guid id, CancellationToken ct)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
-        var model = await models.GetAsync(id, ct) ?? throw new NotFoundException("The model no longer exists.");
+        var model = await GetAsync(id, ct);
         if (model.OwnerId != user.Id && !RolePermissions.Has(user.Role, Permission.ManageAllConnections))
             throw new AccessDeniedException($"Only the owner ({model.OwnerName}) or an administrator can change '{model.Name}'.");
         return (user, model);

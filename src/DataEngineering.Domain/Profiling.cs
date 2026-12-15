@@ -175,6 +175,9 @@ public enum WarehouseRefresh { Default, Replace, Upsert, IncrementalUpsert, Incr
 
 public sealed class ModelEntity
 {
+    public bool BusinessNameReviewed { get; set; }
+    public bool RoleReviewed { get; set; }
+    public bool GrainReviewed { get; set; }
     public WarehouseRefresh Refresh { get; set; }
     public string? WatermarkSource { get; set; }
     public string RefreshReason { get; set; } = "";

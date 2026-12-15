@@ -1,0 +1,59 @@
+.designer-canvas {
+  padding: 0.6rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.designer-canvas:fullscreen {
+  display: flex;
+  flex-direction: column;
+}
+.designer-canvas:fullscreen .designer-flow {
+  flex: 1;
+}
+.designer-flow {
+  height: clamp(320px, 52vh, 720px);
+  background: var(--bg);
+}
+.designer-flow .designer-node {
+  width: 220px;
+  height: 74px;
+  overflow: hidden;
+  padding: 5px 10px;
+  text-align: start;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.designer-node small,
+.designer-node span,
+.designer-node b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.designer-node.fact {
+  border-inline-start: 4px solid var(--brand);
+}
+.designer-flow .focused {
+  outline: 2px solid var(--brand);
+}
+.designer-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 12px;
+}
+.designer-table {
+  overflow-x: auto;
+}
+.designer-table table {
+  min-width: 24rem;
+}
+.designer-code {
+  width: 100%;
+  min-height: 11rem;
+  font-family: Consolas, monospace;
+}

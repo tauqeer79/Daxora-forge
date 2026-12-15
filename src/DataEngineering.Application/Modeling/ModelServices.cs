@@ -539,10 +539,7 @@ public sealed class ModelAppService(
             });
         }
 
-        var allEdges = DesignRelationships(model);
-        var designEdges = allEdges.Where(r => r.Evidence?.AmbiguousIdentity != true &&
-            (r.JoinColumns.Count > 0 || !allEdges.Any(other => other.Id != r.Id && other.FromEntityId == r.FromEntityId &&
-                other.FromColumn == r.FromColumn && other.ToEntityId != r.ToEntityId))).ToList();
+        var designEdges = StructuralRelationships(model);
         foreach (var p in objectProfiles)
         {
             var e = byPath[p.ObjectPath];
@@ -855,10 +852,18 @@ public sealed class ModelAppService(
         return n;
     }
 
+    private static List<ModelRelationship> StructuralRelationships(DataModel model)
+    {
+        var allEdges = DesignRelationships(model);
+        return allEdges.Where(r => r.Evidence?.AmbiguousIdentity != true &&
+            (r.JoinColumns.Count > 0 || !allEdges.Any(other => other.Id != r.Id && other.FromEntityId == r.FromEntityId &&
+                other.FromColumn == r.FromColumn && other.ToEntityId != r.ToEntityId))).ToList();
+    }
+
     public async Task<DataModel> RecomputeStyleAsync(Guid modelId, CancellationToken ct = default)
     {
         var (_, model) = await LoadForEditAsync(modelId, ct);
-        (model.Style, model.StyleReason) = ModelAdvisor.SuggestStyle(model.Entities, model.Relationships);
+        (model.Style, model.StyleReason) = ModelAdvisor.SuggestStyle(model.Entities, StructuralRelationships(model));
         await models.SaveAsync(model, ct);
         return model;
     }

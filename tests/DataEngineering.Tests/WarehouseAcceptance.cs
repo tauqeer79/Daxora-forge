@@ -79,6 +79,16 @@ internal static class WarehouseAcceptance
                 "shared attribute labels must not turn dimensions into bridges");
             var declared = model.Relationships.Where(r => r.Evidence?.DeclaredConstraint is not null).ToList();
             Assert.Equal(dimensions.Length,declared.Count);
+            var expectedEdges = dimensions.Select(name => (fact, name + "_ref", name, "id")).ToHashSet();
+            var observedEdges = declared.Select(r => (
+                model.Entities.Single(e => e.Id == r.FromEntityId).ObjectPath[(source.Length + 1)..],
+                r.FromColumn,
+                model.Entities.Single(e => e.Id == r.ToEntityId).ObjectPath[(source.Length + 1)..],
+                r.ToColumn)).ToHashSet();
+            var correct = expectedEdges.Intersect(observedEdges).Count();
+            var incorrect = observedEdges.Except(expectedEdges).Count();
+            var missing = expectedEdges.Except(observedEdges).Count();
+            Assert.True(expectedEdges.SetEquals(observedEdges), $"Directed foreign-key endpoints differ: {incorrect} unexpected, {missing} missing.");
             foreach (var edge in declared)
                 Assert.True((await models.DecideAsync(model.Id,edge.Id,true,null)).Accepted,"declared relationship approved");
             var made = await models.GeneratePipelinesAsync(model.Id,connection.Id,destination,true);
@@ -211,7 +221,7 @@ internal static class WarehouseAcceptance
                 var options=new JsonSerializerOptions { WriteIndented=true };
                 await File.WriteAllTextAsync(Path.Combine(dir,"publication.json"),JsonSerializer.Serialize(new { domain, source, destination,
                     SourceTables=dimensions.Length+1, SourceRows=amounts.Length+5*dimensions.Length, DeclaredRelationships=declared.Count,
-                    Proposals=model.Relationships.Count, PolicyChecks=policyChecks, MeasuredRelationships=model.Relationships.Select(r=>new { Source=model.Entities.Single(e=>e.Id==r.FromEntityId).ObjectPath,r.FromColumn, Target=model.Entities.Single(e=>e.Id==r.ToEntityId).ObjectPath,r.ToColumn, r.Evidence, Status=r.Status.ToString() }), RecommendedStyle=model.Style.ToString(), ExpectedInitial=initialTotal, ExpectedFinal=updatedTotal, ActualFinal=await Read<decimal>($"SELECT sum({Column("amount")}) FROM {table}"),
+                    RelationshipAccuracy=new { Correct=correct, Incorrect=incorrect, Missing=missing, Ambiguous=model.Relationships.Count(r => r.Evidence?.AmbiguousIdentity == true) }, Proposals=model.Relationships.Count, PolicyChecks=policyChecks, MeasuredRelationships=model.Relationships.Select(r=>new { Source=model.Entities.Single(e=>e.Id==r.FromEntityId).ObjectPath,r.FromColumn, Target=model.Entities.Single(e=>e.Id==r.ToEntityId).ObjectPath,r.ToColumn, r.Evidence, Status=r.Status.ToString() }), RecommendedStyle=model.Style.ToString(), ExpectedInitial=initialTotal, ExpectedFinal=updatedTotal, ActualFinal=await Read<decimal>($"SELECT sum({Column("amount")}) FROM {table}"),
                     DurationMs=timer.ElapsedMilliseconds, ProcessPeakBytes=Process.GetCurrentProcess().PeakWorkingSet64, Manifests=manifests },options));
                 await File.WriteAllTextAsync(Path.Combine(dir,"pipelines.json"),JsonSerializer.Serialize(made.Select(x=>x.Pipeline),options));
                 await File.WriteAllTextAsync(Path.Combine(dir,"warehouse-rows.json"),await Read<string>($"SELECT json_agg(t ORDER BY {Column("event_id")})::text FROM {table} t"));

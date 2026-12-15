@@ -42,6 +42,17 @@ if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_WAREHOUSE_SEED"),out
     Test("seeded warehouse publication", () => WarehouseAcceptance.Publish("seeded","transaction_event",
         (warehouseSeed % 4) switch { 0 => [], 1 => ["location"], 2 => ["branch","account","product"], _ => ["customer","product","ledger","market"] }, warehouseSeed));
 
+if (Environment.GetEnvironmentVariable("DAXORA_WIDE_WAREHOUSE") == "1")
+    Test("warehouse publication 50 - industrial ledger", () => WarehouseAcceptance.Publish("industrial", "movement",
+        Enumerable.Range(1, 49).Select(i => $"attribute_{i}").ToArray()));
+Test("composite grouping keys preserve tuple boundaries and distinguish null", () =>
+{
+    int[] columns = [0, 1];
+    Assert.True(StepEngine.Key(["a\u001fb", "c"], columns) != StepEngine.Key(["a", "b\u001fc"], columns), "embedded separators");
+    Assert.True(StepEngine.Key([null, ""], columns) != StepEngine.Key(["\0", ""], columns), "null and literal nul");
+    Assert.Equal(StepEngine.Key([42L, "X"], columns), StepEngine.Key([42.00m, "X"], columns));
+    return Task.CompletedTask;
+});
 Test("warehouse publication currency - treasury", () => WarehouseAcceptance.Publish("treasury","posting",[]));
 Test("warehouse publication 1 - laboratory", () => WarehouseAcceptance.Publish("laboratory","assay",[]));
 Test("warehouse publication 2 - insurance", () => WarehouseAcceptance.Publish("insurance","settlement",["policy"]));

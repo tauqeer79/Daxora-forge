@@ -1,0 +1,21 @@
+{
+  "suite": "Expanded Windows / database / worker suite",
+  "result": "263 passed, 6 failed, 49 skipped, 7 partial",
+  "failures": [
+    "FAIL  Python step: pandas and rows, declared outputs, library modules, guards refuse imports/eval/files/network, time limit, notebooks",
+    "FAIL  plugins: the sample plugin installs, templates expand into valid steps, Python modules join the library, bad plugins are refused",
+    "FAIL  browser flows: setup, sign in, connections, a pipeline run by the built-in agent, a chart on a dashboard, Arabic (Python Playwright)",
+    "FAIL  browser: Project Intelligence end to end on a real web app and agent, in English and Arabic (Python Playwright)",
+    "FAIL  CDC end to end, SQL Server CDC → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery",
+    "FAIL  V2.2 security over HTTP against the running web app: every endpoint refuses anonymous, wrong-token and cross-pipeline calls; a real run leaves no password in any log"
+  ],
+  "partial": [
+    "PARTIAL  PostgreSQL dialect: DDL, stage and upsert SQL run on a real server",
+    "PARTIAL  in-database: PostgreSQL gives exactly the engine's rows (case, spaces, empty text, NULLs, division by zero, rounding, SQL step); plan explained",
+    "PARTIAL  change capture, PostgreSQL: test_decoding lines, touched keys, checks, and the generated SQL run on a real server with a replication slot",
+    "PARTIAL  change capture slots: orphaned and lagging slots reach Needs attention, a slot in use cannot be dropped, the SQL runs on a real server",
+    "PARTIAL  warehouse targets: Snowflake and Fabric SQL, sign-in, and the stage-before-transaction path run through the writer on a real server",
+    "PARTIAL  change capture, MySQL: binlog sign-in (TLS, RSA key, native), touched keys for inserts, updates, key changes and deletes, DDL and purge refusals, on a real server",
+    "PARTIAL  guided scenario C and E: PostgreSQL orders → upsert on the key, incremental on a watermark, a quality rule that fails the run, explained, edited and retried"
+  ]
+}

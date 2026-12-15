@@ -6202,7 +6202,10 @@ Test("discussions: threads, @mentions to the inbox, replies notify participants,
 Test("plugins: the sample plugin installs, templates expand into valid steps, Python modules join the library, bad plugins are refused", async () =>
 {
     using var h = await Harness.CreateAsync();
-    var zipPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "deploy", "plugins", "uae-data-kit.zip");
+    var root = new DirectoryInfo(AppContext.BaseDirectory);
+    while (root is not null && !File.Exists(Path.Combine(root.FullName, "BI.NextGen.DataEngineering.sln")))
+        root = root.Parent;
+    var zipPath = Path.Combine(root?.FullName ?? throw new DirectoryNotFoundException("Daxora solution root"), "deploy", "plugins", "uae-data-kit.zip");
     var plugins = h.Get<PluginService>();
     var installed = await plugins.InstallAsync(await File.ReadAllBytesAsync(zipPath));
     Assert.True(installed.Steps.Count == 4 && installed.PythonModules.ContainsKey("lib_uae") && installed.Version == "1.0.0", installed.Name);
@@ -12915,7 +12918,13 @@ Test("V2.2 security over HTTP against the running web app: every endpoint refuse
         var status = await stack.WaitForAsync(pid, run, trigger, TimeSpan.FromMinutes(3), "Succeeded", "Failed");
         Assert.True(status.StartsWith("Succeeded"), status + "\n" + stack.Tail());
         Assert.Equal(500L, await SqlCount(cs, "dbo.Dst"));
-        var password = Environment.GetEnvironmentVariable("SQLSERVER_TEST_PASSWORD")!;
+        var password = Environment.GetEnvironmentVariable("SQLSERVER_TEST_PASSWORD");
+        if (CrossDatabaseLocalDb())
+        {
+            TestCoverage.Omit("        (password leakage check unavailable: this fixture uses Windows integrated authentication)");
+            return;
+        }
+        if (string.IsNullOrEmpty(password)) throw new InvalidOperationException("SQL password fixture is missing.");
         var logs = Directory.EnumerateFiles(stack.Data, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".log") || f.EndsWith(".jsonl") || f.Contains("logs") || f.Contains("audit")).ToList();
         var leaks = logs.Where(f => { try { return System.IO.File.ReadAllText(f).Contains(password); } catch (IOException) { return false; } }).ToList();
         Assert.True(!stack.Saw(password) && leaks.Count == 0, "password found in: " + string.Join(", ", leaks) + (stack.Saw(password) ? " and the process output" : ""));

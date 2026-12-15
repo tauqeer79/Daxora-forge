@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "PASS  completion patience in real time: the control plane is unreachable for 29 minutes after the agent commits; the agent is still sending its result and it is accepted; one load lands",
+    "PASS  completion patience in real time: the control plane is unreachable for 32 minutes after the agent commits; the agent has given up; the retry finds the load in the ledger; one load lands"
+  ],
+  "result": "2 passed, 0 failed, 0 skipped, 0 partial",
+  "fixture": "Isolated SQL Server LocalDB, external agent and loopback control plane",
+  "outageMinutes": [
+    29,
+    32
+  ]
+}

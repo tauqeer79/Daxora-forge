@@ -1,0 +1,57 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "i18next": {
+      "name": "i18next",
+      "severity": "moderate",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1250194,
+          "name": "i18next",
+          "dependency": "i18next",
+          "title": "i18next deepExtend recurses into inherited built-ins, allowing corruption of shared built-in objects (DoS)",
+          "url": "https://github.com/advisories/GHSA-6jcc-5g8w-32mx",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-471",
+            "CWE-1321"
+          ],
+          "cvss": {
+            "score": 5.9,
+            "vectorString": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H"
+          },
+          "range": "<26.3.4"
+        }
+      ],
+      "effects": [],
+      "range": "<26.3.4",
+      "nodes": [
+        "node_modules/i18next"
+      ],
+      "fixAvailable": {
+        "name": "i18next",
+        "version": "27.2.13",
+        "isSemVerMajor": true
+      }
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 1,
+      "high": 0,
+      "critical": 0,
+      "total": 1
+    },
+    "dependencies": {
+      "prod": 45,
+      "dev": 112,
+      "optional": 53,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 156
+    }
+  }
+}

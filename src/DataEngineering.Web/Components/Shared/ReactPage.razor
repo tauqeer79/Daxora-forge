@@ -1,0 +1,13 @@
+@inject IJSRuntime JS
+<HeadContent><link rel="stylesheet" href="/etl-ui/assets/workspace.css" /></HeadContent>
+<engineering-workspace @key="Page" data-page="@Page"></engineering-workspace>
+
+@code {
+    [Parameter, EditorRequired] public string Page { get; set; } = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("import", "/etl-ui/assets/workspace.js");
+    }
+}

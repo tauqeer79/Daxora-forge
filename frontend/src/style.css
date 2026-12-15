@@ -1,0 +1,14 @@
+engineering-workspace{display:block;min-width:0}
+engineering-workspace .workspace-cards,engineering-workspace .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+engineering-workspace .scroll,engineering-workspace .objects{overflow:auto}
+engineering-workspace .objects{max-height:350px}
+engineering-workspace .objects label,engineering-workspace .check,engineering-workspace .search,engineering-workspace .links{display:flex;align-items:center;gap:8px}
+engineering-workspace .links{flex-wrap:wrap}
+engineering-workspace .diagram{height:390px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)}
+engineering-workspace .react-flow__node-default{width:190px;background:var(--card);color:var(--ink);border-color:var(--line);text-align:start}
+engineering-workspace .react-flow__node-default.fact{border-color:var(--brand)}
+engineering-workspace .react-flow__node small{display:block;color:var(--ink-2)}
+engineering-workspace .error{background:var(--bad-soft);color:var(--bad);padding:12px}
+engineering-workspace .tabs{flex-wrap:wrap}
+engineering-workspace .tabs a{padding:8px;color:var(--ink-2)}
+engineering-workspace .tabs a.on{color:var(--brand);border-bottom:2px solid var(--brand)}

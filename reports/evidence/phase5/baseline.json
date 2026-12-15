@@ -1,0 +1,9 @@
+{
+  "source": "32-table historical publication",
+  "elapsed_seconds": 652.395455,
+  "inter_step_seconds": 585.668462,
+  "lease_queue_seconds": 33.571741,
+  "run_seconds": 5.009074,
+  "before_first_queue": 6.161954,
+  "after_last_end": 21.984224
+}

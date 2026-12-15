@@ -86,7 +86,9 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
     /// Run order from the designs: a pipeline that reads another's destination table runs after it; within a level,
     /// dimensions and references load before facts, facts before aggregates. Cycles are reported and placed last.
     /// </summary>
-    public static (List<PipelineDefinition> Order, List<string> Notes) Order(IReadOnlyList<PipelineDefinition> list)
+    public static (List<PipelineDefinition> Order, List<string> Notes) Order(IReadOnlyList<PipelineDefinition> list) => Order(list, null);
+
+    private static (List<PipelineDefinition> Order, List<string> Notes) Order(IReadOnlyList<PipelineDefinition> list, HashSet<Guid>? parallelSteps)
     {
         static string N(string p) => p.Replace("[", "").Replace("]", "").Replace("\"", "").Trim().ToLowerInvariant();
         static string TargetPath(PipelineDefinition p) => N(string.IsNullOrWhiteSpace(p.Target.Schema) ? p.Target.Table : DataEngineering.Connectors.Abstractions.ConnectorExtensions.JoinObjectPath(p.Target.Schema, p.Target.Table));
@@ -123,7 +125,19 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
                 order.AddRange(rest.OrderBy(Rank).ThenBy(p => p.Name));
                 break;
             }
-            foreach (var p in ready) { order.Add(p); done.Add(p.Id); }
+            // Bound a parallel group to four independent writers in the same rank. The first
+            // writer creates shared destination bookkeeping before any sibling can use it.
+            foreach (var rank in ready.GroupBy(Rank))
+            {
+                var groupSize = 0;
+                foreach (var p in rank)
+                {
+                    if (groupSize > 0) parallelSteps?.Add(p.Id);
+                    groupSize = order.Count == 0 ? 0 : (groupSize + 1) % 4;
+                    order.Add(p);
+                    done.Add(p.Id);
+                }
+            }
         }
         foreach (var p in order.Where(p => deps[p.Id].Count > 0))
             notes.Add($"{p.Name} runs after {string.Join(", ", deps[p.Id].Select(id => list.First(x => x.Id == id).Name))} (it reads their tables).");
@@ -141,12 +155,16 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
         if (chosen.Count == 0) throw new ValidationException("Choose at least one pipeline.");
         if (!requireAcyclic && chosen.Count > MaxSteps) throw new ValidationException($"A scenario can have at most {MaxSteps} steps; choose fewer pipelines.");
         if (requireAcyclic && chosen.Any(p => p.DeployedVersion == null)) throw new ValidationException("Every governed step needs an approved deployment.");
-        var (order, notes) = Order(chosen);
+        var parallelSteps = new HashSet<Guid>();
+        var staged = requireAcyclic && chosen.All(p => p.WarehouseSemantics != null && p.Target.Schema.StartsWith("dx_stage_", StringComparison.Ordinal)) &&
+            chosen.Select(p => (p.Target.ConnectionId, p.Target.Schema)).Distinct().Count() == 1 &&
+            chosen.Select(p => p.Target.Table).Distinct(StringComparer.OrdinalIgnoreCase).Count() == chosen.Count;
+        var (order, notes) = Order(chosen, staged ? parallelSteps : null);
         if (requireAcyclic && notes.Any(n => n.StartsWith("Circular dependency", StringComparison.Ordinal)))
             throw new ValidationException("Review the circular destination dependencies before publishing.");
         var existing = (await scenarios.ListAsync(ct)).FirstOrDefault(x => string.Equals(x.Name, Text.Clean(name), StringComparison.OrdinalIgnoreCase));
         var sc = await SaveCoreAsync(new ScenarioInput(existing?.Id, name, "Built automatically from pipeline dependencies.",
-            order.Select(p => new ScenarioStep { PipelineId = p.Id, ApprovedVersion = requireAcyclic ? p.DeployedVersion : null, Condition = ScenarioCondition.AfterSuccess }).ToList(), cron, timeZone, true, ScenarioAlert.OnFailure, ""), requireAcyclic, ct);
+            order.Select(p => new ScenarioStep { PipelineId = p.Id, ApprovedVersion = requireAcyclic ? p.DeployedVersion : null, WithPrevious = parallelSteps.Contains(p.Id), Condition = ScenarioCondition.AfterSuccess }).ToList(), cron, timeZone, true, ScenarioAlert.OnFailure, ""), requireAcyclic, ct);
         if (replaceOwnSchedules && cron.Length > 0)
         {
             var ids = order.Select(p => p.Id).ToHashSet();

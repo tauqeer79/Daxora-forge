@@ -12,6 +12,7 @@ public static class WarehouseWorkflowEndpoints
     public sealed record Discovery(string Name, string? Description, List<ObjectRef> Objects, long? MaxRows,
         bool Reprofile, bool Analyze, Guid Destination, string? Schema);
     public sealed record Approval(DateTimeOffset Revision, Guid Target, string Schema, bool Aggregates);
+    public sealed record PasswordChange(string Current, string Next);
     public sealed record Analysis(bool ShareSamples);
 
     public static void MapWarehouseWorkflowEndpoints(this WebApplication app)
@@ -29,11 +30,26 @@ public static class WarehouseWorkflowEndpoints
             catch (NotFoundException) { return Results.NotFound(); }
             catch (ValidationException ex) { return Results.BadRequest(ex.Message); }
         });
+        api.MapApplicationScreens();
         api.MapGet("/session", (IAntiforgery csrf, HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
             var tokens = csrf.GetAndStoreTokens(http);
             return Results.Ok(new { tokens.HeaderName, tokens.RequestToken });
+        });
+        api.MapGet("/account", (HttpContext http) =>
+        {
+            if (http.User.Role() is not { } role) return Results.Forbid();
+            return Results.Ok(new {
+                role = Localization.UiText.Role(role),
+                description = Localization.UiText.RoleDescription(role),
+                permissions = RolePermissions.For(role).Select(p => Localization.UiText.Permission(p))
+            });
+        });
+        api.MapPost("/account/password", async (PasswordChange input, DataEngineering.Application.Security.UserAppService users, CancellationToken ct) =>
+        {
+            await users.ChangeOwnPasswordAsync(input.Current, input.Next, ct);
+            return Results.NoContent();
         });
         api.MapGet("/connections", async (ConnectionAppService connections, CancellationToken ct) =>
             Results.Ok((await connections.ListAsync(false, ct)).Select(Connection)));
@@ -78,5 +94,8 @@ public static class WarehouseWorkflowEndpoints
         c.CanRead, c.CanWrite, c.CanEdit, c.LastTestSucceeded };
 
     private static object Status(ProfileJob job) => new { job.Id, job.ModelId, job.ModelName,
-        Status = job.Status.ToString(), job.Progress, job.Error, job.Submitted, job.GeneratedPipelines, job.ScenarioId };
+        Status = job.Status.ToString(), job.Progress, job.Error, job.Submitted, job.GeneratedPipelines, job.ScenarioId, job.TargetConnectionId, job.TargetSchema };
 }
+
+
+

@@ -6,6 +6,7 @@
    top bar, or by opening one): five workspaces. Each workspace's pages are tabs under the top bar (WorkspaceBar), so the
    sidebar stays short; the old entries all still exist and are listed in the README's old → new mapping. *@
 <nav class="side-nav">
+    @if (!dashboardOnly) { <a href="/workspace" data-enhance-nav="false"><Icon Name="layers" /><span class="nl">@UiText.Tr("Engineering workspace")</span></a> }
     @if (Inside)
     {
         <a class="nav-project" href="@OverviewHref" title="@(project?.Name ?? UiText.Tr("Shared space"))">

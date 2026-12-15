@@ -14,3 +14,4 @@ src/DataEngineering.Web/App_Data/
 *.pfx
 *.p12
 .env
+/frontend/node_modules/

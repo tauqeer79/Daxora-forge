@@ -1,0 +1,21 @@
+{
+  "experiment": "Maintenance capacity 85e240",
+  "sourceRows": 64,
+  "target": "duration",
+  "registeredVersion": 1,
+  "stage": "Staging",
+  "algorithm": "Linear",
+  "heldOut": 13,
+  "training": 51,
+  "r2": 0.974475650026855,
+  "mae": 2.1608467507985267,
+  "scored": 64,
+  "previewColumns": [
+    "ticket",
+    "district",
+    "duration",
+    "cost",
+    "inspection_date",
+    "Predicted_duration"
+  ]
+}

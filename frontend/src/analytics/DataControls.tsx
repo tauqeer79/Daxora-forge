@@ -74,7 +74,11 @@ export function DatasetPicker({
               <option key={p}>{p}</option>
             ))}
           </select>
-          <button className="btn small ghost" onClick={() => setOther(false)}>
+          <button
+            type="button"
+            className="btn small ghost"
+            onClick={() => setOther(false)}
+          >
             {t("Catalogued datasets")}
           </button>
         </>

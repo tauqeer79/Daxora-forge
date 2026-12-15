@@ -1,0 +1,100 @@
+export type DatasetRef = {
+  connectionId: string;
+  connectionName: string;
+  objectPath: string;
+};
+export type Summary = {
+  scoreName: string;
+  score: number | null;
+  trainRows: number;
+  testRows: number;
+  r2: number | null;
+  mae: number | null;
+  rmse: number | null;
+  accuracy: number | null;
+  auc: number | null;
+  macroF1: number | null;
+  notes: string[];
+  ranking: {
+    column: string;
+    association: number | null;
+    weight: number | null;
+    selected: boolean;
+  }[];
+};
+export type Importances = { column: string; drop: number }[];
+export type Curves = {
+  column: string;
+  numeric: boolean;
+  x: string[];
+  y: number[];
+}[];
+export type ExperimentRun = {
+  id: string;
+  number: number;
+  at: string;
+  by: string;
+  features: string[];
+  testShare: number;
+  seed: number;
+  lambda: number;
+  topK: number | null;
+  datasetRows: number;
+  datasetSampled: boolean;
+  summary: Summary;
+  algorithm: string;
+  settings: string;
+  seconds: number;
+  batch: string | null;
+  importance: Importances;
+  shap: Importances;
+  dependence: Curves;
+};
+export type Experiment = {
+  id: string;
+  name: string;
+  description: string;
+  dataset: DatasetRef;
+  target: string;
+  task: string;
+  createdBy: string;
+  createdAt: string;
+  runs: ExperimentRun[];
+};
+export type Job = {
+  id: string;
+  title: string;
+  status: string;
+  queuedAt: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  outcome: string;
+  runIds: string[];
+  agentName: string;
+  onAgent: boolean;
+};
+export type Model = {
+  id: string;
+  name: string;
+  version: number;
+  stage: string;
+  experimentId: string;
+  runId: string;
+  runNumber: number;
+  trainedOn: DatasetRef;
+  task: string;
+  target: string;
+  summary: Summary;
+  algorithm: string;
+  importance: Importances;
+  shap: Importances;
+  dependence: Curves;
+  scoringExpression: string | null;
+  registeredBy: string;
+  registeredAt: string;
+  watchStatus: string;
+  watchSummary: string;
+  shadow: boolean;
+};
+export const experimentsUrl = "/analytics/experiments",
+  modelsUrl = "/analytics/models";

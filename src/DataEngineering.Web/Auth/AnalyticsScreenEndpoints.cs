@@ -17,6 +17,8 @@ internal static class AnalyticsScreenEndpoints
         api.MapDataIqScreens();
         api.MapAskScreens();
         api.MapFeatureScreens();
+        api.MapLearningScreens();
+        api.MapPredictionScreens();
         var charts = api.MapGroup("/analytics/charts");
         charts.MapGet("", async (HttpContext http, ChartService service, CancellationToken ct) =>
             new { canEdit=http.User.Can(Permission.ManagePipelines), items=await service.ListAsync(ct) });

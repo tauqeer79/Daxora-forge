@@ -47,6 +47,7 @@ public sealed class DataIqService(
     IqStore store,
     FrameCache cache,
     SensitiveDataService sensitive,
+    ProjectService projects,
     IConnectionRepository connections,
     IConnectorRegistry registry,
     ConnectionAppService connectionService,
@@ -190,7 +191,39 @@ public sealed class DataIqService(
     public async Task<IReadOnlyList<Experiment>> ExperimentsAsync(CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return (await store.ExperimentsAsync(ct)).OrderByDescending(e => e.Runs.Select(r => r.At).DefaultIfEmpty(e.CreatedAt).Max()).ToList();
+        var visible=await VisibleSourcesAsync(ct);
+        return (await store.ExperimentsAsync(ct)).Where(e=>visible.Contains(e.Dataset.ConnectionId)).OrderByDescending(e => e.Runs.Select(r => r.At).DefaultIfEmpty(e.CreatedAt).Max()).ToList();
+    }
+
+    private async Task<HashSet<Guid>> VisibleSourcesAsync(CancellationToken ct)
+    {
+        var scope=await projects.ScopeAsync(ct);
+        return (await connections.ListAsync(ct)).Where(c=>scope.CanOpen(c.ProjectId)).Select(c=>c.Id).ToHashSet();
+    }
+
+    public async Task RequireExperimentEditAsync(Guid id,CancellationToken ct)
+    {
+        var e=(await store.ExperimentsAsync(ct)).FirstOrDefault(e=>e.Id==id) ?? throw new NotFoundException("The experiment no longer exists.");
+        await RequireDatasetEditAsync(e.Dataset.ConnectionId,ct);
+    }
+
+    public async Task RequireModelEditAsync(Guid id,CancellationToken ct)
+    {
+        var m=(await store.ModelsAsync(ct)).FirstOrDefault(m=>m.Id==id) ?? throw new NotFoundException("The model no longer exists.");
+        await RequireDatasetEditAsync(m.TrainedOn.ConnectionId,ct);
+    }
+
+    public async Task RequireModelFamilyEditAsync(string name,CancellationToken ct)
+    {
+        var ids=(await store.ModelsAsync(ct)).Where(m=>m.Name.Equals(name,StringComparison.OrdinalIgnoreCase))
+            .Select(m=>m.TrainedOn.ConnectionId).Distinct();
+        foreach(var id in ids) await RequireDatasetEditAsync(id,ct);
+    }
+
+    private async Task RequireDatasetEditAsync(Guid id,CancellationToken ct)
+    {
+        var c=await connections.GetAsync(id,ct) ?? throw new NotFoundException("The dataset connection is unavailable.");
+        await projects.RequireEditAsync(c.ProjectId,ct);
     }
 
     public async Task<Experiment> CreateExperimentAsync(string name, Guid connectionId, string objectPath, string target, string description, CancellationToken ct = default)
@@ -201,6 +234,7 @@ public sealed class DataIqService(
         if (!f.Has(target)) throw new ValidationException($"'{target}' is not a column of {objectPath}.");
         var task = Wrap(() => Training.InferTask(f[target]));
         var conn = await connections.GetAsync(connectionId, ct);
+        await RequireDatasetEditAsync(connectionId,ct);
         var e = new Experiment { Name = name.Trim(), Description = Text.Clean(description), Dataset = Ref(connectionId, objectPath, conn?.Name ?? ""), Target = f[target].Name, Task = task, CreatedBy = user.UserName };
         await store.UpdateExperimentsAsync(all =>
         {
@@ -214,6 +248,7 @@ public sealed class DataIqService(
     public async Task<(ExperimentRun Run, TrainResult Result)> RunExperimentAsync(Guid experimentId, TrainSpec spec, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
+        await RequireExperimentEditAsync(experimentId,ct);
         var e = (await store.ExperimentsAsync(ct)).FirstOrDefault(x => x.Id == experimentId) ?? throw new NotFoundException("The experiment no longer exists.");
         var f = await LoadAsync(e.Dataset.ConnectionId, e.Dataset.ObjectPath, ct);
         var result = Wrap(() => Training.Train(f, spec with { Target = e.Target, Task = e.Task }));
@@ -241,6 +276,7 @@ public sealed class DataIqService(
     public async Task DeleteExperimentAsync(Guid id, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
+        await RequireExperimentEditAsync(id,ct);
         if ((await store.ModelsAsync(ct)).Any(m => m.ExperimentId == id && m.Stage != ModelStage.Archived))
             throw new ValidationException("A registered model comes from this experiment. Archive it first.");
         var name = await store.UpdateExperimentsAsync(all => { var e = all.FirstOrDefault(x => x.Id == id) ?? throw new NotFoundException("The experiment no longer exists."); all.Remove(e); return e.Name; }, ct);
@@ -252,15 +288,18 @@ public sealed class DataIqService(
     public async Task<IReadOnlyList<RegisteredModel>> ModelsAsync(CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return (await store.ModelsAsync(ct)).OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ThenByDescending(m => m.Version).ToList();
+        var visible=await VisibleSourcesAsync(ct);
+        return (await store.ModelsAsync(ct)).Where(m=>visible.Contains(m.TrainedOn.ConnectionId)).OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ThenByDescending(m => m.Version).ToList();
     }
 
     public async Task<RegisteredModel> RegisterAsync(Guid experimentId, Guid runId, string name, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
+        await RequireExperimentEditAsync(experimentId,ct);
         var e = (await store.ExperimentsAsync(ct)).FirstOrDefault(x => x.Id == experimentId) ?? throw new NotFoundException("The experiment no longer exists.");
         var run = e.Runs.FirstOrDefault(r => r.Id == runId) ?? throw new NotFoundException("The run no longer exists.");
         if (string.IsNullOrWhiteSpace(name)) throw new ValidationException("Give the model a name.");
+        await RequireModelFamilyEditAsync(name.Trim(),ct);
         string? expr = null;
         if (run.Algorithm == Algorithms.Linear && run.Model.Task != ModelTask.MultiClassification && !run.Model.Features.Any(x => x.Part is not null)) expr = ScoringExpression.For(run.Model);
         var scoring = Clone(run.Scoring ?? AutoMl.FromLinear(run.Model));
@@ -294,6 +333,7 @@ public sealed class DataIqService(
     /// <summary>Production needs the Deploy permission; one version per name is in Production, the previous one is archived.</summary>
     public async Task SetStageAsync(Guid modelId, ModelStage stage, CancellationToken ct = default)
     {
+        await RequireModelEditAsync(modelId,ct);
         var user = await guard.RequireAsync(stage == ModelStage.Production ? Permission.DeployPipelines : Permission.ManagePipelines, ct);
         var label = await store.UpdateModelsAsync(all =>
         {
@@ -311,7 +351,7 @@ public sealed class DataIqService(
     public async Task<ScoreView> ScoreAsync(Guid modelId, Guid connectionId, string objectPath, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.TestConnections, ct);
-        var m = (await store.ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
+        var m = (await ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
         var f = await LoadAsync(connectionId, objectPath, ct);
         var sm = Portable(m);
         var missing = sm.Features.Select(x => x.Input).Distinct().Where(c => !f.Has(c)).ToList();
@@ -363,7 +403,7 @@ public sealed class DataIqService(
     public async Task<List<StepDefinition>> ScoringStepsAsync(Guid modelId, string prefix, ScoreMode mode, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
-        var m = (await store.ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
+        var m = (await ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
         if (m.Stage == ModelStage.Archived) throw new ValidationException("Archived models cannot be added to a pipeline.");
         if (mode == ScoreMode.Formula && !CanBeFormula(m)) throw new ValidationException(m.Algorithm != Algorithms.Linear
             ? $"{Algorithms.Label(m.Algorithm)} models run as a Score step; only linear models become formulas."
@@ -391,7 +431,7 @@ public sealed class DataIqService(
     public async Task<Application.Pipelines.SaveResult> AddToPipelineAsync(Guid modelId, Guid pipelineId, string outputColumn, ScoreMode mode, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ManagePipelines, ct);
-        var m = (await store.ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
+        var m = (await ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
         var steps = await ScoringStepsAsync(modelId, outputColumn, mode, ct);
         var p = await pipelines.GetAsync(pipelineId, ct);
         p.Steps.RemoveAll(s => s.Kind is StepKind.Derive or StepKind.Score && s.Name.StartsWith($"Score: {m.Name} v", StringComparison.OrdinalIgnoreCase));
@@ -443,7 +483,7 @@ public sealed class DataIqService(
     public async Task<Application.Pipelines.SaveResult> MoveUsageAsync(Guid modelId, Guid pipelineId, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
-        var m = (await store.ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
+        var m = (await ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
         var p = await pipelines.GetAsync(pipelineId, ct);
         var old = p.Steps.Where(st => UsedVersion(st, m.Name) is not null).ToList();
         if (old.Count == 0) throw new ValidationException($"{p.Name} does not score with {m.Name}.");
@@ -478,6 +518,7 @@ public sealed class DataIqService(
     public async Task<IReadOnlyList<ExperimentRun>> AutoMlAsync(Guid experimentId, AutoMlSpec spec, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
+        await RequireExperimentEditAsync(experimentId,ct);
         var e = (await store.ExperimentsAsync(ct)).FirstOrDefault(x => x.Id == experimentId) ?? throw new NotFoundException("The experiment no longer exists.");
         var f = await LoadAsync(e.Dataset.ConnectionId, e.Dataset.ObjectPath, ct);
         PythonEngine? python = null;
@@ -512,7 +553,7 @@ public sealed class DataIqService(
     public async Task<RowExplanation> ExplainRowAsync(Guid modelId, Guid connectionId, string objectPath, int row, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.TestConnections, ct);
-        var m = (await store.ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
+        var m = (await ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
         var f = await LoadAsync(connectionId, objectPath, ct);
         if (row < 0 || row >= f.Rows) throw new ValidationException($"Choose a row from 1 to {f.Rows:N0}.");
         var sm = Portable(m);
@@ -534,7 +575,7 @@ public sealed class DataIqService(
     public async Task<ModelMonitor> MonitorAsync(Guid modelId, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
-        var m = (await store.ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
+        var m = (await ModelsAsync(ct)).FirstOrDefault(x => x.Id == modelId) ?? throw new NotFoundException("The model no longer exists.");
         return await MonitorCoreAsync(m, ct);
     }
 

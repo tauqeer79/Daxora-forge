@@ -32,12 +32,13 @@
     "remaining": "Verified precision and scale, three PostgreSQL executions, watermark reset, schedule creation and compiler package hash. Backfill, plug-ins, scoring selectors, and exhaustive per-step parity still require action-level comparison."
   },
   "/models": {
-    "status": "User operations verified",
+    "status": "Full functional parity verified",
     "evidence": [
       "reports/evidence/overnight/designers/designer-catalog-browser.json",
-      "reports/evidence/overnight/designers/designer-job-cancellation.json"
+      "reports/evidence/overnight/designers/designer-job-cancellation.json",
+      "reports/evidence/overnight/designers/designer-model-refresh.json"
     ],
-    "remaining": "Native model listing, navigation and running discovery cancellation verified. Manifest download and refresh of a published warehouse await action-level verification."
+    "remaining": "Verified model browsing, durable cancellation, destination-aware review links, all generated pipeline links, warehouse manifest access and autonomous refresh with three independently reconciled destination tables."
   },
   "/models/new": {
     "status": "User operations verified",
@@ -137,14 +138,15 @@
     "remaining": "Real project graph, details, collapse persistence, presentation and search verified. Keyboard navigation, polling, selected-node Copilot and upstream rebuild operations require direct comparison."
   },
   "/step-groups": {
-    "status": "User operations verified",
+    "status": "Full functional parity verified",
     "evidence": [
       "reports/evidence/overnight/designers/engineering-screen-browser.json",
       "reports/evidence/overnight/designers/pipeline-version-browser.json",
       "reports/evidence/overnight/designers/designer-profile-forms-groups.json",
-      "reports/evidence/overnight/designers/designer-readonly-parity.json"
+      "reports/evidence/overnight/designers/designer-readonly-parity.json",
+      "reports/evidence/overnight/designers/designer-pager-comparison.json"
     ],
-    "remaining": "Verified usage, downstream updates, versioned copies, deletion, search, original descriptions and version rendering, and read-only viewers. Numbered pagination awaits boundary coverage."
+    "remaining": "Verified create, edit, downstream version update, deletion, read-only access and original list fields. A 26-group fixture checked both pages and all 26 returned after changing the page size."
   },
   "/run-forms": {
     "status": "User operations verified",

@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "Classic links validated manifest and generated pipelines",
+    "Classic keeps approved destination on model review",
+    "React links validated manifest and generated pipelines",
+    "React keeps approved destination on model review",
+    "Independent physical row counts match the three fixture sources",
+    "Refresh continues after leaving model list and completes",
+    "Active manifest identifies previous version and all three tables",
+    "Refreshed physical warehouse still reconciles across all three tables"
+  ],
+  "run": "213139",
+  "status": "passed",
+  "original": "f69761c0-880b-4f53-ac39-dfed419ba122",
+  "refreshed": "b30e0cbe-e81e-41ba-909a-17a2e3f3b659",
+  "schema": "designer_published_201754",
+  "counts": {
+    "public.holdout_venue": 2,
+    "public.holdout_probe": 4,
+    "public.holdout_admission": 4
+  }
+}

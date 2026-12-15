@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "Classic first page contains expected 25 numbered records",
+    "Classic last record reached without omissions or repeats",
+    "Classic size change retains all 26 records",
+    "React first page contains expected 25 numbered records",
+    "React last record reached without omissions or repeats",
+    "React size change retains all 26 records"
+  ],
+  "run": "213210",
+  "status": "passed",
+  "scope": "Page boundary 213210 ",
+  "pipeline": "d2e75285-250c-4380-812e-98916ec3eed0"
+}

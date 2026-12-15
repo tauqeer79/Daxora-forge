@@ -1,0 +1,132 @@
+{
+  "model": "08d41054-4d1d-46ae-8d18-07ee7a1b34d6",
+  "seconds": 24.062,
+  "proposals": [
+    {
+      "from": "ud82f186c_agents",
+      "to": "ud82f186c_teams",
+      "columns": [
+        [
+          "code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 1,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud82f186c_teams",
+      "to": "ud82f186c_agents",
+      "columns": [
+        [
+          "code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 1,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud82f186c_cases",
+      "to": "ud82f186c_teams",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.95,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud82f186c_cases",
+      "to": "ud82f186c_agents",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.95,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud82f186c_payments",
+      "to": "ud82f186c_settlement_owners",
+      "columns": [
+        [
+          "payee_token",
+          "ledger_label"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.825,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    }
+  ],
+  "correctDefiniteCandidates": 1,
+  "definiteTruth": 2,
+  "missingDefinite": [
+    [
+      "ud82f186c_meter_readings",
+      "ud82f186c_tariff_revisions",
+      [
+        [
+          "billing_code",
+          "tier"
+        ],
+        [
+          "cycle",
+          "effective_on"
+        ],
+        [
+          "origin",
+          "territory"
+        ]
+      ]
+    ]
+  ],
+  "ambiguousPresented": 2,
+  "additionalProposals": [
+    [
+      "ud82f186c_teams",
+      "ud82f186c_agents",
+      [
+        [
+          "code",
+          "code"
+        ]
+      ]
+    ],
+    [
+      "ud82f186c_agents",
+      "ud82f186c_teams",
+      [
+        [
+          "code",
+          "code"
+        ]
+      ]
+    ]
+  ],
+  "sourceRows": 1334
+}

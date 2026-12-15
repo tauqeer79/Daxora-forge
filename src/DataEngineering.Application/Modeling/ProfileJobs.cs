@@ -112,9 +112,16 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         if (target == Guid.Empty || !(await connections.GetAsync(target, ct)).CanWrite) throw new ValidationException("Choose a writable destination connection.");
         var job=new ProfileJob { OwnerId=user.Id,GenerationModelId=model.Id,DesignRevision=model.UpdatedAt,ModelName=model.Name,
             TargetConnectionId=target,TargetSchema=schema.Trim(),IncludeAggregates=aggregates,PublishApproved=publishApproved };
-        return (await jobs.ChangeAsync(all=>all.FirstOrDefault(j=>j.OwnerId==user.Id && j.GenerationModelId==modelId &&
-            j.DesignRevision==job.DesignRevision && j.TargetConnectionId==target && j.TargetSchema==job.TargetSchema &&
-            j.IncludeAggregates==aggregates && j.PublishApproved == publishApproved && j.Status is RunStatus.Queued or RunStatus.Running) ?? job,ct))!;
+        return (await jobs.ChangeAsync(all =>
+        {
+            if (publishApproved && all.Any(j => (j.AnalysisModelId == modelId || j.AnalyzeAfterDiscovery && j.ModelId == modelId) &&
+                    j.Status != RunStatus.Succeeded && j.Submitted >= model.AiAnalyzedAt))
+                throw new ValidationException("The latest requested warehouse analysis is pending or unsuccessful. Complete it before approving publication.");
+            return all.FirstOrDefault(j => j.OwnerId == user.Id && j.GenerationModelId == modelId &&
+                j.DesignRevision == job.DesignRevision && j.TargetConnectionId == target && j.TargetSchema == job.TargetSchema &&
+                j.IncludeAggregates == aggregates && j.PublishApproved == publishApproved &&
+                (j.Status is RunStatus.Queued or RunStatus.Running || publishApproved && j.Status == RunStatus.Succeeded)) ?? job;
+        }, ct))!;
     }
     public async Task<ProfileJob> SubmitAnalysisAsync(Guid modelId, bool shareSamples, CancellationToken ct = default)
     {

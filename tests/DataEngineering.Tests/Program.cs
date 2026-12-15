@@ -50,6 +50,36 @@ if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_VOLUME_ROWS"),out va
 if (Environment.GetEnvironmentVariable("DAXORA_WIDE_WAREHOUSE") == "1")
     Test("warehouse publication 50 - industrial ledger", () => WarehouseAcceptance.Publish("industrial", "movement",
         Enumerable.Range(1, 49).Select(i => $"attribute_{i}").ToArray()));
+Test("Published composite verification measures empty, nullable, orphaned and duplicate-target references", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT") is not { } port)
+    { TestCoverage.Omit("Private PostgreSQL fixture unavailable"); return; }
+    var password = Environment.GetEnvironmentVariable("PGPASSWORD");
+    var cs = new Npgsql.NpgsqlConnectionStringBuilder { Host = "127.0.0.1", Port = int.Parse(port), Database = "postgres", Username = "daxora", Password = password };
+    await using var db = new Npgsql.NpgsqlConnection(cs.ConnectionString);
+    await db.OpenAsync();
+    var schema = "reference_" + Guid.NewGuid().ToString("N");
+    async Task Execute(string sql) { await using var cmd = new Npgsql.NpgsqlCommand(sql, db); await cmd.ExecuteNonQueryAsync(); }
+    await Execute($"CREATE SCHEMA {schema}");
+    try
+    {
+        await Execute($"CREATE TABLE {schema}.observations (site integer, device integer); CREATE TABLE {schema}.equipment (plant integer, instrument integer);");
+        var pg = new DbSql.PostgresConnector();
+        var context = new ConnectorContext(new Dictionary<string,string> { ["host"]="127.0.0.1", ["port"]=port, ["database"]="postgres", ["username"]="daxora", ["ssl"]="Disable" }, password, TimeSpan.FromSeconds(10));
+        Task<CompositeLink?> Measure(bool includeEmpty) => pg.VerifyCandidateAsync(context, schema + ".observations", schema + ".equipment",
+            [new("site","plant"), new("device","instrument")], default, includeEmpty);
+        Assert.True(await Measure(false) is null, "empty data cannot establish a new relationship");
+        var empty = await Measure(true);
+        Assert.True(empty is { ComparedRows: 0, NullRows: 0, OrphanRows: 0, SourceUnique: false }, "known relationship on empty tables");
+        await Execute($"INSERT INTO {schema}.observations VALUES (1,NULL),(NULL,3),(NULL,NULL);");
+        Assert.True(await Measure(true) is { ComparedRows: 0, NullRows: 3, OrphanRows: 0 }, "optional foreign keys");
+        await Execute($"INSERT INTO {schema}.equipment VALUES(1,2); INSERT INTO {schema}.observations VALUES (1,2),(1,2),(4,5);");
+        Assert.True(await Measure(true) is { ComparedRows: 3, NullRows: 3, OrphanRows: 1, DistinctTuples: 2, MatchedTuples: 1 }, "composite orphan counts");
+        await Execute($"INSERT INTO {schema}.equipment VALUES (1,2)");
+        Assert.True(await Measure(true) is null, "duplicate parent would cause fan-out");
+    }
+    finally { await Execute($"DROP SCHEMA {schema} CASCADE"); }
+});
 Test("Exact warehouse decimals fail on previously unseen precision without rounding financial or identity values", () =>
 {
     var target = new ColumnType(CanonicalType.Decimal, null, 38, 10) { RequireExactDecimal = true };

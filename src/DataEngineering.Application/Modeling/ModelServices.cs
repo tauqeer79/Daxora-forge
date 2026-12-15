@@ -514,6 +514,10 @@ public sealed class ModelAppService(
             }
             design.WarehouseSemantics = semantics with { Relationships = semantics.Relationships.Select(MapDestination).ToList() };
         }
+        var repeatedTarget = results.GroupBy(r => r.Design.Target.Table, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(group => group.Count() > 1);
+        if (repeatedTarget is not null)
+            throw new ValidationException($"More than one generated load would write {schema}.{repeatedTarget.Key}. Review the business names.");
         if (model.IncludeCalendar)
         {
             var factPlans = results.Where(p => !p.Aggregate && p.Entity.Role == EntityRole.Fact).ToList();
@@ -545,6 +549,10 @@ public sealed class ModelAppService(
                 results.Add(new(fact.Entity,calendar,false));
             }
         }
+        var sourcePaths = model.Entities.Where(e => e.ConnectionId == targetConnectionId)
+            .Select(e => e.ObjectPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (results.Any(r => sourcePaths.Contains(ConnectorExtensions.JoinObjectPath(schema, r.Design.Target.Table))))
+            throw new ValidationException("A generated destination overlaps a selected source table. Choose another destination schema.");
         foreach (var generated in results)
         {
             foreach (var step in generated.Design.Steps.Where(s => s.Kind is StepKind.Lookup or StepKind.DimensionMember or StepKind.Aggregate))
@@ -1038,7 +1046,7 @@ public sealed class ModelAppService(
             throw new ValidationException("Warehouse recommendations must complete before approval.");
         var revision = model.UpdatedAt;
         var n = await ApplyRecommendationsAsync(model, minConfidence, approveDeclared, user.UserName, ct);
-        model.UpdatedAt = DateTimeOffset.UtcNow;
+        if (n > 0) model.UpdatedAt = DateTimeOffset.UtcNow;
         if (!await models.TrySaveRevisionAsync(model, revision, ct)) throw new ValidationException("The model changed during approval. Reload the recommendations.");
         await audit.WriteAsync(user.UserName, "model.ai-apply", model.Name, $"{n} changes at confidence ≥ {minConfidence:P0}", ct: ct);
         return n;

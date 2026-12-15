@@ -25,7 +25,7 @@
                 <tr class="@(selected?.Id == gg.Id ? "selected" : "")">
                     <td><b>@gg.Name</b>@if (gg.Description.Length > 0) { <div class="small muted">@gg.Description</div> }</td>
                     <td class="small">@string.Join(" → ", gg.Steps.Select(s => string.IsNullOrWhiteSpace(s.Name) ? s.Kind.ToString() : s.Name))</td>
-                    <td class="right">v@gg.Version</td>
+                    <td class="right">v@(gg.Version)</td>
                     <td class="small">@Clock.Format(gg.UpdatedAt) · @gg.UpdatedBy</td>
                     <td><button class="btn small" @onclick="() => Open(gg)">@UiText.Tr("Open")</button></td>
                 </tr>
@@ -38,7 +38,7 @@
 @if (selected is not null)
 {
     <section class="panel">
-        <div class="panel-head"><h2>@selected.Name <span class="chip">v@selected.Version</span></h2>
+        <div class="panel-head"><h2>@selected.Name <span class="chip">v@(selected.Version)</span></h2>
             <button class="btn small ghost" @onclick="() => selected = null">✕</button></div>
         @if (canEdit)
         {
@@ -61,14 +61,14 @@
                 <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Uses")</th><th>@UiText.Tr("Status")</th></tr></thead>
                 <tbody>@foreach (var u in usages)
                 {
-                    <tr><td><a href="/pipelines/@u.PipelineId">@u.PipelineName</a></td><td>v@u.UsedVersion</td>
+                    <tr><td><a href="/pipelines/@u.PipelineId">@u.PipelineName</a></td><td>v@(u.UsedVersion)</td>
                         <td>@if (u.Outdated) { <span class="chip warn">@UiText.Tr("update available")</span> } else { <span class="chip ok">@UiText.Tr("up to date")</span> }</td></tr>
                 }</tbody>
             </table>
             @if (canEdit && usages.Any(u => u.Outdated))
             {
                 <p class="small muted">@UiText.Tr("Updating replaces each pipeline's copy of these steps (including any local edits to them) with the latest version, then saves the pipeline as a new version. Pipelines that no longer validate are listed and left unchanged.")</p>
-                <button class="btn primary" disabled="@Busy" @onclick="UpdateAll">@if (Busy) { <span class="spinner"></span> }@UiText.Tr("Update all pipelines to") v@selected.Version</button>
+                <button class="btn primary" disabled="@Busy" @onclick="UpdateAll">@if (Busy) { <span class="spinner"></span> }@UiText.Tr("Update all pipelines to") v@(selected.Version)</button>
             }
             @if (updates is { Count: > 0 })
             {

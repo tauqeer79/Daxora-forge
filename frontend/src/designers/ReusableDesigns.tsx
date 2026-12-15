@@ -29,6 +29,7 @@ type RunPipeline = {
   description: string;
   status: string | null;
   runId: string | null;
+  lastQueuedAt: string | null;
 };
 export function RunForms() {
   const q = useQuery({
@@ -108,7 +109,10 @@ export function RunForms() {
                     <td>{r.inputs.map((i) => i.label || i.name).join(", ")}</td>
                     <td>
                       {r.runId ? (
-                        <a href={"/runs/" + r.runId}>{r.status}</a>
+                        <a href={"/runs/" + r.runId}>
+                          {r.status}
+                          {r.lastQueuedAt ? " · " + when(r.lastQueuedAt) : ""}
+                        </a>
                       ) : (
                         "—"
                       )}
@@ -138,6 +142,7 @@ export function RunForms() {
           className="panel"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!row.canRun) return;
             void a.run(async () => {
               const inputs = Object.fromEntries(
                 row.inputs.map((i) => [
@@ -156,7 +161,12 @@ export function RunForms() {
             });
           }}
         >
-          <h2>{row.name}</h2>
+          <div className="panel-head">
+            <h2>{row.name}</h2>
+            <button type="button" onClick={() => set("")}>
+              {t("Close")}
+            </button>
+          </div>
           {row.inputs.map((i) => (
             <label key={i.name}>
               {i.label || i.name}
@@ -207,7 +217,7 @@ export function RunForms() {
 }
 
 type Group = {
-  updatedBy?:string;
+  updatedBy?: string;
   id: string;
   name: string;
   description: string;
@@ -286,7 +296,7 @@ export function StepGroups() {
           <table className="data">
             <thead>
               <tr>
-                {["Group", "Version", "Steps", "Updated"].map((x) => (
+                {["Group", "Steps", "Version", "Updated"].map((x) => (
                   <th key={x}>{t(x)}</th>
                 ))}
               </tr>
@@ -298,10 +308,15 @@ export function StepGroups() {
                     <button className="btn ghost" onClick={() => open(g)}>
                       {g.name}
                     </button>
+                    {g.description && (
+                      <div className="muted small">{g.description}</div>
+                    )}
                   </td>
-                  <td>{g.version}</td>
-                  <td>{g.steps.length}</td>
-                  <td>{when(g.updatedAt)} · {g.updatedBy}</td>
+                  <td>{g.steps.map((s) => s.name || s.kind).join(" → ")}</td>
+                  <td>v{g.version}</td>
+                  <td>
+                    {when(g.updatedAt)} · {g.updatedBy}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -311,7 +326,12 @@ export function StepGroups() {
       </section>
       {group && (
         <section className="panel">
-          <div className="panel-head"><h2>{group.name} · v{group.version}</h2><button onClick={()=>select("")}>{t("Close")}</button></div>
+          <div className="panel-head">
+            <h2>
+              {group.name} · v{group.version}
+            </h2>
+            <button onClick={() => select("")}>{t("Close")}</button>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -424,6 +444,7 @@ type Snippet = {
   language: number;
   code: string;
   updatedAt: string;
+  updatedBy?: string;
 };
 export function CodeLibrary() {
   const q = useQuery({
@@ -488,182 +509,226 @@ export function CodeLibrary() {
       </Title>
       <QueryState loading={q.isLoading} error={q.error ?? a.error} />
       {a.message && <p role="status">{a.message}</p>}
-      <section className="panel">
-        <div className="toolbar">
-          <input
-            aria-label={t("Search code library")}
-            value={search}
-            onChange={(e) => find(e.target.value)}
-            type="search"
-          />
-          <select
-            aria-label={t("Language")}
-            value={filter}
-            onChange={(e) => lang(e.target.value)}
-          >
-            <option value="">{t("All languages")}</option>
-            {q.data?.languages.map((v, i) => (
-              <option value={i} key={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
-        {!rows.length && q.isSuccess ? (
-          <p>{t("No matching snippets.")}</p>
-        ) : (
-          <ul>
-            {rows.map((s) => (
-              <li key={s.id}>
-                <button className="btn ghost" onClick={() => open(s)}>
-                  {s.name}
-                </button>{" "}
-                · {q.data?.languages[s.language]} · {s.description}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      {draft && (
+      <div className="lib-layout">
         <section className="panel">
-          <h2>{draft.id ? draft.name : t("New snippet")}</h2>
-          {!draft.id && (
-            <details>
-              <summary>{t("Snippet templates")}</summary>
-              <div className="toolbar">
-                {q.data?.templates?.map((template) => (
-                  <button
-                    key={template.name}
-                    onClick={() =>
-                      open({
-                        ...draft,
-                        name: template.name,
-                        description: template.description,
-                        language: template.lang,
-                        code: template.code,
-                      })
-                    }
-                  >
-                    {t(template.title)}
-                  </button>
-                ))}
-              </div>
-            </details>
-          )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void a.run(async () => {
-                const item = draft.id
-                  ? draft
-                  : { ...draft, id: crypto.randomUUID() };
-                await api(
-                  "/engineering/library" + (draft.id ? "/" + draft.id : ""),
-                  draft.id ? "PUT" : "POST",
-                  item,
+          <div className="toolbar">
+            <input
+              aria-label={t("Search code library")}
+              value={search}
+              onChange={(e) => find(e.target.value)}
+              type="search"
+            />
+            <select
+              aria-label={t("Language")}
+              value={filter}
+              onChange={(e) => lang(e.target.value)}
+            >
+              <option value="">{t("All languages")}</option>
+              {q.data?.languages.map((v, i) => (
+                <option value={i} key={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </div>
+          {!rows.length && q.isSuccess ? (
+            <p>{t("No matching snippets.")}</p>
+          ) : (
+            <div>
+              {(q.data?.languages ?? []).map((lang, i) => {
+                const items = rows.filter((s) => s.language === i);
+                return (
+                  items.length > 0 && (
+                    <section key={lang}>
+                      <h3>
+                        {t(
+                          lang === "Python" ? "Python modules" : "SQL snippets",
+                        )}
+                      </h3>
+                      <ul className="proj-items">
+                        {items.map((s) => (
+                          <li key={s.id}>
+                            <button
+                              className="btn ghost"
+                              onClick={() => open(s)}
+                            >
+                              {s.name}
+                            </button>{" "}
+                            <span className="small muted">
+                              {t(s.projectId ? "Project" : "Shared")} ·{" "}
+                              {s.updatedBy}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )
                 );
-                set(undefined);
-                await q.refetch();
-                a.notify(t("Snippet saved."));
-              });
-            }}
-          >
-            <fieldset disabled={!q.data?.canEdit || a.busy}>
-              <label>
-                {t("Name")}
-                <input
-                  required
-                  value={draft.name}
-                  onChange={(e) => set({ ...draft, name: e.target.value })}
-                />
-              </label>
-              <label>
-                {t("Description")}
-                <input
-                  value={draft.description}
-                  onChange={(e) =>
-                    set({ ...draft, description: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                {q.data?.languages[draft.language]}
-                <textarea
-                  aria-label={t("Snippet code")}
-                  className="designer-code"
-                  required
-                  value={draft.code}
-                  onChange={(e) => set({ ...draft, code: e.target.value })}
-                />
-              </label>
-            </fieldset>
-            {q.data?.canEdit && (
-              <button className="btn primary" disabled={a.busy}>
-                {t("Save snippet")}
-              </button>
-            )}
-            <button type="button" onClick={() => set(undefined)}>
-              {t("Close")}
-            </button>
-          </form>
-          {draft.id && (
-            <>
-              <h3>{t("Try in a notebook")}</h3>
-              <SourcePicker
-                source={src}
-                setSource={(s) => {
-                  source(s);
-                  pick([]);
-                }}
-                selected={picked}
-                choose={pick}
-                single
-              />
-              <button
-                disabled={a.busy || !picked.length}
-                onClick={() =>
-                  a.run(async () => {
-                    const res = await api<{ id: string }>(
-                      "/engineering/library/" + draft.id + "/notebook",
-                      "POST",
-                      { connectionId: src, objectPath: picked[0].path },
-                    );
-                    location.assign("/notebooks/" + res.id);
-                  })
-                }
-              >
-                {t("Open in a notebook")}
-              </button>
-              {q.data?.canEdit &&
-                (confirm ? (
-                  <>
+              })}
+            </div>
+          )}
+        </section>
+        {!draft && (
+          <section className="panel">
+            <h2>{t("Write it once, use it in every pipeline")}</h2>
+            <p>
+              {t(
+                "SQL snippets run against the input rows of a pipeline step or notebook.",
+              )}
+            </p>
+            <p>
+              {t(
+                "Python modules can be imported in a Python step or notebook cell.",
+              )}
+            </p>
+          </section>
+        )}
+        {draft && (
+          <section className="panel">
+            <h2>{draft.id ? draft.name : t("New snippet")}</h2>
+            {!draft.id && (
+              <details>
+                <summary>{t("Snippet templates")}</summary>
+                <div className="toolbar">
+                  {q.data?.templates?.map((template) => (
                     <button
-                      disabled={a.busy}
+                      key={template.name}
                       onClick={() =>
-                        a.run(async () => {
-                          await api(
-                            "/engineering/library/" + draft.id,
-                            "DELETE",
-                          );
-                          set(undefined);
-                          await q.refetch();
-                          a.notify(t("Snippet deleted."));
+                        open({
+                          ...draft,
+                          name: template.name,
+                          description: template.description,
+                          language: template.lang,
+                          code: template.code,
                         })
                       }
                     >
-                      {t("Confirm delete")}
+                      {t(template.title)}
                     </button>
-                    <button onClick={() => ask(false)}>{t("Keep")}</button>
-                  </>
-                ) : (
-                  <button onClick={() => ask(true)}>
-                    {t("Delete snippet")}
-                  </button>
-                ))}
-            </>
-          )}
-        </section>
-      )}
+                  ))}
+                </div>
+              </details>
+            )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void a.run(async () => {
+                  const item = draft.id
+                    ? draft
+                    : { ...draft, id: crypto.randomUUID() };
+                  await api(
+                    "/engineering/library" + (draft.id ? "/" + draft.id : ""),
+                    draft.id ? "PUT" : "POST",
+                    item,
+                  );
+                  set(undefined);
+                  await q.refetch();
+                  a.notify(t("Snippet saved."));
+                });
+              }}
+            >
+              <fieldset disabled={!q.data?.canEdit || a.busy}>
+                <label>
+                  {t("Name")}
+                  <input
+                    required
+                    value={draft.name}
+                    onChange={(e) => set({ ...draft, name: e.target.value })}
+                  />
+                </label>
+                <label>
+                  {t("Description")}
+                  <input
+                    value={draft.description}
+                    onChange={(e) =>
+                      set({ ...draft, description: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  {q.data?.languages[draft.language]}
+                  <textarea
+                    aria-label={t("Snippet code")}
+                    className="designer-code"
+                    required
+                    value={draft.code}
+                    onChange={(e) => set({ ...draft, code: e.target.value })}
+                  />
+                </label>
+              </fieldset>
+              {q.data?.canEdit && (
+                <button className="btn primary" disabled={a.busy}>
+                  {t("Save snippet")}
+                </button>
+              )}
+              <button type="button" onClick={() => set(undefined)}>
+                {t("Close")}
+              </button>
+            </form>
+            {draft.id && (
+              <p className="muted small">
+                {t("Updated")} {when(draft.updatedAt)} · {draft.updatedBy}
+              </p>
+            )}
+            {draft.id && (
+              <>
+                <h3>{t("Try in a notebook")}</h3>
+                <SourcePicker
+                  source={src}
+                  setSource={(s) => {
+                    source(s);
+                    pick([]);
+                  }}
+                  selected={picked}
+                  choose={pick}
+                  single
+                />
+                <button
+                  disabled={a.busy || !picked.length}
+                  onClick={() =>
+                    a.run(async () => {
+                      const res = await api<{ id: string }>(
+                        "/engineering/library/" + draft.id + "/notebook",
+                        "POST",
+                        { connectionId: src, objectPath: picked[0].path },
+                      );
+                      location.assign("/notebooks/" + res.id);
+                    })
+                  }
+                >
+                  {t("Open in a notebook")}
+                </button>
+                {q.data?.canEdit &&
+                  (confirm ? (
+                    <>
+                      <button
+                        disabled={a.busy}
+                        onClick={() =>
+                          a.run(async () => {
+                            await api(
+                              "/engineering/library/" + draft.id,
+                              "DELETE",
+                            );
+                            set(undefined);
+                            await q.refetch();
+                            a.notify(t("Snippet deleted."));
+                          })
+                        }
+                      >
+                        {t("Confirm delete")}
+                      </button>
+                      <button onClick={() => ask(false)}>{t("Keep")}</button>
+                    </>
+                  ) : (
+                    <button onClick={() => ask(true)}>
+                      {t("Delete snippet")}
+                    </button>
+                  ))}
+              </>
+            )}
+          </section>
+        )}
+      </div>
     </>
   );
 }

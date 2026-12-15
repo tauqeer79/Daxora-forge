@@ -1,3 +1,4 @@
+import { PipelineContractPanel } from "../modules/PipelineContractPanel";
 import { RuntimeOptions } from "./RuntimeOptions";
 import { MappingDetails } from "./MappingDetails";
 import { t } from "../i18n";
@@ -882,6 +883,7 @@ export function Editor({
       {!creating && (
         <RuntimeOptions {...{ design, doc, edit, editable, path, dirty }} />
       )}
+      {!creating && <PipelineContractPanel pipelineId={design.id} design={design} />}
       <PipelinePolicies
         design={design}
         edit={edit}

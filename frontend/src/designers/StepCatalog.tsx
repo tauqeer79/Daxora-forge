@@ -21,9 +21,12 @@ export function StepsCatalog({ aggregates }: { aggregates: boolean }) {
     queryFn: () => api<StepRow[]>("/designer/catalog/steps"),
   });
   const [search, filter] = useState(""),
-    [kind, select] = useState("");
+    [kind, select] = useState(""),
+    [branches, showBranches] = useState(false);
   const rows = (q.data ?? []).filter(
-      (r) => !aggregates || ["Aggregate", "Pivot"].includes(r.kind),
+      (r) =>
+        aggregates === ["Aggregate", "Pivot"].includes(r.kind) &&
+        (branches || !r.branch),
     ),
     options = [...new Set(rows.map((r) => r.kind))].sort();
   const found = rows.filter(
@@ -42,7 +45,11 @@ export function StepsCatalog({ aggregates }: { aggregates: boolean }) {
             ? "Group, sum, count and pivot steps across your pipelines."
             : "Every transformation step across your pipelines."
         }
-      />
+      >
+        <a className="btn primary" href="/pipelines/new">
+          {t(aggregates ? "New aggregate pipeline" : "New pipeline")}
+        </a>
+      </Title>
       <QueryState loading={q.isLoading} error={q.error} />
       <section className="panel">
         <div className="toolbar">
@@ -63,8 +70,17 @@ export function StepsCatalog({ aggregates }: { aggregates: boolean }) {
               <option key={k}>{k}</option>
             ))}
           </select>
+          <label>
+            <input
+              type="checkbox"
+              checked={branches}
+              onChange={(e) => showBranches(e.target.checked)}
+            />
+            {t("Include branch steps")}
+          </label>
           <span>
-            {found.length} {t("steps")}
+            {found.length} {t("steps")} ·{" "}
+            {new Set(found.map((r) => r.pipelineId)).size} {t("pipelines")}
           </span>
         </div>
         {!found.length && q.isSuccess ? (

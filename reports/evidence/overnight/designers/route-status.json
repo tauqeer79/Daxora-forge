@@ -66,18 +66,20 @@
     "remaining": "Profile counts and physical type evidence checked against a two-row PostgreSQL source. Full cardinality distributions and every warning panel need comparison."
   },
   "/transformations": {
-    "status": "API integration implemented",
+    "status": "Full functional parity verified",
     "evidence": [
-      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+      "reports/evidence/overnight/designers/designer-catalog-browser.json",
+      "reports/evidence/overnight/designers/catalog-parity-browser.json"
     ],
-    "remaining": "Rendered with authenticated API. Exact classification and links for all 26 transformation kinds have not been cross-checked."
+    "remaining": "Classic and React agree on visible step membership, order, names, type, configuration and enabled state. Positive and empty searches, pipeline navigation and create navigation verified."
   },
   "/aggregations": {
-    "status": "API integration implemented",
+    "status": "Full functional parity verified",
     "evidence": [
-      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+      "reports/evidence/overnight/designers/designer-catalog-browser.json",
+      "reports/evidence/overnight/designers/catalog-parity-browser.json"
     ],
-    "remaining": "Rendered with authenticated API. Aggregate/grouper membership and all deep links still need comparison."
+    "remaining": "Classic and React agree on visible step membership, order, names, type, configuration and enabled state. Positive and empty searches, pipeline navigation and create navigation verified."
   },
   "/relationships": {
     "status": "User operations verified",

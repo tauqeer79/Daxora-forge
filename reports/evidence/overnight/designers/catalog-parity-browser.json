@@ -1,0 +1,73 @@
+{
+  "checks": [
+    "Transformations original and React match each pipeline, ordinal, name, type, description and state",
+    "Transformations opens the actual saved pipeline and specific transformation",
+    "Transformations creation action opens working pipeline designer",
+    "Aggregations original and React match each pipeline, ordinal, name, type, description and state",
+    "Aggregations opens the actual saved pipeline and specific transformation",
+    "Aggregations creation action opens working pipeline designer"
+  ],
+  "run": "204154",
+  "fixture_pipeline": "569bcd8b-65ab-4b3f-863e-d215cd576969",
+  "/transformations": {
+    "expected": [
+      [
+        "/pipelines/569bcd8b-65ab-4b3f-863e-d215cd576969",
+        "1",
+        "Route cap 204154",
+        "Limit",
+        "Keep the first 2 row(s)",
+        true
+      ]
+    ],
+    "actual": [
+      [
+        "/pipelines/569bcd8b-65ab-4b3f-863e-d215cd576969",
+        "1",
+        "Route cap 204154",
+        "Limit",
+        "Keep the first 2 row(s)",
+        true
+      ]
+    ]
+  },
+  "/aggregations": {
+    "expected": [
+      [
+        "/pipelines/569bcd8b-65ab-4b3f-863e-d215cd576969",
+        "2",
+        "Route count 204154",
+        "Aggregate",
+        "Group by : Count(*)",
+        true
+      ],
+      [
+        "/pipelines/569bcd8b-65ab-4b3f-863e-d215cd576969",
+        "3",
+        "Disabled pivot 204154",
+        "Pivot",
+        "Pivot  (Sum of )",
+        false
+      ]
+    ],
+    "actual": [
+      [
+        "/pipelines/569bcd8b-65ab-4b3f-863e-d215cd576969",
+        "2",
+        "Route count 204154",
+        "Aggregate",
+        "Group by : Count(*)",
+        true
+      ],
+      [
+        "/pipelines/569bcd8b-65ab-4b3f-863e-d215cd576969",
+        "3",
+        "Disabled pivot 204154",
+        "Pivot",
+        "Pivot  (Sum of )",
+        false
+      ]
+    ]
+  },
+  "status": "passed"
+}

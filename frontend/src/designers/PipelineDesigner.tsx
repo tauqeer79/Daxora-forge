@@ -120,7 +120,10 @@ export function Editor({
     [base, baseline] = useState(doc.design);
   const [undo, past] = useState<Design[]>([]),
     [redo, future] = useState<Design[]>([]);
-  const [selected, select] = useState("source"),
+  const [selected, select] = useState(() => {
+      const step = new URLSearchParams(location.search).get("step");
+      return step && locate(doc.design, step) ? step : "source";
+    }),
     [kind, choose] = useState(doc.kinds[0]?.value ?? 0);
   const [busy, working] = useState(false),
     [message, notify] = useState(""),

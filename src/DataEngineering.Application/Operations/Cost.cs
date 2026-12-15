@@ -26,8 +26,8 @@ public sealed class CostService(IRunRepository runs, IPipelineRepository pipelin
         var scope = await projects.ScopeAsync(ct);
         var defs = (await pipelines.ListAsync(ct)).Where(p => scope.Sees(p.ProjectId)).ToDictionary(p => p.Id);
         var since = DateTimeOffset.UtcNow.AddDays(-days);
-        var list = (await runs.QueryAsync(new RunQuery { FinishedOnly = true, QueuedSince = since.AddDays(-1) }, ct))
-            .Where(r => r.StartedAt is not null && r.StartedAt >= since && defs.ContainsKey(r.PipelineId)).ToList();
+        var list = (await runs.QueryAsync(new RunQuery { FinishedOnly = true, ExecutionSince = since, PipelineIds = defs.Keys.ToList() }, ct))
+            .Where(r => r.StartedAt is not null).ToList();
         return Build(list, defs, days, tz, tzId);
     }
 

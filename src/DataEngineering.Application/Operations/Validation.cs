@@ -47,8 +47,7 @@ public sealed class ValidationService(IRunRepository runs, IPipelineRepository p
         var conns = (await connections.ListAsync(ct)).Where(c => scope.Sees(c.ProjectId)).ToList();
         var keyOf = (await connections.ListAsync(ct)).ToDictionary(c => c.Id, c => c.ConnectorKey);
         var since = DateTimeOffset.UtcNow.AddDays(-days);
-        var list = (await runs.QueryAsync(new RunQuery { FinishedOnly = true, QueuedSince = since.AddDays(-1) }, ct))
-            .Where(r => (r.StartedAt ?? r.QueuedAt) >= since && defs.ContainsKey(r.PipelineId)).ToList();
+        var list = await runs.QueryAsync(new RunQuery { FinishedOnly = true, ExecutionSince = since, PipelineIds = defs.Keys.ToList() }, ct);
 
         // Connector keys come from the package of the version that ran; the current design is the fallback when it is gone.
         var shapes = new Dictionary<(Guid, int), RunShape?>();

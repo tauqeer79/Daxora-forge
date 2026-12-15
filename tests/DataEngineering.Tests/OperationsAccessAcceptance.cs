@@ -152,6 +152,29 @@ internal static class OperationsAccessAcceptance
         Assert.Equal("Member question", result.Single(i => i.Area == "Query approval").Title);
         Assert.True(!result.Any(i => i.Area == "Replication slot"), "Private slot details must not appear on the attention board.");
     }
+    public static async Task ReportingWindows()
+    {
+        using var h = await Harness.CreateAsync();
+        var (pipeline, _) = await ProjectPipelines(h);
+        await h.As(AppRole.Administrator);
+        var history = h.Get<IRunRepository>();
+        var now = DateTimeOffset.UtcNow;
+        // One long queue entered the execution window. A second run still belongs to the previous window.
+        await history.SaveAsync(new RunRecord { PipelineId = pipeline.Id, QueuedAt = now.AddDays(-30),
+            StartedAt = now.AddDays(-1), EndedAt = now.AddDays(-1).AddMinutes(3), Status = RunStatus.Succeeded });
+        await history.SaveAsync(new RunRecord { PipelineId = pipeline.Id, QueuedAt = now.AddDays(-31),
+            StartedAt = now.AddDays(-8), EndedAt = now.AddDays(-8).AddMinutes(2), Status = RunStatus.Failed });
+        await history.SaveAsync(new RunRecord { PipelineId = pipeline.Id, QueuedAt = now.AddDays(-2),
+            EndedAt = now.AddDays(-2).AddMinutes(1), Status = RunStatus.Cancelled });
+        var weekly = await h.Get<ValidationService>().ReportAsync(7);
+        Assert.Equal(2, weekly.Runs);
+        Assert.Equal(1, weekly.Succeeded);
+        Assert.Equal(1, weekly.Cancelled);
+        Assert.Equal(0, weekly.Failed);
+        Assert.Equal(1, (await h.Get<CostService>().ReportAsync(7)).TotalRuns);
+        Assert.Equal(3, (await h.Get<ValidationService>().ReportAsync(30)).Runs);
+        Assert.Equal(2, (await h.Get<CostService>().ReportAsync(30)).TotalRuns);
+    }
     private static async Task<(PipelineDefinition Visible, PipelineDefinition Hidden)> ProjectPipelines(Harness h)
     {
         var viewer = await h.As(AppRole.Viewer);

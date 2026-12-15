@@ -92,6 +92,11 @@ public sealed class JsonRunRepository(MetadataOptions options) : IRunRepository
             args.AddRange(names);
         }
         if (q.QueuedSince is { } since) { parts.Add("queued_at >= @since"); args.Add(("@since", since)); }
+        if (q.ExecutionSince is { } executionSince)
+        {
+            parts.Add("(started_at >= @executionSince OR (started_at IS NULL AND queued_at >= @executionSince))");
+            args.Add(("@executionSince", executionSince));
+        }
         if (q.Trigger is { } trig) { parts.Add("trigger_text = @trig"); args.Add(("@trig", trig)); }
         return (string.Join(" AND ", parts), args);
     }

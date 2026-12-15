@@ -1,0 +1,11 @@
+{
+  "provider": "SQL Server Express",
+  "sourceRows": 4,
+  "weeklyExpected": 2,
+  "weeklyActual": 2,
+  "monthlyExpected": 3,
+  "monthlyActual": 3,
+  "otherProjectExcluded": true,
+  "delayedStartIncluded": true,
+  "neverStartedCancellationIncluded": true
+}

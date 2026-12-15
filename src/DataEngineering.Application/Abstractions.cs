@@ -158,6 +158,8 @@ public sealed record RunQuery
     public bool FinishedOnly { get; init; }
     public IReadOnlyCollection<RunStatus>? Statuses { get; init; }
     public DateTimeOffset? QueuedSince { get; init; }
+    /// <summary>Start of work, or queue time if the run was cancelled before it started.</summary>
+    public DateTimeOffset? ExecutionSince { get; init; }
     public string? Trigger { get; init; }
     public string? SearchText { get; init; }
     public int Skip { get; init; }
@@ -170,6 +172,7 @@ public sealed record RunQuery
         && (BackfillId is null || r.BackfillId == BackfillId) && (RetryOf is null || r.RetryOfRunId == RetryOf)
         && (!ActiveOnly || !r.IsFinished) && (!FinishedOnly || r.IsFinished)
         && (Statuses is null || Statuses.Contains(r.Status)) && (QueuedSince is null || r.QueuedAt >= QueuedSince)
+        && (ExecutionSince is null || (r.StartedAt ?? r.QueuedAt) >= ExecutionSince)
         && (Trigger is null || r.Trigger == Trigger)
         && (string.IsNullOrEmpty(SearchText) || r.PipelineName.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || r.AgentName.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || r.RequestedBy.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 

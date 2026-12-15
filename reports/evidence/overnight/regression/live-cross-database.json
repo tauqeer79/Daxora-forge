@@ -1,0 +1,30 @@
+[
+  {
+    "suite": "night-cdc-slot-monitor",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "checks": [
+      "  PASS  change capture slots: orphaned and lagging slots reach Needs attention, a slot in use cannot be dropped, the SQL runs on a real server"
+    ]
+  },
+  {
+    "suite": "night-published-predictions",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "checks": [
+      "  PASS  e2e workflow: ML prediction → PostgreSQL write-back (every stored probability equals the registered model's own scoring)"
+    ]
+  },
+  {
+    "suite": "night-guided-source-corrections",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "checks": [
+      "  PASS  guided scenario C and E: PostgreSQL orders → upsert on the key, incremental on a watermark, a quality rule that fails the run, explained, edited and retried"
+    ]
+  },
+  {
+    "suite": "kill-session-recovery",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "checks": [
+      "  PASS  failure: database sessions killed mid-read and mid-write (SQL Server and PostgreSQL): the run fails cleanly, the target and watermark are unchanged, the automatic retry is exact"
+    ]
+  }
+]

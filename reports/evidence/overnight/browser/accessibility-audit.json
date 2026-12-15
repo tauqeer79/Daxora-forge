@@ -1,0 +1,170 @@
+[
+  {
+    "route": "/account",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/admin/users",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/data-sources",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/projects",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/projects/new",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/quick-load",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/overview",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/notebooks",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/knowledge",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/prompts",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/pricing",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/login",
+    "language": "en",
+    "width": 1440,
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "description": "Elements must meet minimum color contrast ratio thresholds",
+        "elements": [
+          [
+            ".ax-show"
+          ],
+          [
+            ".btn"
+          ]
+        ],
+        "count": 2
+      }
+    ]
+  },
+  {
+    "route": "/account",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/admin/users",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/data-sources",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/projects",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/projects/new",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/quick-load",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/overview",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/notebooks",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/knowledge",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/prompts",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/pricing",
+    "language": "ar",
+    "width": 390,
+    "violations": [
+      {
+        "id": "scrollable-region-focusable",
+        "impact": "serious",
+        "description": "Scrollable region must have keyboard access",
+        "elements": [
+          [
+            ".lx-section.pr-section:nth-child(2) > .pr-table-wrap"
+          ],
+          [
+            ".lx-alt.lx-section.pr-section:nth-child(3) > .pr-table-wrap"
+          ]
+        ],
+        "count": 2
+      }
+    ]
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "route": "/login",
+    "language": "en",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/pricing",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/login",
+    "language": "ar",
+    "width": 390,
+    "violations": []
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "publication": "9673a62b-70a5-49ba-8a8f-da6ee029434c",
+  "submitted": "2026-12-15T17:42:04.751747+00:00",
+  "validated": "2026-12-15T17:45:11.3768267+00:00",
+  "elapsed_seconds": 186.625079,
+  "reduction_percent": 71.39387198827129,
+  "setup_seconds": 5.138039,
+  "between_wave_idle_seconds": 146.608191,
+  "active_or_queued_seconds": 12.006,
+  "execution_union_seconds": 2.681442,
+  "queue_without_execution_seconds": 9.324558,
+  "publication_tail_seconds": 22.872849,
+  "rows_written": 112,
+  "tables": 32,
+  "reference_checks": 24
+}

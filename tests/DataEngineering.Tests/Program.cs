@@ -154,6 +154,19 @@ Test("PostgreSQL warehouse activation rolls back both views on second-table inco
         await app.ActivateAsync(context,service,next,default);
         Assert.Equal(2,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1"));
         Assert.Equal(1,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1 WHERE is_active AND publication_id='{next.PublicationId}'"));
+        var versions = await app.VersionsAsync(context, service, model, default);
+        Assert.Equal(2, versions.Count);
+        Assert.True(versions.All(v => v.Tables == 2 && v.Rows == 2 && v.StorageBytes > 0), "Both retained snapshots have measured storage");
+        Assert.Equal(next.PublicationId, versions.Single(v => v.Active).Id);
+        await Assert.Throws<WarehouseVersionConflict>(() => app.RestoreAsync(context, service, model, first.PublicationId, Guid.NewGuid(), default));
+        Assert.Equal(40, await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        await app.RestoreAsync(context, service, model, first.PublicationId, next.PublicationId, default);
+        Assert.Equal(30, await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        Assert.Equal(first.PublicationId, (await app.VersionsAsync(context, service, model, default)).Single(v => v.Active).Id);
+        var stale = (await Stage(123, false)) with { RequestedAt = DateTimeOffset.UtcNow.AddMinutes(-1) };
+        await Assert.Throws<InvalidOperationException>(() => app.ActivateAsync(context, service, stale, default));
+        Assert.Equal(30, await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+
     }
     finally { foreach (var schema in fixtures) await Exec($"DROP SCHEMA IF EXISTS {schema} CASCADE"); }
 });
@@ -204,6 +217,19 @@ Test("SQL Server warehouse activation rolls back both views on a conflicting unm
         await app.ActivateAsync(context,service,next,default);
         Assert.Equal(2,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1"));
         Assert.Equal(1,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1 WHERE is_active=1 AND publication_id='{next.PublicationId}'"));
+        var versions = await app.VersionsAsync(context, service, model, default);
+        Assert.Equal(2, versions.Count);
+        Assert.True(versions.All(v => v.Tables == 2 && v.Rows == 2 && v.StorageBytes > 0), "Both retained snapshots have measured storage");
+        Assert.Equal(next.PublicationId, versions.Single(v => v.Active).Id);
+        await Assert.Throws<WarehouseVersionConflict>(() => app.RestoreAsync(context, service, model, first.PublicationId, Guid.NewGuid(), default));
+        Assert.Equal(40, await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        await app.RestoreAsync(context, service, model, first.PublicationId, next.PublicationId, default);
+        Assert.Equal(30, await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        Assert.Equal(first.PublicationId, (await app.VersionsAsync(context, service, model, default)).Single(v => v.Active).Id);
+        var stale = (await Stage(123, false)) with { RequestedAt = DateTimeOffset.UtcNow.AddMinutes(-1) };
+        await Assert.Throws<InvalidOperationException>(() => app.ActivateAsync(context, service, stale, default));
+        Assert.Equal(30, await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+
     }
     finally
     {

@@ -1,0 +1,7 @@
+{
+  "process": "dedicated web host including built-in runtime",
+  "working_set_bytes": 269176832,
+  "peak_working_set_bytes": 297672704,
+  "observed_after": "initial publication and repeat refresh",
+  "captured_at": "2026-12-15T19:22:22.3311505+00:00"
+}

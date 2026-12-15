@@ -249,6 +249,7 @@ public enum RunStatus { Queued, Running, Succeeded, Failed, Cancelled }
 
 public sealed class RunRecord
 {
+    public Guid? ScenarioId { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid PipelineId { get; set; }
     public string PipelineName { get; set; } = "";

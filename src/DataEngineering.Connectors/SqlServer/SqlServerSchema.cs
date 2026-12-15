@@ -5,8 +5,14 @@ using Microsoft.Data.SqlClient;
 
 namespace DataEngineering.Connectors.SqlServer;
 
-public sealed partial class SqlServerConnector : ICompositeEvidenceSource, IWarehousePublicationSink, IAtomicWarehousePublisher
+public sealed partial class SqlServerConnector : ICompositeEvidenceSource, IWarehousePublicationSink, IAtomicWarehousePublisher, IWarehouseVersionCatalog
 {
+    public Task<IReadOnlyList<WarehouseVersionInfo>> VersionsAsync(ConnectorContext context, string schema, Guid model, CancellationToken ct) =>
+        Sql.WarehousePublicationStore.VersionsAsync(new SqlConnection(BuildConnectionString(context)), SqlServerTypes.Quote(schema) + "." + SqlServerTypes.Quote(Sql.WarehousePublicationStore.TableName), false, model, context.Timeout, ct);
+
+    public Task RestoreAsync(ConnectorContext context, string schema, Guid model, Guid target, Guid expectedActive, CancellationToken ct) =>
+        Sql.WarehousePublicationStore.RestoreAsync(new SqlConnection(BuildConnectionString(context)), SqlServerTypes.Quote(schema) + "." + SqlServerTypes.Quote(Sql.WarehousePublicationStore.TableName), schema, false, SqlServerTypes.Quote, model, target, expectedActive, context.Timeout, ct);
+
     public Task<PublishedWarehouse> ActivateAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct) =>
         Sql.WarehousePublicationStore.SaveAsync(new SqlConnection(BuildConnectionString(context)),
             SqlServerTypes.Quote(schema) + "." + SqlServerTypes.Quote(Sql.WarehousePublicationStore.TableName), false,

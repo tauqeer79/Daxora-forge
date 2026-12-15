@@ -310,7 +310,7 @@ public sealed class ScenarioRunner(IScenarioRepository scenarios, IPipelineRepos
                         {
                             var stepKey = System.Text.Encoding.UTF8.GetBytes($"{s.Current.Id:N}/{i}");
                             var runId = new Guid(System.Security.Cryptography.SHA256.HashData(stepKey).AsSpan(0, 16));
-                            run = await runService.QueueAsync(p, step.ApprovedVersion ?? version.Value, $"Scenario: {s.Name} (step {i + 1})", "scenario", ct, requestId: runId);
+                            run = await runService.QueueAsync(p, step.ApprovedVersion ?? version.Value, $"Scenario: {s.Name} (step {i + 1})", "scenario", ct, requestId: runId, scenarioId: s.Id);
                         }
                         catch (ValidationException ex) { problem = ex.Message; }
                     }
@@ -340,6 +340,17 @@ public sealed class ScenarioRunner(IScenarioRepository scenarios, IPipelineRepos
             await FinishAsync(s, ScenarioStatus.Failed, $"Step {firstProblemIndex + 1} ({s.Steps[firstProblemIndex].PipelineName}) could not start: {firstProblem}", ct);
             return;
         }
+    }
+
+    public async Task AdvanceRunningAsync(Guid id, CancellationToken ct)
+    {
+        await SchedulerGate.Lock.WaitAsync(ct);
+        try
+        {
+            if (await scenarios.GetAsync(id, ct) is { LastStatus: ScenarioStatus.Running } scenario)
+                await AdvanceAsync(scenario, ct);
+        }
+        finally { SchedulerGate.Lock.Release(); }
     }
 
     private async Task AdvanceAsync(Scenario s, CancellationToken ct)

@@ -1,0 +1,369 @@
+{
+  "publication": "c39eee24-0b77-4753-93e6-d7afdbc22fcf",
+  "release_schema": "dx_release_c39eee240b77475393e6d7afdbc22fcf",
+  "reference_checks": 24,
+  "timing": {
+    "start": "2026-12-15T19:21:11.392719+00:00",
+    "end": "2026-12-15T19:21:20.008073+00:00",
+    "total_seconds": 8.615354,
+    "approval_to_first_queue": 3.488773,
+    "inter_wave_idle": 0.05116999999999994,
+    "queued_without_execution": 1.5550580000000003,
+    "executing": 2.353776,
+    "last_run_to_validation": 1.166577
+  },
+  "tables": [
+    {
+      "source": "multi_area.adjuster",
+      "destination": "Dim_Adjuster",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.asset",
+      "destination": "Dim_Asset",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.booking_channel",
+      "destination": "Dim_BookingChannel",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.campus",
+      "destination": "Dim_Campus",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.carrier",
+      "destination": "Dim_Carrier",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.commodity",
+      "destination": "Dim_Commodity",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.course",
+      "destination": "Dim_Course",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.department",
+      "destination": "Dim_Department",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.depot",
+      "destination": "Dim_Depot",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.employee",
+      "destination": "Dim_Employee",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.grade",
+      "destination": "Dim_Grade",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.hotel",
+      "destination": "Dim_Hotel",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.network",
+      "destination": "Dim_Network",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.peril",
+      "destination": "Dim_Peril",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.policy",
+      "destination": "Dim_Policy",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.room_class",
+      "destination": "Dim_RoomClass",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.route",
+      "destination": "Dim_Route",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.student",
+      "destination": "Dim_Student",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.subscriber",
+      "destination": "Dim_Subscriber",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.supplier",
+      "destination": "Dim_Supplier",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.tariff",
+      "destination": "Dim_Tariff",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.technician",
+      "destination": "Dim_Technician",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.warehouse",
+      "destination": "Dim_Warehouse",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.workshop",
+      "destination": "Dim_Workshop",
+      "mapped_columns": 2,
+      "rows": 3,
+      "missing": 0,
+      "extra": 0
+    },
+    {
+      "source": "multi_area.charge",
+      "destination": "Fact_Charge",
+      "mapped_columns": 6,
+      "rows": 5,
+      "missing": 0,
+      "extra": 0,
+      "distinct_keys": 5,
+      "amount_usd": "37.50",
+      "expected": {
+        "fact": "charge",
+        "dimensions": [
+          "subscriber",
+          "network",
+          "tariff"
+        ],
+        "facts": 5,
+        "amount": "37.50"
+      }
+    },
+    {
+      "source": "multi_area.claim",
+      "destination": "Fact_Claim",
+      "mapped_columns": 6,
+      "rows": 5,
+      "missing": 0,
+      "extra": 0,
+      "distinct_keys": 5,
+      "amount_usd": "37.50",
+      "expected": {
+        "fact": "claim",
+        "dimensions": [
+          "policy",
+          "adjuster",
+          "peril"
+        ],
+        "facts": 5,
+        "amount": "37.50"
+      }
+    },
+    {
+      "source": "multi_area.earning",
+      "destination": "Fact_Earning",
+      "mapped_columns": 6,
+      "rows": 5,
+      "missing": 0,
+      "extra": 0,
+      "distinct_keys": 5,
+      "amount_usd": "37.50",
+      "expected": {
+        "fact": "earning",
+        "dimensions": [
+          "employee",
+          "department",
+          "grade"
+        ],
+        "facts": 5,
+        "amount": "37.50"
+      }
+    },
+    {
+      "source": "multi_area.purchase",
+      "destination": "Fact_Purchase",
+      "mapped_columns": 6,
+      "rows": 5,
+      "missing": 0,
+      "extra": 0,
+      "distinct_keys": 5,
+      "amount_usd": "37.50",
+      "expected": {
+        "fact": "purchase",
+        "dimensions": [
+          "supplier",
+          "warehouse",
+          "commodity"
+        ],
+        "facts": 5,
+        "amount": "37.50"
+      }
+    },
+    {
+      "source": "multi_area.service",
+      "destination": "Fact_Service",
+      "mapped_columns": 6,
+      "rows": 5,
+      "missing": 0,
+      "extra": 0,
+      "distinct_keys": 5,
+      "amount_usd": "37.50",
+      "expected": {
+        "fact": "service",
+        "dimensions": [
+          "asset",
+          "technician",
+          "workshop"
+        ],
+        "facts": 5,
+        "amount": "37.50"
+      }
+    },
+    {
+      "source": "multi_area.shipment",
+      "destination": "Fact_Shipment",
+      "mapped_columns": 6,
+      "rows": 5,
+      "missing": 0,
+      "extra": 0,
+      "distinct_keys": 5,
+      "amount_usd": "37.50",
+      "expected": {
+        "fact": "shipment",
+        "dimensions": [
+          "carrier",
+          "depot",
+          "route"
+        ],
+        "facts": 5,
+        "amount": "37.50"
+      }
+    },
+    {
+      "source": "multi_area.stay",
+      "destination": "Fact_Stay",
+      "mapped_columns": 6,
+      "rows": 5,
+      "missing": 0,
+      "extra": 0,
+      "distinct_keys": 5,
+      "amount_usd": "37.50",
+      "expected": {
+        "fact": "stay",
+        "dimensions": [
+          "hotel",
+          "room_class",
+          "booking_channel"
+        ],
+        "facts": 5,
+        "amount": "37.50"
+      }
+    },
+    {
+      "source": "multi_area.tuition",
+      "destination": "Fact_Tuition",
+      "mapped_columns": 6,
+      "rows": 5,
+      "missing": 0,
+      "extra": 0,
+      "distinct_keys": 5,
+      "amount_usd": "37.50",
+      "expected": {
+        "fact": "tuition",
+        "dimensions": [
+          "student",
+          "course",
+          "campus"
+        ],
+        "facts": 5,
+        "amount": "37.50"
+      }
+    }
+  ]
+}

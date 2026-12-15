@@ -4,7 +4,7 @@ using DataEngineering.Domain;
 
 namespace DataEngineering.Connectors.Sql;
 
-internal static class WarehousePublicationStore
+internal static partial class WarehousePublicationStore
 {
     internal const string TableName = "daxora_warehouse_publications_v1";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -52,6 +52,7 @@ internal static class WarehousePublicationStore
         cmd.Parameters.Clear();
         if (servingSchema is not null)
         {
+            await EnsureRollbackColumnAsync(cmd, table, postgres, ct);
             // One historical receipt is current. Upgrade catalogs written by earlier versions under
             // the same publish lock. Existing unmanaged tables are never converted to serving views.
             if (!postgres) Parameter("objectName", table);
@@ -81,6 +82,14 @@ internal static class WarehousePublicationStore
             cmd.CommandText = postgres ? $"SELECT manifest::text FROM {table} ORDER BY is_active DESC, validated_at DESC LIMIT 1"
                 : $"SELECT TOP (1) manifest FROM {table} ORDER BY is_active DESC, validated_at DESC";
             var prior = await cmd.ExecuteScalarAsync(ct) as string;
+            if (publication.RequestedAt.HasValue)
+            {
+                cmd.CommandText = $"SELECT COUNT(*) FROM {table} WHERE is_active={(postgres ? "true" : "1")} AND last_rollback_at > @requested";
+                Parameter("requested", publication.RequestedAt.Value.ToUniversalTime());
+                if (Convert.ToInt64(await cmd.ExecuteScalarAsync(ct)) != 0)
+                    throw new InvalidOperationException("A rollback superseded this request. Review the current warehouse.");
+                cmd.Parameters.Clear();
+            }
             var previous = prior is null ? null : JsonSerializer.Deserialize<PublishedWarehouse>(prior, Json);
             if (publication.PreviousPublicationId.HasValue && publication.PreviousPublicationId != previous?.PublicationId)
                 throw new InvalidOperationException("The prior warehouse version changed. Refresh from the active version.");

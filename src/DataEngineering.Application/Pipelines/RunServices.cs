@@ -97,7 +97,7 @@ public sealed class RunAppService(
     }
 
     /// <summary>Queues a run without a permission check: callers (Run now, the scheduler) authorise first.</summary>
-    internal async Task<RunRecord> QueueAsync(PipelineDefinition p, int version, string trigger, string requestedBy, CancellationToken ct, IReadOnlyDictionary<string, string>? values = null, Guid? requestId = null)
+    internal async Task<RunRecord> QueueAsync(PipelineDefinition p, int version, string trigger, string requestedBy, CancellationToken ct, IReadOnlyDictionary<string, string>? values = null, Guid? requestId = null, Guid? scenarioId = null)
     {
         if (requestId is Guid retryId && await runs.GetAsync(retryId, ct) is { } existing)
         {
@@ -113,7 +113,7 @@ public sealed class RunAppService(
         var load = Compiler.PackageSerializer.Read(package).Pipeline.Load;
         var run = new RunRecord
         {
-            Id = requestId ?? Guid.NewGuid(),
+            Id = requestId ?? Guid.NewGuid(), ScenarioId = scenarioId,
             PipelineId = p.Id, PipelineName = p.Name, Version = version, RequestedBy = requestedBy, Trigger = trigger,
             MaxAttempts = retries + 1, Pool = p.AgentPool.Trim(),
             WatermarkColumn = string.Equals(load.Mode, nameof(LoadMode.Incremental), StringComparison.OrdinalIgnoreCase)
@@ -681,7 +681,7 @@ public sealed class AgentGateway(
                 Trigger = $"Automatic retry {run.Attempt + 1}/{run.MaxAttempts}", Attempt = run.Attempt + 1, MaxAttempts = run.MaxAttempts,
                 RetryOfRunId = run.Id, LoadKey = run.EffectiveLoadKey, NotBefore = DateTimeOffset.UtcNow.AddSeconds(delay), WatermarkColumn = run.WatermarkColumn, Pool = run.Pool,
                 BackfillId = run.BackfillId, PartitionColumn = run.PartitionColumn, PartitionFrom = run.PartitionFrom, PartitionTo = run.PartitionTo, MaxParallel = run.MaxParallel,
-                AggregateId = run.AggregateId, Params = run.Params,
+                AggregateId = run.AggregateId, ScenarioId = run.ScenarioId, Params = run.Params,
             };
             await runs.SaveAsync(next, ct);
             retryQueued = true;
@@ -692,6 +692,8 @@ public sealed class AgentGateway(
         {
             await logs.AppendAsync(run.Id, [new(DateTimeOffset.UtcNow, RunLogLevel.Warning, "Not retried: this failure needs a design or data fix, not another attempt.")], ct);
         }
+        if (run.ScenarioId is { } scenarioId)
+            Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<Operations.ScenarioNotifications>(services)?.Notify(scenarioId);
         if (run.BackfillId is { } bf)
         {
             await Operations.BackfillAppService.RollUpAsync(backfills, runs, bf, ct);

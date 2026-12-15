@@ -59,5 +59,5 @@ public sealed class SchedulerWorker(IServiceProvider services, SchedulerStatus s
 
 public static class SchedulerRegistration
 {
-    public static IServiceCollection AddDataEngineeringScheduler(this IServiceCollection services) => services.AddHostedService<SchedulerWorker>();
+    public static IServiceCollection AddDataEngineeringScheduler(this IServiceCollection services) => services.AddSingleton<ScenarioNotifications>().AddHostedService<SchedulerWorker>().AddHostedService<ScenarioCompletionWorker>();
 }

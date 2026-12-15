@@ -4,8 +4,14 @@ using DataEngineering.Domain;
 
 namespace DataEngineering.Connectors.Sql;
 
-public sealed partial class PostgresConnector : ICompositeEvidenceSource, IWarehousePublicationSink, IAtomicWarehousePublisher
+public sealed partial class PostgresConnector : ICompositeEvidenceSource, IWarehousePublicationSink, IAtomicWarehousePublisher, IWarehouseVersionCatalog
 {
+    public Task<IReadOnlyList<WarehouseVersionInfo>> VersionsAsync(ConnectorContext context, string schema, Guid model, CancellationToken ct) =>
+        WarehousePublicationStore.VersionsAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), true, model, context.Timeout, ct);
+
+    public Task RestoreAsync(ConnectorContext context, string schema, Guid model, Guid target, Guid expectedActive, CancellationToken ct) =>
+        WarehousePublicationStore.RestoreAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), schema, true, Dialect.Quote, model, target, expectedActive, context.Timeout, ct);
+
     public Task<PublishedWarehouse> ActivateAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct) =>
         WarehousePublicationStore.SaveAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), true,
             publication, context.Timeout, ct, schema, Dialect.Quote);

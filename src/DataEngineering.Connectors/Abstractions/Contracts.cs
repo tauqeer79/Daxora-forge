@@ -103,6 +103,16 @@ public interface IAtomicWarehousePublisher
     Task<PublishedWarehouse> ActivateAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct);
 }
 
+public sealed class WarehouseVersionConflict(string message) : InvalidOperationException(message);
+
+public sealed record WarehouseVersionInfo(Guid Id, DateTimeOffset ValidatedAt, bool Active, long Rows, int Tables, long StorageBytes);
+
+public interface IWarehouseVersionCatalog
+{
+    Task<IReadOnlyList<WarehouseVersionInfo>> VersionsAsync(ConnectorContext context, string schema, Guid model, CancellationToken ct);
+    Task RestoreAsync(ConnectorContext context, string schema, Guid model, Guid target, Guid expectedActive, CancellationToken ct);
+}
+
 public interface IWarehousePublicationSink
 {
     Task<PublishedWarehouse> StorePublicationAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct);

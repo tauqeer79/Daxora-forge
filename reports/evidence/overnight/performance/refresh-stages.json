@@ -1,0 +1,58 @@
+[
+  {
+    "stage": "Verify package and connect",
+    "location": "Agent",
+    "samples": 32,
+    "sum_worker_seconds": 0.0932716,
+    "max_seconds": 0.0072787
+  },
+  {
+    "stage": "Open the source query",
+    "location": "Source database",
+    "samples": 32,
+    "sum_worker_seconds": 0.0359183,
+    "max_seconds": 0.0019836
+  },
+  {
+    "stage": "Preflight the destination",
+    "location": "Destination database",
+    "samples": 32,
+    "sum_worker_seconds": 0.3882488,
+    "max_seconds": 0.0296642
+  },
+  {
+    "stage": "Read from the source and map columns",
+    "location": "Source database",
+    "samples": 32,
+    "sum_worker_seconds": 0.0009215,
+    "max_seconds": 0.0001769
+  },
+  {
+    "stage": "Write batches to the destination",
+    "location": "Destination database",
+    "samples": 32,
+    "sum_worker_seconds": 0.024683300000000002,
+    "max_seconds": 0.0018711
+  },
+  {
+    "stage": "Commit the destination",
+    "location": "Destination database",
+    "samples": 32,
+    "sum_worker_seconds": 0.4798314,
+    "max_seconds": 0.0265507
+  },
+  {
+    "stage": "Row quality rules",
+    "location": "Agent",
+    "samples": 8,
+    "sum_worker_seconds": 0.00011769999999999999,
+    "max_seconds": 2.94e-05
+  },
+  {
+    "stage": "Finish quality checks",
+    "location": "Agent",
+    "samples": 8,
+    "sum_worker_seconds": 0.00017439999999999998,
+    "max_seconds": 4.03e-05
+  }
+]

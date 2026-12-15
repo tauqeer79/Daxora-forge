@@ -115,6 +115,18 @@ internal static class OperationsAccessAcceptance
         await h.As(AppRole.Administrator);
         Assert.Equal(2, (await service.LastAsync())!.Errors.Count);
     }
+    public static async Task LineageExportScope()
+    {
+        using var h = await Harness.CreateAsync();
+        var (visible, hidden) = await ProjectPipelines(h);
+        var lineage = h.Get<DataEngineering.Application.Governance.LineageExportService>();
+        var own = await lineage.ExportAsync();
+        Assert.True(own.Contains(visible.Name) && !own.Contains(hidden.Name), "A member's NDJSON export must contain only visible jobs.");
+        Assert.Equal(1, own.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
+        await h.As(AppRole.Administrator);
+        var all = await lineage.ExportAsync();
+        Assert.True(all.Contains(visible.Name) && all.Contains(hidden.Name), "An administrator without project focus sees the tenant's jobs.");
+    }
     private static async Task<(PipelineDefinition Visible, PipelineDefinition Hidden)> ProjectPipelines(Harness h)
     {
         var viewer = await h.As(AppRole.Viewer);

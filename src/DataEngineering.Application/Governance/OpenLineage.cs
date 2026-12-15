@@ -127,7 +127,7 @@ public static class OpenLineage
 
 /// <summary>Settings, a test event, a full export, and sending events as runs finish (never failing a run).</summary>
 public sealed class LineageExportService(ISettingsStore settings, IPipelineRepository pipelines, IConnectionRepository connections, ISecretProtector secrets,
-    AccessGuard guard, AuditWriter audit)
+    AccessGuard guard, AuditWriter audit, Platform.ProjectService projects)
 {
     public static Func<HttpClient> NewClient = () => new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
 
@@ -170,9 +170,18 @@ public sealed class LineageExportService(ISettingsStore settings, IPipelineRepos
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
         var ns = (await settings.GetAsync(ct)).Lineage.Namespace;
+        var scope = await projects.ScopeAsync(ct);
+        var definitions = (await pipelines.ListAsync(ct)).Where(p => scope.Sees(p.ProjectId)).OrderBy(p => p.Name);
+        var connectionMap = (await connections.ListAsync(ct)).ToDictionary(c => c.Id);
         var sb = new StringBuilder();
-        foreach (var p in (await pipelines.ListAsync(ct)).OrderBy(p => p.Name))
-            sb.Append((await EventForAsync(p.Id, null, "COMPLETE", ns, ct)).ToJsonString()).Append('\n');
+        foreach (var p in definitions)
+        {
+            ct.ThrowIfCancellationRequested();
+            var run = new RunRecord { PipelineId = p.Id, PipelineName = p.Name, Trigger = "lineage export" };
+            var evt = OpenLineage.RunEvent("COMPLETE", run, p, connectionMap.GetValueOrDefault(p.Source.ConnectionId),
+                connectionMap.GetValueOrDefault(p.Target.ConnectionId), ns, DateTimeOffset.UtcNow);
+            sb.Append(evt.ToJsonString()).Append('\n');
+        }
         return sb.ToString();
     }
 

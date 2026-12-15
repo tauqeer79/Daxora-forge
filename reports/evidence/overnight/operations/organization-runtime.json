@@ -1,0 +1,8 @@
+[
+  "/admin/organization",
+  "Organization edit persisted across reload and was restored",
+  "Official holiday override added, persisted and removed",
+  "/admin/runtime",
+  "Runtime defaults saved, persisted after reload and restored",
+  "Agent registration with one-time token, persisted pool edit and revocation succeeded in disposable metadata"
+]

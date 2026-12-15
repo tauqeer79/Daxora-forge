@@ -1,0 +1,198 @@
+{
+  "database": "SQL Server Express",
+  "source": "dbo.ServiceVisits",
+  "physicalAmountType": [
+    "decimal",
+    "38",
+    "2"
+  ],
+  "stages": [
+    {
+      "stage": "Initial publication",
+      "originalTransactions": 5,
+      "actualGroups": 4,
+      "expectedAmount": "56.45",
+      "loadedAmount": "56.45",
+      "independentSqlGroupByEqualsDestination": true,
+      "loadedRows": [
+        [
+          "2026-10-01",
+          "North",
+          2,
+          "30.00"
+        ],
+        [
+          "2026-10-01",
+          "South",
+          1,
+          "17.15"
+        ],
+        [
+          "2026-10-02",
+          "North",
+          1,
+          "-2.00"
+        ],
+        [
+          "2026-10-02",
+          "South",
+          1,
+          "11.30"
+        ]
+      ],
+      "requestToSucceededSeconds": null
+    },
+    {
+      "stage": "Identical repeat refresh",
+      "originalTransactions": 5,
+      "actualGroups": 4,
+      "expectedAmount": "56.45",
+      "loadedAmount": "56.45",
+      "independentSqlGroupByEqualsDestination": true,
+      "loadedRows": [
+        [
+          "2026-10-01",
+          "North",
+          2,
+          "30.00"
+        ],
+        [
+          "2026-10-01",
+          "South",
+          1,
+          "17.15"
+        ],
+        [
+          "2026-10-02",
+          "North",
+          1,
+          "-2.00"
+        ],
+        [
+          "2026-10-02",
+          "South",
+          1,
+          "11.30"
+        ]
+      ],
+      "requestToSucceededSeconds": 3.1
+    },
+    {
+      "stage": "Incremental current-day insert",
+      "originalTransactions": 6,
+      "actualGroups": 5,
+      "expectedAmount": "60.00",
+      "loadedAmount": "60.00",
+      "independentSqlGroupByEqualsDestination": true,
+      "loadedRows": [
+        [
+          "2026-10-01",
+          "North",
+          2,
+          "30.00"
+        ],
+        [
+          "2026-10-01",
+          "South",
+          1,
+          "17.15"
+        ],
+        [
+          "2026-10-02",
+          "North",
+          1,
+          "-2.00"
+        ],
+        [
+          "2026-10-02",
+          "South",
+          1,
+          "11.30"
+        ],
+        [
+          "2026-12-16",
+          "North",
+          1,
+          "3.55"
+        ]
+      ],
+      "requestToSucceededSeconds": 3.1
+    },
+    {
+      "stage": "Incremental current-day correction",
+      "originalTransactions": 6,
+      "actualGroups": 5,
+      "expectedAmount": "63.20",
+      "loadedAmount": "63.20",
+      "independentSqlGroupByEqualsDestination": true,
+      "loadedRows": [
+        [
+          "2026-10-01",
+          "North",
+          2,
+          "30.00"
+        ],
+        [
+          "2026-10-01",
+          "South",
+          1,
+          "17.15"
+        ],
+        [
+          "2026-10-02",
+          "North",
+          1,
+          "-2.00"
+        ],
+        [
+          "2026-10-02",
+          "South",
+          1,
+          "11.30"
+        ],
+        [
+          "2026-12-16",
+          "North",
+          1,
+          "6.75"
+        ]
+      ],
+      "requestToSucceededSeconds": 1.08
+    },
+    {
+      "stage": "Incremental current-day delete",
+      "originalTransactions": 5,
+      "actualGroups": 4,
+      "expectedAmount": "56.45",
+      "loadedAmount": "56.45",
+      "independentSqlGroupByEqualsDestination": true,
+      "loadedRows": [
+        [
+          "2026-10-01",
+          "North",
+          2,
+          "30.00"
+        ],
+        [
+          "2026-10-01",
+          "South",
+          1,
+          "17.15"
+        ],
+        [
+          "2026-10-02",
+          "North",
+          1,
+          "-2.00"
+        ],
+        [
+          "2026-10-02",
+          "South",
+          1,
+          "11.30"
+        ]
+      ],
+      "requestToSucceededSeconds": 2.08
+    }
+  ]
+}

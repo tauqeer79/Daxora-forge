@@ -1,0 +1,9 @@
+[
+  "Viewer sees permitted designs and cannot see unrelated private project on scheduling board",
+  "Viewer scoped design ZIP includes permitted private design and excludes unrelated project",
+  "Viewer lacks schedule mutation and runtime administration access",
+  "DataEngineer sees permitted designs and cannot see unrelated private project on scheduling board",
+  "DataEngineer scoped design ZIP includes permitted private design and excludes unrelated project",
+  "Anonymous runtime request refused",
+  "Missing request verification token refused before diagnostic checks"
+]

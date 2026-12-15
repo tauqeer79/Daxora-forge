@@ -1,3 +1,4 @@
+import { t as uiText } from "./i18n";
 import { FormEvent, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
@@ -5,13 +6,12 @@ import { api } from "./api";
 export function AccessDenied() {
   return (
     <div className="page">
-      <h1>Access denied</h1>
+      <h1>{uiText("Access denied")}</h1>
       <p className="muted">
-        Your role does not allow this page. Ask an administrator if you need
-        access.
+        {uiText("Your role does not allow this page. Ask an administrator if you need access.")}
       </p>
       <a className="btn" href="/overview">
-        Back to Overview
+        {uiText("Back to Overview")}
       </a>
     </div>
   );
@@ -56,12 +56,12 @@ export function Account() {
   return (
     <>
       <div className="page-head">
-        <h1>Your account</h1>
+        <h1>{uiText("Your account")}</h1>
       </div>
       {message && <p role="status">{message}</p>}
       <div className="two-col">
         <section className="panel">
-          <h2>Role and permissions</h2>
+          <h2>{uiText("Role and permissions")}</h2>
           {role.error && <p role="alert">{role.error.message}</p>}
           {role.data && (
             <>
@@ -77,9 +77,9 @@ export function Account() {
           )}
         </section>
         <form className="panel" onSubmit={change}>
-          <h2>Change password</h2>
+          <h2>{uiText("Change password")}</h2>
           <label>
-            Current password
+            {uiText("Current password")}
             <input
               required
               type="password"
@@ -88,7 +88,7 @@ export function Account() {
             />
           </label>
           <label>
-            New password
+            {uiText("New password")}
             <input
               required
               type="password"
@@ -97,7 +97,7 @@ export function Account() {
             />
           </label>
           <label>
-            Confirm new password
+            {uiText("Confirm new password")}
             <input
               required
               type="password"
@@ -106,11 +106,10 @@ export function Account() {
             />
           </label>
           <p className="muted small">
-            Changing your password ends every session, including this one, at
-            the next page load.
+            {uiText("Changing your password ends every session, including this one, at the next page load.")}
           </p>
           <button className="btn primary" disabled={busy}>
-            Change password
+            {uiText("Change password")}
           </button>
         </form>
       </div>

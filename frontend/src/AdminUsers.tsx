@@ -1,3 +1,4 @@
+import { t as uiText } from "./i18n";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "./api";
@@ -62,7 +63,7 @@ export function AdminUsers() {
   if (!data)
     return (
       <>
-        <h1>Users</h1>
+        <h1>{uiText("Users")}</h1>
         <p role={q.error ? "alert" : "status"}>
           {q.error?.message ?? "Loading users…"}
         </p>
@@ -92,11 +93,11 @@ export function AdminUsers() {
     <>
       <div className="page-head">
         <div>
-          <h1>Users</h1>
-          <p className="muted">Manage accounts, roles and access.</p>
+          <h1>{uiText("Users")}</h1>
+          <p className="muted">{uiText("Manage accounts, roles and access.")}</p>
         </div>
         <button className="btn primary" onClick={() => setEdit("new")}>
-          + Add user
+          {uiText("+ Add user")}
         </button>
       </div>
       {save.error && (
@@ -140,12 +141,12 @@ export function AdminUsers() {
           <div className="form-grid">
             {edit === "new" && (
               <label>
-                Username
+                {uiText("Username")}
                 <input required name="userName" autoComplete="off" />
               </label>
             )}
             <label>
-              Display name
+              {uiText("Display name")}
               <input
                 name="displayName"
                 required
@@ -153,7 +154,7 @@ export function AdminUsers() {
               />
             </label>
             <label>
-              Email
+              {uiText("Email")}
               <input
                 type="email"
                 name="email"
@@ -161,7 +162,7 @@ export function AdminUsers() {
               />
             </label>
             <label>
-              Role
+              {uiText("Role")}
               <select
                 name="role"
                 defaultValue={
@@ -175,7 +176,7 @@ export function AdminUsers() {
             </label>
             {edit === "new" && (
               <label>
-                Initial password
+                {uiText("Initial password")}
                 <input
                   type="password"
                   required
@@ -189,7 +190,7 @@ export function AdminUsers() {
             {edit === "new" ? "Create user" : "Save"}
           </button>
           <button type="button" onClick={() => setEdit(null)}>
-            Cancel
+            {uiText("Cancel")}
           </button>
         </form>
       )}
@@ -204,7 +205,7 @@ export function AdminUsers() {
           }}
         >
           <label>
-            New password for {reset.userName}
+            {uiText("New password for")} {reset.userName}
             <input
               required
               type="password"
@@ -212,9 +213,9 @@ export function AdminUsers() {
               autoComplete="new-password"
             />
           </label>
-          <button disabled={save.isPending}>Set password</button>
+          <button disabled={save.isPending}>{uiText("Set password")}</button>
           <button type="button" onClick={() => setReset(null)}>
-            Cancel
+            {uiText("Cancel")}
           </button>
         </form>
       )}
@@ -222,25 +223,25 @@ export function AdminUsers() {
         <div className="toolbar">
           <input
             type="search"
-            aria-label="Search users"
+            aria-label={uiText("Search users")}
             value={term}
-            placeholder="Search users"
+            placeholder={uiText("Search users")}
             onChange={(e) => search(e.target.value)}
           />
           <select
-            aria-label="Filter role"
+            aria-label={uiText("Filter role")}
             value={role}
             onChange={(e) => filterRole(e.target.value)}
           >
-            <option value="">All roles</option>
+            <option value="">{uiText("All roles")}</option>
             {roleOptions}
           </select>
           <select
-            aria-label="Filter status"
+            aria-label={uiText("Filter status")}
             value={status}
             onChange={(e) => filterStatus(e.target.value)}
           >
-            <option value="">All statuses</option>
+            <option value="">{uiText("All statuses")}</option>
             {["active", "locked", "disabled"].map((v) => (
               <option key={v}>{v}</option>
             ))}
@@ -298,11 +299,11 @@ export function AdminUsers() {
                     />
                   </td>
                   <td>
-                    <button onClick={() => setEdit(u)}>Edit</button>
-                    <button onClick={() => setReset(u)}>Reset password</button>
+                    <button onClick={() => setEdit(u)}>{uiText("Edit")}</button>
+                    <button onClick={() => setReset(u)}>{uiText("Reset password")}</button>
                     {u.isLockedOut && !u.isDisabled && (
                       <button onClick={() => action("/" + u.id + "/unlock")}>
-                        Unlock
+                        {uiText("Unlock")}
                       </button>
                     )}
                     <button
@@ -323,17 +324,17 @@ export function AdminUsers() {
         </div>
       </section>
       <section className="panel">
-        <h2>Single sign-on</h2>
+        <h2>{uiText("Single sign-on")}</h2>
         <p>
-          OIDC {id.oidc ? "enabled" : "off"} · SAML{" "}
-          {id.saml ? "enabled" : "off"} · Windows{" "}
+          {uiText("OIDC")} {id.oidc ? "enabled" : "off"} {uiText("· SAML")}{" "}
+          {id.saml ? "enabled" : "off"} {uiText("· Windows")}{" "}
           {id.windows ? "enabled" : "off"}
         </p>
-        <h3>Group mappings</h3>
+        <h3>{uiText("Group mappings")}</h3>
         {rows.map((m, i) => (
           <div className="toolbar" key={i}>
             <input
-              aria-label="Group"
+              aria-label={uiText("Group")}
               value={m.group}
               onChange={(e) =>
                 map(
@@ -344,7 +345,7 @@ export function AdminUsers() {
               }
             />
             <select
-              aria-label="Mapped role"
+              aria-label={uiText("Mapped role")}
               value={m.role}
               onChange={(e) =>
                 map(
@@ -357,7 +358,7 @@ export function AdminUsers() {
               {roleOptions}
             </select>
             <button onClick={() => map(rows.filter((_, j) => j !== i))}>
-              Remove
+              {uiText("Remove")}
             </button>
           </div>
         ))}
@@ -369,10 +370,10 @@ export function AdminUsers() {
             ])
           }
         >
-          + Add mapping
+          {uiText("+ Add mapping")}
         </button>
         <label>
-          Groups claim
+          {uiText("Groups claim")}
           <input
             value={claim ?? id.groupsClaim}
             onChange={(e) => setClaim(e.target.value)}
@@ -384,7 +385,7 @@ export function AdminUsers() {
             checked={strict ?? id.requireMappedGroup}
             onChange={(e) => setStrict(e.target.checked)}
           />
-          Only people in a mapped group may sign in
+          {uiText("Only people in a mapped group may sign in")}
         </label>
         <button
           disabled={save.isPending}
@@ -396,19 +397,18 @@ export function AdminUsers() {
             })
           }
         >
-          Save mappings
+          {uiText("Save mappings")}
         </button>
-        <h3>Automatic provisioning (SCIM 2.0)</h3>
+        <h3>{uiText("Automatic provisioning (SCIM 2.0)")}</h3>
         <code>{location.origin + id.path}</code>
         {id.hasToken && (
           <p>
-            Created {id.scimTokenCreatedAt} by {id.scimTokenCreatedBy}. Last
-            used {id.scimLastUsedAt ?? "not yet"}.
+            {uiText("Created")} {id.scimTokenCreatedAt} {uiText("by")} {id.scimTokenCreatedBy}{uiText(". Last used")} {id.scimLastUsedAt ?? "not yet"}.
           </p>
         )}
         {token && (
           <p className="callout-warn">
-            Copy the token now; it is shown once. <code>{token}</code>
+            {uiText("Copy the token now; it is shown once.")} <code>{token}</code>
           </p>
         )}
         <div className="toolbar">
@@ -422,7 +422,7 @@ export function AdminUsers() {
             disabled={save.isPending || !id.hasToken}
             onClick={() => action("/scim/revoke")}
           >
-            Revoke token
+            {uiText("Revoke token")}
           </button>
         </div>
       </section>

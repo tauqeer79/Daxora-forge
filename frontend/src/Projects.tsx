@@ -1,3 +1,4 @@
+import { t as uiText } from "./i18n";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Folder, Layers } from "lucide-react";
@@ -40,22 +41,19 @@ export function Projects() {
         <div className="ph-title">
           <Folder size={22} />
           <div>
-            <h1>Projects</h1>
+            <h1>{uiText("Projects")}</h1>
             <p className="muted">
-              Everything starts in a project: open one and its data,
-              preparation, outputs and models are on one canvas, with the menu
-              limited to it. Members see the project's items; everyone else does
-              not.
+              {uiText("Everything starts in a project: open one and its data, preparation, outputs and models are on one canvas, with the menu limited to it. Members see the project's items; everyone else does not.")}
             </p>
           </div>
         </div>
         {list.data?.canCreate && (
           <div className="page-actions">
             <a className="btn primary" href="/projects/new">
-              + New project
+              {uiText("+ New project")}
             </a>
             <button className="btn ghost" onClick={() => toggle(!adding)}>
-              Quick create
+              {uiText("Quick create")}
             </button>
             <button
               className="btn ghost"
@@ -67,7 +65,7 @@ export function Projects() {
                 })
               }
             >
-              Create sample project
+              {uiText("Create sample project")}
             </button>
           </div>
         )}
@@ -95,46 +93,44 @@ export function Projects() {
         >
           <div className="inline-form wrap">
             <label>
-              Name
+              {uiText("Name")}
               <input
                 name="name"
                 required
                 maxLength={80}
-                placeholder="Sales DWH"
+                placeholder={uiText("Sales DWH")}
               />
             </label>
             <label>
-              Description
+              {uiText("Description")}
               <input
                 name="description"
                 maxLength={500}
-                placeholder="What this project is for"
+                placeholder={uiText("What this project is for")}
               />
             </label>
             <label>
-              Colour
+              {uiText("Colour")}
               <input type="color" name="color" defaultValue="#0b6fd1" />
             </label>
             <button className="btn primary" disabled={action.isPending}>
-              Create
+              {uiText("Create")}
             </button>
             <button type="button" onClick={() => toggle(false)}>
-              Cancel
+              {uiText("Cancel")}
             </button>
           </div>
           <p className="small muted">
-            You become its owner. New pipelines, connections, charts and
-            dashboards you create while the project is chosen in the top bar go
-            into it.
+            {uiText("You become its owner. New pipelines, connections, charts and dashboards you create while the project is chosen in the top bar go into it.")}
           </p>
         </form>
       )}
-      {list.isLoading && <p role="status">Loading projects…</p>}
+      {list.isLoading && <p role="status">{uiText("Loading projects…")}</p>}
       {list.data?.items.length === 0 && !adding && (
         <div className="empty-state">
           <Folder />
-          <h3>No projects yet</h3>
-          <p>Create a project for each subject or team.</p>
+          <h3>{uiText("No projects yet")}</h3>
+          <p>{uiText("Create a project for each subject or team.")}</p>
         </div>
       )}
       <div className="proj-grid">
@@ -183,7 +179,7 @@ export function Projects() {
                 ))}
                 {p.members.length > 6 && <span>+{p.members.length - 6}</span>}
               </span>
-              <span className="pc-open">Open →</span>
+              <span className="pc-open">{uiText("Open →")}</span>
             </div>
           </a>
         ))}
@@ -192,12 +188,12 @@ export function Projects() {
             <div className="pc-head">
               <Layers />
               <span className="pc-title">
-                <b>Shared space</b>
-                <small>Items outside any project.</small>
+                <b>{uiText("Shared space")}</b>
+                <small>{uiText("Items outside any project.")}</small>
               </span>
             </div>
-            <div className="pc-counts">{list.data.shared} items</div>
-            <span className="pc-open">Open →</span>
+            <div className="pc-counts">{list.data.shared} {uiText("items")}</div>
+            <span className="pc-open">{uiText("Open →")}</span>
           </a>
         )}
       </div>

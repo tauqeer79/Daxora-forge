@@ -1,3 +1,4 @@
+import { t as uiText } from "./i18n";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, useConnections } from "./api";
@@ -81,12 +82,12 @@ export function SourceObjects({
         onChange={(e) => filter(e.target.value)}
       />
       <button type="button" onClick={() => add(visible.map((x) => x.path))}>
-        Select displayed tables
+        {uiText("Select displayed tables")}
       </button>
       <button type="button" onClick={() => change(other)}>
-        Clear selection
+        {uiText("Clear selection")}
       </button>
-      {q.isLoading && <p role="status">Loading tables…</p>}
+      {q.isLoading && <p role="status">{uiText("Loading tables…")}</p>}
       {q.error && <p role="alert">{q.error.message}</p>}
       {q.data?.note && <p>{q.data.note}</p>}
       <div className="objects">
@@ -162,7 +163,7 @@ export function ProjectNew() {
   if (start.data)
     return (
       <>
-        <h1>Project created</h1>
+        <h1>{uiText("Project created")}</h1>
         <section className="panel">
           {start.data.built.map((b) => (
             <p key={b.object}>
@@ -178,7 +179,7 @@ export function ProjectNew() {
             <p key={n}>{n}</p>
           ))}
           <a className="btn primary" href={"/projects/" + start.data.id}>
-            Open the project
+            {uiText("Open the project")}
           </a>
         </section>
       </>
@@ -186,9 +187,9 @@ export function ProjectNew() {
   return (
     <>
       <div className="page-head">
-        <h1>New project</h1>
+        <h1>{uiText("New project")}</h1>
         <a className="btn" href="/projects">
-          Projects
+          {uiText("Projects")}
         </a>
       </div>
       {error && (
@@ -197,10 +198,10 @@ export function ProjectNew() {
         </p>
       )}
       <section className="panel">
-        <h2>Project details</h2>
+        <h2>{uiText("Project details")}</h2>
         <div className="form-grid">
           <label>
-            Name
+            {uiText("Name")}
             <input
               maxLength={80}
               value={name}
@@ -208,7 +209,7 @@ export function ProjectNew() {
             />
           </label>
           <label>
-            Description
+            {uiText("Description")}
             <input
               maxLength={500}
               value={description}
@@ -216,7 +217,7 @@ export function ProjectNew() {
             />
           </label>
           <label>
-            Colour
+            {uiText("Colour")}
             <input
               type="color"
               value={color}
@@ -226,9 +227,9 @@ export function ProjectNew() {
         </div>
       </section>
       <section className="panel">
-        <h2>Source connections</h2>
+        <h2>{uiText("Source connections")}</h2>
         <a href="/data-sources?returnUrl=%2Fprojects%2Fnew">
-          Add a source connection
+          {uiText("Add a source connection")}
         </a>
         {q.data
           ?.filter((c) => c.canRead)
@@ -268,7 +269,7 @@ export function ProjectNew() {
       </button>
       {plan && (
         <section className="panel">
-          <h2>Recommended design</h2>
+          <h2>{uiText("Recommended design")}</h2>
           {plan.overview.map((x) => (
             <p key={x}>{x}</p>
           ))}
@@ -283,17 +284,17 @@ export function ProjectNew() {
             </label>
           ))}
           <details>
-            <summary>Tables and relationships</summary>
+            <summary>{uiText("Tables and relationships")}</summary>
             {[...plan.shape.roles, ...plan.shape.relationships].map((x, i) => (
               <p key={i}>{x}</p>
             ))}
           </details>
           <details>
-            <summary>Data profiling</summary>
+            <summary>{uiText("Data profiling")}</summary>
             {plan.profiles.map((p) => (
               <p key={p.objectPath}>
-                {p.objectPath} · {p.rowsScanned} rows scanned ·{" "}
-                {p.duplicateRows} duplicate rows
+                {p.objectPath} · {p.rowsScanned} {uiText("rows scanned ·")}{" "}
+                {p.duplicateRows} {uiText("duplicate rows")}
               </p>
             ))}
           </details>
@@ -305,12 +306,12 @@ export function ProjectNew() {
         </section>
       )}
       <section className="panel">
-        <h2>Warehouse and refresh</h2>
+        <h2>{uiText("Warehouse and refresh")}</h2>
         <div className="form-grid">
           <label>
-            Destination
+            {uiText("Destination")}
             <select value={target} onChange={(e) => dst(e.target.value)}>
-              <option value="">Not now</option>
+              <option value="">{uiText("Not now")}</option>
               {q.data
                 ?.filter((c) => c.canWrite)
                 .map((c) => (
@@ -321,23 +322,23 @@ export function ProjectNew() {
             </select>
           </label>
           <label>
-            Schema
+            {uiText("Schema")}
             <input value={schema} onChange={(e) => namespace(e.target.value)} />
           </label>
           <label>
-            Refresh
+            {uiText("Refresh")}
             <select
               value={schedule}
               onChange={(e) => rate(Number(e.target.value))}
             >
-              <option value={1}>Nightly</option>
-              <option value={2}>Hourly</option>
-              <option value={0}>Only when I run it</option>
+              <option value={1}>{uiText("Nightly")}</option>
+              <option value={2}>{uiText("Hourly")}</option>
+              <option value={0}>{uiText("Only when I run it")}</option>
             </select>
           </label>
           {schedule === 1 && (
             <label>
-              At
+              {uiText("At")}
               <input
                 type="time"
                 value={time}
@@ -352,7 +353,7 @@ export function ProjectNew() {
             checked={move}
             onChange={(e) => moveSet(e.target.checked)}
           />
-          Move selected connections into this project
+          {uiText("Move selected connections into this project")}
         </label>
         <button
           className="btn primary"
@@ -364,7 +365,7 @@ export function ProjectNew() {
           }
           onClick={() => start.mutate()}
         >
-          Create project
+          {uiText("Create project")}
         </button>
       </section>
     </>

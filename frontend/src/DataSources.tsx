@@ -1,3 +1,4 @@
+import { t as uiText } from "./i18n";
 import { useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
@@ -135,8 +136,8 @@ export function DataSources() {
     <>
       <div className="page-head">
         <div>
-          <h1>Data Sources</h1>
-          <p className="muted">Connections to databases, files and APIs.</p>
+          <h1>{uiText("Data Sources")}</h1>
+          <p className="muted">{uiText("Connections to databases, files and APIs.")}</p>
         </div>
         {list.data?.canCreate && (
           <button
@@ -149,7 +150,7 @@ export function DataSources() {
               }
             }}
           >
-            + Add connection
+            {uiText("+ Add connection")}
           </button>
         )}
       </div>
@@ -163,18 +164,18 @@ export function DataSources() {
           {message}
         </div>
       )}
-      {list.isLoading && <p role="status">Loading connections…</p>}
+      {list.isLoading && <p role="status">{uiText("Loading connections…")}</p>}
       {draft && d && (
         <form className="panel" onSubmit={save}>
           <div className="panel-head">
             <h2>{draft.id ? "Edit connection" : "Add connection"}</h2>
             <button type="button" onClick={close}>
-              Cancel
+              {uiText("Cancel")}
             </button>
           </div>
           <div className="form-grid">
             <label>
-              Connector
+              {uiText("Connector")}
               <select
                 disabled={!!draft.id}
                 value={d.key}
@@ -194,7 +195,7 @@ export function DataSources() {
               </select>
             </label>
             <label>
-              Name
+              {uiText("Name")}
               <input
                 required
                 value={draft.name}
@@ -202,14 +203,14 @@ export function DataSources() {
               />
             </label>
             <label>
-              Description
+              {uiText("Description")}
               <input
                 value={draft.description}
                 onChange={(e) => set({ ...draft, description: e.target.value })}
               />
             </label>
             <label>
-              Role
+              {uiText("Role")}
               <select
                 value={draft.role}
                 onChange={(e) =>
@@ -244,7 +245,7 @@ export function DataSources() {
                     value={draft.settings[f.key] ?? ""}
                     onChange={(e) => setting(f.key, e.target.value)}
                   >
-                    <option value="">Choose</option>
+                    <option value="">{uiText("Choose")}</option>
                     {f.choices?.map((x) => (
                       <option key={x}>{x}</option>
                     ))}
@@ -334,10 +335,10 @@ export function DataSources() {
                 )
               }
             >
-              Test draft
+              {uiText("Test draft")}
             </button>
             <button className="btn primary" disabled={action.isPending}>
-              Save connection
+              {uiText("Save connection")}
             </button>
           </div>
         </form>
@@ -345,9 +346,9 @@ export function DataSources() {
       <section className="panel">
         <div className="toolbar">
           <input
-            aria-label="Search connections"
+            aria-label={uiText("Search connections")}
             type="search"
-            placeholder="Search connections"
+            placeholder={uiText("Search connections")}
             value={search}
             onChange={(e) => filter(e.target.value)}
           />
@@ -356,12 +357,12 @@ export function DataSources() {
           <table className="data">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Connector</th>
-                <th>Role</th>
-                <th>Owner</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{uiText("Name")}</th>
+                <th>{uiText("Connector")}</th>
+                <th>{uiText("Role")}</th>
+                <th>{uiText("Owner")}</th>
+                <th>{uiText("Status")}</th>
+                <th>{uiText("Actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -396,10 +397,10 @@ export function DataSources() {
                           })
                         }
                       >
-                        Test
+                        {uiText("Test")}
                       </button>
                       {c.canEdit && (
-                        <button onClick={() => edit(c)}>Edit</button>
+                        <button onClick={() => edit(c)}>{uiText("Edit")}</button>
                       )}
                       {list.data?.canCreate && (
                         <button
@@ -414,7 +415,7 @@ export function DataSources() {
                             })
                           }
                         >
-                          Clone
+                          {uiText("Clone")}
                         </button>
                       )}
                       {c.canEdit && (

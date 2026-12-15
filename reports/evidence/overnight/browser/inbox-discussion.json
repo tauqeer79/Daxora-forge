@@ -1,0 +1,9 @@
+{
+  "isolated": true,
+  "createKnowledgeBank": true,
+  "mentionDeliveredToSecondAccount": true,
+  "inboxOpenedCorrectBank": true,
+  "readStatePersisted": true,
+  "threadResolvePersisted": true,
+  "threadReopened": true
+}

@@ -32,6 +32,7 @@ public static class WarehouseWorkflowEndpoints
         });
         api.MapApplicationScreens();
         api.MapReactApplication();
+        api.MapDiscussionScreen();
         api.MapHomeScreens();
         api.MapConnectionScreens();
         api.MapProjectScreens();
@@ -112,6 +113,7 @@ public static class WarehouseWorkflowEndpoints
     private static object Status(ProfileJob job) => new { job.Id, job.ModelId, job.ModelName,
         Status = job.Status.ToString(), job.Progress, job.Error, job.Submitted, job.GeneratedPipelines, job.ScenarioId, job.TargetConnectionId, job.TargetSchema };
 }
+
 
 
 

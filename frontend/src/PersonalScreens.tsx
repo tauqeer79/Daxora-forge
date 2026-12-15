@@ -1,3 +1,4 @@
+import { t as uiText } from "./i18n";
 import type { ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bell, ChartColumn } from "lucide-react";
@@ -77,7 +78,7 @@ export function Inbox() {
   return (
     <>
       <Header
-        title="Inbox"
+        title={uiText("Inbox")}
         subtitle="Where colleagues mentioned you (@your-user-name) or replied to a discussion you took part in."
       >
         <button
@@ -85,16 +86,16 @@ export function Inbox() {
           disabled={read.isPending || !inbox.data?.some((i) => !i.readAt)}
           onClick={() => read.mutate(undefined)}
         >
-          Mark all as read
+          {uiText("Mark all as read")}
         </button>
       </Header>
       {error && <p role="alert">{error.message}</p>}
       <section className="panel">
-        {inbox.isLoading && <p role="status">Loading…</p>}
+        {inbox.isLoading && <p role="status">{uiText("Loading…")}</p>}
         {inbox.data?.length === 0 && (
           <Empty
             icon={<Bell size={34} />}
-            title="Nothing here yet"
+            title={uiText("Nothing here yet")}
             text="Mention someone with @their-user-name in a discussion on a pipeline, aggregate, prompt or knowledge bank, and it shows up in their inbox."
           />
         )}
@@ -115,7 +116,7 @@ export function Inbox() {
                 disabled={read.isPending}
                 onClick={() => read.mutate(i)}
               >
-                Open
+                {uiText("Open")}
               </button>
             </li>
           ))}
@@ -144,11 +145,11 @@ export function Dashboards() {
   return (
     <>
       <Header
-        title="Dashboards"
+        title={uiText("Dashboards")}
         subtitle="Charts and KPIs side by side, with filters that apply to every tile. They read the latest data each time they open."
       >
         <a className="btn" href="/charts">
-          Charts
+          {uiText("Charts")}
         </a>
         {list.data?.canEdit && (
           <button
@@ -156,16 +157,16 @@ export function Dashboards() {
             disabled={create.isPending}
             onClick={() => create.mutate()}
           >
-            + New dashboard
+            {uiText("+ New dashboard")}
           </button>
         )}
       </Header>
       {error && <p role="alert">{error.message}</p>}
-      {list.isLoading && <p role="status">Loading…</p>}
+      {list.isLoading && <p role="status">{uiText("Loading…")}</p>}
       {list.data?.items.length === 0 && (
         <Empty
           icon={<ChartColumn size={34} />}
-          title="No dashboards yet"
+          title={uiText("No dashboards yet")}
           text="Create one, then add charts to it (or use 'Add to dashboard' on a chart)."
         />
       )}
@@ -174,7 +175,7 @@ export function Dashboards() {
           <a key={d.id} className="chart-card" href={"/dashboards/" + d.id}>
             <div className="cc-head">
               <b>{d.name}</b>
-              <span className="chip">{d.widths.length} tile(s)</span>
+              <span className="chip">{d.widths.length} {uiText("tile(s)")}</span>
             </div>
             <div className="small muted">
               {d.description || "by " + d.createdBy}

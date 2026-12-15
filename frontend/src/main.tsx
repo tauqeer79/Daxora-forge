@@ -1,3 +1,4 @@
+import { Discussion } from "./Discussion";
 import { matchAnalytics, AnalyticsPage } from "./analytics/Analytics";
 import { ScreenBoundary, ScreenLinks } from "./ScreenNavigation";
 
@@ -731,6 +732,12 @@ function RoutedScreen() {
     return <PublicSite pricing={location.pathname === "/pricing"} />;
   const page = location.pathname.split("/").filter(Boolean)[0];
   const objectId = location.pathname.split("/")[2];
+  const discussionTypes: Record<string, string> = {
+    pipelines: "pipeline",
+    prompts: "prompt",
+    knowledge: "knowledge",
+    "rolling-aggregates": "aggregate",
+  };
   function screen() {
     if (matchAnalytics(location.pathname)) return <AnalyticsPage />;
     if (
@@ -793,7 +800,18 @@ function RoutedScreen() {
     <ScreenLinks>
       <ApplicationShell>
         <ScreenBoundary key={location.pathname + location.search}>
-          <div className="workspace-content">{screen()}</div>
+          <div className="workspace-content">
+            {screen()}
+            {objectId &&
+              /^[a-f0-9-]{36}$/i.test(objectId) &&
+              discussionTypes[page] && (
+                <Discussion
+                  key={location.pathname}
+                  id={objectId}
+                  kind={discussionTypes[page]}
+                />
+              )}
+          </div>
         </ScreenBoundary>
       </ApplicationShell>
     </ScreenLinks>

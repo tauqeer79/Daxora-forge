@@ -1,0 +1,10 @@
+{
+  "frontend": "authenticated /admin/email",
+  "smtpPeer": "loopback only",
+  "backendAccepted": true,
+  "smtpReceived": true,
+  "senderMatched": true,
+  "recipientMatched": true,
+  "testMessageSubject": "Daxora ETL test message",
+  "previousConfigurationRestored": true
+}

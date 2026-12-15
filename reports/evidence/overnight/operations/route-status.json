@@ -131,8 +131,8 @@
   },
   "/admin/email": {
     "status": "User operations verified",
-    "evidence": "Changed sender settings, reloaded and restored previous value. product-smtp-diagnostics.json",
-    "remaining": "SMTP delivery requires an isolated local receiver; no email was sent."
+    "evidence": "An authenticated administrator configured SMTP, sent a message through the React page, and confirmed receipt with the exact recipient, sender and subject at the isolated local relay. Original settings restored. smtp-delivery.json",
+    "remaining": "External enterprise relays, certificates and provider-specific authentication remain unverified."
   },
   "/diagnostics": {
     "status": "User operations verified",

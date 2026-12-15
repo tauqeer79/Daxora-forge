@@ -1,0 +1,9 @@
+{
+  "postgresVersion": "18.6",
+  "walLevel": "logical",
+  "syntheticSlotsCreated": 2,
+  "inUseSlotProtectedHttpStatus": 400,
+  "orphanKeepPreserved": true,
+  "explicitDropRemovedOnlyOrphan": true,
+  "independentCatalogVerified": true
+}

@@ -41,8 +41,8 @@
   },
   "/admin/change-streams": {
     "status": "User operations verified",
-    "evidence": "Requested native slot checks with no configured connections. governance-browser.json",
-    "remaining": "Actual provider slots, recoverable faults and stream resume are unverified."
+    "evidence": "Authenticated PostgreSQL 18.6 logical slot inventory. Verified that an active pipeline protects its slot, retaining an orphan leaves it in pg_replication_slots, and confirming removal only drops the orphan. pg-slot-browser.json",
+    "remaining": "Large WAL retention warning and reconciliation after prolonged source outage remain unverified."
   },
   "/admin/backup": {
     "status": "API integration implemented",

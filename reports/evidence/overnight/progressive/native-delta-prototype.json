@@ -1,0 +1,16 @@
+{
+  "sourceRows": 100000,
+  "sourceMutations": {
+    "inserts": 1,
+    "markedUpdates": 1,
+    "deletes": 1
+  },
+  "nativeFullSnapshotSeconds": 0.281,
+  "nativeSeedCopySeconds": 0.234,
+  "nativeDeltaApplySeconds": 0.141,
+  "nativeEqualityProofSeconds": 0.172,
+  "deltaReadRows": 2,
+  "alignmentBeforeUnmarkedEdit": true,
+  "unmarkedUpdateDetectedByEquivalenceProof": 1,
+  "scope": "Diagnostic native materialization. Each interval includes a separate loopback psql process and connection. Excludes ETL service scheduling and client transfer. No application change enabled by this result."
+}

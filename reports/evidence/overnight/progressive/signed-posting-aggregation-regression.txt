@@ -1,0 +1,2 @@
+  PASS  Signed posting aggregation requires keyed monetary flow and excludes balances and snapshots
+1 passed, 0 failed, 0 skipped, 0 partial

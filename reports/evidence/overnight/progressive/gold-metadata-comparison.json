@@ -1,0 +1,323 @@
+{
+  "scope": "Deterministic metadata assertions for the declared source DDL and independent gold. These checks are not a general AI benchmark.",
+  "datasets": [
+    {
+      "domain": "maintenance",
+      "sourceTables": 2,
+      "categories": {
+        "Table role": {
+          "correct": 2,
+          "total": 2
+        },
+        "Declared grain key": {
+          "correct": 2,
+          "total": 2
+        },
+        "Grain description": {
+          "correct": 2,
+          "total": 2
+        },
+        "Business identifier": {
+          "correct": 2,
+          "total": 2
+        },
+        "Identifier aggregation": {
+          "correct": 2,
+          "total": 2
+        },
+        "Financial measure role": {
+          "correct": 1,
+          "total": 1
+        },
+        "Financial aggregation": {
+          "correct": 1,
+          "total": 1
+        },
+        "Decimal precision": {
+          "correct": 1,
+          "total": 1
+        },
+        "Foreign key semantics": {
+          "correct": 1,
+          "total": 1
+        },
+        "Cardinality": {
+          "correct": 1,
+          "total": 1
+        }
+      },
+      "errors": [],
+      "advisoryCurrencyGaps": [
+        {
+          "source": "service_charge.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        }
+      ],
+      "correct": 15,
+      "total": 15
+    },
+    {
+      "domain": "research",
+      "sourceTables": 5,
+      "categories": {
+        "Table role": {
+          "correct": 5,
+          "total": 5
+        },
+        "Declared grain key": {
+          "correct": 5,
+          "total": 5
+        },
+        "Grain description": {
+          "correct": 5,
+          "total": 5
+        },
+        "Business identifier": {
+          "correct": 5,
+          "total": 5
+        },
+        "Identifier aggregation": {
+          "correct": 5,
+          "total": 5
+        },
+        "Financial measure role": {
+          "correct": 1,
+          "total": 1
+        },
+        "Financial aggregation": {
+          "correct": 0,
+          "total": 1
+        },
+        "Decimal precision": {
+          "correct": 1,
+          "total": 1
+        },
+        "Foreign key semantics": {
+          "correct": 4,
+          "total": 4
+        },
+        "Cardinality": {
+          "correct": 4,
+          "total": 4
+        }
+      },
+      "errors": [
+        {
+          "check": "Financial aggregation",
+          "source": "disbursement.settled_amount_usd",
+          "actual": "None",
+          "expected": "Sum"
+        }
+      ],
+      "advisoryCurrencyGaps": [
+        {
+          "source": "disbursement.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        }
+      ],
+      "correct": 35,
+      "total": 36
+    },
+    {
+      "domain": "transport",
+      "sourceTables": 10,
+      "categories": {
+        "Table role": {
+          "correct": 10,
+          "total": 10
+        },
+        "Declared grain key": {
+          "correct": 10,
+          "total": 10
+        },
+        "Grain description": {
+          "correct": 10,
+          "total": 10
+        },
+        "Business identifier": {
+          "correct": 8,
+          "total": 10
+        },
+        "Identifier aggregation": {
+          "correct": 8,
+          "total": 10
+        },
+        "Financial measure role": {
+          "correct": 2,
+          "total": 2
+        },
+        "Financial aggregation": {
+          "correct": 0,
+          "total": 2
+        },
+        "Decimal precision": {
+          "correct": 2,
+          "total": 2
+        },
+        "Foreign key semantics": {
+          "correct": 16,
+          "total": 16
+        },
+        "Cardinality": {
+          "correct": 16,
+          "total": 16
+        }
+      },
+      "errors": [
+        {
+          "check": "Business identifier",
+          "source": "booking_charge.event_id",
+          "actual": "ForeignKey",
+          "expected": "Identifier"
+        },
+        {
+          "check": "Identifier aggregation",
+          "source": "booking_charge.event_id",
+          "actual": "None",
+          "expected": "CountDistinct"
+        },
+        {
+          "check": "Financial aggregation",
+          "source": "booking_charge.settled_amount_usd",
+          "actual": "None",
+          "expected": "Sum"
+        },
+        {
+          "check": "Business identifier",
+          "source": "handling_charge.event_id",
+          "actual": "ForeignKey",
+          "expected": "Identifier"
+        },
+        {
+          "check": "Identifier aggregation",
+          "source": "handling_charge.event_id",
+          "actual": "None",
+          "expected": "CountDistinct"
+        },
+        {
+          "check": "Financial aggregation",
+          "source": "handling_charge.settled_amount_usd",
+          "actual": "None",
+          "expected": "Sum"
+        }
+      ],
+      "advisoryCurrencyGaps": [
+        {
+          "source": "booking_charge.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "handling_charge.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        }
+      ],
+      "correct": 82,
+      "total": 88
+    },
+    {
+      "domain": "mixed50",
+      "sourceTables": 50,
+      "categories": {
+        "Table role": {
+          "correct": 50,
+          "total": 50
+        },
+        "Declared grain key": {
+          "correct": 50,
+          "total": 50
+        },
+        "Grain description": {
+          "correct": 50,
+          "total": 50
+        },
+        "Business identifier": {
+          "correct": 50,
+          "total": 50
+        },
+        "Identifier aggregation": {
+          "correct": 50,
+          "total": 50
+        },
+        "Financial measure role": {
+          "correct": 10,
+          "total": 10
+        },
+        "Financial aggregation": {
+          "correct": 10,
+          "total": 10
+        },
+        "Decimal precision": {
+          "correct": 10,
+          "total": 10
+        },
+        "Foreign key semantics": {
+          "correct": 40,
+          "total": 40
+        },
+        "Cardinality": {
+          "correct": 40,
+          "total": 40
+        }
+      },
+      "errors": [],
+      "advisoryCurrencyGaps": [
+        {
+          "source": "clinic_invoice.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "courier_charge.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "harvest_payment.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "lab_fee.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "marine_premium.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "mineral_sale.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "power_rebate.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "rail_booking.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "tuition_payment.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        },
+        {
+          "source": "venue_royalty.settled_amount_usd",
+          "physicalLabel": "Settled Amount (USD)",
+          "explicitCurrencyHint": null
+        }
+      ],
+      "correct": 360,
+      "total": 360
+    }
+  ]
+}

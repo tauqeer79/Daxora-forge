@@ -1,0 +1,26 @@
+[
+  {
+    "fact": "public.vdab4e5b_disbursement",
+    "amountCurrency": "USD",
+    "measure": "Sum",
+    "key": "Identifier",
+    "keyAggregation": "CountDistinct",
+    "publication": "a200d017-b5c5-4245-860c-199c2b92dabb"
+  },
+  {
+    "fact": "public.vb2375ce_booking_charge",
+    "amountCurrency": "USD",
+    "measure": "Sum",
+    "key": "Identifier",
+    "keyAggregation": "CountDistinct",
+    "publication": "0733cfc6-c0b5-4591-a3bf-48c01038a18e"
+  },
+  {
+    "fact": "public.vb2375ce_handling_charge",
+    "amountCurrency": "USD",
+    "measure": "Sum",
+    "key": "Identifier",
+    "keyAggregation": "CountDistinct",
+    "publication": "0733cfc6-c0b5-4591-a3bf-48c01038a18e"
+  }
+]

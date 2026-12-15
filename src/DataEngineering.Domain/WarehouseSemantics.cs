@@ -8,6 +8,8 @@ public sealed record WarehouseSourceColumn(string SourceName, string BusinessNam
     public string? CalendarTable { get; init; }
     public string? CalendarJoin { get; init; }
     public string? MeasurementContext { get; init; }
+    /// <summary>Advisory ISO currency explicitly labelled on a numeric source measure. Does not enable conversions or aggregation.</summary>
+    public string? CurrencyCodeHint { get; init; }
     public IReadOnlyList<string> AggregationContextSources { get; init; } = [];
     public string? DateRole { get; init; }
 }

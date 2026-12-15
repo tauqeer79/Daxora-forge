@@ -1,0 +1,14 @@
+{
+  "publication": "402b5882-662d-4ac4-846a-9a7eb33311d5",
+  "priorActive": "538a6d43-918d-43ee-8795-b47724fe614d",
+  "selectedSource": "ve76264e_tuition_payment",
+  "waitingSqlBackends": 1,
+  "queuedAt": "2026-12-15T20:43:47.4507685+00:00",
+  "durableStageBeforeShutdown": "Loading warehouse in dependency order",
+  "result": "Succeeded",
+  "error": "",
+  "progress": "Warehouse verified and published",
+  "durationSeconds": 230.5,
+  "finalActive": "402b5882-662d-4ac4-846a-9a7eb33311d5",
+  "reconciledTables": 50
+}

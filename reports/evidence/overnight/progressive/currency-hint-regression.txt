@@ -1,0 +1,2 @@
+  PASS  Currency hints use locale ISO codes and abstain for rates, counts and missing data
+1 passed, 0 failed, 0 skipped, 0 partial

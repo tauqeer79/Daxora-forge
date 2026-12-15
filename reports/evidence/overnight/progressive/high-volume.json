@@ -1,0 +1,76 @@
+{
+  "rows": 100000,
+  "sourceTables": [
+    "hvae4ed6fa_book",
+    "hvae4ed6fa_currency",
+    "hvae4ed6fa_posting"
+  ],
+  "declaredForeignKeys": [
+    {
+      "source": "hvae4ed6fa_posting",
+      "target": "hvae4ed6fa_book",
+      "members": [
+        "region",
+        "branch",
+        "class"
+      ]
+    },
+    {
+      "source": "hvae4ed6fa_posting",
+      "target": "hvae4ed6fa_currency",
+      "members": [
+        "currency"
+      ]
+    }
+  ],
+  "expectedAmounts": {
+    "AED": "35554666666636101.2076",
+    "USD": "17778666666651382.7897"
+  },
+  "expectedCounts": {
+    "AED": 66667,
+    "USD": 33333
+  },
+  "discoverySeconds": 14.875,
+  "publicationSeconds": 18.765,
+  "actual": {
+    "AED": {
+      "rows": 66667,
+      "businessKeys": 66667,
+      "sum": "35554666666636101.2076"
+    },
+    "USD": {
+      "rows": 33333,
+      "businessKeys": 33333,
+      "sum": "17778666666651382.7897"
+    }
+  },
+  "publication": "8900eff3-937e-4465-b50c-cf19e4df7c8e",
+  "destinationSchema": "hvae4ed6fa_published",
+  "peakAgentReportedMb": 1261,
+  "currencyContexts": [
+    "currency"
+  ],
+  "actualKeys": [
+    {
+      "target": "public.hvae4ed6fa_currency",
+      "members": [
+        "currency"
+      ],
+      "orphanRows": 0
+    },
+    {
+      "target": "public.hvae4ed6fa_book",
+      "members": [
+        "region",
+        "branch",
+        "class"
+      ],
+      "orphanRows": 0
+    }
+  ],
+  "decimalType": "Decimal(22,4)",
+  "sourceMinusDestination": 0,
+  "destinationMinusSource": 0,
+  "storageBytes": 7929856
+}

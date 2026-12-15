@@ -1,0 +1,93 @@
+{
+  "connection": "PostgreSQL loopback fixture",
+  "source": "wkb04a2bc2_settlements",
+  "schema": "wkb04a2bc2_published",
+  "policy": "IncrementalUpsert",
+  "watermark": "change_seq",
+  "stages": [
+    {
+      "stage": "initial",
+      "publication": "cbc13108-4b88-485c-9b8e-9b42c350bead",
+      "expected": [
+        "3",
+        "18.00",
+        "30"
+      ],
+      "actual": [
+        "3",
+        "18.00",
+        "30"
+      ],
+      "reconciled": true,
+      "lateRecords": 0,
+      "read": 3,
+      "written": 3,
+      "watermark": "30",
+      "loadMode": "Incremental",
+      "seconds": 11.187
+    },
+    {
+      "stage": "late_and_correction",
+      "publication": "6e322c0a-4159-4e76-b431-f16c69e03abf",
+      "expected": [
+        "4",
+        "26.55",
+        "50"
+      ],
+      "actual": [
+        "4",
+        "26.55",
+        "50"
+      ],
+      "reconciled": true,
+      "lateRecords": 1,
+      "read": 4,
+      "written": 4,
+      "watermark": "50",
+      "loadMode": "Incremental",
+      "seconds": 11.344
+    },
+    {
+      "stage": "noop",
+      "publication": "a1319a39-050b-46bd-ab7e-3c35f0258d26",
+      "expected": [
+        "4",
+        "26.55",
+        "50"
+      ],
+      "actual": [
+        "4",
+        "26.55",
+        "50"
+      ],
+      "reconciled": true,
+      "lateRecords": 1,
+      "read": 4,
+      "written": 4,
+      "watermark": "50",
+      "loadMode": "Incremental",
+      "seconds": 9.906
+    },
+    {
+      "stage": "physical_delete",
+      "publication": "5cd42c1c-5d63-4753-8176-dfcd4f36737b",
+      "expected": [
+        "3",
+        "16.50",
+        "50"
+      ],
+      "actual": [
+        "3",
+        "16.50",
+        "50"
+      ],
+      "reconciled": true,
+      "lateRecords": 1,
+      "read": 3,
+      "written": 3,
+      "watermark": "50",
+      "loadMode": "Incremental",
+      "seconds": 10.953
+    }
+  ]
+}

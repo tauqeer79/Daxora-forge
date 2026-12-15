@@ -177,9 +177,7 @@ public static class ModelAdvisor
         var amounts = p.Columns.Where(c => c.Is(ColumnFlags.Measure) && !declaredKeys.Contains(c.Name) && !foreign.Contains(c.Name)).ToList();
         var measures = amounts.Count;
         var dates = p.Columns.Count(c => c.Is(ColumnFlags.Date));
-        var signedActivity = incoming == 0 && amounts.Any(c => DefaultAggregation(c,ColumnSemantic.Measure) == AggregationKind.Sum &&
-            decimal.TryParse(c.Min,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var lo) && lo < 0 &&
-            decimal.TryParse(c.Max,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var hi) && hi > 0);
+        var signedActivity = incoming == 0 && amounts.Any(HasSignedSumEvidence);
         if (signedActivity && outgoing > 0 && declaredKeys.Count > 0 &&
             p.Columns.Any(c => foreign.Contains(c.Name) && c.NonNull > c.Distinct && !c.DistinctCapped))
             return (EntityRole.Fact,"a declared row key, a recurring referenced entity and signed additive activity preserve transaction grain");
@@ -274,6 +272,24 @@ public static class ModelAdvisor
         return candidates.Count == 1 ? candidates[0].Name : null;
     }
 
+    private static bool HasSignedSumEvidence(ColumnProfile c) =>
+        DefaultAggregation(c, ColumnSemantic.Measure) == AggregationKind.Sum &&
+        decimal.TryParse(c.Min, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var low) && low < 0 &&
+        decimal.TryParse(c.Max, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var high) && high > 0;
+
+    public static bool HasSignedPostingEvidence(ModelEntity entity, ObjectProfile profile, ColumnProfile column)
+    {
+        // Restrict the default to signed monetary flows at a declared transaction grain.
+        // Rates, prices, balances, periodic snapshots and reviewed choices keep their own aggregation.
+        if (entity.Role != EntityRole.Fact || entity.FactPattern?.Contains("snapshot", StringComparison.OrdinalIgnoreCase) == true ||
+            profile.DeclaredSchema?.PrimaryColumns().Count is not > 0 ||
+            !profile.DeclaredSchema.ForeignKeys.Any(f => !f.Disabled && !f.Untrusted) ||
+            !column.Is(ColumnFlags.Measure) || !HasSignedSumEvidence(column))
+            return false;
+        return CurrencyCodeHint(column, ColumnSemantic.Measure) is not null ||
+            (HasMonetaryLabel(column, FriendlyName(column.Name).Split(' ')) && entity.Columns.Any(c => c.Include && c.MeasurementContext == "Currency"));
+    }
+
     public static bool HasDescriptiveTextEvidence(ColumnProfile column, DeclaredSchema? schema)
     {
         if (schema is null || schema.PrimaryColumns().Count == 0 || column.Type.Type != CanonicalType.String ||
@@ -283,6 +299,42 @@ public static class ModelAdvisor
             word.Equals("Notes",StringComparison.OrdinalIgnoreCase) || word.Equals("Title",StringComparison.OrdinalIgnoreCase)) &&
             column.TopValues.Any(value=>value.Value.Trim().Any(char.IsWhiteSpace));
     }
+    // ICU/NLS supplies the locale's ISO currency catalog on both supported operating systems.
+    // In invariant-globalization deployments there may be no regional data, so abstain.
+    private static readonly Lazy<HashSet<string>> CurrencyCodes = new(() =>
+    {
+        var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var culture in System.Globalization.CultureInfo.GetCultures(System.Globalization.CultureTypes.SpecificCultures))
+        {
+            if (culture.Name.Length == 0) continue;
+            try
+            {
+                var code = new System.Globalization.RegionInfo(culture.Name).ISOCurrencySymbol;
+                if (code.Length == 3 && code != "XXX") codes.Add(code);
+            }
+            catch (ArgumentException) { /* Supplemental cultures can lack installed regional data. */ }
+        }
+        return codes;
+    });
+
+    private static bool HasMonetaryLabel(ColumnProfile column, string[] words) =>
+        column.SourceType?.Contains("money", StringComparison.OrdinalIgnoreCase) == true ||
+        words.Any(w => w.ToLowerInvariant() is "amount" or "price" or "cost" or "fee" or "salary" or "revenue" or "tax" or "balance" or "premium");
+
+    public static string? CurrencyCodeHint(ColumnProfile? evidence, ColumnSemantic role)
+    {
+        if (role != ColumnSemantic.Measure || evidence is null || evidence.NonNull == 0 ||
+            evidence.Type.Type is not (CanonicalType.Decimal or CanonicalType.Double or CanonicalType.Int32 or CanonicalType.Int64))
+            return null;
+        var words = FriendlyName(evidence.Name).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length < 2) return null;
+        // Codes such as ALL and TRY can also be ordinary words. Require monetary context.
+        if (!HasMonetaryLabel(evidence, words)) return null;
+        var matches = words.Where(CurrencyCodes.Value.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return matches.Count == 1 && (CurrencyCodes.Value.Contains(words[0]) || CurrencyCodes.Value.Contains(words[^1]))
+            ? matches[0].ToUpperInvariant() : null;
+    }
+
     public static string? MeasurementContext(ColumnProfile c)
     {
         if (c.Type.Type != CanonicalType.String || c.NonNull == 0) return null;

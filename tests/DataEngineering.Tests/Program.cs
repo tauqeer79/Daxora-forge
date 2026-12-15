@@ -2108,6 +2108,41 @@ static Frame Synthetic(int n, int seed)
     return Frame.FromRows(["id", "x1", "x2", "region", "y", "buy", "day"], rows);
 }
 
+Test("Currency hints use locale ISO codes and abstain for rates, counts and missing data", async () =>
+{
+    static ColumnProfile Numeric(string n) => new() { Name = n, NonNull = 4, Type = new ColumnType(CanonicalType.Decimal) };
+    Assert.Equal("USD", DataEngineering.Modeling.ModelAdvisor.CurrencyCodeHint(Numeric("settled_amount_usd"), ColumnSemantic.Measure));
+    Assert.Equal("AED", DataEngineering.Modeling.ModelAdvisor.CurrencyCodeHint(Numeric("AED_salary"), ColumnSemantic.Measure));
+    Assert.Equal<string?>(null, DataEngineering.Modeling.ModelAdvisor.CurrencyCodeHint(Numeric("sum_all"), ColumnSemantic.Measure));
+    Assert.Equal<string?>(null, DataEngineering.Modeling.ModelAdvisor.CurrencyCodeHint(Numeric("amount_usd_eur"), ColumnSemantic.Measure));
+    Assert.Equal<string?>(null, DataEngineering.Modeling.ModelAdvisor.CurrencyCodeHint(Numeric("amount_xyz"), ColumnSemantic.Measure));
+    Assert.Equal<string?>(null, DataEngineering.Modeling.ModelAdvisor.CurrencyCodeHint(Numeric("amount_usd"), ColumnSemantic.Identifier));
+    Assert.Equal<string?>(null, DataEngineering.Modeling.ModelAdvisor.CurrencyCodeHint(null, ColumnSemantic.Measure));
+    await Task.CompletedTask;
+});
+
+Test("Signed posting aggregation requires keyed monetary flow and excludes balances and snapshots", async () =>
+{
+    var model = new ModelEntity { Role = EntityRole.Fact };
+    var profile = new ObjectProfile
+    {
+        DeclaredSchema = new([], [new("pk",true,true,false,false,null,[new("receipt",1,false)])],
+            [new("fk","public.book",false,false,[new("book","code")])])
+    };
+    var c = new ColumnProfile { Name="net_amount_usd", NonNull=3, Type=new ColumnType(CanonicalType.Decimal),
+        Min="-1.50",Max="4.50",Flags=ColumnFlags.Measure };
+    Assert.True(DataEngineering.Modeling.ModelAdvisor.HasSignedPostingEvidence(model,profile,c),"signed ledger flow");
+    model.FactPattern="Periodic snapshot";
+    Assert.False(DataEngineering.Modeling.ModelAdvisor.HasSignedPostingEvidence(model,profile,c),"balances across time cannot be summed");
+    model.FactPattern=null; c.Name="balance_usd";
+    Assert.False(DataEngineering.Modeling.ModelAdvisor.HasSignedPostingEvidence(model,profile,c),"balance semantics");
+    c.Name="measure_xyz";
+    Assert.False(DataEngineering.Modeling.ModelAdvisor.HasSignedPostingEvidence(model,profile,c),"no identified monetary context");
+    c.Name="net_amount_usd"; c.Min="1.00";
+    Assert.False(DataEngineering.Modeling.ModelAdvisor.HasSignedPostingEvidence(model,profile,c),"signed flow not evidenced");
+    await Task.CompletedTask;
+});
+
 Test("Published column lineage records trimming only for applicable mappings", async () =>
 {
     var design = new PipelineDefinition();

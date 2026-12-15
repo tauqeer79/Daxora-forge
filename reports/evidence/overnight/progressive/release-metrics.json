@@ -1,0 +1,146 @@
+[
+  {
+    "domain": "maintenance",
+    "expectedEdges": 1,
+    "discoverySeconds": 8.282,
+    "selectedSourceTables": 2,
+    "totalRetainedStorageBytes": 122880,
+    "freshReleases": [
+      {
+        "stage": "initial",
+        "seconds": 12.391,
+        "storedBytes": 40960,
+        "tables": 2,
+        "rowsWritten": 5,
+        "aggregateTableExecutionSeconds": 0.4924,
+        "maxReportedAgentMemoryMb": 273
+      },
+      {
+        "stage": "changed",
+        "seconds": 9.484,
+        "storedBytes": 40960,
+        "tables": 2,
+        "rowsWritten": 5,
+        "aggregateTableExecutionSeconds": 0.3954,
+        "maxReportedAgentMemoryMb": 274
+      },
+      {
+        "stage": "repeat",
+        "seconds": 11.5,
+        "storedBytes": 40960,
+        "tables": 2,
+        "rowsWritten": 5,
+        "aggregateTableExecutionSeconds": 0.4855,
+        "maxReportedAgentMemoryMb": 288
+      }
+    ]
+  },
+  {
+    "domain": "research",
+    "expectedEdges": 4,
+    "discoverySeconds": 10.5,
+    "selectedSourceTables": 5,
+    "totalRetainedStorageBytes": 344064,
+    "freshReleases": [
+      {
+        "stage": "initial",
+        "seconds": 14.547,
+        "storedBytes": 114688,
+        "tables": 5,
+        "rowsWritten": 11,
+        "aggregateTableExecutionSeconds": 2.9159,
+        "maxReportedAgentMemoryMb": 306
+      },
+      {
+        "stage": "changed",
+        "seconds": 17.797,
+        "storedBytes": 114688,
+        "tables": 5,
+        "rowsWritten": 11,
+        "aggregateTableExecutionSeconds": 2.3346,
+        "maxReportedAgentMemoryMb": 321
+      },
+      {
+        "stage": "repeat",
+        "seconds": 17.703,
+        "storedBytes": 114688,
+        "tables": 5,
+        "rowsWritten": 11,
+        "aggregateTableExecutionSeconds": 1.8079,
+        "maxReportedAgentMemoryMb": 332
+      }
+    ]
+  },
+  {
+    "domain": "transport",
+    "expectedEdges": 16,
+    "discoverySeconds": 19.219,
+    "selectedSourceTables": 10,
+    "totalRetainedStorageBytes": 917504,
+    "freshReleases": [
+      {
+        "stage": "initial",
+        "seconds": 20.391,
+        "storedBytes": 229376,
+        "tables": 10,
+        "rowsWritten": 22,
+        "aggregateTableExecutionSeconds": 4.3553,
+        "maxReportedAgentMemoryMb": 351
+      },
+      {
+        "stage": "changed",
+        "seconds": 34.297,
+        "storedBytes": 229376,
+        "tables": 10,
+        "rowsWritten": 22,
+        "aggregateTableExecutionSeconds": 8.3722,
+        "maxReportedAgentMemoryMb": 378
+      },
+      {
+        "stage": "repeat",
+        "seconds": 26.36,
+        "storedBytes": 229376,
+        "tables": 10,
+        "rowsWritten": 22,
+        "aggregateTableExecutionSeconds": 6.3827,
+        "maxReportedAgentMemoryMb": 401
+      }
+    ]
+  },
+  {
+    "domain": "mixed50",
+    "expectedEdges": 40,
+    "discoverySeconds": 67.516,
+    "selectedSourceTables": 50,
+    "totalRetainedStorageBytes": 3440640,
+    "freshReleases": [
+      {
+        "stage": "initial",
+        "seconds": 49.718,
+        "storedBytes": 1146880,
+        "tables": 50,
+        "rowsWritten": 110,
+        "aggregateTableExecutionSeconds": 11.6414,
+        "maxReportedAgentMemoryMb": 703
+      },
+      {
+        "stage": "changed",
+        "seconds": 53.562,
+        "storedBytes": 1146880,
+        "tables": 50,
+        "rowsWritten": 110,
+        "aggregateTableExecutionSeconds": 9.1883,
+        "maxReportedAgentMemoryMb": 706
+      },
+      {
+        "stage": "repeat",
+        "seconds": 71.453,
+        "storedBytes": 1146880,
+        "tables": 50,
+        "rowsWritten": 110,
+        "aggregateTableExecutionSeconds": 17.1219,
+        "maxReportedAgentMemoryMb": 806
+      }
+    ]
+  }
+]

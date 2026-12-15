@@ -1,0 +1,185 @@
+[
+  {
+    "path": "/charts",
+    "React": {
+      "headings": [
+        "Charts",
+        "No charts yet"
+      ],
+      "buttonText": [],
+      "selects": 0,
+      "inputs": 0,
+      "blazorRuntime": false
+    },
+    "Blazor": {
+      "headings": [
+        "Charts",
+        "No charts yet"
+      ],
+      "buttonText": [],
+      "selects": 0,
+      "inputs": 0,
+      "blazorRuntime": true
+    }
+  },
+  {
+    "path": "/charts/edit",
+    "React": {
+      "headings": [
+        "New chart",
+        "Preview"
+      ],
+      "buttonText": [
+        "Refresh data",
+        "Save chart"
+      ],
+      "selects": 1,
+      "inputs": 2,
+      "blazorRuntime": false
+    },
+    "Blazor": {
+      "headings": [
+        "New chart",
+        "Choose a table"
+      ],
+      "buttonText": [
+        "Save chart"
+      ],
+      "selects": 1,
+      "inputs": 2,
+      "blazorRuntime": true
+    }
+  },
+  {
+    "path": "/data-iq",
+    "React": {
+      "headings": [
+        "Data IQ"
+      ],
+      "buttonText": [
+        "Browse connections"
+      ],
+      "selects": 1,
+      "inputs": 0,
+      "blazorRuntime": false
+    },
+    "Blazor": {
+      "headings": [
+        "Data IQ"
+      ],
+      "buttonText": [
+        "Other object\u2026"
+      ],
+      "selects": 1,
+      "inputs": 0,
+      "blazorRuntime": true
+    }
+  },
+  {
+    "path": "/ask",
+    "React": {
+      "headings": [
+        "Ask your data"
+      ],
+      "buttonText": [
+        "Ask",
+        "Manage questions (0)"
+      ],
+      "selects": 0,
+      "inputs": 1,
+      "blazorRuntime": false
+    },
+    "Blazor": {
+      "headings": [
+        "Ask your data"
+      ],
+      "buttonText": [
+        "Ask",
+        "Manage questions (0)"
+      ],
+      "selects": 0,
+      "inputs": 1,
+      "blazorRuntime": true
+    }
+  },
+  {
+    "path": "/feature-store",
+    "React": {
+      "headings": [
+        "Feature store"
+      ],
+      "buttonText": [],
+      "selects": 0,
+      "inputs": 0,
+      "blazorRuntime": false
+    },
+    "Blazor": {
+      "headings": [
+        "Feature store"
+      ],
+      "buttonText": [
+        "+ Register a feature set",
+        "Build a training set",
+        "Delete",
+        "Edit"
+      ],
+      "selects": 0,
+      "inputs": 0,
+      "blazorRuntime": true
+    }
+  },
+  {
+    "path": "/experiments",
+    "React": {
+      "headings": [
+        "Experiments",
+        "Experiments"
+      ],
+      "buttonText": [],
+      "selects": 0,
+      "inputs": 0,
+      "blazorRuntime": false
+    },
+    "Blazor": {
+      "headings": [
+        "Experiments",
+        "Experiments"
+      ],
+      "buttonText": [
+        "+ New experiment"
+      ],
+      "selects": 0,
+      "inputs": 0,
+      "blazorRuntime": true
+    }
+  },
+  {
+    "path": "/predictions",
+    "React": {
+      "headings": [
+        "Predictions"
+      ],
+      "buttonText": [
+        "Browse connections",
+        "Forecast",
+        "Model registry"
+      ],
+      "selects": 1,
+      "inputs": 0,
+      "blazorRuntime": false
+    },
+    "Blazor": {
+      "headings": [
+        "Predictions"
+      ],
+      "buttonText": [
+        "Forecasting",
+        "Model registry (1)",
+        "Other object\u2026"
+      ],
+      "selects": 1,
+      "inputs": 0,
+      "blazorRuntime": true
+    }
+  }
+]

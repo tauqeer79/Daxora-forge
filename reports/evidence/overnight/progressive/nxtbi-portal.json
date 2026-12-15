@@ -1,0 +1,8 @@
+{
+  "component": "NxtBI portal connector catalogue",
+  "path": "/api/v1/connectors",
+  "status": 401,
+  "checkedUtc": "2026-12-15T20:39:21.3771662Z",
+  "authenticatedDashboardVerified": false,
+  "credentialConfiguration": "No NxtBI-specific credential variables were present in this process; no cross-application credentials used."
+}

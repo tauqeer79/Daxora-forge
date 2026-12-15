@@ -1,0 +1,63 @@
+{
+  "pipeline": "9572bc20-049b-4fbd-b445-d313705c3cec",
+  "publishedVersion": "5cd42c1c-5d63-4753-8176-dfcd4f36737b",
+  "stages": [
+    {
+      "case": "unchanged",
+      "run": "3f8270b7-28a6-4025-b9f2-53f6c6ee7f3b",
+      "status": "Succeeded",
+      "read": 0,
+      "written": 0,
+      "checkpoint": "50",
+      "stagingRowsAndSum": "3|16.50",
+      "publishedRowsAndSum": "3|16.50",
+      "seconds": 0.859
+    },
+    {
+      "case": "destination failure",
+      "run": "c202f53a-f3c0-436e-a2b5-17654f3f4b66",
+      "status": "Failed",
+      "read": 2,
+      "written": 0,
+      "checkpoint": "50",
+      "stagingRowsAndSum": "3|16.50",
+      "publishedRowsAndSum": "3|16.50",
+      "seconds": 1.781
+    },
+    {
+      "case": "retry with original checkpoint",
+      "run": "2a2cd67f-5fd4-4f24-8b94-9e4dffac2de8",
+      "status": "Succeeded",
+      "read": 2,
+      "written": 2,
+      "checkpoint": "70",
+      "stagingRowsAndSum": "4|17.97",
+      "publishedRowsAndSum": "3|16.50",
+      "seconds": 0.313
+    },
+    {
+      "case": "repeat",
+      "run": "11540161-2689-4a60-a170-1c852320ec28",
+      "status": "Succeeded",
+      "read": 0,
+      "written": 0,
+      "checkpoint": "70",
+      "stagingRowsAndSum": "4|17.97",
+      "publishedRowsAndSum": "3|16.50",
+      "seconds": 2.312
+    },
+    {
+      "case": "physical delete without tombstone",
+      "run": "cc3e6e71-432c-4e54-9a65-e6735d5700e1",
+      "status": "Succeeded",
+      "read": 0,
+      "written": 0,
+      "checkpoint": "70",
+      "stagingRowsAndSum": "4|17.97",
+      "publishedRowsAndSum": "3|16.50",
+      "seconds": 2.265
+    }
+  ],
+  "deletionSemantics": "A numeric watermark does not emit a physical source deletion. The published replacement snapshot workflow separately reconciled deletes.",
+  "sourceAfterDelete": "3|9.47"
+}

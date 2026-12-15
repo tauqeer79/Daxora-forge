@@ -1,0 +1,791 @@
+{
+  "contractVersion": 1,
+  "publicationId": "8900eff3-937e-4465-b50c-cf19e4df7c8e",
+  "modelId": "d5cb4920-d97c-4609-8940-c219b8e41d67",
+  "executionId": "8900eff3-937e-4465-b50c-cf19e4df7c8e",
+  "validatedAt": "2026-12-15T20:53:04.4639843+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "8624a4e0-20e9-eecd-ded8-2e764305ea02",
+      "pipelineId": "ae568c73-4d5f-46e0-a47a-3bf86354903d",
+      "pipelineVersion": 1,
+      "packageSha256": "4d4cca3b520bc93ee2c61a7d1654883bf6310f4f888378950effddc777e04665",
+      "completedAt": "2026-12-15T20:52:55.9726362+00:00",
+      "sourceObject": "public.hvae4ed6fa_book",
+      "destinationSchema": "hvae4ed6fa_published",
+      "destinationTable": "Dim_Book",
+      "semantics": {
+        "modelId": "d5cb4920-d97c-4609-8940-c219b8e41d67",
+        "businessName": "Book",
+        "description": "Dimension table for region, branch, and class combinations. Each row represents a unique combination of region, branch, and class, with a description. The declared primary key is (region, branch, class).",
+        "role": "Dimension",
+        "grain": "one row per region + branch + class",
+        "sourceColumns": [
+          {
+            "sourceName": "region",
+            "businessName": "Region",
+            "description": "Region is a Int32 identifier from public.hvae4ed6fa_book.region.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "branch",
+            "businessName": "Branch",
+            "description": "Branch is a Int32 identifier from public.hvae4ed6fa_book.branch.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "class",
+            "businessName": "Class",
+            "description": "Class is a Int32 identifier from public.hvae4ed6fa_book.class.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Book Description",
+            "description": "Description is a String(max) identifier from public.hvae4ed6fa_book.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for a small dimension table.",
+          "preparation": "No special preparation needed; ensure all key columns are present and non-null.",
+          "aggregation": "No aggregation; used as a lookup dimension."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "region",
+          "branch",
+          "class"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Region",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.region"
+          ],
+          "operations": [
+            "rename region -> Region",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Branch",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.branch"
+          ],
+          "operations": [
+            "rename branch -> Branch",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Class",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.class"
+          ],
+          "operations": [
+            "rename class -> Class",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Book_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Book_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 12,
+      "rowsWritten": 12,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.5149621,
+      "agentPeakMemoryMb": 1233,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Region",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Branch",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Class",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Book_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "304cfb47-a7ea-36a8-6a70-6e3d3c33ea5a",
+      "pipelineId": "8735d1c0-f07b-43c9-ac60-eb989346e67b",
+      "pipelineVersion": 1,
+      "packageSha256": "009b90380533e594c10c2e7fd7b22a98bf8405fa66f0221eeb920f41af235e71",
+      "completedAt": "2026-12-15T20:52:56.7965034+00:00",
+      "sourceObject": "public.hvae4ed6fa_currency",
+      "destinationSchema": "hvae4ed6fa_published",
+      "destinationTable": "Dim_Currency",
+      "semantics": {
+        "modelId": "d5cb4920-d97c-4609-8940-c219b8e41d67",
+        "businessName": "Currency",
+        "description": "Currency dimension table with code and description. Each row represents a unique currency code.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Currency Code",
+            "description": "Code is a String(max) identifier from public.hvae4ed6fa_currency.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Currency Description",
+            "description": "Description is a String(max) text from public.hvae4ed6fa_currency.description.",
+            "role": "Text",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for a small dimension table.",
+          "preparation": "No special preparation needed; ensure code is unique and non-null.",
+          "aggregation": "No aggregation; used as a lookup dimension."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Currency_Code",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Currency_Code",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Currency_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Currency_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.3392586,
+      "agentPeakMemoryMb": 1238,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Currency_Code",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Currency_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "ec09a83e-7e56-e958-f4af-b08ff8cc1e35",
+      "pipelineId": "b02fc978-48bf-420f-a73e-6e34bc7df646",
+      "pipelineVersion": 1,
+      "packageSha256": "4a0879e3852f5b38cd72f7b9f858143d67371d30bf7aa272011bc6901ecbebfc",
+      "completedAt": "2026-12-15T20:53:01.1535482+00:00",
+      "sourceObject": "public.hvae4ed6fa_posting",
+      "destinationSchema": "hvae4ed6fa_published",
+      "destinationTable": "Fact_Posting",
+      "semantics": {
+        "modelId": "d5cb4920-d97c-4609-8940-c219b8e41d67",
+        "businessName": "Posting",
+        "description": "Fact table of settled financial transactions. Each row is a distinct immutable posting event with a settled amount in the specified currency. Amounts are in AED or USD; never sum across currencies. Includes region, branch, class, currency, posted_on date, and settled_amount.",
+        "role": "Fact",
+        "grain": "one row per event_id",
+        "sourceColumns": [
+          {
+            "sourceName": "event_id",
+            "businessName": "Event ID",
+            "description": "Event Id is a Int64 identifier from public.hvae4ed6fa_posting.event_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "region",
+            "businessName": "Region",
+            "description": "Region is a candidate reference on Hvae4ed6fa Posting. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "branch",
+            "businessName": "Branch",
+            "description": "Branch is a candidate reference on Hvae4ed6fa Posting. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "class",
+            "businessName": "Class",
+            "description": "Class is a candidate reference on Hvae4ed6fa Posting. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "currency",
+            "businessName": "Currency Code",
+            "description": "Currency qualifies measures on Hvae4ed6fa Posting. Group measures by this Currency unless an approved conversion is available.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": "Currency",
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "posted_on",
+            "businessName": "Posted On",
+            "description": "Posted On is a DateTime temporal attribute of Hvae4ed6fa Posting.",
+            "role": "Date",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": "CalendarDate"
+          },
+          {
+            "sourceName": "settled_amount",
+            "businessName": "Settled Amount",
+            "description": "Settled Amount is a numeric measure at the grain of Hvae4ed6fa Posting.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [
+              "currency"
+            ],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is recommended. If a reliable change marker (e.g., event_id or posted_on) is confirmed, watermark could be used.",
+          "preparation": "No deduplication needed as event_id is unique. Ensure currency is valid via foreign key. Do not impute or alter settled_amount. For analysis, filter by currency or convert to a common currency using appropriate rates.",
+          "aggregation": "Sum settled_amount only when grouped by currency (or after conversion). Count events, average amounts per currency, etc. Never sum across currencies without conversion."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "event_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.hvae4ed6fa_currency",
+            "members": [
+              {
+                "source": "currency",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 2,
+            "matchedDistinct": 2,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Currency_Code",
+                "target": "Currency_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 100000,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "hvae4ed6fa_published.Dim_Currency",
+            "publishedForeignKey": "Currency_Code",
+            "publishedTargetKey": "Currency_Code"
+          },
+          {
+            "targetSource": "public.hvae4ed6fa_book",
+            "members": [
+              {
+                "source": "region",
+                "target": "region"
+              },
+              {
+                "source": "branch",
+                "target": "branch"
+              },
+              {
+                "source": "class",
+                "target": "class"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 12,
+            "matchedDistinct": 12,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Region",
+                "target": "Region"
+              },
+              {
+                "source": "Branch",
+                "target": "Branch"
+              },
+              {
+                "source": "Class",
+                "target": "Class"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 100000,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "hvae4ed6fa_published.Dim_Book",
+            "publishedForeignKey": null,
+            "publishedTargetKey": null
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Event_ID",
+          "canonicalType": "Int64",
+          "nullable": false,
+          "sources": [
+            "source.event_id"
+          ],
+          "operations": [
+            "rename event_id -> Event_ID",
+            "convert bigint -> Int64"
+          ]
+        },
+        {
+          "name": "Region",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.region"
+          ],
+          "operations": [
+            "rename region -> Region",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Branch",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.branch"
+          ],
+          "operations": [
+            "rename branch -> Branch",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Class",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.class"
+          ],
+          "operations": [
+            "rename class -> Class",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Currency_Code",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.currency"
+          ],
+          "operations": [
+            "rename currency -> Currency_Code",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Posted_On",
+          "canonicalType": "DateTime",
+          "nullable": true,
+          "sources": [
+            "source.posted_on"
+          ],
+          "operations": [
+            "rename posted_on -> Posted_On",
+            "convert date -> DateTime"
+          ]
+        },
+        {
+          "name": "Settled_Amount",
+          "canonicalType": "Decimal(22,4)",
+          "nullable": true,
+          "sources": [
+            "source.settled_amount"
+          ],
+          "operations": [
+            "rename settled_amount -> Settled_Amount",
+            "convert numeric -> Decimal(22,4)"
+          ]
+        }
+      ],
+      "rowsRead": 100000,
+      "rowsWritten": 100000,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 4.1327199,
+      "agentPeakMemoryMb": 1261,
+      "qualityChecks": [
+        {
+          "name": "Reference to Currency",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 100000,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Book",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 100000,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Event_ID",
+            "type": "bigint",
+            "maxLength": -1,
+            "precision": 64,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Region",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Branch",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Class",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Currency_Code",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Posted_On",
+            "type": "timestamp without time zone",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Settled_Amount",
+            "type": "numeric(22,4)",
+            "maxLength": -1,
+            "precision": 22,
+            "scale": 4,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "hvae4ed6fa_published.Fact_Posting",
+      "target": "hvae4ed6fa_published.Dim_Currency",
+      "members": [
+        {
+          "source": "Currency_Code",
+          "target": "Currency_Code"
+        }
+      ],
+      "comparedRows": 100000,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "hvae4ed6fa_published.Fact_Posting",
+      "target": "hvae4ed6fa_published.Dim_Book",
+      "members": [
+        {
+          "source": "Region",
+          "target": "Region"
+        },
+        {
+          "source": "Branch",
+          "target": "Branch"
+        },
+        {
+          "source": "Class",
+          "target": "Class"
+        }
+      ],
+      "comparedRows": 100000,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 12,
+      "matchedKeys": 12
+    }
+  ],
+  "requestedAt": "2026-12-15T20:52:46.7904122+00:00",
+  "previousPublicationId": null,
+  "releaseSchema": "dx_release_8900eff3937e4465b50ccf19e4df7c8e"
+}

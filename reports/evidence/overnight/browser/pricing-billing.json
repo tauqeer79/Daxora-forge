@@ -1,0 +1,11 @@
+{
+  "monthly": [
+    "$29\n/ month",
+    "$100\n/ month"
+  ],
+  "annual": [
+    "$24\n/ month, billed yearly",
+    "$83\n/ month, billed yearly"
+  ],
+  "samePageToggle": true
+}

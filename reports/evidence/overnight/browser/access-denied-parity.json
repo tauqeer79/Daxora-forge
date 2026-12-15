@@ -1,0 +1,14 @@
+{
+  "classic": {
+    "heading": "Access denied",
+    "message": "Your role does not allow this page. Ask an administrator if you need access.",
+    "link": "/overview"
+  },
+  "react": {
+    "heading": "Access denied",
+    "message": "Your role does not allow this page. Ask an administrator if you need access.",
+    "link": "/overview"
+  },
+  "returnLinkNavigated": true,
+  "roleDenial": "account-governance.json"
+}

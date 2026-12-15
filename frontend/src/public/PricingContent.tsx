@@ -348,7 +348,7 @@ export function PricingContent({ site }: { site: Site }) {
           <span className={"lx-kicker"}>{"At a glance"}</span>{" "}
           <h2>{"Seats, environments, AI and compute"}</h2>
         </div>{" "}
-        <div className={"pr-table-wrap"}>
+        <div className="pr-table-wrap" role="region" tabIndex={0} aria-label="Plan limits comparison">
           <table className={"pr-table"}>
             <thead>
               <tr>
@@ -398,7 +398,7 @@ export function PricingContent({ site }: { site: Site }) {
           <span className={"lx-kicker"}>{"Compare plans"}</span>{" "}
           <h2>{"Everything in each plan"}</h2>
         </div>{" "}
-        <div className={"pr-table-wrap"}>
+        <div className="pr-table-wrap" role="region" tabIndex={0} aria-label="Plan features comparison">
           <table className={"pr-table pr-matrix"}>
             <thead>
               <tr>

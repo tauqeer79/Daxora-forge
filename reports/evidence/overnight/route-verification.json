@@ -90,13 +90,53 @@
     "remaining": "KPIs, activity view and keyboard search verified; full interactions and RTL comparison remain under review."
   },
   "/projects/:id/git": {
-    "status": "API integration implemented",
-    "evidence": "browser/project-create.json",
-    "remaining": "Browser opened the real project subpage; full actions remain unverified."
+    "status": "User operations verified",
+    "evidence": "browser/project-git-local.json",
+    "remaining": "Repository configuration, local pull preview, and creation of a real Git branch verified. HTTPS credentials and SSH trust setup require separate endpoints."
   },
   "/projects/:id/intelligence": {
     "status": "API integration implemented",
     "evidence": "browser/project-create.json",
     "remaining": "Browser opened the real project subpage; full actions remain unverified."
+  },
+  "/access-denied": {
+    "status": "Full functional parity verified",
+    "evidence": "browser/access-denied-parity.json; browser/account-governance.json",
+    "remaining": "Original heading, explanation, return link navigation and forbidden-role behavior were verified."
+  },
+  "/pricing": {
+    "status": "User operations verified",
+    "evidence": "browser/pricing-billing.json; browser/pricing.png",
+    "remaining": "Both billing intervals verified in Chrome. Full comparison of pricing links, FAQ and accessible tables remains under review."
+  },
+  "/": {
+    "status": "API integration implemented",
+    "evidence": "browser/standalone-modules.json",
+    "remaining": "Authenticated rendering verified; complete action and permission parity remains under review."
+  },
+  "/guide": {
+    "status": "API integration implemented",
+    "evidence": "browser/standalone-modules.json",
+    "remaining": "Authenticated rendering verified; complete action and permission parity remains under review."
+  },
+  "/admin/ai-usage": {
+    "status": "API integration implemented",
+    "evidence": "browser/standalone-modules.json",
+    "remaining": "Authenticated rendering verified; complete action and permission parity remains under review."
+  },
+  "/admin/llm": {
+    "status": "API integration implemented",
+    "evidence": "browser/standalone-modules.json",
+    "remaining": "Authenticated rendering verified; complete action and permission parity remains under review."
+  },
+  "/quick-load": {
+    "status": "API integration implemented",
+    "evidence": "browser/standalone-modules.json",
+    "remaining": "Authenticated rendering verified; complete action and permission parity remains under review."
+  },
+  "/projects/new": {
+    "status": "API integration implemented",
+    "evidence": "browser/standalone-modules.json",
+    "remaining": "Authenticated rendering verified; complete action and permission parity remains under review."
   }
 }

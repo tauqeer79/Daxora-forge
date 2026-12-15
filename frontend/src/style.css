@@ -97,3 +97,8 @@
 }
 .home-trend{height:100px;display:flex;align-items:flex-end;gap:4px}
 .home-trend>div{flex:1;display:flex;flex-direction:column-reverse;min-height:1px;background:var(--line-2)}
+
+/* Preserve the sign-in palette while meeting the small-text contrast threshold. */
+.ax-main .ax-show { color: #24643f; }
+.ax-main .btn.primary.ax-submit { color: #fff; background-color: #24643f; }
+[data-theme="dark"] .ax-main .ax-show { color: #a4e8ba; }

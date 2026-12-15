@@ -273,7 +273,8 @@ public static class ProfileEngine
             if (p.Distinct == 1 && p.NonNull > 1) f |= ColumnFlags.Constant;
             if (p.Unique && p.Nulls == 0 && p.NonNull > 1) f |= ColumnFlags.PrimaryKeyCandidate;
             var idLike = IdName.IsMatch(name) || IdName.IsMatch(name.ToLowerInvariant());
-            if (f.HasFlag(ColumnFlags.PrimaryKeyCandidate) && (idLike || t is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Guid or CanonicalType.String))
+            var namedMeasure = numeric && MeasureName.IsMatch(name) && !idLike;
+            if (f.HasFlag(ColumnFlags.PrimaryKeyCandidate) && !namedMeasure && (idLike || t is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Guid or CanonicalType.String))
                 f |= ColumnFlags.Identifier;
             if (idLike && t is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.String or CanonicalType.Guid) f |= ColumnFlags.Identifier;
             if (t is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset) f |= ColumnFlags.Date;

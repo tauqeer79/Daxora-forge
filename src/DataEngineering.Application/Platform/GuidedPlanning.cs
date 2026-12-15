@@ -127,20 +127,21 @@ public static class GuidedPlanner
         var broughtLabels = new List<string>();
         foreach (var (r, from, dim, depth) in Hops(d, sources, fact))
         {
-            if (!outputs.TryGetValue(from.Source.ObjectPath, out var fromCols) || !fromCols.TryGetValue(r.FromColumn, out var leftKey)) continue;
+            if (!outputs.TryGetValue(from.Source.ObjectPath, out var fromCols)) continue;
+            var joinKeys = r.LookupKeys(k => fromCols.TryGetValue(k, out var name) ? name : throw new ValidationException($"Missing join column {k}."), k => k);
             var used = CurrentColumns(def);
-            var bring = dim.Columns.Where(c => c.Include && !c.SourceName.Equals(r.ToColumn, StringComparison.OrdinalIgnoreCase))
+            var bring = dim.Columns.Where(c => c.Include && !joinKeys.Any(k => k.Right.Equals(c.SourceName, StringComparison.OrdinalIgnoreCase)))
                 .Select(c => new ForeignColumn(c.SourceName, c.TargetType, used.Contains(c.TargetName) ? $"{Stem(dim.Source.Name)}_{c.TargetName}" : null)).ToList();
             outputs[dim.Source.ObjectPath] = bring.ToDictionary(b => b.Name, b => b.OutputName, StringComparer.OrdinalIgnoreCase);
-            outputs[dim.Source.ObjectPath][r.ToColumn] = leftKey;
+            foreach (var k in joinKeys) outputs[dim.Source.ObjectPath][k.Right] = k.Left;
             def.Steps.Add(new StepDefinition
             {
                 Kind = StepKind.Lookup, Name = $"Add {Stem(dim.Source.Name)}", JoinType = JoinType.Left, Other = dim.Other,
-                Keys = [new KeyPair(leftKey, r.ToColumn)], BringColumns = bring,
+                Keys = joinKeys, BringColumns = bring,
             });
             var cov = r.Coverage is { } c0 ? $" ({c0 * 100:0}% of sampled values matched)" : "";
             notes.Add($"Join{(depth > 1 ? " (through " + from.Source.Name + ")" : "")}: {from.Source.Name}.{r.FromColumn} → {dim.Source.Name}.{r.ToColumn}{cov}; rows without a match are kept with empty {Stem(dim.Source.Name)} columns.");
-            var label = dim.Columns.Where(c => c.Include && c.TargetType.Type == CanonicalType.String && !c.SourceName.Equals(r.ToColumn, StringComparison.OrdinalIgnoreCase))
+            var label = dim.Columns.Where(c => c.Include && c.TargetType.Type == CanonicalType.String && !joinKeys.Any(k => k.Right.Equals(c.SourceName, StringComparison.OrdinalIgnoreCase)))
                 .OrderByDescending(c => LabelLike.IsMatch(c.SourceName)).FirstOrDefault();
             if (label is not null && depth == 1) broughtLabels.Add(bring.First(b => b.Name == label.SourceName).OutputName);
         }
@@ -209,11 +210,13 @@ public static class GuidedPlanner
 
     internal static void AddRules(GuidedDraft d, SourceInfo src, PipelineDefinition def, string? key, Func<string, string> Out, List<string> notes)
     {
-        if (key is not null && !d.Intent.Aggregate)
+        IReadOnlyList<string> targetKeys = src.Profile?.DeclaredSchema?.PrimaryColumns() ?? [];
+        if (targetKeys.Count == 0 && key is not null) targetKeys = [key];
+        if (targetKeys.Count > 0 && !d.Intent.Aggregate)
         {
-            def.QualityRules.Add(new QualityRule { Name = $"{Out(key)} is required", Kind = QualityRuleKind.NotNull, Columns = [Out(key)], Severity = QualitySeverity.Reject });
-            def.QualityRules.Add(new QualityRule { Name = $"{Out(key)} is unique", Kind = QualityRuleKind.Unique, Columns = [Out(key)], Severity = QualitySeverity.Warn });
-            notes.Add($"Checks: every row needs a {Out(key)} (rows without one are set aside) and {Out(key)} should be unique (a warning otherwise).");
+            foreach (var k in targetKeys) def.QualityRules.Add(new QualityRule { Name = $"{Out(k)} is required", Kind = QualityRuleKind.NotNull, Columns = [Out(k)], Severity = QualitySeverity.Reject });
+            def.QualityRules.Add(new QualityRule { Name = $"{string.Join(" + ", targetKeys.Select(Out))} is unique", Kind = QualityRuleKind.Unique, Columns = targetKeys.Select(Out).ToList(), Severity = QualitySeverity.Warn });
+            notes.Add($"Checks: each key member is required and the combination {string.Join(" + ", targetKeys.Select(Out))} should be unique.");
         }
         else if (d.Intent.Validate) notes.Add("Checks: rows read, written and set aside are recorded on every run; the Monitor stage shows them.");
     }
@@ -226,12 +229,15 @@ public static class GuidedPlanner
 
     /// <summary>Destination, write mode (the request's choice first), key and incremental loading, with business-friendly notes.</summary>
     internal static void SetTarget(GuidedDraft d, PipelineDefinition def, SourceInfo src, string? key, Func<string, string> Out, Guid destinationId, bool destinationUpserts,
-        string schema, string table, bool keyed, List<string> notes, List<string> warnings)
+        string schema, string table, bool keyed, List<string> notes, List<string> warnings, IReadOnlyList<string>? explicitKeys = null)
     {
         var wanted = d.Intent.WriteMode;
         var answer = d.Clarifications.FirstOrDefault(q => q.Kind == "write" && q.Answer is not null)?.Answer;
         if (answer is not null) wanted = answer.StartsWith("Update") ? "Upsert" : "Replace";
-        var canUpsert = key is not null && destinationUpserts && keyed;
+        var keys = explicitKeys ?? src.Profile?.DeclaredSchema?.PrimaryColumns() ?? [];
+        if (keys.Count == 0 && key is not null) keys = [key];
+        var outputKeys = keys.Select(Out).ToList();
+        var canUpsert = outputKeys.Count > 0 && outputKeys.All(k => def.Columns.Any(c => c.Include && c.TargetName == k)) && destinationUpserts && keyed;
         var mode = wanted switch
         {
             "Append" => WriteMode.Append,
@@ -244,12 +250,12 @@ public static class GuidedPlanner
         def.Target = new PipelineTarget
         {
             ConnectionId = destinationId, Schema = string.IsNullOrWhiteSpace(schema) ? "dbo" : schema.Trim(), Table = table, CreateIfMissing = true,
-            WriteMode = mode, KeyColumns = mode == WriteMode.Upsert ? [Out(key!)] : [],
+            WriteMode = mode, KeyColumns = mode == WriteMode.Upsert ? outputKeys : [],
         };
-        foreach (var c in def.Columns) c.IsKey = mode == WriteMode.Upsert && c.TargetName.Equals(Out(key!), StringComparison.OrdinalIgnoreCase);
+        foreach (var c in def.Columns) c.IsKey = mode == WriteMode.Upsert && outputKeys.Contains(c.TargetName, StringComparer.OrdinalIgnoreCase);
         notes.Add(mode switch
         {
-            WriteMode.Upsert => $"Destination: {table} is updated on {Out(key!)}: changed records replace the old ones and new ones are added, so nothing is duplicated.",
+            WriteMode.Upsert => $"Destination: {table} is updated on {string.Join(" + ", outputKeys)}: changed records replace the old ones and new ones are added, so nothing is duplicated.",
             WriteMode.Append => $"Destination: every run adds its rows to {table}.",
             _ => $"Destination: {table} is rebuilt on every run{(d.Intent.Aggregate ? ", which is right for a summary table" : key is null ? " (no key column was found to update records in place)" : destinationUpserts ? "" : " (this destination cannot update rows in place)")}.",
         });
@@ -374,17 +380,18 @@ public static class GuidedWarehouse
         var dimSources = star ? direct.Select(h => h.To).ToList() : hops.Select(h => h.To).ToList();
         foreach (var dim in dimSources)
         {
-            var key = hops.First(h => h.To == dim).Rel.ToColumn;
+            var targetKeys = hops.First(h => h.To == dim).Rel.Members().Select(m => m.Target).ToList();
+            var key = targetKeys[0];
             var def = GuidedPlanner.NewDesign(d, dim);
             var n = new List<string>(); var w = new List<string>();
             string Out(string c) => def.Columns.FirstOrDefault(x => x.SourceName.Equals(c, StringComparison.OrdinalIgnoreCase))?.TargetName ?? c;
             GuidedPlanner.AddClean(d, def, n);
             def.Steps.AddRange(GuidedPlanner.FilterSteps(d, dim, Out, n));
             var dupWanted = d.Intent.Dedupe && (d.Intent.DedupeWord is null || GuidedPlanner.Stem(dim.Source.Name).Contains(d.Intent.DedupeWord.TrimEnd('s'), StringComparison.OrdinalIgnoreCase));
-            var keyDup = dim.Profile?.Columns.FirstOrDefault(c => c.Name.Equals(key, StringComparison.OrdinalIgnoreCase)) is { } kp && !kp.Unique;
+            var keyDup = targetKeys.Count == 1 && dim.Profile?.Columns.FirstOrDefault(c => c.Name.Equals(key, StringComparison.OrdinalIgnoreCase)) is { } kp && !kp.Unique;
             if (dupWanted || keyDup)
             {
-                def.Steps.Add(new StepDefinition { Kind = StepKind.Deduplicate, Name = $"One row per {Out(key)}", Columns = [Out(key)], KeepLast = true });
+                def.Steps.Add(new StepDefinition { Kind = StepKind.Deduplicate, Name = $"One row per {Out(key)}", Columns = targetKeys.Select(Out).ToList(), KeepLast = true });
                 n.Add(keyDup ? $"{dim.Source.Name} has repeated {key} values in the profile; one row per {key} is kept (the last one read)." : $"Duplicate {GuidedPlanner.Stem(dim.Source.Name)} are removed: one row per {key} is kept.");
             }
             var outs = def.Columns.Where(c => c.Include).ToDictionary(c => c.SourceName, c => c.TargetName, StringComparer.OrdinalIgnoreCase);
@@ -394,20 +401,22 @@ public static class GuidedWarehouse
                 foreach (var (r, from, to, depth) in GuidedPlanner.Hops(d, sources, dim))
                 {
                     if (to == fact) continue;
-                    var leftKey = from == dim ? Out(r.FromColumn) : outs.GetValueOrDefault(r.FromColumn) ?? r.FromColumn;
+                    var joinKeys = r.LookupKeys(k => from == dim ? Out(k) : outs.GetValueOrDefault($"{from.Source.ObjectPath}.{k}")
+                        ?? throw new ValidationException($"Missing join column {k}."), k => k);
                     var used = GuidedPlanner.CurrentColumns(def);
-                    var bring = to.Columns.Where(c => c.Include && !c.SourceName.Equals(r.ToColumn, StringComparison.OrdinalIgnoreCase))
+                    var bring = to.Columns.Where(c => c.Include && !joinKeys.Any(k => k.Right.Equals(c.SourceName, StringComparison.OrdinalIgnoreCase)))
                         .Select(c => new ForeignColumn(c.SourceName, c.TargetType, used.Contains(c.TargetName) ? $"{GuidedPlanner.Stem(to.Source.Name)}_{c.TargetName}" : null)).ToList();
+                    foreach (var k in joinKeys) outs[$"{to.Source.ObjectPath}.{k.Right}"] = k.Left;
                     foreach (var b in bring) outs[$"{to.Source.ObjectPath}.{b.Name}"] = b.OutputName;
-                    def.Steps.Add(new StepDefinition { Kind = StepKind.Lookup, Name = $"Add {GuidedPlanner.Stem(to.Source.Name)}", JoinType = JoinType.Left, Other = to.Other, Keys = [new KeyPair(leftKey, r.ToColumn)], BringColumns = bring });
+                    def.Steps.Add(new StepDefinition { Kind = StepKind.Lookup, Name = $"Add {GuidedPlanner.Stem(to.Source.Name)}", JoinType = JoinType.Left, Other = to.Other, Keys = joinKeys, BringColumns = bring });
                     n.Add($"{GuidedPlanner.Stem(to.Source.Name)} details are added to each {GuidedPlanner.Singular(GuidedPlanner.Stem(dim.Source.Name))} ({from.Source.Name}.{r.FromColumn} → {to.Source.Name}.{r.ToColumn}{(r.Coverage is { } cv ? $", {cv:P0} matched" : "")}).");
                 }
             }
             var table = "Dim_" + Cap(GuidedPlanner.Singular(GuidedPlanner.Stem(dim.Source.Name)));
-            GuidedPlanner.SetTarget(KeyedDraft(d), def, dim, key, Out, destId, dest?.Upserts ?? false, schema, table, true, n, w);
-            def.QualityRules.Add(new QualityRule { Name = $"{Out(key)} is required", Kind = QualityRuleKind.NotNull, Columns = [Out(key)], Severity = QualitySeverity.Reject });
-            def.QualityRules.Add(new QualityRule { Name = $"{Out(key)} is unique", Kind = QualityRuleKind.Unique, Columns = [Out(key)], Severity = QualitySeverity.Warn });
-            n.Add($"Checks: every {GuidedPlanner.Singular(GuidedPlanner.Stem(dim.Source.Name))} needs a {Out(key)}; {Out(key)} should be unique.");
+            GuidedPlanner.SetTarget(KeyedDraft(d), def, dim, key, Out, destId, dest?.Upserts ?? false, schema, table, true, n, w, targetKeys);
+            foreach (var k in targetKeys) def.QualityRules.Add(new QualityRule { Name = $"{Out(k)} is required", Kind = QualityRuleKind.NotNull, Columns = [Out(k)], Severity = QualitySeverity.Reject });
+            def.QualityRules.Add(new QualityRule { Name = $"{string.Join(" + ", targetKeys.Select(Out))} is unique", Kind = QualityRuleKind.Unique, Columns = targetKeys.Select(Out).ToList(), Severity = QualitySeverity.Warn });
+            n.Add($"Checks: every {GuidedPlanner.Singular(GuidedPlanner.Stem(dim.Source.Name))} needs the full key {string.Join(" + ", targetKeys.Select(Out))}.");
             def.Name = $"{d.Title} · {table}";
             var item = new GuidedPlanItem { Role = GuidedRole.Dimension, Name = table, Reads = [dim.Source.Name, .. def.Steps.Where(s => s.Kind == StepKind.Lookup).Select(s => GuidedPlanner.Stem(s.Other!.ObjectPath))], Design = def, Notes = n, Warnings = w, Level = 0 };
             item.Warnings.AddRange(PipelineCompiler.Validate(def).Select(e => "Check: " + e));
@@ -503,8 +512,9 @@ public static class GuidedWarehouse
         };
         foreach (var (r, from, to, depth) in hops)
         {
-            if (!outputs.TryGetValue(from.Source.ObjectPath, out var fromCols) || !fromCols.TryGetValue(r.FromColumn, out var leftKey)) continue;
-            OtherSource other; List<ForeignColumn> bring; string rightKey;
+            if (!outputs.TryGetValue(from.Source.ObjectPath, out var fromCols)) continue;
+            var joinKeys = r.LookupKeys(k => fromCols.TryGetValue(k, out var name) ? name : throw new ValidationException($"Missing join column {k}."), k => k);
+            OtherSource other; List<ForeignColumn> bring;
             if (fromWarehouse)
             {
                 // Which dimension table holds this table's columns (star: the direct dimension the hop runs through).
@@ -513,9 +523,9 @@ public static class GuidedWarehouse
                 var dflow = PipelineAppService.AnalyzeFlow(holder.Item.Design);
                 if (!dflow.Ok) continue;
                 other = new OtherSource { ConnectionId = dest!.ConnectionId, ObjectPath = ConnectorExtensions.JoinObjectPath(schema, holder.Item.Design.Target.Table), Columns = dflow.Final.Select(c => new ForeignColumn(c.Name, c.Type)).ToList() };
-                rightKey = holder.Key;
+                joinKeys = r.LookupKeys(k => fromCols[k], k => holder.Out[k]);
                 var used = GuidedPlanner.CurrentColumns(def);
-                bring = dflow.Final.Where(c => !c.Name.Equals(rightKey, StringComparison.OrdinalIgnoreCase)).Select(c => new ForeignColumn(c.Name, c.Type, used.Contains(c.Name) ? $"{GuidedPlanner.Stem(to.Source.Name)}_{c.Name}" : null)).ToList();
+                bring = dflow.Final.Where(c => !joinKeys.Any(k => k.Right.Equals(c.Name, StringComparison.OrdinalIgnoreCase))).Select(c => new ForeignColumn(c.Name, c.Type, used.Contains(c.Name) ? $"{GuidedPlanner.Stem(to.Source.Name)}_{c.Name}" : null)).ToList();
                 var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var b in bring)
                 {
@@ -529,21 +539,21 @@ public static class GuidedWarehouse
                         tm.TryAdd(srcName[(srcName.LastIndexOf('.') + 1)..], b.OutputName);
                     }
                 }
-                map[r.ToColumn] = leftKey;
+                foreach (var member in r.Members()) map[member.Target] = fromCols[member.Source];
                 outputs[to.Source.ObjectPath] = map;
                 item.Reads.Add(holder.Item.Design.Target.Table);
                 if (!item.DependsOn.Contains(holder.Item.Id)) item.DependsOn.Add(holder.Item.Id);
             }
             else
             {
-                other = to.Other; rightKey = r.ToColumn;
+                other = to.Other;
                 var used = GuidedPlanner.CurrentColumns(def);
-                bring = to.Columns.Where(c => c.Include && !c.SourceName.Equals(r.ToColumn, StringComparison.OrdinalIgnoreCase)).Select(c => new ForeignColumn(c.SourceName, c.TargetType, used.Contains(c.TargetName) ? $"{GuidedPlanner.Stem(to.Source.Name)}_{c.TargetName}" : null)).ToList();
+                bring = to.Columns.Where(c => c.Include && !joinKeys.Any(k => k.Right.Equals(c.SourceName, StringComparison.OrdinalIgnoreCase))).Select(c => new ForeignColumn(c.SourceName, c.TargetType, used.Contains(c.TargetName) ? $"{GuidedPlanner.Stem(to.Source.Name)}_{c.TargetName}" : null)).ToList();
                 outputs[to.Source.ObjectPath] = bring.ToDictionary(b => b.Name, b => b.OutputName, StringComparer.OrdinalIgnoreCase);
-                outputs[to.Source.ObjectPath][r.ToColumn] = leftKey;
+                foreach (var k in joinKeys) outputs[to.Source.ObjectPath][k.Right] = k.Left;
                 item.Reads.Add(to.Source.Name);
             }
-            def.Steps.Add(new StepDefinition { Kind = StepKind.Lookup, Name = $"Add {GuidedPlanner.Stem(other.ObjectPath)}", JoinType = JoinType.Left, Other = other, Keys = [new KeyPair(leftKey, rightKey)], BringColumns = bring });
+            def.Steps.Add(new StepDefinition { Kind = StepKind.Lookup, Name = $"Add {GuidedPlanner.Stem(other.ObjectPath)}", JoinType = JoinType.Left, Other = other, Keys = joinKeys, BringColumns = bring });
         }
         var groupBy = new List<string>();
         if (periodColumn is not null) groupBy.Add(periodColumn);

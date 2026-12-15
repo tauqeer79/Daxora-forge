@@ -15,6 +15,25 @@ public sealed class ProfilingAppService(
     AccessGuard guard,
     AuditWriter audit)
 {
+    internal async Task<List<CompositeLink>> MeasureDeclaredAsync(IReadOnlyList<ObjectProfile> selected, CancellationToken ct)
+    {
+        var results = new List<CompositeLink>();
+        foreach (var group in selected.Where(p => p.IsComplete).GroupBy(p => p.ConnectionId))
+        {
+            var paths = group.Select(p => p.ObjectPath).ToHashSet(StringComparer.Ordinal);
+            var candidates = group.SelectMany(p => (p.DeclaredSchema?.ForeignKeys ?? []).Where(f => !f.Disabled && !f.Untrusted
+                && f.Columns.Count > 1 && f.TargetPath != p.ObjectPath && paths.Contains(f.TargetPath)).Select(f => (p.ObjectPath, Key: f))).ToList();
+            if (candidates.Count == 0) continue;
+            var connection = await connectionStore.GetAsync(group.Key, ct);
+            if (connection is null || connection.IsDisabled || !connection.CanRead
+                || registry.Get(connection.ConnectorKey) is not ICompositeEvidenceSource source) continue;
+            var context = connections.BuildContext(connection, TimeSpan.FromMinutes(5));
+            foreach (var candidate in candidates)
+                if (await source.MeasureAsync(context, candidate.ObjectPath, candidate.Key, ct) is { } evidence) results.Add(evidence);
+        }
+        return results;
+    }
+
     public static readonly long?[] SampleSizes = [10_000, 100_000, 1_000_000, null];
 
     public async Task<IReadOnlyList<ObjectProfile>> ListAsync(CancellationToken ct = default)
@@ -105,7 +124,7 @@ public sealed class ModelAppService(
     /// </summary>
     public static (HashSet<Guid> Absorbed, Dictionary<Guid, List<ModelRelationship>> Merges) ShapePlan(DataModel model, ModelStyle shape)
     {
-        var rels = model.Relationships.Where(r => r.Status == RelationshipStatus.Accepted && r.FromEntityId != r.ToEntityId).ToList();
+        var rels = DesignRelationships(model).Where(r => r.Status == RelationshipStatus.Accepted && r.FromEntityId != r.ToEntityId).ToList();
         var byId = model.Entities.ToDictionary(e => e.Id);
         bool Fact(Guid id) => byId.TryGetValue(id, out var e) && e.Role == EntityRole.Fact;
         var absorbed = new HashSet<Guid>();
@@ -133,15 +152,34 @@ public sealed class ModelAppService(
                 while (queue.Count > 0)
                 {
                     var at = queue.Dequeue();
-                    foreach (var r in rels.Where(r => r.FromEntityId == at && !Fact(r.ToEntityId) && !absorbed.Contains(r.ToEntityId) && reached.Add(r.ToEntityId)))
+                    foreach (var r in rels.Where(r => r.FromEntityId == at && !Fact(r.ToEntityId) && reached.Add(r.ToEntityId)))
                     { absorbed.Add(r.ToEntityId); list.Add(r); queue.Enqueue(r.ToEntityId); }
                 }
-                foreach (var r in rels.Where(r => r.ToEntityId == fact.Id && !Fact(r.FromEntityId) && !absorbed.Contains(r.FromEntityId) && r.Evidence?.FromUnique == true && reached.Add(r.FromEntityId)))
+                foreach (var r in rels.Where(r => r.ToEntityId == fact.Id && !Fact(r.FromEntityId) && r.Evidence?.FromUnique == true && reached.Add(r.FromEntityId)))
                 { absorbed.Add(r.FromEntityId); list.Add(r); }
                 if (list.Count > 0) merges[fact.Id] = list;
             }
         }
         return (absorbed, merges);
+    }
+
+    private static List<ModelRelationship> DesignRelationships(DataModel model)
+    {
+        var relationships = model.Relationships.ToList();
+        if (model.CompositeCandidates.Count == 0) return relationships;
+        var entities = model.Entities.ToDictionary(e => e.ObjectPath);
+        foreach (var link in model.CompositeCandidates)
+        {
+            relationships.Add(new ModelRelationship {
+                Id = link.DecisionId, Status = link.Status, FromEntityId = entities[link.Source].Id,
+                ToEntityId = entities[link.Target].Id, JoinColumns = link.Columns,
+                Evidence = new RelationshipEvidence { FromUnique = link.SourceUnique, ToUnique = true, TypeCompatible = true,
+                    Exact = true, Matched = link.MatchedTuples, FromDistinct = link.DistinctTuples,
+                    Orphans = link.DistinctTuples - link.MatchedTuples, Coverage = (double)link.MatchedTuples / link.DistinctTuples,
+                    Cardinality = link.SourceUnique ? Cardinality.OneToOne : Cardinality.ManyToOne }
+            });
+        }
+        return relationships;
     }
 
     public async Task<IReadOnlyList<Pipelines.SaveResult>> GeneratePipelinesAsync(Guid modelId, Guid targetConnectionId, string schema,
@@ -216,23 +254,31 @@ public sealed class ModelAppService(
                 // Forward: the table refers to the parent. Reverse: a child table refers to this fact, one row per fact row.
                 var reverse = r.ToEntityId == e.Id && shape == ModelStyle.Denormalized;
                 var parent = model.Entities.FirstOrDefault(x => x.Id == (reverse ? r.FromEntityId : r.ToEntityId));
-                var leftName = placed.GetValueOrDefault(reverse ? (e.Id, r.ToColumn) : (r.FromEntityId, r.FromColumn));
-                var rightKey = reverse ? r.FromColumn : r.ToColumn;
-                if (parent is null || leftName is null) continue;
+                if (parent is null) continue;
+                IReadOnlyList<ForeignKeyMember> members = r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)];
+                var joinKeys = new List<KeyPair>();
+                foreach (var member in members)
+                {
+                    var left = placed.GetValueOrDefault(reverse ? (e.Id, member.Target) : (r.FromEntityId, member.Source));
+                    if (left is null)
+                        throw new ValidationException($"Include every join column before generating {e.FriendlyName}: {member.Source} → {member.Target}.");
+                    joinKeys.Add(new(left, reverse ? member.Source : member.Target));
+                }
+                var rightKeys = joinKeys.Select(k => k.Right).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var pconn = await connRepo.GetAsync(parent.ConnectionId, ct);
                 var pcols = (await pipelinesSvc.SuggestColumnsAsync(parent.ConnectionId, parent.ObjectPath, ct)).Select(x => x.Mapping).ToList();
                 var foreign = pcols.Select(x => new ForeignColumn(x.SourceName, x.TargetType)).ToList();
-                var bring = pcols.Where(x => x.SourceName != rightKey && (parent.Columns.FirstOrDefault(mc => mc.SourceName == x.SourceName)?.Include ?? true))
+                var bring = pcols.Where(x => !rightKeys.Contains(x.SourceName) && (parent.Columns.FirstOrDefault(mc => mc.SourceName == x.SourceName)?.Include ?? true))
                     .Select(x => new ForeignColumn(x.SourceName, x.TargetType,
                         DataEngineering.Transformations.TypeInference.SuggestTargetName($"{parent.FriendlyName} {parent.Columns.FirstOrDefault(mc => mc.SourceName == x.SourceName)?.FriendlyName ?? x.SourceName}", used)))
                     .ToList();
                 foreach (var b in bring) placed[(parent.Id, b.Name)] = b.Alias ?? b.Name;
-                placed[(parent.Id, rightKey)] = leftName;
+                foreach (var key in joinKeys) placed[(parent.Id, key.Right)] = key.Left;
                 mergeSteps.Add(new StepDefinition
                 {
                     Kind = StepKind.Lookup, Name = $"Add {parent.FriendlyName}", JoinType = JoinType.Left,
                     Other = new OtherSource { ConnectionId = parent.ConnectionId, ConnectionName = pconn?.Name ?? "", ConnectorKey = pconn?.ConnectorKey ?? "", ObjectPath = parent.ObjectPath, Columns = foreign },
-                    Keys = [new KeyPair(leftName, rightKey)], BringColumns = bring,
+                    Keys = joinKeys, BringColumns = bring,
                 });
             }
             var prefix = shape == ModelStyle.Denormalized && e.Role == EntityRole.Fact && mergeSteps.Count > 0 ? "Wide_"
@@ -255,7 +301,11 @@ public sealed class ModelAppService(
             {
                 var included = columns.Where(c => c.Include).ToList();
                 string NameOf(string source) => included.First(c => c.SourceName == source).TargetName;
-                var fks = model.Relationships.Where(r => r.FromEntityId == e.Id && r.Status == RelationshipStatus.Accepted).Select(r => r.FromColumn)
+                var compositeKeys = model.CompositeCandidates.Where(c => c.Status == RelationshipStatus.Accepted && c.Source == e.ObjectPath)
+                    .SelectMany(c => c.Columns).Select(c => c.Source).Distinct().ToList();
+                if (compositeKeys.Any(k => !included.Any(c => c.SourceName == k)))
+                    throw new ValidationException("Include every accepted composite key member before generating an aggregate.");
+                var fks = model.Relationships.Where(r => r.FromEntityId == e.Id && r.Status == RelationshipStatus.Accepted).Select(r => r.FromColumn).Concat(compositeKeys)
                     .Where(f => included.Any(c => c.SourceName == f)).Distinct().Select(NameOf).ToList();
                 var date = e.Columns.FirstOrDefault(c => c.Include && c.Semantic == ColumnSemantic.Date && included.Any(i => i.SourceName == c.SourceName));
                 var measures = e.Columns.Where(c => c.Include && c.Semantic == ColumnSemantic.Measure && c.Aggregation != AggregationKind.None && included.Any(i => i.SourceName == c.SourceName)).ToList();
@@ -348,7 +398,9 @@ public sealed class ModelAppService(
             model.Entities.Add(e);
         }
 
-        model.CompositeCandidates = CompositeRelationships.Find(objectProfiles);
+        model.CompositeCandidates = await profiling.MeasureDeclaredAsync(objectProfiles, ct);
+        var declaredIds = model.CompositeCandidates.Select(c => c.DecisionId).ToHashSet();
+        model.CompositeCandidates.AddRange(CompositeRelationships.Find(objectProfiles).Where(c => !declaredIds.Contains(c.DecisionId)));
         foreach (var link in model.CompositeCandidates)
             model.QualityConcerns.Add($"Review a possible composite relationship from {link.Source} to {link.Target}: {string.Join(", ", link.Columns.Select(c => c.Source + " → " + c.Target))}. {link.MatchedTuples}/{link.DistinctTuples} distinct tuples matched.");
 
@@ -362,11 +414,12 @@ public sealed class ModelAppService(
             });
         }
 
+        var designEdges = DesignRelationships(model);
         foreach (var p in objectProfiles)
         {
             var e = byPath[p.ObjectPath];
-            var outgoing = model.Relationships.Count(r => r.FromEntityId == e.Id);
-            var incoming = model.Relationships.Count(r => r.ToEntityId == e.Id);
+            var outgoing = designEdges.Count(r => r.FromEntityId == e.Id);
+            var incoming = designEdges.Count(r => r.ToEntityId == e.Id);
             (e.Role, e.RoleReason) = ModelAdvisor.SuggestRole(p, outgoing, incoming);
             var pk = p.Columns.FirstOrDefault(c => c.Is(ColumnFlags.PrimaryKeyCandidate) && c.Is(ColumnFlags.Identifier));
             e.Grain = pk is not null ? $"one row per {pk.Name}" : p.DuplicatePct > 0 ? "no unique key found (duplicate rows present)" : "no single-column key found";
@@ -397,11 +450,11 @@ public sealed class ModelAppService(
         foreach (var p in objectProfiles)
         {
             var e = byPath[p.ObjectPath];
-            var facts = model.Relationships.Where(r => r.ToEntityId == e.Id).Select(r => model.Entities.First(x => x.Id == r.FromEntityId))
+            var facts = designEdges.Where(r => r.ToEntityId == e.Id).Select(r => model.Entities.First(x => x.Id == r.FromEntityId))
                 .Where(x => x.Role == EntityRole.Fact).Select(x => x.FriendlyName).Distinct().ToList();
             e.HistoryReason = ModelAdvisor.SuggestHistory(p, e.Role, facts) ?? "";
         }
-        (model.Style, model.StyleReason) = ModelAdvisor.SuggestStyle(model.Entities, model.Relationships);
+        (model.Style, model.StyleReason) = ModelAdvisor.SuggestStyle(model.Entities, designEdges);
         await models.SaveAsync(model, ct);
         await audit.WriteAsync(user.UserName, "model.create", model.Name,
             $"{model.Entities.Count} entities, {model.Relationships.Count} measured relationships, style {model.Style}", ct: ct);
@@ -452,10 +505,20 @@ public sealed class ModelAppService(
     public async Task<DecisionResult> DecideAsync(Guid modelId, Guid relationshipId, bool accept, string? overrideReason, CancellationToken ct = default)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
+        var composite = model.CompositeCandidates.FirstOrDefault(c => c.DecisionId == relationshipId);
+        if (composite is not null)
+        {
+            await DecideCompositeAsync(modelId, composite, accept, ct);
+            return new(accept, $"Composite relationship {(accept ? "accepted" : "rejected")}.");
+        }
         var r = model.Relationships.FirstOrDefault(x => x.Id == relationshipId) ?? throw new NotFoundException("The relationship no longer exists.");
         var label = Describe(model, r);
         if (accept)
         {
+            if (model.CompositeCandidates.Any(c => c.Status == RelationshipStatus.Accepted
+                && c.Source == model.Entities.Single(e => e.Id == r.FromEntityId).ObjectPath
+                && c.Target == model.Entities.Single(e => e.Id == r.ToEntityId).ObjectPath))
+                return new(false, "Review the accepted composite relationship before accepting a different join between these tables.");
             if (r.Evidence is null || !r.Evidence.TypeCompatible || r.Evidence.Matched == 0)
                 return new(false, "Approval requires compatible columns and observed matching values. Profile both objects or choose different columns.");
             var sufficient = r.Evidence.Sufficient;
@@ -477,6 +540,26 @@ public sealed class ModelAppService(
         await audit.WriteAsync(user.UserName, accept ? "model.relationship-accept" : "model.relationship-reject", model.Name,
             $"{label}{(r.OverrideReason is null ? "" : $"; OVERRIDE: {r.OverrideReason}")}{(r.Evidence is null ? "; no evidence" : $"; {r.Evidence.Summary}")}", ct: ct);
         return new(accept, accept ? $"Accepted {label}{(r.OverrideReason is null ? "" : " (override recorded)")}." : $"Rejected {label}.");
+    }
+
+    public async Task DecideCompositeAsync(Guid modelId, CompositeLink selection, bool accept, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        var link = model.CompositeCandidates.SingleOrDefault(c => c.Source == selection.Source && c.Target == selection.Target
+            && c.Columns.SequenceEqual(selection.Columns)) ?? throw new ValidationException("The measured candidate has changed. Reload the model.");
+        if (accept && (link.Columns.Count < 2 || link.DistinctTuples < (link.DeclaredConstraint is null ? 3 : 1) || link.MatchedTuples != link.DistinctTuples))
+            throw new ValidationException("All measured non-null tuples must match before generating a composite lookup.");
+        if (accept && (model.CompositeCandidates.Any(c => c != link && c.Status == RelationshipStatus.Accepted
+                && c.Source == link.Source && c.Target == link.Target)
+            || model.Relationships.Any(r => r.Status == RelationshipStatus.Accepted
+                && model.Entities.Any(e => e.Id == r.FromEntityId && e.ObjectPath == link.Source)
+                && model.Entities.Any(e => e.Id == r.ToEntityId && e.ObjectPath == link.Target))))
+            throw new ValidationException("Review the accepted relationship between these tables before selecting another.");
+        link.Status = accept ? RelationshipStatus.Accepted : RelationshipStatus.Rejected;
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, "model.composite-decision", model.Name,
+            $"{link.Status}: {link.Source} → {link.Target} ({string.Join(", ", link.Columns.Select(c => c.Source + " → " + c.Target))})", ct: ct);
     }
 
     public async Task<ModelRelationship> AddRelationshipAsync(Guid modelId, Guid fromEntity, string fromColumn, Guid toEntity, string toColumn, CancellationToken ct = default)

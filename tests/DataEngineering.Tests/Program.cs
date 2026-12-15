@@ -59,6 +59,10 @@ if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is { Length
         var connection = await h.Connections.SaveAsync(input);
         var service = h.Get<ModelAppService>();
         var model = await service.CreateAsync("Fixture", "", [new(connection.Id, "Catalog fixture", "dbo.Parent")], null, true);
+        var both = await service.CreateAsync("Composite FK fixture", "", [new(connection.Id, "Catalog fixture", "dbo.Child"), new(connection.Id, "Catalog fixture", "dbo.Parent")], null, true);
+        var nativeLink = both.CompositeCandidates.Single(c => c.DeclaredConstraint == "fk_pair");
+        Assert.True(nativeLink is { ComparedRows: 3, DistinctTuples: 2, MatchedTuples: 2, SourceUnique: false }, "SQL validates actual tuples in the database");
+        await service.DecideCompositeAsync(both.Id, nativeLink, true);
         var entity = model.Entities.Single();
         Assert.Equal("one row per Region + LocalId", entity.Grain);
         var design = (await service.ComposePipelinesAsync(model.Id, connection.Id, "dbo", false, ModelStyle.Normalized)).Single().Design;
@@ -113,6 +117,70 @@ Test("library architecture: undocumented composite relationships require tuple o
     var (crossed, _) = await ProfileCsv("K1,K2\n10,60\n10,62\n11,61\n11,62\n");
     crossed.ObjectPath = "other";
     Assert.True(DataEngineering.Modeling.CompositeRelationships.Find([crossed, detail]).Count == 0, "matching scalar domains do not establish a composite foreign key");
+});
+
+Test("library architecture: approved composite model join preserves fact rows and totals", async () =>
+{
+    using var h = await Harness.CreateAsync();
+    await h.As(AppRole.DataEngineer);
+    await CsvConnection(h, "Composite warehouse", ("events.csv", "B,A,Amount\n60,10,5\n61,10,8\n60,11,9\n60,10,12\n"),
+        ("reference.csv", "K1,K2,Label\n10,60,North\n10,61,West\n11,60,South\n11,61,East\n"));
+    var service = h.Get<ModelAppService>();
+    var model = await service.CreateAsync("Composite warehouse", "", [new(MultiFile.Map["events.csv"], "events", "events.csv"),
+        new(MultiFile.Map["reference.csv"], "reference", "reference.csv")], null, true);
+    model.Entities.Single(e => e.ObjectPath == "events.csv").Role = EntityRole.Fact;
+    model.Entities.Single(e => e.ObjectPath == "reference.csv").Role = EntityRole.Dimension;
+    await service.SaveDesignAsync(model);
+    var link = model.CompositeCandidates.Single(c => c.Source == "events.csv" && c.Target == "reference.csv");
+    await service.DecideCompositeAsync(model.Id, link, true);
+    var design = (await service.ComposePipelinesAsync(model.Id, Guid.Empty, "", false, ModelStyle.Denormalized)).Single().Design;
+    var lookup = design.Steps.Single(s => s.Kind == StepKind.Lookup);
+    Assert.True(lookup.Keys.Select(k => k.Right).SequenceEqual(new[] { "K1", "K2" }), "ordered composite keys reach the normal lookup");
+    var preview = await h.Get<PipelineAppService>().PreviewOutputAsync(design);
+    Assert.Equal(4, preview.Rows.Count);
+    var names = preview.Columns.Select(c => c.Name).ToList();
+    var label = names.FindIndex(c => c.Contains("label", StringComparison.OrdinalIgnoreCase));
+    var amount = names.FindIndex(c => c.Equals("amount", StringComparison.OrdinalIgnoreCase));
+    Assert.True(preview.Rows.Select(r => r[label]?.ToString()).SequenceEqual(new[] { "North", "West", "South", "North" }), "both keys select the correct dimension row");
+    Assert.Equal(34m, preview.Rows.Sum(r => Convert.ToDecimal(r[amount])));
+    var aggregate = (await service.ComposePipelinesAsync(model.Id, Guid.Empty, "", true, ModelStyle.Denormalized)).Single(g => g.Aggregate).Design;
+    var summary = await h.Get<PipelineAppService>().PreviewOutputAsync(aggregate);
+    var sumIndex = summary.Columns.Select(c => c.Name).ToList().FindIndex(c => c.Equals("Sum_Amount", StringComparison.OrdinalIgnoreCase));
+    Assert.True(sumIndex >= 0, "aggregate columns: " + string.Join(", ", summary.Columns.Select(c => c.Name)));
+    Assert.Equal(3, summary.Rows.Count);
+    Assert.True(summary.Rows.Select(r => Convert.ToDecimal(r[sumIndex])).Order().SequenceEqual(new decimal[] { 8, 9, 17 }), "aggregation preserves compound grain and additive measures");
+    await h.As(AppRole.Administrator);
+    var export = await h.Connections.SaveAsync(new ConnectionInput { Name = "Tuple results", ConnectorKey = "csvexport",
+        Role = ConnectionRole.Destination, Settings = new() { ["folder"] = "exports" } });
+    var agent = await InProcessAgents.CreateAsync(h);
+    foreach (var (generated, expected) in new[] { (design, 4L), (aggregate, 3L) })
+    {
+        generated.Target.ConnectionId = export.Id;
+        var saved = await h.Get<PipelineAppService>().SaveAsync(generated);
+        var actual = await agent.RunAsync(saved.Pipeline.Id);
+        Assert.True(actual.Run.Status == RunStatus.Succeeded && actual.Run.RowsWritten == expected, RunLog(actual));
+    }
+    var sources = new List<GuidedPlanner.SourceInfo>();
+    foreach (var entity in model.Entities)
+    {
+        var cols = (await h.Get<PipelineAppService>().SuggestColumnsAsync(entity.ConnectionId, entity.ObjectPath)).Select(s => s.Mapping).ToList();
+        var profile = await h.Get<ProfilingAppService>().GetAsync(entity.ProfileId);
+        sources.Add(new(new GuidedSource { ConnectionId = entity.ConnectionId, ObjectPath = entity.ObjectPath }, profile, cols,
+            new OtherSource { ConnectionId = entity.ConnectionId, ObjectPath = entity.ObjectPath, Columns = cols.Select(c => new ForeignColumn(c.SourceName,c.TargetType)).ToList() }));
+    }
+    var draft = new GuidedDraft { Title = "Tuple warehouse", Relationships = [new GuidedRelationship { FromObject = link.Source, ToObject = link.Target,
+        FromColumn = "A + B", ToColumn = "K1 + K2", Columns = link.Columns, Status = "Accepted" }] };
+    var guided = GuidedPlanner.Build(draft, sources, null, false, "dbo", "composite").Design;
+    var guidedPreview = await h.Get<PipelineAppService>().PreviewOutputAsync(guided);
+    Assert.Equal(4, guidedPreview.Rows.Count);
+    var guidedLabel = guidedPreview.Columns.Select(c => c.Name).ToList().FindIndex(c => c.Contains("label", StringComparison.OrdinalIgnoreCase));
+    Assert.True(guidedPreview.Rows.Select(r => r[guidedLabel]?.ToString()).SequenceEqual(new[] { "North","West","South","North" }), "guided lookup uses every ordered member");
+    var wh = GuidedWarehouse.Build(draft, sources, new GuidedDestination(Guid.NewGuid(), true, true, "dbo"));
+    var dimension = wh.Items.Single(i => i.Role == GuidedRole.Dimension).Design;
+    Assert.Equal(2, dimension.Target.KeyColumns.Count);
+    Assert.Equal(2, dimension.QualityRules.Single(q => q.Kind == QualityRuleKind.Unique).Columns.Count);
+    await service.DecideCompositeAsync(model.Id, link, false);
+    Assert.Equal(2, (await service.ComposePipelinesAsync(model.Id, Guid.Empty, "", false, ModelStyle.Denormalized)).Count);
 });
 
 Test("library architecture: graph components and directed cycles", () =>
@@ -5992,12 +6060,18 @@ Test("Git over SSH: deploy key and pinned host key, key file private and removed
           esac
         done
         host="$1"; shift
-        echo "host=$host key=$key mode=$(stat -c %a "$key") strict=$strict agent=$agent" >> "{{log}}"
+        mode=$(stat -c %a "$key")
+        if [ "$OS" = Windows_NT ]; then
+          export DAXORA_FIXTURE_KEY="$key"
+          powershell.exe -NoProfile -NonInteractive -Command '$acl=[System.IO.File]::GetAccessControl($env:DAXORA_FIXTURE_KEY); $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User; $rules=$acl.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier]); if (!$acl.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference -ne $sid) { exit 1 }' || exit 255
+          mode=owner-only
+        fi
+        echo "host=$host key=$key mode=$mode strict=$strict agent=$agent" >> "{{log.Replace('\\', '/')}}"
         grep -q "BEGIN OPENSSH PRIVATE KEY" "$key" || { echo "no key" >&2; exit 255; }
         grep -q "^example.test ssh-ed25519 {{blob}}$" "$kh" || { echo "Host key verification failed." >&2; exit 255; }
         exec sh -c "$*"
         """.Replace("\r\n", "\n"));
-    File.SetUnixFileMode(fake, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(fake, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     var before = GitService.SshProgram;
     var beforeScan = GitService.KeyScan;
     GitService.SshProgram = fake;
@@ -6013,7 +6087,8 @@ Test("Git over SSH: deploy key and pinned host key, key file private and removed
         await NewScope(h).Get<PipelineAppService>().SaveAsync(new PipelineDefinition { Name = "Cars ssh", Source = new() { ConnectionId = src.Id, ObjectPath = "cars.csv" }, Columns = cols, Target = new() { ConnectionId = dst.Id, Table = "cars" } });
         await h.Get<ProjectService>().SetFocusAsync(null);
         var git = NewScope(h).Get<GitService>();
-        var url = $"ssh://git@example.test{bare}";
+        var remotePath = OperatingSystem.IsWindows() ? "/" + char.ToLowerInvariant(bare[0]) + bare[2..].Replace('\\', '/') : bare;
+        var url = $"ssh://git@example.test{remotePath}";
 
         var scanned = await git.ScanHostKeyAsync(url);
         Assert.True(scanned.Fingerprints.Count == 2 && scanned.KnownHosts.StartsWith("example.test ssh-ed25519"), scanned.KnownHosts);
@@ -6027,7 +6102,7 @@ Test("Git over SSH: deploy key and pinned host key, key file private and removed
         Assert.True(hash is not null, "pushed");
         Assert.Equal(0, GitRun(bare, "cat-file", "-e", hash!).Code);
         var lines = File.ReadAllLines(log);
-        Assert.True(lines.Length >= 2 && lines.All(l => l.Contains("host=git@example.test") && l.Contains("mode=600") && l.Contains("strict=1") && l.Contains("agent=1")), string.Join("\n", lines));
+        Assert.True(lines.Length >= 2 && lines.All(l => l.Contains("host=git@example.test") && l.Contains(OperatingSystem.IsWindows() ? "mode=owner-only" : "mode=600") && l.Contains("strict=1") && l.Contains("agent=1")), string.Join("\n", lines));
         var keyFile = lines[0].Split(' ').First(x => x.StartsWith("key="))[4..];
         Assert.True(!File.Exists(keyFile) && !Directory.Exists(Path.GetDirectoryName(keyFile)), "key removed after the command");
         var st = await git.StatusAsync(proj.Id);

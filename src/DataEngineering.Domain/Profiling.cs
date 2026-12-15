@@ -61,7 +61,13 @@ public sealed record DeclaredSchema(List<DeclaredColumn> Columns, List<CatalogIn
 }
 
 public sealed record PairSignature(string First, string Second, long NonNullRows, ulong[] Forward, ulong[] Reverse);
-public sealed record CompositeLink(string Source, string Target, List<ForeignKeyMember> Columns, long ComparedRows, long NullRows, int DistinctTuples, int MatchedTuples, bool SourceUnique);
+public sealed record CompositeLink(string Source, string Target, List<ForeignKeyMember> Columns, long ComparedRows, long NullRows, long DistinctTuples, long MatchedTuples, bool SourceUnique)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Guid DecisionId => new(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { Source, Target, Columns })).AsSpan(0, 16));
+    public string? DeclaredConstraint { get; init; }
+    public RelationshipStatus Status { get; set; } = RelationshipStatus.Proposed;
+}
 
 public sealed class ObjectProfile
 {
@@ -172,6 +178,7 @@ public sealed class ModelEntity
 
 public sealed class ModelRelationship
 {
+    public IReadOnlyList<ForeignKeyMember> JoinColumns { get; init; } = [];
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid FromEntityId { get; set; }
     public string FromColumn { get; set; } = "";

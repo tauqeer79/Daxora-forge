@@ -98,6 +98,11 @@ public sealed record CatalogObject(
 public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool Truncated, string? Note = null);
 
 
+public interface ICompositeEvidenceSource
+{
+    Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct);
+}
+
 public interface IDeclaredSchemaSource
 {
     Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct);

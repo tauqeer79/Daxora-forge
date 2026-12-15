@@ -103,7 +103,7 @@ internal sealed class CsvFileWriter(string path, TargetTableSpec spec) : ITableW
             if (!File.Exists(path) && !spec.CreateIfMissing && spec.WriteMode == WriteMode.Append)
                 throw new InvalidOperationException($"{path} does not exist and 'create if missing' is off.");
             _writingTo = path + ".writing";
-            _out = new StreamWriter(_writingTo, append: false, new UTF8Encoding(false));
+            _out = new StreamWriter(_writingTo, append: false, new UTF8Encoding(false)) { NewLine = "\n" };
             _out.WriteLine(header);
             notes.Add($"Writing {path} (replaced on success).");
         }

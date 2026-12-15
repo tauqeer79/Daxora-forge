@@ -158,7 +158,20 @@ else
                 }
             </tbody>
         </table>
-        @if (model.Relationships.Count == 0) { <p class="muted">No relationships measured. Add one manually below.</p> }
+        @foreach (var link in model.CompositeCandidates)
+        {
+            <div class="panel">
+                <b>@link.Source → @link.Target</b>
+                <p>@string.Join(" · ", link.Columns.Select(c => c.Source + " → " + c.Target))</p>
+                <p>@link.MatchedTuples / @link.DistinctTuples distinct tuples matched · @link.NullRows rows with missing keys · @link.Status</p>
+                @if (canEdit)
+                {
+                    <button class="btn small" disabled="@(Busy || link.Status == RelationshipStatus.Accepted)" @onclick="() => DecideComposite(link, true)">Accept composite join</button>
+                    <button class="btn small" disabled="@(Busy || link.Status == RelationshipStatus.Rejected)" @onclick="() => DecideComposite(link, false)">Reject composite join</button>
+                }
+            </div>
+        }
+        @if (model.Relationships.Count == 0 && model.CompositeCandidates.Count == 0) { <p class="muted">No relationships measured. Add one manually below.</p> }
         @if (canEdit && model.Entities.Count > 0)
         {
             <div class="inline-form add-rel">
@@ -304,6 +317,11 @@ else
             justSaved = canEdit;
             if (justSaved) Nav.NavigateTo(Nav.Uri.Split('#')[0] + "#generate");
         }
+    }
+
+    async Task DecideComposite(CompositeLink link, bool accept)
+    {
+        if (await Run(() => ModelService.DecideCompositeAsync(Id, link, accept))) await Load();
     }
 
     async Task Decide(ModelRelationship r, bool accept)

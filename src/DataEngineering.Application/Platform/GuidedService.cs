@@ -306,7 +306,7 @@ public sealed class GuidedService(ProjectService projects, ConnectionAppService 
             {
                 Object = e.ObjectPath, ProfileId = p.Id, Rows = p.RowCountEstimate ?? p.RowsScanned, Columns = p.Columns.Count, DuplicatePct = p.DuplicatePct,
                 Key = p.Columns.FirstOrDefault(c => c.Unique && c.NullPct == 0 && !c.Is(ColumnFlags.Measure))?.Name,
-                EmptyColumns = p.Columns.Where(c => c.NullPct >= 99.9).Select(c => c.Name).ToList(),
+                EmptyColumns = p.Columns.Where(c => c.NullPct >= 0.999).Select(c => c.Name).ToList(),
                 DateColumn = p.Columns.FirstOrDefault(c => c.Type.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset)?.Name,
                 MeasureColumns = p.Columns.Where(c => c.Is(ColumnFlags.Measure)).Select(c => c.Name).ToList(),
             });
@@ -326,6 +326,19 @@ public sealed class GuidedService(ProjectService projects, ConnectionAppService 
                 Cardinality = r.Evidence?.Cardinality.ToString() ?? "",
             };
         }).ToList();
+        foreach (var link in model.CompositeCandidates)
+        {
+            d.Relationships.Add(new GuidedRelationship {
+                Id = link.DecisionId, FromObject = link.Source, ToObject = link.Target, Columns = link.Columns,
+                FromColumn = string.Join(" + ", link.Columns.Select(c => c.Source)),
+                ToColumn = string.Join(" + ", link.Columns.Select(c => c.Target)),
+                Status = link.Status.ToString(), Exact = true, ToUnique = true, Matched = link.MatchedTuples,
+                Coverage = (double)link.MatchedTuples / link.DistinctTuples, Orphans = link.DistinctTuples - link.MatchedTuples,
+                FromNullPct = (double)link.NullRows / (link.ComparedRows + link.NullRows),
+                Cardinality = link.SourceUnique ? "OneToOne" : "ManyToOne", Verdict = "Ambiguous",
+                Reasons = [$"{link.MatchedTuples} of {link.DistinctTuples} distinct tuples matched. Confirm the business meaning of the full key."]
+            });
+        }
     }
 
     /// <summary>A person accepts or rejects a relationship. Accepting one whose evidence is not sufficient needs a reason, which is recorded.</summary>

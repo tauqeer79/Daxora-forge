@@ -163,6 +163,11 @@ public sealed class PipelineNotifications
 /// <summary>A relationship the Understand stage found, with the evidence a person approves it on.</summary>
 public sealed class GuidedRelationship
 {
+    public List<ForeignKeyMember> Columns { get; set; } = [];
+    public IReadOnlyList<ForeignKeyMember> Members() => Columns.Count > 0 ? Columns : [new(FromColumn, ToColumn)];
+    public List<KeyPair> LookupKeys(Func<string,string> left, Func<string,string> right) =>
+        Members().Select(m => new KeyPair(left(m.Source), right(m.Target))).ToList();
+
     public Guid Id { get; set; }
     public string FromObject { get; set; } = "";
     public string FromColumn { get; set; } = "";

@@ -13,7 +13,10 @@ public sealed record ChangeStreamRow(Guid ConnectionId, string Connection, strin
     public bool Lagging => !Orphan && RetainedBytes >= ChangeStreamService.LagWarningBytes;
 }
 
-public sealed record ChangeStreamCheck(DateTimeOffset At, IReadOnlyList<ChangeStreamRow> Streams, IReadOnlyList<string> Errors);
+public sealed record ChangeStreamCheck(DateTimeOffset At, IReadOnlyList<ChangeStreamRow> Streams, IReadOnlyList<string> Errors)
+{
+    public IReadOnlyDictionary<Guid, string>? ErrorsByConnection { get; init; }
+}
 
 /// <summary>The latest check per tenant: in memory, and in shared state so every web server shows the same result.</summary>
 public sealed class ChangeStreamStatus(ISharedState? shared = null)
@@ -81,8 +84,14 @@ public sealed class ChangeStreamService(IConnectionRepository connections, IPipe
     {
         if (check is null) return null;
         var scope = await projectScope.ScopeAsync(ct);
-        var open = (await connections.ListAsync(ct)).Where(c => scope.CanOpen(c.ProjectId)).Select(c => c.Id).ToHashSet();
-        return check with { Streams = check.Streams.Where(s => open.Contains(s.ConnectionId)).ToList() };
+        var open = (await connections.ListAsync(ct)).Where(c => scope.Sees(c.ProjectId, sharedAlwaysListed: true)).Select(c => c.Id).ToHashSet();
+        var errors = check.ErrorsByConnection?.Where(e => open.Contains(e.Key)).ToDictionary();
+        return check with
+        {
+            Streams = check.Streams.Where(s => open.Contains(s.ConnectionId)).ToList(),
+            Errors = errors?.Values.ToList() ?? (scope.CanSeeUnattributedHistory ? check.Errors : []),
+            ErrorsByConnection = errors
+        };
     }
 
     public async Task<ChangeStreamCheck> CheckAsync(CancellationToken ct = default)
@@ -107,7 +116,7 @@ public sealed class ChangeStreamService(IConnectionRepository connections, IPipe
         // Every source a pipeline reads from (a pipeline may have been switched away from change capture), plus where slots were seen.
         var ids = defs.Select(d => d.Source.ConnectionId).Concat(seenBefore).ToHashSet();
         var rows = new List<ChangeStreamRow>();
-        var errors = new List<string>();
+        var errors = new Dictionary<Guid, string>();
         foreach (var conn in (await connections.ListAsync(ct)).Where(c => ids.Contains(c.Id) && !c.IsDisabled))
         {
             if (!registry.TryGet(conn.ConnectorKey, out var connector) || connector is not IChangeStreamAdmin admin) continue;
@@ -120,13 +129,13 @@ public sealed class ChangeStreamService(IConnectionRepository connections, IPipe
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                errors.Add($"{conn.Name}: {ex.Message}");
+                errors[conn.Id] = $"{conn.Name}: {ex.Message}";
                 logger.LogInformation("Change streams on {Connection} could not be read: {Error}", conn.Name, ex.Message);
                 // Keep what was known about this source, so an orphan is not forgotten because the source was briefly unreachable.
                 if (previous is { } prev) rows.AddRange(prev.Streams.Where(s => s.ConnectionId == conn.Id));
             }
         }
-        var check = new ChangeStreamCheck(DateTimeOffset.UtcNow, rows, errors);
+        var check = new ChangeStreamCheck(DateTimeOffset.UtcNow, rows, errors.Values.ToList()) { ErrorsByConnection = errors };
         await status.SetAsync(check, ct);
         return check;
     }

@@ -89,6 +89,32 @@ internal static class OperationsAccessAcceptance
         Assert.Equal(6, (await notifications.ListAsync()).Count);
     }
 
+    public static async Task ChangeStreamDiagnostics()
+    {
+        using var h = await Harness.CreateAsync();
+        var (visible, hidden) = await ProjectPipelines(h);
+        var own = new Connection { Name = "Visible source", ProjectId = visible.ProjectId };
+        var other = new Connection { Name = "Private source", ProjectId = hidden.ProjectId };
+        var connections = h.Get<IConnectionRepository>();
+        await connections.SaveAsync(own);
+        await connections.SaveAsync(other);
+        var store = h.Get<ChangeStreamStatus>();
+        var service = h.Get<ChangeStreamService>();
+        var at = DateTimeOffset.UtcNow;
+        var legacy = new ChangeStreamCheck(at, [], ["unattributed legacy error"]);
+        await store.SetAsync(legacy);
+        Assert.Equal(0, (await service.LastAsync())!.Errors.Count);
+        var scoped = new ChangeStreamCheck(at.AddMinutes(1), [], ["visible error", "private error"])
+        {
+            ErrorsByConnection = new Dictionary<Guid, string> { [own.Id] = "visible error", [other.Id] = "private error" }
+        };
+        await store.SetAsync(scoped);
+        var result = (await service.LastAsync())!;
+        Assert.Equal("visible error", result.Errors.Single());
+        Assert.Equal(own.Id, result.ErrorsByConnection!.Keys.Single());
+        await h.As(AppRole.Administrator);
+        Assert.Equal(2, (await service.LastAsync())!.Errors.Count);
+    }
     private static async Task<(PipelineDefinition Visible, PipelineDefinition Hidden)> ProjectPipelines(Harness h)
     {
         var viewer = await h.As(AppRole.Viewer);

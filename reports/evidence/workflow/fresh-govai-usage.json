@@ -1,0 +1,32 @@
+[
+  {
+    "domain": "Admissions",
+    "gateway_receipt": {
+      "At": "2026-12-15T16:24:23.1198338+00:00",
+      "Model": "deepseek-v4.1-flash",
+      "Purpose": "model recommendation",
+      "Milliseconds": 4632,
+      "InputTokens": 1611,
+      "OutputTokens": 1714,
+      "Estimated": false,
+      "Ok": true
+    },
+    "match": "Unique ledger request with completion within 500 ms of persisted analysis",
+    "model_completed": "2026-12-15T16:24:27.7734248+00:00"
+  },
+  {
+    "domain": "Insurance",
+    "gateway_receipt": {
+      "At": "2026-12-15T16:31:16.2224125+00:00",
+      "Model": "deepseek-v4.1-flash",
+      "Purpose": "model recommendation",
+      "Milliseconds": 3277,
+      "InputTokens": 1258,
+      "OutputTokens": 1039,
+      "Estimated": false,
+      "Ok": true
+    },
+    "match": "Unique ledger request with completion within 500 ms of persisted analysis",
+    "model_completed": "2026-12-15T16:31:19.5193548+00:00"
+  }
+]

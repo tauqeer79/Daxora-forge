@@ -33,7 +33,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "month",
@@ -46,7 +48,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "passengers",
@@ -59,7 +63,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Approved AI suggestion",
@@ -121,6 +127,9 @@
       "rowsRejected": 0,
       "qualityScore": null,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [],
       "destinationCatalog": {
         "columns": [
@@ -162,5 +171,8 @@
       "watermarkColumn": null
     }
   ],
-  "referenceChecks": []
+  "referenceChecks": [],
+  "requestedAt": null,
+  "previousPublicationId": null,
+  "releaseSchema": null
 }

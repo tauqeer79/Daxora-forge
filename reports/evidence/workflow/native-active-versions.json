@@ -1,0 +1,7 @@
+{
+  "both_match_http": true,
+  "postgres_active": "b8248401-5ae6-4d71-96e4-13cbe7e1c2b8",
+  "postgres_active_count": 1,
+  "sqlserver_active_count": 1,
+  "sqlserver_active": "B771F8CC-B2B4-45B9-B9DC-951D2D74EDB3"
+}

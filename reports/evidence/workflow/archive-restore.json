@@ -1,0 +1,96 @@
+{
+  "payment_count_and_balance": "9|46.50",
+  "admission_versions_restored": 2,
+  "dialect": "PostgreSQL 18",
+  "fresh_restore_database": "daxora_workflow_restore_53d637d1d5b548",
+  "schemas": {
+    "wh_documented_tips": {
+      "Fact_Tips": 244
+    },
+    "wh_documented_flights": {
+      "Fact_MonthlyInternationalAirlinePassengers": 144
+    },
+    "wh_nw_validated": {
+      "Dim_Customers": 93,
+      "Dim_ProductCategories": 8,
+      "Dim_Products": 77,
+      "Fact_Orders": 100,
+      "Fact_OrderLines": 269
+    },
+    "wh_xl_validated": {
+      "Dim_Categories": 8,
+      "Dim_Customers": 93,
+      "Dim_Employees": 9,
+      "Dim_Regions": 4,
+      "Dim_Shippers": 3,
+      "Dim_Suppliers": 29,
+      "Dim_Products": 77,
+      "Dim_Territories": 53,
+      "Fact_Orders": 100,
+      "Bridge_EmployeeTerritoryAssignments": 49,
+      "Fact_OrderLines": 269
+    },
+    "wh_atmosphere_exact": {
+      "Fact_AtmosphericCO2ConcentrationSeries": 468
+    },
+    "wh_state_rates": {
+      "Fact_StateArrestStatistics1973": 50
+    },
+    "wh_contract_catalog": {
+      "Dim_TariffVersion": 4,
+      "Fact_UsageEvent": 5
+    },
+    "wh_domains32": {
+      "Dim_Adjuster": 3,
+      "Dim_Asset": 3,
+      "Dim_BookingChannel": 3,
+      "Dim_Campus": 3,
+      "Dim_Carrier": 3,
+      "Dim_Commodity": 3,
+      "Dim_Course": 3,
+      "Dim_Department": 3,
+      "Dim_Depot": 3,
+      "Dim_Employee": 3,
+      "Dim_Grade": 3,
+      "Dim_Hotel": 3,
+      "Dim_Network": 3,
+      "Dim_Peril": 3,
+      "Dim_Policy": 3,
+      "Dim_RoomClass": 3,
+      "Dim_Route": 3,
+      "Dim_Student": 3,
+      "Dim_Subscriber": 3,
+      "Dim_Supplier": 3,
+      "Dim_Tariff": 3,
+      "Dim_Technician": 3,
+      "Dim_Warehouse": 3,
+      "Dim_Workshop": 3,
+      "Fact_Charge": 5,
+      "Fact_Claim": 5,
+      "Fact_Earning": 5,
+      "Fact_Purchase": 5,
+      "Fact_Service": 5,
+      "Fact_Shipment": 5,
+      "Fact_Stay": 5,
+      "Fact_Tuition": 5
+    },
+    "wh_nw_aggregates": {
+      "Dim_Customers": 93,
+      "Dim_ProductCategories": 8,
+      "Dim_Products": 77,
+      "Fact_Orders": 100,
+      "Agg_OrdersMonthly": 81,
+      "Fact_OrderLines": 269,
+      "Agg_OrderLines": 269
+    },
+    "wh_admission_live": {
+      "Dim_VenueHouse": 2,
+      "Fact_WeatherProbeReading": 4,
+      "Fact_TicketAdmission": 4
+    },
+    "wh_payments": {
+      "Fact_PaymentEvents": 9
+    }
+  },
+  "verified_objects": 65
+}

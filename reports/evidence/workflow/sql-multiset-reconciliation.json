@@ -1,4 +1,30 @@
 {
+  "wh_admission_live-publication": [
+    {
+      "table": "Dim_VenueHouse",
+      "source": "public.holdout_venue",
+      "rows": 2,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_WeatherProbeReading",
+      "source": "public.holdout_probe",
+      "rows": 4,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_TicketAdmission",
+      "source": "public.holdout_admission",
+      "rows": 4,
+      "columns_checked": 5,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ],
   "wh_atmosphere-publication": [
     {
       "table": "Fact_AtmosphericCO2ConcentrationSeries",
@@ -35,6 +61,264 @@
       "source": "public.tips",
       "rows": 244,
       "columns_checked": 8,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ],
+  "wh_domains32-publication": [
+    {
+      "table": "Dim_Adjuster",
+      "source": "multi_area.adjuster",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Asset",
+      "source": "multi_area.asset",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_BookingChannel",
+      "source": "multi_area.booking_channel",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Campus",
+      "source": "multi_area.campus",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Carrier",
+      "source": "multi_area.carrier",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Commodity",
+      "source": "multi_area.commodity",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Course",
+      "source": "multi_area.course",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Department",
+      "source": "multi_area.department",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Depot",
+      "source": "multi_area.depot",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Employee",
+      "source": "multi_area.employee",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Grade",
+      "source": "multi_area.grade",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Hotel",
+      "source": "multi_area.hotel",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Network",
+      "source": "multi_area.network",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Peril",
+      "source": "multi_area.peril",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Policy",
+      "source": "multi_area.policy",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_RoomClass",
+      "source": "multi_area.room_class",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Route",
+      "source": "multi_area.route",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Student",
+      "source": "multi_area.student",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Subscriber",
+      "source": "multi_area.subscriber",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Supplier",
+      "source": "multi_area.supplier",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Tariff",
+      "source": "multi_area.tariff",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Technician",
+      "source": "multi_area.technician",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Warehouse",
+      "source": "multi_area.warehouse",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Workshop",
+      "source": "multi_area.workshop",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Charge",
+      "source": "multi_area.charge",
+      "rows": 5,
+      "columns_checked": 6,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Claim",
+      "source": "multi_area.claim",
+      "rows": 5,
+      "columns_checked": 6,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Earning",
+      "source": "multi_area.earning",
+      "rows": 5,
+      "columns_checked": 6,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Purchase",
+      "source": "multi_area.purchase",
+      "rows": 5,
+      "columns_checked": 6,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Service",
+      "source": "multi_area.service",
+      "rows": 5,
+      "columns_checked": 6,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Shipment",
+      "source": "multi_area.shipment",
+      "rows": 5,
+      "columns_checked": 6,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Stay",
+      "source": "multi_area.stay",
+      "rows": 5,
+      "columns_checked": 6,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Tuition",
+      "source": "multi_area.tuition",
+      "rows": 5,
+      "columns_checked": 6,
       "source_minus_destination": 0,
       "destination_minus_source": 0
     }

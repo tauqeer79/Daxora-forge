@@ -33,7 +33,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "year_code",
@@ -46,7 +48,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "band",
@@ -59,7 +63,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "revision",
@@ -72,7 +78,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "unit_price",
@@ -85,7 +93,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Catalog",
@@ -175,6 +185,9 @@
       "rowsRejected": 0,
       "qualityScore": null,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [],
       "destinationCatalog": {
         "columns": [
@@ -292,7 +305,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "area",
@@ -305,7 +320,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "fy",
@@ -318,7 +335,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "segment",
@@ -331,7 +350,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "edition",
@@ -344,7 +365,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "units",
@@ -357,7 +380,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "amount",
@@ -370,7 +395,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Catalog",
@@ -536,6 +563,9 @@
       "rowsRejected": 0,
       "qualityScore": 100,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [
         {
           "name": "Reference to Tariff Version",
@@ -650,5 +680,8 @@
       "distinctKeys": 4,
       "matchedKeys": 4
     }
-  ]
+  ],
+  "requestedAt": null,
+  "previousPublicationId": null,
+  "releaseSchema": null
 }

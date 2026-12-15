@@ -1,0 +1,10 @@
+{
+  "connection_count": 3,
+  "catalog_contains_holdout": true,
+  "connection_test": 200,
+  "read_designer": 200,
+  "unverified_save_rejected": 400,
+  "discovery_accepted": 202,
+  "job_result": "Succeeded",
+  "model_id": "47254bd3-e4e2-4968-9943-28353483fb4a"
+}

@@ -1,0 +1,624 @@
+{
+  "contractVersion": 1,
+  "publicationId": "b8248401-5ae6-4d71-96e4-13cbe7e1c2b8",
+  "modelId": "9869310e-0594-4a61-a9c3-156738e7d5d6",
+  "executionId": "b8248401-5ae6-4d71-96e4-13cbe7e1c2b8",
+  "validatedAt": "2026-12-15T16:47:02.0091414+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "5a97fe5d-ee8c-8a88-51ad-76ba7e9c5884",
+      "pipelineId": "ec727cfa-4ae0-440a-98c9-0cd3fae9a3e7",
+      "pipelineVersion": 1,
+      "packageSha256": "1e00051d5654627af77894d7f41cdef6b5fe7fed36a78b4abea2332f6f2dc8c5",
+      "completedAt": "2026-12-15T16:46:06.9891201+00:00",
+      "sourceObject": "public.holdout_venue",
+      "destinationSchema": "wh_admission_live",
+      "destinationTable": "Dim_VenueHouse",
+      "semantics": {
+        "modelId": "9869310e-0594-4a61-a9c3-156738e7d5d6",
+        "businessName": "Venue House",
+        "description": "Venue houses with auditorium names, keyed by house_code.",
+        "role": "Dimension",
+        "grain": "one row per house_code",
+        "sourceColumns": [
+          {
+            "sourceName": "house_code",
+            "businessName": "House Code",
+            "description": "House Code is a String(max) identifier from public.holdout_venue.house_code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "auditorium",
+            "businessName": "Auditorium",
+            "description": "Auditorium is a String(max) identifier from public.holdout_venue.auditorium.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for this small table.",
+          "preparation": "No deduplication needed (0% duplicate rows). house_code is the primary key; auditorium is a descriptive attribute.",
+          "aggregation": "Count distinct house_code or auditorium; no numeric measures to aggregate."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "house_code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "House_Code",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.house_code"
+          ],
+          "operations": [
+            "rename house_code -> House_Code",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Auditorium",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.auditorium"
+          ],
+          "operations": [
+            "rename auditorium -> Auditorium",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.3133772,
+      "agentPeakMemoryMb": 255,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "House_Code",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Auditorium",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "f86a073a-7f3a-77b5-16dc-449cfe36829e",
+      "pipelineId": "2f7c49a3-7aeb-465f-9285-c24e76b7b438",
+      "pipelineVersion": 1,
+      "packageSha256": "5105710d555d1b0fd050aa8f2a0827c121cecb77a2d17058860a6c9f3cd246b7",
+      "completedAt": "2026-12-15T16:46:21.2466564+00:00",
+      "sourceObject": "public.holdout_probe",
+      "destinationSchema": "wh_admission_live",
+      "destinationTable": "Fact_WeatherProbeReading",
+      "semantics": {
+        "modelId": "9869310e-0594-4a61-a9c3-156738e7d5d6",
+        "businessName": "Weather Probe Reading",
+        "description": "Independent weather station humidity observations; one observation per reading identifier.",
+        "role": "Fact",
+        "grain": "one row per reading_id",
+        "sourceColumns": [
+          {
+            "sourceName": "reading_id",
+            "businessName": "Reading ID",
+            "description": "Reading Id is a Int64 identifier from public.holdout_probe.reading_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "taken_on",
+            "businessName": "Taken On",
+            "description": "Taken On is a DateTime temporal attribute of Holdout Probe.",
+            "role": "Date",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": "CalendarDate"
+          },
+          {
+            "sourceName": "humidity_pct",
+            "businessName": "Humidity Percentage",
+            "description": "Humidity Pct is a numeric measure at the grain of Holdout Probe.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Catalog",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for this small table.",
+          "preparation": "No deduplication needed (0% duplicate rows). humidity_pct is a measure; taken_on is a date.",
+          "aggregation": "Avg humidity_pct across all rows is valid; Sum is not meaningful."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "reading_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Reading_ID",
+          "canonicalType": "Int64",
+          "nullable": false,
+          "sources": [
+            "source.reading_id"
+          ],
+          "operations": [
+            "rename reading_id -> Reading_ID",
+            "convert bigint -> Int64",
+            "trim"
+          ]
+        },
+        {
+          "name": "Taken_On",
+          "canonicalType": "DateTime",
+          "nullable": true,
+          "sources": [
+            "source.taken_on"
+          ],
+          "operations": [
+            "rename taken_on -> Taken_On",
+            "convert date -> DateTime",
+            "trim"
+          ]
+        },
+        {
+          "name": "Humidity_Percentage",
+          "canonicalType": "Decimal(5,2)",
+          "nullable": true,
+          "sources": [
+            "source.humidity_pct"
+          ],
+          "operations": [
+            "rename humidity_pct -> Humidity_Percentage",
+            "convert numeric -> Decimal(5,2)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 4,
+      "rowsWritten": 4,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.0872279,
+      "agentPeakMemoryMb": 253,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Reading_ID",
+            "type": "bigint",
+            "maxLength": -1,
+            "precision": 64,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Taken_On",
+            "type": "timestamp without time zone",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Humidity_Percentage",
+            "type": "numeric(5,2)",
+            "maxLength": -1,
+            "precision": 5,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "d9d61418-4fef-fde8-863f-6a4b5eda83c4",
+      "pipelineId": "c86a1909-3da7-4b1f-8042-4b5424eb1600",
+      "pipelineVersion": 1,
+      "packageSha256": "8463acc9990c96016125a80378ededda8d9ce93d86ffd482be790ef3c7003ae2",
+      "completedAt": "2026-12-15T16:46:41.6865151+00:00",
+      "sourceObject": "public.holdout_admission",
+      "destinationSchema": "wh_admission_live",
+      "destinationTable": "Fact_TicketAdmission",
+      "semantics": {
+        "modelId": "9869310e-0594-4a61-a9c3-156738e7d5d6",
+        "businessName": "Ticket Admission",
+        "description": "Ticket settlement events with signed paid amount in currency_code, site code, and show date.",
+        "role": "Fact",
+        "grain": "one row per ticket_no",
+        "sourceColumns": [
+          {
+            "sourceName": "ticket_no",
+            "businessName": "Ticket Number",
+            "description": "Ticket No is a Int64 identifier from public.holdout_admission.ticket_no.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "site",
+            "businessName": "Site Code",
+            "description": "Site is a candidate reference on Holdout Admission. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "show_date",
+            "businessName": "Show Date",
+            "description": "Show Date is a DateTime temporal attribute of Holdout Admission.",
+            "role": "Date",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": "CalendarDate"
+          },
+          {
+            "sourceName": "paid",
+            "businessName": "Paid Amount",
+            "description": "Signed ticket settlement amount, denominated in currency_code. Refunds are negative.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [
+              "currency_code"
+            ],
+            "dateRole": null
+          },
+          {
+            "sourceName": "currency_code",
+            "businessName": "Currency Code",
+            "description": "Currency Code qualifies measures on Holdout Admission. Group measures by this Currency unless an approved conversion is available.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": "Currency",
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for this small table.",
+          "preparation": "No deduplication needed (0% duplicate rows). Preserve negative paid amounts as refunds. Keep currency_code for denomination.",
+          "aggregation": "Sum paid only after filtering to a single currency_code and appropriate date range; otherwise use None."
+        },
+        "profileFindings": [
+          {
+            "kind": "Repeated identifier",
+            "sourceColumns": [
+              "currency_code"
+            ],
+            "count": 2,
+            "countUnit": "excess non-null occurrences",
+            "profiledRows": 4,
+            "completeProfile": true,
+            "recommendedAction": "Check transaction grain, composite keys and history before treating repeated identifiers as errors."
+          }
+        ],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "ticket_no"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.holdout_venue",
+            "members": [
+              {
+                "source": "site",
+                "target": "house_code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 2,
+            "matchedDistinct": 2,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Site_Code",
+                "target": "House_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 4,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_admission_live.Dim_VenueHouse",
+            "publishedForeignKey": "Site_Code",
+            "publishedTargetKey": "House_Code"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Ticket_Number",
+          "canonicalType": "Int64",
+          "nullable": false,
+          "sources": [
+            "source.ticket_no"
+          ],
+          "operations": [
+            "rename ticket_no -> Ticket_Number",
+            "convert bigint -> Int64",
+            "trim"
+          ]
+        },
+        {
+          "name": "Site_Code",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.site"
+          ],
+          "operations": [
+            "rename site -> Site_Code",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Show_Date",
+          "canonicalType": "DateTime",
+          "nullable": true,
+          "sources": [
+            "source.show_date"
+          ],
+          "operations": [
+            "rename show_date -> Show_Date",
+            "convert date -> DateTime",
+            "trim"
+          ]
+        },
+        {
+          "name": "Paid_Amount",
+          "canonicalType": "Decimal(9,2)",
+          "nullable": true,
+          "sources": [
+            "source.paid"
+          ],
+          "operations": [
+            "rename paid -> Paid_Amount",
+            "convert numeric -> Decimal(9,2)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Currency_Code",
+          "canonicalType": "String(3)",
+          "nullable": true,
+          "sources": [
+            "source.currency_code"
+          ],
+          "operations": [
+            "rename currency_code -> Currency_Code",
+            "convert character -> String(3)"
+          ]
+        }
+      ],
+      "rowsRead": 4,
+      "rowsWritten": 4,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.1357617,
+      "agentPeakMemoryMb": 255,
+      "qualityChecks": [
+        {
+          "name": "Reference to Venue House",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 4,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Ticket_Number",
+            "type": "bigint",
+            "maxLength": -1,
+            "precision": 64,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Site_Code",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Show_Date",
+            "type": "timestamp without time zone",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Paid_Amount",
+            "type": "numeric(9,2)",
+            "maxLength": -1,
+            "precision": 9,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Currency_Code",
+            "type": "character varying(3)",
+            "maxLength": 3,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "wh_admission_live.Fact_TicketAdmission",
+      "target": "wh_admission_live.Dim_VenueHouse",
+      "members": [
+        {
+          "source": "Site_Code",
+          "target": "House_Code"
+        }
+      ],
+      "comparedRows": 4,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    }
+  ],
+  "requestedAt": "2026-12-15T16:46:01.3756497+00:00",
+  "previousPublicationId": "9b130d03-08c2-4041-9324-2dce0d90c3de",
+  "releaseSchema": "dx_release_b82484015ae64d7196e413cbe7e1c2b8"
+}

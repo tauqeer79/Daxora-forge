@@ -1,0 +1,761 @@
+[
+  {
+    "schema": "wh_documented_tips",
+    "job": "196fde18-d977-4421-b368-4560456d459d",
+    "rows": 244,
+    "seconds_from_submission": 18.06,
+    "peak_agent_mb": 265,
+    "pipelines": [
+      {
+        "table": "Fact_Tips",
+        "rows": 244,
+        "seconds": 0.5246024,
+        "agent_process_peak_mb": 265,
+        "concurrent_runs": 1
+      }
+    ]
+  },
+  {
+    "schema": "wh_documented_flights",
+    "job": "f6f385f6-0182-45a7-8be0-c5b8c8642d6e",
+    "rows": 144,
+    "seconds_from_submission": 17.31,
+    "peak_agent_mb": 265,
+    "pipelines": [
+      {
+        "table": "Fact_MonthlyInternationalAirlinePassengers",
+        "rows": 144,
+        "seconds": 0.511655,
+        "agent_process_peak_mb": 265,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_nw_validated",
+    "job": "f0202c25-8c97-465a-8b14-2050ac584913",
+    "rows": 547,
+    "seconds_from_submission": 97.12,
+    "peak_agent_mb": 272,
+    "pipelines": [
+      {
+        "table": "Dim_Customers",
+        "rows": 93,
+        "seconds": 0.1925494,
+        "agent_process_peak_mb": 261,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_ProductCategories",
+        "rows": 8,
+        "seconds": 0.0806544,
+        "agent_process_peak_mb": 254,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Dim_Products",
+        "rows": 77,
+        "seconds": 0.1677841,
+        "agent_process_peak_mb": 258,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_Orders",
+        "rows": 100,
+        "seconds": 0.10753,
+        "agent_process_peak_mb": 261,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_OrderLines",
+        "rows": 269,
+        "seconds": 0.1755982,
+        "agent_process_peak_mb": 272,
+        "concurrent_runs": 1
+      }
+    ]
+  },
+  {
+    "schema": "wh_xl_validated",
+    "job": "76696508-a393-4895-bde8-51c1386f9573",
+    "rows": 694,
+    "seconds_from_submission": 213.74,
+    "peak_agent_mb": 279,
+    "pipelines": [
+      {
+        "table": "Dim_Categories",
+        "rows": 8,
+        "seconds": 0.1513861,
+        "agent_process_peak_mb": 261,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Dim_Customers",
+        "rows": 93,
+        "seconds": 0.07464,
+        "agent_process_peak_mb": 254,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Employees",
+        "rows": 9,
+        "seconds": 0.1021566,
+        "agent_process_peak_mb": 258,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Regions",
+        "rows": 4,
+        "seconds": 0.0811724,
+        "agent_process_peak_mb": 261,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Shippers",
+        "rows": 3,
+        "seconds": 0.1073233,
+        "agent_process_peak_mb": 265,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Suppliers",
+        "rows": 29,
+        "seconds": 0.0686628,
+        "agent_process_peak_mb": 250,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Products",
+        "rows": 77,
+        "seconds": 0.1498597,
+        "agent_process_peak_mb": 252,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Territories",
+        "rows": 53,
+        "seconds": 0.1068334,
+        "agent_process_peak_mb": 262,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_Orders",
+        "rows": 100,
+        "seconds": 0.1818442,
+        "agent_process_peak_mb": 279,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Bridge_EmployeeTerritoryAssignments",
+        "rows": 49,
+        "seconds": 0.1313352,
+        "agent_process_peak_mb": 269,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_OrderLines",
+        "rows": 269,
+        "seconds": 0.3197427,
+        "agent_process_peak_mb": 277,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_atmosphere",
+    "job": "cc8637e5-8c3c-497e-b6ce-0065a80877d9",
+    "rows": 468,
+    "seconds_from_submission": 8.55,
+    "peak_agent_mb": 281,
+    "pipelines": [
+      {
+        "table": "Fact_AtmosphericCO2ConcentrationSeries",
+        "rows": 468,
+        "seconds": 0.0737,
+        "agent_process_peak_mb": 281,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_atmosphere_exact",
+    "job": "305d6230-22cb-428e-bd73-a03f0f734762",
+    "rows": 468,
+    "seconds_from_submission": 20.16,
+    "peak_agent_mb": 255,
+    "pipelines": [
+      {
+        "table": "Fact_AtmosphericCO2ConcentrationSeries",
+        "rows": 468,
+        "seconds": 0.3752023,
+        "agent_process_peak_mb": 255,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_state_rates",
+    "job": "ce52296d-3cdd-4efd-98f3-9cc20f5bd574",
+    "rows": 50,
+    "seconds_from_submission": 8.99,
+    "peak_agent_mb": 257,
+    "pipelines": [
+      {
+        "table": "Fact_StateArrestStatistics1973",
+        "rows": 50,
+        "seconds": 0.4327357,
+        "agent_process_peak_mb": 257,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_billing",
+    "job": "e53ed58e-c12f-4e44-a76d-22f0bbbbeb7a",
+    "rows": 9,
+    "seconds_from_submission": 34.12,
+    "peak_agent_mb": 264,
+    "pipelines": [
+      {
+        "table": "Dim_TariffVersion",
+        "rows": 4,
+        "seconds": 0.6459221,
+        "agent_process_peak_mb": 264,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_UsageEvent",
+        "rows": 5,
+        "seconds": 0.0697926,
+        "agent_process_peak_mb": 251,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_contract_catalog",
+    "job": "a8c8ee5a-129e-475a-ae8f-b98698a12410",
+    "rows": 9,
+    "seconds_from_submission": 29.45,
+    "peak_agent_mb": 267,
+    "pipelines": [
+      {
+        "table": "Dim_TariffVersion",
+        "rows": 4,
+        "seconds": 0.2880163,
+        "agent_process_peak_mb": 261,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_UsageEvent",
+        "rows": 5,
+        "seconds": 0.0742594,
+        "agent_process_peak_mb": 267,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "tip_analytics",
+    "job": "aa69173a-10ff-4b0d-a3ff-4e5af3e73b6a",
+    "rows": 244,
+    "seconds_from_submission": 7.61,
+    "peak_agent_mb": 262,
+    "pipelines": [
+      {
+        "table": "Fact_Tips",
+        "rows": 244,
+        "seconds": 0.6729025,
+        "agent_process_peak_mb": 262,
+        "concurrent_runs": 1
+      }
+    ]
+  },
+  {
+    "schema": "wh_progress",
+    "job": "1ccc8493-f4f2-407d-8087-dcaa5ef54a21",
+    "rows": 547,
+    "seconds_from_submission": 104.27,
+    "peak_agent_mb": 283,
+    "pipelines": [
+      {
+        "table": "Dim_Customers",
+        "rows": 93,
+        "seconds": 1.3183842,
+        "agent_process_peak_mb": 274,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_ProductCategories",
+        "rows": 8,
+        "seconds": 0.1013893,
+        "agent_process_peak_mb": 267,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Products",
+        "rows": 77,
+        "seconds": 0.1471258,
+        "agent_process_peak_mb": 267,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_Orders",
+        "rows": 100,
+        "seconds": 0.1220081,
+        "agent_process_peak_mb": 274,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_OrderLines",
+        "rows": 269,
+        "seconds": 0.1903046,
+        "agent_process_peak_mb": 283,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_domains32",
+    "job": "e578a571-0186-4b0e-8be4-bc83f74fd3f8",
+    "rows": 112,
+    "seconds_from_submission": 652.4,
+    "peak_agent_mb": 323,
+    "pipelines": [
+      {
+        "table": "Dim_Adjuster",
+        "rows": 3,
+        "seconds": 0.3237242,
+        "agent_process_peak_mb": 294,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Asset",
+        "rows": 3,
+        "seconds": 0.0962218,
+        "agent_process_peak_mb": 286,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_BookingChannel",
+        "rows": 3,
+        "seconds": 0.0944882,
+        "agent_process_peak_mb": 272,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Campus",
+        "rows": 3,
+        "seconds": 0.088992,
+        "agent_process_peak_mb": 270,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Carrier",
+        "rows": 3,
+        "seconds": 0.0767451,
+        "agent_process_peak_mb": 291,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Commodity",
+        "rows": 3,
+        "seconds": 0.0638675,
+        "agent_process_peak_mb": 280,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Course",
+        "rows": 3,
+        "seconds": 0.0940384,
+        "agent_process_peak_mb": 266,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Department",
+        "rows": 3,
+        "seconds": 0.0708073,
+        "agent_process_peak_mb": 271,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Depot",
+        "rows": 3,
+        "seconds": 0.0739941,
+        "agent_process_peak_mb": 281,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Employee",
+        "rows": 3,
+        "seconds": 0.0779753,
+        "agent_process_peak_mb": 267,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Grade",
+        "rows": 3,
+        "seconds": 0.0745201,
+        "agent_process_peak_mb": 273,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Hotel",
+        "rows": 3,
+        "seconds": 0.0971295,
+        "agent_process_peak_mb": 279,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Network",
+        "rows": 3,
+        "seconds": 0.0835976,
+        "agent_process_peak_mb": 269,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Peril",
+        "rows": 3,
+        "seconds": 0.0708939,
+        "agent_process_peak_mb": 274,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Policy",
+        "rows": 3,
+        "seconds": 0.0602786,
+        "agent_process_peak_mb": 265,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_RoomClass",
+        "rows": 3,
+        "seconds": 0.1595304,
+        "agent_process_peak_mb": 269,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Route",
+        "rows": 3,
+        "seconds": 0.0798402,
+        "agent_process_peak_mb": 278,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Student",
+        "rows": 3,
+        "seconds": 0.0840958,
+        "agent_process_peak_mb": 269,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Subscriber",
+        "rows": 3,
+        "seconds": 0.0716977,
+        "agent_process_peak_mb": 277,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Supplier",
+        "rows": 3,
+        "seconds": 0.0919525,
+        "agent_process_peak_mb": 285,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Tariff",
+        "rows": 3,
+        "seconds": 0.0740665,
+        "agent_process_peak_mb": 283,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Technician",
+        "rows": 3,
+        "seconds": 0.0883453,
+        "agent_process_peak_mb": 287,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Warehouse",
+        "rows": 3,
+        "seconds": 0.080648,
+        "agent_process_peak_mb": 284,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Workshop",
+        "rows": 3,
+        "seconds": 0.158304,
+        "agent_process_peak_mb": 288,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_Charge",
+        "rows": 5,
+        "seconds": 0.3295595,
+        "agent_process_peak_mb": 323,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_Claim",
+        "rows": 5,
+        "seconds": 0.2174651,
+        "agent_process_peak_mb": 314,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_Earning",
+        "rows": 5,
+        "seconds": 0.302096,
+        "agent_process_peak_mb": 310,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_Purchase",
+        "rows": 5,
+        "seconds": 0.2051275,
+        "agent_process_peak_mb": 300,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_Service",
+        "rows": 5,
+        "seconds": 0.1814203,
+        "agent_process_peak_mb": 308,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_Shipment",
+        "rows": 5,
+        "seconds": 0.4379447,
+        "agent_process_peak_mb": 304,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_Stay",
+        "rows": 5,
+        "seconds": 0.2497278,
+        "agent_process_peak_mb": 311,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_Tuition",
+        "rows": 5,
+        "seconds": 0.1852065,
+        "agent_process_peak_mb": 292,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_nw_aggregates",
+    "job": "7a6e14d8-be67-4486-a6d9-3d0e861303fb",
+    "rows": 897,
+    "seconds_from_submission": 138.23,
+    "peak_agent_mb": 324,
+    "pipelines": [
+      {
+        "table": "Dim_Customers",
+        "rows": 93,
+        "seconds": 0.1344325,
+        "agent_process_peak_mb": 324,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_ProductCategories",
+        "rows": 8,
+        "seconds": 0.1778602,
+        "agent_process_peak_mb": 321,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Dim_Products",
+        "rows": 77,
+        "seconds": 0.1506158,
+        "agent_process_peak_mb": 314,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_Orders",
+        "rows": 100,
+        "seconds": 0.1977069,
+        "agent_process_peak_mb": 309,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Agg_OrdersMonthly",
+        "rows": 81,
+        "seconds": 0.1505439,
+        "agent_process_peak_mb": 300,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_OrderLines",
+        "rows": 269,
+        "seconds": 0.146061,
+        "agent_process_peak_mb": 308,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Agg_OrderLines",
+        "rows": 269,
+        "seconds": 0.2290972,
+        "agent_process_peak_mb": 304,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_admission_live",
+    "job": "9b130d03-08c2-4041-9324-2dce0d90c3de",
+    "rows": 10,
+    "seconds_from_submission": 62.68,
+    "peak_agent_mb": 261,
+    "pipelines": [
+      {
+        "table": "Dim_VenueHouse",
+        "rows": 2,
+        "seconds": 0.2692492,
+        "agent_process_peak_mb": 261,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_WeatherProbeReading",
+        "rows": 4,
+        "seconds": 0.0719032,
+        "agent_process_peak_mb": 256,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_TicketAdmission",
+        "rows": 4,
+        "seconds": 0.1041044,
+        "agent_process_peak_mb": 251,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "claims_verified",
+    "job": "86fda818-6184-4213-bea5-664e3540fe12",
+    "rows": 6,
+    "seconds_from_submission": 39.58,
+    "peak_agent_mb": 262,
+    "pipelines": [
+      {
+        "table": "Dim_HoldoutPolicy",
+        "rows": 2,
+        "seconds": 0.4344546,
+        "agent_process_peak_mb": 262,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_HoldoutReserveHistory",
+        "rows": 4,
+        "seconds": 0.3286163,
+        "agent_process_peak_mb": 258,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "claims_verified",
+    "job": "d9082267-f3ba-44f2-b146-0c44d6c794b7",
+    "rows": 6,
+    "seconds_from_submission": 27.41,
+    "peak_agent_mb": 290,
+    "pipelines": [
+      {
+        "table": "Dim_HoldoutPolicy",
+        "rows": 2,
+        "seconds": 0.0339449,
+        "agent_process_peak_mb": 290,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_HoldoutReserveHistory",
+        "rows": 4,
+        "seconds": 2.2225032,
+        "agent_process_peak_mb": 284,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "claims_verified",
+    "job": "c21af281-2e00-4e39-ab08-ef852e12651d",
+    "rows": 6,
+    "seconds_from_submission": 32.0,
+    "peak_agent_mb": 276,
+    "pipelines": [
+      {
+        "table": "Dim_HoldoutPolicy",
+        "rows": 2,
+        "seconds": 0.9320702,
+        "agent_process_peak_mb": 273,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_HoldoutReserveHistory",
+        "rows": 4,
+        "seconds": 0.2062945,
+        "agent_process_peak_mb": 276,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "wh_admission_live",
+    "job": "b8248401-5ae6-4d71-96e4-13cbe7e1c2b8",
+    "rows": 10,
+    "seconds_from_submission": 60.63,
+    "peak_agent_mb": 255,
+    "pipelines": [
+      {
+        "table": "Dim_VenueHouse",
+        "rows": 2,
+        "seconds": 0.3133772,
+        "agent_process_peak_mb": 255,
+        "concurrent_runs": 0
+      },
+      {
+        "table": "Fact_WeatherProbeReading",
+        "rows": 4,
+        "seconds": 0.0872279,
+        "agent_process_peak_mb": 253,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_TicketAdmission",
+        "rows": 4,
+        "seconds": 0.1357617,
+        "agent_process_peak_mb": 255,
+        "concurrent_runs": 0
+      }
+    ]
+  },
+  {
+    "schema": "claims_verified",
+    "job": "b771f8cc-b2b4-45b9-b9dc-951d2d74edb3",
+    "rows": 6,
+    "seconds_from_submission": 40.39,
+    "peak_agent_mb": 255,
+    "pipelines": [
+      {
+        "table": "Dim_HoldoutPolicy",
+        "rows": 2,
+        "seconds": 0.3407048,
+        "agent_process_peak_mb": 255,
+        "concurrent_runs": 1
+      },
+      {
+        "table": "Fact_HoldoutReserveHistory",
+        "rows": 4,
+        "seconds": 0.2261124,
+        "agent_process_peak_mb": 253,
+        "concurrent_runs": 0
+      }
+    ]
+  }
+]

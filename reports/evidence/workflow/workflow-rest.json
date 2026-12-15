@@ -1,0 +1,10 @@
+{
+  "session": 200,
+  "review": 200,
+  "missing_verification": 400,
+  "stale_revision": 400,
+  "approved": 202,
+  "list": 200,
+  "job": "86fda818-6184-4213-bea5-664e3540fe12",
+  "schema": "claims_verified"
+}

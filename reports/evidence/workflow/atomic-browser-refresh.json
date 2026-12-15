@@ -1,0 +1,13 @@
+{
+  "previous_publication": "86fda818-6184-4213-bea5-664e3540fe12",
+  "source_changed_to": "157.25",
+  "stage_tables_visible_to_writer": 1,
+  "serving_total_during_partial_load": "153.25",
+  "cancelled_publication": "52577df5-155a-4a4e-b15c-0593f2eac37c",
+  "cancelled_http": 404,
+  "serving_total_after_cancel": "153.25",
+  "successful_replacement": "d9082267-f3ba-44f2-b146-0c44d6c794b7",
+  "serving_total_after_activation": "157.25",
+  "previous_immutable_release_total": "153.25",
+  "developer_fixture_only": true
+}

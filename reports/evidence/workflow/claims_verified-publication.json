@@ -1,0 +1,370 @@
+{
+  "contractVersion": 1,
+  "publicationId": "b771f8cc-b2b4-45b9-b9dc-951d2d74edb3",
+  "modelId": "b55cb224-81bc-4672-8d1b-2eaf9a0e3eb5",
+  "executionId": "b771f8cc-b2b4-45b9-b9dc-951d2d74edb3",
+  "validatedAt": "2026-12-15T16:46:41.7932126+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "e74a4fbd-ef21-34dc-d5d6-212eeaaca665",
+      "pipelineId": "7643fd6b-cdd7-4d68-9206-ec404b6d3500",
+      "pipelineVersion": 1,
+      "packageSha256": "4e1c2d080129ebe2716b52e412babb3152523f7c8f97c6c497ffa5ec1f0d56e0",
+      "completedAt": "2026-12-15T16:46:07.0205595+00:00",
+      "sourceObject": "dbo.holdout_policy",
+      "destinationSchema": "claims_verified",
+      "destinationTable": "Dim_HoldoutPolicy",
+      "semantics": {
+        "modelId": "b55cb224-81bc-4672-8d1b-2eaf9a0e3eb5",
+        "businessName": "Holdout Policy",
+        "description": "Policy dimension containing contract identifiers and region codes for holdout policies.",
+        "role": "Dimension",
+        "grain": "one row per contract_id",
+        "sourceColumns": [
+          {
+            "sourceName": "contract_id",
+            "businessName": "Contract ID",
+            "description": "Contract Id is a String(10) identifier from dbo.holdout_policy.contract_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "region_code",
+            "businessName": "Region Code",
+            "description": "Region Code is a String(8) identifier from dbo.holdout_policy.region_code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for a small dimension.",
+          "preparation": "No preparation needed; contract_id is a unique identifier.",
+          "aggregation": "Not applicable; dimension table."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "contract_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Contract_ID",
+          "canonicalType": "String(10)",
+          "nullable": false,
+          "sources": [
+            "source.contract_id"
+          ],
+          "operations": [
+            "rename contract_id -> Contract_ID",
+            "convert varchar -> String(10)"
+          ]
+        },
+        {
+          "name": "Region_Code",
+          "canonicalType": "String(8)",
+          "nullable": false,
+          "sources": [
+            "source.region_code"
+          ],
+          "operations": [
+            "rename region_code -> Region_Code",
+            "convert varchar -> String(8)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.3407048,
+      "agentPeakMemoryMb": 255,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Contract_ID",
+            "type": "nvarchar",
+            "maxLength": 20,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Region_Code",
+            "type": "nvarchar",
+            "maxLength": 16,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "d90c6c3c-31e4-c954-70d1-30e74c3c148f",
+      "pipelineId": "2c6c42b7-d935-4d54-bc0b-c9ae57f5ec90",
+      "pipelineVersion": 1,
+      "packageSha256": "b91ffaa279e5ab46f70a4d142020338798a0f78f4373b1c19e39fc8816d6fcff",
+      "completedAt": "2026-12-15T16:46:21.3704212+00:00",
+      "sourceObject": "dbo.holdout_reserve_history",
+      "destinationSchema": "claims_verified",
+      "destinationTable": "Fact_HoldoutReserveHistory",
+      "semantics": {
+        "modelId": "b55cb224-81bc-4672-8d1b-2eaf9a0e3eb5",
+        "businessName": "Holdout Reserve History",
+        "description": "End-of-day outstanding claim reserve in US dollars. A stock balance at valuation date, additive across contracts on the same date only.",
+        "role": "Fact",
+        "grain": "one row per contract_ref + valuation_date",
+        "sourceColumns": [
+          {
+            "sourceName": "contract_ref",
+            "businessName": "Contract Reference",
+            "description": "Contract Ref is a candidate reference on Holdout Reserve History. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "valuation_date",
+            "businessName": "Valuation Date",
+            "description": "Valuation Date is a DateTime temporal attribute of Holdout Reserve History.",
+            "role": "Date",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": "SnapshotDate"
+          },
+          {
+            "sourceName": "reserve_usd",
+            "businessName": "Reserve (USD)",
+            "description": "End-of-day outstanding claim reserve in US dollars. A stock balance at valuation date, additive across contracts on the same date only.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [
+              "valuation_date"
+            ],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for the small volume.",
+          "preparation": "No preparation needed; reserve_usd is a measure, valuation_date is a date, contract_ref is a foreign key to dbo.holdout_policy.",
+          "aggregation": "Sum reserve_usd only when grouping by valuation_date; do not sum across dates because it is a stock balance."
+        },
+        "profileFindings": [],
+        "factPattern": "Snapshot candidate",
+        "factPatternEvidence": "A date and a recurring entity reference share the declared grain (contract_ref, valuation_date). Confirm whether these values represent a balance or activity before summing across dates.",
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "contract_ref",
+          "valuation_date"
+        ],
+        "relationships": [
+          {
+            "targetSource": "dbo.holdout_policy",
+            "members": [
+              {
+                "source": "contract_ref",
+                "target": "contract_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 2,
+            "matchedDistinct": 2,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Contract_Reference",
+                "target": "Contract_ID"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 4,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "claims_verified.Dim_HoldoutPolicy",
+            "publishedForeignKey": "Contract_Reference",
+            "publishedTargetKey": "Contract_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Contract_Reference",
+          "canonicalType": "String(10)",
+          "nullable": false,
+          "sources": [
+            "source.contract_ref"
+          ],
+          "operations": [
+            "rename contract_ref -> Contract_Reference",
+            "convert varchar -> String(10)"
+          ]
+        },
+        {
+          "name": "Valuation_Date",
+          "canonicalType": "DateTime",
+          "nullable": false,
+          "sources": [
+            "source.valuation_date"
+          ],
+          "operations": [
+            "rename valuation_date -> Valuation_Date",
+            "convert date -> DateTime",
+            "trim"
+          ]
+        },
+        {
+          "name": "Reserve_USD",
+          "canonicalType": "Decimal(12,2)",
+          "nullable": false,
+          "sources": [
+            "source.reserve_usd"
+          ],
+          "operations": [
+            "rename reserve_usd -> Reserve_USD",
+            "convert decimal -> Decimal(12,2)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 4,
+      "rowsWritten": 4,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.2261124,
+      "agentPeakMemoryMb": 253,
+      "qualityChecks": [
+        {
+          "name": "Reference to Holdout Policy",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 4,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Contract_Reference",
+            "type": "nvarchar",
+            "maxLength": 20,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Valuation_Date",
+            "type": "datetime2",
+            "maxLength": 8,
+            "precision": 27,
+            "scale": 7,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Reserve_USD",
+            "type": "decimal",
+            "maxLength": 9,
+            "precision": 12,
+            "scale": 2,
+            "nullable": false,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "claims_verified.Fact_HoldoutReserveHistory",
+      "target": "claims_verified.Dim_HoldoutPolicy",
+      "members": [
+        {
+          "source": "Contract_Reference",
+          "target": "Contract_ID"
+        }
+      ],
+      "comparedRows": 4,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    }
+  ],
+  "requestedAt": "2026-12-15T16:46:01.4079837+00:00",
+  "previousPublicationId": "c21af281-2e00-4e39-ab08-ef852e12651d",
+  "releaseSchema": "dx_release_b771f8ccb2b445b9b9dc951d2d74edb3"
+}

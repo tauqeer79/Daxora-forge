@@ -1,0 +1,14 @@
+{
+  "wh_admission_live": {
+    "old": "9b130d03-08c2-4041-9324-2dce0d90c3de",
+    "new": "b8248401-5ae6-4d71-96e4-13cbe7e1c2b8",
+    "physical_release": "dx_release_b82484015ae64d7196e413cbe7e1c2b8",
+    "rows": 10
+  },
+  "claims_verified": {
+    "old": "c21af281-2e00-4e39-ab08-ef852e12651d",
+    "new": "b771f8cc-b2b4-45b9-b9dc-951d2d74edb3",
+    "physical_release": "dx_release_b771f8ccb2b445b9b9dc951d2d74edb3",
+    "rows": 6
+  }
+}

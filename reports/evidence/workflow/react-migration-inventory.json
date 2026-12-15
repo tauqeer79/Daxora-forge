@@ -1,0 +1,1898 @@
+{
+  "page_components": [
+    {
+      "component": "AccessDenied.razor",
+      "routes": [
+        "/access-denied"
+      ],
+      "injected_services": [],
+      "event_handlers": []
+    },
+    {
+      "component": "Account.razor",
+      "routes": [
+        "/account"
+      ],
+      "injected_services": [
+        "UserAppService"
+      ],
+      "event_handlers": [
+        "Change"
+      ]
+    },
+    {
+      "component": "Admin/AdminConnections.razor",
+      "routes": [
+        "/admin/connections"
+      ],
+      "injected_services": [
+        "ConnectionAppService",
+        "UserAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Reload",
+        "Transfer",
+        "Toggle"
+      ]
+    },
+    {
+      "component": "Admin/AiUsagePage.razor",
+      "routes": [
+        "/admin/ai-usage"
+      ],
+      "injected_services": [
+        "AiUsageService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load"
+      ]
+    },
+    {
+      "component": "Admin/Audit.razor",
+      "routes": [
+        "/admin/audit"
+      ],
+      "injected_services": [
+        "AuditAppService",
+        "DisplayClock",
+        "IJSRuntime"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Search",
+        "Move",
+        "Export"
+      ]
+    },
+    {
+      "component": "Admin/BackupPage.razor",
+      "routes": [
+        "/admin/backup"
+      ],
+      "injected_services": [
+        "StorageInfo"
+      ],
+      "event_handlers": []
+    },
+    {
+      "component": "Admin/ChangeStreamsPage.razor",
+      "routes": [
+        "/admin/change-streams"
+      ],
+      "injected_services": [
+        "ChangeStreamService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Check",
+        "Drop"
+      ]
+    },
+    {
+      "component": "Admin/CompliancePage.razor",
+      "routes": [
+        "/admin/compliance"
+      ],
+      "injected_services": [
+        "ComplianceService",
+        "IJSRuntime"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Find",
+        "Export"
+      ]
+    },
+    {
+      "component": "Admin/EmailSettingsPage.razor",
+      "routes": [
+        "/admin/email"
+      ],
+      "injected_services": [
+        "SettingsAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Save",
+        "SendTest"
+      ]
+    },
+    {
+      "component": "Admin/LineagePage.razor",
+      "routes": [
+        "/admin/lineage"
+      ],
+      "injected_services": [
+        "DataEngineering.Application.Governance.LineageExportService",
+        "DataEngineering.Application.Pipelines.PipelineAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Save",
+        "Test"
+      ]
+    },
+    {
+      "component": "Admin/LlmSettingsPage.razor",
+      "routes": [
+        "/admin/llm"
+      ],
+      "injected_services": [
+        "SettingsAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "SaveWarehouseProfile",
+        "Load",
+        "Save",
+        "Test",
+        "NewProfile",
+        "EditProfile",
+        "SaveProfile",
+        "DeleteProfile",
+        "TestProfile",
+        "SaveGenAi"
+      ]
+    },
+    {
+      "component": "Admin/OrganizationPage.razor",
+      "routes": [
+        "/admin/organization"
+      ],
+      "injected_services": [
+        "SettingsAppService",
+        "UserAppService",
+        "DataEngineering.Application.Operations.BiCatalogService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "UploadLogo",
+        "OnParametersSetAsync",
+        "CreateBiKey",
+        "RevokeBiKey",
+        "AddHoliday",
+        "Save"
+      ]
+    },
+    {
+      "component": "Admin/PluginsPage.razor",
+      "routes": [
+        "/admin/plugins"
+      ],
+      "injected_services": [
+        "PluginService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Install",
+        "Toggle",
+        "Uninstall"
+      ]
+    },
+    {
+      "component": "Admin/RuntimeSettingsPage.razor",
+      "routes": [
+        "/admin/runtime"
+      ],
+      "injected_services": [
+        "SettingsAppService",
+        "DataEngineering.Application.Pipelines.AgentAppService",
+        "DisplayClock",
+        "NavigationManager",
+        "DataEngineering.Web.Auth.AgentPackageService",
+        "DataEngineering.Application.Operations.WebInstanceService",
+        "StorageInfo"
+      ],
+      "event_handlers": [
+        "LoadAgents",
+        "StartAdd",
+        "TargetChanged",
+        "CreateWithInstaller",
+        "Register",
+        "SetPool",
+        "Revoke",
+        "LoadWebServers",
+        "OnInitializedAsync",
+        "Load",
+        "SavePython",
+        "TestPython",
+        "SaveRuntime",
+        "SaveApplication"
+      ]
+    },
+    {
+      "component": "Admin/Users.razor",
+      "routes": [
+        "/admin/users"
+      ],
+      "injected_services": [
+        "UserAppService",
+        "DisplayClock",
+        "IdentityAdminService",
+        "IConfiguration",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "Unlock",
+        "OnInitializedAsync",
+        "LoadIdentity",
+        "SaveMappings",
+        "CreateToken",
+        "RevokeToken",
+        "Reload",
+        "Create",
+        "StartReset",
+        "SetSensitive",
+        "StartEdit",
+        "SaveEdit",
+        "Toggle",
+        "Reset"
+      ]
+    },
+    {
+      "component": "Admin/ValidationPage.razor",
+      "routes": [
+        "/admin/validation"
+      ],
+      "injected_services": [
+        "ValidationService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load"
+      ]
+    },
+    {
+      "component": "AggregationsPage.razor",
+      "routes": [
+        "/aggregations"
+      ],
+      "injected_services": [
+        "PipelineAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    },
+    {
+      "component": "AskPage.razor",
+      "routes": [
+        "/ask"
+      ],
+      "injected_services": [
+        "AskService",
+        "ConnectionAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Go",
+        "New",
+        "Edit",
+        "Save",
+        "Approve",
+        "Delete"
+      ]
+    },
+    {
+      "component": "AttentionPage.razor",
+      "routes": [
+        "/attention"
+      ],
+      "injected_services": [
+        "AttentionService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load"
+      ]
+    },
+    {
+      "component": "BackfillDetail.razor",
+      "routes": [
+        "/backfills/{Id:guid}"
+      ],
+      "injected_services": [
+        "BackfillAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnParametersSetAsync",
+        "Load",
+        "Cancel",
+        "Retry",
+        "Dispose"
+      ]
+    },
+    {
+      "component": "BackfillsPage.razor",
+      "routes": [
+        "/backfills"
+      ],
+      "injected_services": [
+        "BackfillAppService",
+        "DisplayClock",
+        "PipelineAppService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Start"
+      ]
+    },
+    {
+      "component": "CatalogItemPage.razor",
+      "routes": [
+        "/catalog/item"
+      ],
+      "injected_services": [
+        "SettingsAppService",
+        "CatalogAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnAfterRenderAsync",
+        "OnInitializedAsync",
+        "Load",
+        "SetSensitive",
+        "Save",
+        "Draft",
+        "Resolve",
+        "RefreshColumns"
+      ]
+    },
+    {
+      "component": "CatalogPage.razor",
+      "routes": [
+        "/catalog"
+      ],
+      "injected_services": [
+        "SettingsAppService",
+        "CatalogAppService",
+        "ConnectionAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnAfterRenderAsync",
+        "OnInitializedAsync",
+        "Load",
+        "Scan"
+      ]
+    },
+    {
+      "component": "ChartEditor.razor",
+      "routes": [
+        "/charts/edit"
+      ],
+      "injected_services": [
+        "ChartService",
+        "ConnectionAppService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "GuessMap",
+        "OnInitializedAsync",
+        "OnAfterRenderAsync",
+        "ConnChanged",
+        "PathChanged",
+        "LoadObjects",
+        "LoadColumns",
+        "AutoGrain",
+        "Changed",
+        "Got",
+        "Save",
+        "Delete",
+        "AddToDashboard"
+      ]
+    },
+    {
+      "component": "ChartsPage.razor",
+      "routes": [
+        "/charts"
+      ],
+      "injected_services": [
+        "ChartService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    },
+    {
+      "component": "CodeLibraryPage.razor",
+      "routes": [
+        "/library"
+      ],
+      "injected_services": [
+        "CodeLibraryService",
+        "DisplayClock",
+        "NotebookService",
+        "ConnectionAppService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "FromTemplate",
+        "TryConnChanged",
+        "TryIt",
+        "OnInitializedAsync",
+        "Load",
+        "New",
+        "Open",
+        "Save",
+        "Delete"
+      ]
+    },
+    {
+      "component": "CostPage.razor",
+      "routes": [
+        "/cost"
+      ],
+      "injected_services": [
+        "CostService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load"
+      ]
+    },
+    {
+      "component": "DashboardsPage.razor",
+      "routes": [
+        "/dashboards"
+      ],
+      "injected_services": [
+        "ChartService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "New"
+      ]
+    },
+    {
+      "component": "DashboardView.razor",
+      "routes": [
+        "/dashboards/{Id:guid}"
+      ],
+      "injected_services": [
+        "ChartService",
+        "NavigationManager",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "ToggleFilter",
+        "OnInitializedAsync",
+        "Dispose",
+        "LoadFilterOptions",
+        "SetFilter",
+        "Drill",
+        "ClearFilters",
+        "RefreshAll",
+        "ReloadDash",
+        "ToggleEdit",
+        "Save",
+        "AddTile",
+        "Move",
+        "Resize",
+        "Remove",
+        "DeleteDash"
+      ]
+    },
+    {
+      "component": "DataIqPage.razor",
+      "routes": [
+        "/data-iq"
+      ],
+      "injected_services": [
+        "DataIqService",
+        "IJSRuntime"
+      ],
+      "event_handlers": [
+        "Picked",
+        "LoadSeries",
+        "Sample",
+        "DownloadSample",
+        "FindAnomalies",
+        "Segment",
+        "FindRowAnomalies",
+        "ExplainExplore",
+        "ExplainAnomalies",
+        "ExplainSegments"
+      ]
+    },
+    {
+      "component": "DataProductsPage.razor",
+      "routes": [
+        "/data-products"
+      ],
+      "injected_services": [
+        "DataProductService",
+        "PipelineAppService",
+        "DisplayClock",
+        "VirtualViewService"
+      ],
+      "event_handlers": [
+        "Load",
+        "LoadPipelines",
+        "Toggle"
+      ]
+    },
+    {
+      "component": "DataQualityPage.razor",
+      "routes": [
+        "/data-quality"
+      ],
+      "injected_services": [
+        "QualityAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Open"
+      ]
+    },
+    {
+      "component": "DataSources.razor",
+      "routes": [
+        "/data-sources"
+      ],
+      "injected_services": [
+        "ConnectionAppService",
+        "DataEngineering.Infrastructure.Storage.MetadataOptions",
+        "DisplayClock",
+        "NavigationManager",
+        "DataEngineering.Application.Connections.WriteSelfTestService"
+      ],
+      "event_handlers": [
+        "OpenSelfTest",
+        "RunSelfTest",
+        "OnInitializedAsync",
+        "Reload",
+        "StartNew",
+        "PickConnector",
+        "Edit",
+        "CloseEditor",
+        "CancelEditor",
+        "Set",
+        "Upload",
+        "Probe",
+        "ApplyProbe",
+        "TestDraft",
+        "Save",
+        "Test",
+        "Clone",
+        "ToggleDisabled",
+        "Delete"
+      ]
+    },
+    {
+      "component": "Deployments.razor",
+      "routes": [
+        "/deployments"
+      ],
+      "injected_services": [
+        "DeploymentAppService",
+        "ConnectionAppService",
+        "SettingsAppService",
+        "DisplayClock",
+        "IJSRuntime",
+        "DesignRepoService"
+      ],
+      "event_handlers": [
+        "ExportDesigns",
+        "DesignPicked",
+        "ApplyDesigns",
+        "OnInitializedAsync",
+        "Load",
+        "ToggleVersions",
+        "Deploy",
+        "Approve",
+        "Reject",
+        "Rollback",
+        "Reload",
+        "Export",
+        "Picked",
+        "Import"
+      ]
+    },
+    {
+      "component": "Diagnostics.razor",
+      "routes": [
+        "/diagnostics"
+      ],
+      "injected_services": [
+        "DiagnosticsService",
+        "DisplayClock",
+        "IJSRuntime"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "RunChecks",
+        "Download"
+      ]
+    },
+    {
+      "component": "Discovery.razor",
+      "routes": [
+        "/discovery"
+      ],
+      "injected_services": [
+        "DisplayClock",
+        "ConnectionAppService",
+        "DataEngineering.Application.Pipelines.PipelineAppService",
+        "DataEngineering.Application.Governance.SensitiveDataService"
+      ],
+      "event_handlers": [
+        "Select",
+        "Preview",
+        "OnInitializedAsync",
+        "Discover"
+      ]
+    },
+    {
+      "component": "ExperimentsPage.razor",
+      "routes": [
+        "/experiments"
+      ],
+      "injected_services": [
+        "DataIqService",
+        "ModelOpsService",
+        "DisplayClock",
+        "CopilotContext"
+      ],
+      "event_handlers": [
+        "Pick",
+        "SetMode",
+        "CheckPython",
+        "Toggle",
+        "RunAutoMl",
+        "Watch",
+        "JobFinished",
+        "Dispose",
+        "OnInitializedAsync",
+        "Load",
+        "NewPicked",
+        "TellCopilot",
+        "CopilotAction",
+        "Create",
+        "Open",
+        "RunExperiment",
+        "Register",
+        "Delete",
+        "ExplainRun"
+      ]
+    },
+    {
+      "component": "FeatureStorePage.razor",
+      "routes": [
+        "/feature-store"
+      ],
+      "injected_services": [
+        "FeatureStoreService",
+        "PipelineAppService",
+        "ConnectionAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "Load",
+        "Toggle",
+        "ToggleJoin",
+        "SetKey"
+      ]
+    },
+    {
+      "component": "FlowPage.razor",
+      "routes": [
+        "/flow"
+      ],
+      "injected_services": [
+        "FlowViewService",
+        "FlowGraphService",
+        "FlowExplainer",
+        "RunAppService",
+        "NavigationManager",
+        "DisplayClock",
+        "ScenarioAppService",
+        "ConnectionAppService",
+        "CopilotContext",
+        "IJSRuntime"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Fetch",
+        "Reload",
+        "PollAsync",
+        "SelectById",
+        "Select",
+        "NodeTapped",
+        "BackgroundTapped",
+        "NodeMoved",
+        "NodeOpened",
+        "FocusSearch",
+        "EscapePressed",
+        "TogglePresentation",
+        "LeftFullscreen",
+        "RunNow",
+        "Rebuild",
+        "LoadPreview",
+        "Zoom",
+        "Fit",
+        "ToggleArrange",
+        "ResetLayout",
+        "SetGroup",
+        "GroupKey",
+        "SetAllGroups",
+        "TogglePanel",
+        "SetPresentation",
+        "ApplyPanel",
+        "SearchChanged",
+        "UpdateMatches",
+        "SearchKey",
+        "OnAfterRenderAsync",
+        "OnAfterRender"
+      ]
+    },
+    {
+      "component": "FreshnessPage.razor",
+      "routes": [
+        "/freshness"
+      ],
+      "injected_services": [
+        "FreshnessService",
+        "DisplayClock",
+        "RunAppService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "RunNow",
+        "OnInitializedAsync",
+        "Dispose",
+        "Load"
+      ]
+    },
+    {
+      "component": "Home.razor",
+      "routes": [
+        "/"
+      ],
+      "injected_services": [],
+      "event_handlers": [
+        "OnParametersSetAsync"
+      ]
+    },
+    {
+      "component": "ImpactPage.razor",
+      "routes": [
+        "/impact"
+      ],
+      "injected_services": [
+        "ImpactService",
+        "DataEngineering.Intelligence.DataIqService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "ObjectChanged",
+        "Analyze"
+      ]
+    },
+    {
+      "component": "InboxPage.razor",
+      "routes": [
+        "/inbox"
+      ],
+      "injected_services": [
+        "DiscussionService",
+        "DisplayClock",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "ReadAll",
+        "Open"
+      ]
+    },
+    {
+      "component": "KnowledgePage.razor",
+      "routes": [
+        "/knowledge",
+        "/knowledge/{Id:guid}"
+      ],
+      "injected_services": [
+        "KnowledgeService",
+        "SettingsAppService",
+        "NavigationManager",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "OnParametersSetAsync",
+        "New",
+        "Save",
+        "Upload",
+        "Remove",
+        "Reindex",
+        "Delete",
+        "AskKey",
+        "Ask"
+      ]
+    },
+    {
+      "component": "LearningGuide.razor",
+      "routes": [
+        "/guide"
+      ],
+      "injected_services": [],
+      "event_handlers": []
+    },
+    {
+      "component": "LineagePage.razor",
+      "routes": [
+        "/lineage"
+      ],
+      "injected_services": [
+        "PipelineAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    },
+    {
+      "component": "Login.razor",
+      "routes": [
+        "/login"
+      ],
+      "injected_services": [
+        "AuthService",
+        "SettingsAppService",
+        "NavigationManager",
+        "IConfiguration",
+        "IWebHostEnvironment"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    },
+    {
+      "component": "ModelDesigner.razor",
+      "routes": [
+        "/models/{Id:guid}"
+      ],
+      "injected_services": [
+        "ModelAppService",
+        "ProfileJobs",
+        "DataEngineering.Application.Operations.DeploymentAppService",
+        "NavigationManager",
+        "DisplayClock",
+        "ConnectionAppService"
+      ],
+      "event_handlers": [
+        "PreviewWarehouse",
+        "ApproveAndQueue",
+        "QueueDrafts",
+        "Generate",
+        "OnParametersSetAsync",
+        "Load",
+        "Save",
+        "DecideComposite",
+        "Decide",
+        "StartEdit",
+        "SaveEdit",
+        "AddRel",
+        "DeleteRel",
+        "Analyze",
+        "ApplyAi",
+        "RecomputeStyle",
+        "Delete"
+      ]
+    },
+    {
+      "component": "ModelNew.razor",
+      "routes": [
+        "/models/new"
+      ],
+      "injected_services": [
+        "ProfileJobs",
+        "ModelAppService",
+        "NavigationManager",
+        "ConnectionAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "AddSelected",
+        "Create"
+      ]
+    },
+    {
+      "component": "Models.razor",
+      "routes": [
+        "/models"
+      ],
+      "injected_services": [
+        "ProfileJobs",
+        "ModelAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "RefreshWarehouse",
+        "Load",
+        "OnAfterRender",
+        "ObserveAsync",
+        "Cancel"
+      ]
+    },
+    {
+      "component": "Monitoring.razor",
+      "routes": [
+        "/monitoring"
+      ],
+      "injected_services": [
+        "MonitoringService",
+        "DisplayClock",
+        "DataEngineering.Application.Platform.ProjectService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Dispose"
+      ]
+    },
+    {
+      "component": "MonitorPage.razor",
+      "routes": [
+        "/monitor"
+      ],
+      "injected_services": [
+        "OverviewService",
+        "AttentionService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "Load"
+      ]
+    },
+    {
+      "component": "NotebookDetail.razor",
+      "routes": [
+        "/notebooks/{Id:guid}"
+      ],
+      "injected_services": [
+        "NotebookService",
+        "PipelineAppService",
+        "NavigationManager",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "OnAfterRenderAsync",
+        "DeleteNotebook",
+        "AddCell",
+        "Move",
+        "Save",
+        "RunCell",
+        "Promote"
+      ]
+    },
+    {
+      "component": "NotebooksPage.razor",
+      "routes": [
+        "/notebooks"
+      ],
+      "injected_services": [
+        "NotebookService",
+        "ConnectionAppService",
+        "NavigationManager",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "Delete",
+        "OnInitializedAsync",
+        "ConnChanged",
+        "Create"
+      ]
+    },
+    {
+      "component": "Notifications.razor",
+      "routes": [
+        "/notifications"
+      ],
+      "injected_services": [
+        "NotificationAppService",
+        "SettingsAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    },
+    {
+      "component": "Overview.razor",
+      "routes": [
+        "/overview"
+      ],
+      "injected_services": [
+        "OverviewService",
+        "DisplayClock",
+        "SchedulerStatus",
+        "AttentionService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    },
+    {
+      "component": "PipelineDesigner.razor",
+      "routes": [
+        "/pipelines/new",
+        "/pipelines/{Id:guid}"
+      ],
+      "injected_services": [
+        "PipelineAppService",
+        "DataEngineering.Application.Operations.BackfillAppService",
+        "DataEngineering.Application.Governance.SensitiveDataService",
+        "RunAppService",
+        "ConnectionAppService",
+        "NavigationManager",
+        "IJSRuntime",
+        "DisplayClock",
+        "PipelineAssistant",
+        "StepAssistant",
+        "DataEngineering.Intelligence.DataIqService",
+        "DataEngineering.Application.Collaboration.PluginService",
+        "DataEngineering.Application.Pipelines.StepGroupService",
+        "DataEngineering.Application.Operations.DeploymentAppService",
+        "DataEngineering.Application.Operations.ScheduleAppService",
+        "DataEngineering.Application.Platform.SettingsAppService",
+        "CopilotContext",
+        "DataEngineering.Application.Pipelines.ExecutionPlanner",
+        "DataEngineering.Application.Pipelines.PipelineAdvisor",
+        "DataEngineering.Application.Pipelines.PipelineDebugger"
+      ],
+      "event_handlers": [
+        "RefreshGoalIdeas",
+        "OnAfterRenderAsync",
+        "DraftWithAi",
+        "UndoAi",
+        "SyncCopilot",
+        "CopilotStepAsync",
+        "Dispose",
+        "Restore",
+        "ReloadAfterChange",
+        "Reflow",
+        "StartBackfill",
+        "EstimatePlan",
+        "CheckInDb",
+        "AddInput",
+        "LoadGroups",
+        "ToggleGroupInsert",
+        "ToggleGroupSave",
+        "InsertGroup",
+        "SaveGroup",
+        "StartDrag",
+        "StartNew",
+        "EndDrag",
+        "DropAt",
+        "DropOnBin",
+        "UndoRemove",
+        "AddBranch",
+        "RemoveBranch",
+        "PreviewBranch",
+        "AddStep",
+        "OpenAi",
+        "CloseAi",
+        "DraftStepWithAi",
+        "ApplyAi",
+        "TogglePlugins",
+        "InsertPlugin",
+        "OpenScore",
+        "AddScore",
+        "MoveStep",
+        "RemoveStep",
+        "PreviewStep",
+        "DebugSteps",
+        "PreviewOutput",
+        "SourceModeChanged",
+        "SetKey",
+        "ResetWatermark",
+        "OnParametersSetAsync",
+        "ReloadConnections",
+        "SourceChanged",
+        "DiscoverObjects",
+        "ObjectChanged",
+        "Preview",
+        "LoadColumns",
+        "TargetChanged",
+        "SetType",
+        "SetAll",
+        "Save",
+        "SaveAndRun",
+        "QuickSchedule",
+        "RunNow",
+        "Download"
+      ]
+    },
+    {
+      "component": "Pipelines.razor",
+      "routes": [
+        "/pipelines"
+      ],
+      "injected_services": [
+        "PipelineAppService",
+        "RunAppService",
+        "NavigationManager",
+        "DisplayClock",
+        "DataEngineering.Application.Platform.ProjectService",
+        "ScenarioAppService"
+      ],
+      "event_handlers": [
+        "Flip",
+        "SetAll",
+        "OnInitializedAsync",
+        "Reload",
+        "RunNow",
+        "Toggle",
+        "Delete"
+      ]
+    },
+    {
+      "component": "PredictionsPage.razor",
+      "routes": [
+        "/predictions"
+      ],
+      "injected_services": [
+        "DataIqService",
+        "ModelOpsService",
+        "PipelineAppService",
+        "DisplayClock",
+        "IJSRuntime",
+        "ModelServingService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "Why",
+        "OpenUsage",
+        "MoveUsage",
+        "OpenServe",
+        "IssueKey",
+        "RevokeKey",
+        "SetShadow",
+        "PresetChanged",
+        "OpenRetrain",
+        "SavePolicy",
+        "RetrainNow",
+        "WatchJobs",
+        "Dispose",
+        "OpenMonitor",
+        "OnInitializedAsync",
+        "Picked",
+        "Forecast",
+        "ExplainForecast",
+        "DownloadForecast",
+        "Select",
+        "Stage",
+        "ScorePicked",
+        "DownloadScores",
+        "AddToPipeline"
+      ]
+    },
+    {
+      "component": "PreparePage.razor",
+      "routes": [
+        "/prepare/{Id:guid}"
+      ],
+      "injected_services": [
+        "PipelineAppService",
+        "DataEngineering.Application.Operations.DeploymentAppService",
+        "DataEngineering.Application.Governance.SensitiveDataService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Refresh",
+        "SelectColumn",
+        "Suggest",
+        "Add",
+        "Undo",
+        "RemoveStep",
+        "Save"
+      ]
+    },
+    {
+      "component": "Pricing.razor",
+      "routes": [
+        "/pricing"
+      ],
+      "injected_services": [
+        "SettingsAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    },
+    {
+      "component": "ProfileView.razor",
+      "routes": [
+        "/profiling/{Id:guid}"
+      ],
+      "injected_services": [
+        "ProfilingAppService",
+        "DataEngineering.Application.Governance.SensitiveDataService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnParametersSetAsync"
+      ]
+    },
+    {
+      "component": "Profiling.razor",
+      "routes": [
+        "/profiling"
+      ],
+      "injected_services": [
+        "ProfilingAppService",
+        "DisplayClock",
+        "ProfileJobs"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Cancel",
+        "RunProfile"
+      ]
+    },
+    {
+      "component": "ProjectGitPage.razor",
+      "routes": [
+        "/projects/{Id:guid}/git"
+      ],
+      "injected_services": [
+        "GitService",
+        "ProjectService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "ScanHostKey",
+        "OnInitializedAsync",
+        "Load",
+        "SaveLink",
+        "Push",
+        "PreviewPull",
+        "ApplyPull",
+        "CreateBranch",
+        "Switch"
+      ]
+    },
+    {
+      "component": "ProjectIntelligencePage.razor",
+      "routes": [
+        "/projects/{Id:guid}/intelligence"
+      ],
+      "injected_services": [
+        "ProjectIntelligenceService",
+        "DisplayClock",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnParametersSetAsync",
+        "Load",
+        "Toggle",
+        "StartDismiss"
+      ]
+    },
+    {
+      "component": "ProjectNew.razor",
+      "routes": [
+        "/projects/new"
+      ],
+      "injected_services": [
+        "ProjectStartService",
+        "ConnectionAppService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Reset",
+        "ToggleSource",
+        "Analyze",
+        "Create"
+      ]
+    },
+    {
+      "component": "ProjectsPage.razor",
+      "routes": [
+        "/projects"
+      ],
+      "injected_services": [
+        "ProjectService",
+        "NavigationManager",
+        "DataEngineering.Intelligence.SampleProjectService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "CreateSample",
+        "Create"
+      ]
+    },
+    {
+      "component": "ProjectView.razor",
+      "routes": [
+        "/projects/{Id:guid}"
+      ],
+      "injected_services": [
+        "ProjectService",
+        "FlowGraphService",
+        "PipelineAppService",
+        "RunAppService",
+        "ScenarioAppService",
+        "DataIqService",
+        "DisplayClock",
+        "NavigationManager",
+        "IJSRuntime",
+        "CopilotContext",
+        "CatalogAppService",
+        "AttentionService",
+        "SettingsAppService"
+      ],
+      "event_handlers": [
+        "OnParametersSetAsync",
+        "Load",
+        "LoadFlow",
+        "ReloadAfterBuild",
+        "OnAfterRenderAsync",
+        "AskCopilot",
+        "ChoosePipeline",
+        "Dispose",
+        "RunPipeline",
+        "RunAll",
+        "LoadFlowSafe",
+        "CreateIn",
+        "Focus",
+        "SaveDetails",
+        "Delete",
+        "Move",
+        "AddExisting",
+        "SetRole",
+        "Transfer",
+        "AddMember"
+      ]
+    },
+    {
+      "component": "PromptStudioPage.razor",
+      "routes": [
+        "/prompts",
+        "/prompts/{Id:guid}"
+      ],
+      "injected_services": [
+        "PromptStudioService",
+        "SettingsAppService",
+        "PipelineAppService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "OnParametersSetAsync",
+        "New",
+        "Picked",
+        "LoadColumns",
+        "SetLabels",
+        "Insert",
+        "TestRun",
+        "Save",
+        "Delete",
+        "AddToPipeline"
+      ]
+    },
+    {
+      "component": "QuickLoad.razor",
+      "routes": [
+        "/quick-load"
+      ],
+      "injected_services": [
+        "AutoLoadService",
+        "ConnectionAppService",
+        "SettingsAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Reset",
+        "ToggleSource",
+        "Analyze",
+        "PlanCopy",
+        "Create"
+      ]
+    },
+    {
+      "component": "RelationshipsPage.razor",
+      "routes": [
+        "/relationships"
+      ],
+      "injected_services": [
+        "ModelAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Decide"
+      ]
+    },
+    {
+      "component": "RollingAggregatesPage.razor",
+      "routes": [
+        "/rolling-aggregates",
+        "/rolling-aggregates/{Id:guid}"
+      ],
+      "injected_services": [
+        "AggregateLayerService",
+        "ConnectionAppService",
+        "PipelineAppService",
+        "NavigationManager",
+        "DisplayClock",
+        "SettingsAppService",
+        "AggregateAssistant",
+        "DataEngineering.Application.Platform.ProjectService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "OnParametersSetAsync",
+        "New",
+        "SourceChanged",
+        "ObjectChanged",
+        "LoadSource",
+        "OnAfterRenderAsync",
+        "TargetChanged",
+        "DraftWithAi",
+        "ToggleGroup",
+        "ToggleGrain",
+        "AddMeasure",
+        "Save",
+        "Refresh",
+        "Delete"
+      ]
+    },
+    {
+      "component": "RunFormsPage.razor",
+      "routes": [
+        "/run-forms"
+      ],
+      "injected_services": [
+        "PipelineAppService",
+        "RunAppService",
+        "NavigationManager"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Pick",
+        "RunIt"
+      ]
+    },
+    {
+      "component": "Runs.razor",
+      "routes": [
+        "/runs"
+      ],
+      "injected_services": [
+        "RunAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Dispose"
+      ]
+    },
+    {
+      "component": "RunView.razor",
+      "routes": [
+        "/runs/{Id:guid}"
+      ],
+      "injected_services": [
+        "RunAppService",
+        "DisplayClock",
+        "NavigationManager",
+        "RunFixService"
+      ],
+      "event_handlers": [
+        "OnParametersSetAsync",
+        "PreviewFix",
+        "ApplyFix",
+        "Load",
+        "Retry",
+        "Cancel",
+        "Dispose"
+      ]
+    },
+    {
+      "component": "Scenarios.razor",
+      "routes": [
+        "/scenarios"
+      ],
+      "injected_services": [
+        "DataEngineering.Application.Platform.ProjectService",
+        "ScenarioAppService",
+        "PipelineAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Dispose",
+        "Load",
+        "OpenAuto",
+        "BuildAuto",
+        "New",
+        "Edit",
+        "Move",
+        "ApplyPreset",
+        "Refresh",
+        "Save",
+        "RunNow",
+        "Stop",
+        "Delete"
+      ]
+    },
+    {
+      "component": "Schedules.razor",
+      "routes": [
+        "/schedules"
+      ],
+      "injected_services": [
+        "ScheduleAppService",
+        "PipelineAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "New",
+        "Edit",
+        "ApplyPreset",
+        "Refresh",
+        "Save",
+        "Toggle",
+        "Delete"
+      ]
+    },
+    {
+      "component": "SchemaDriftPage.razor",
+      "routes": [
+        "/schema-drift"
+      ],
+      "injected_services": [
+        "DriftAppService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "AckNonBreaking",
+        "OnInitializedAsync",
+        "Load",
+        "CheckAll",
+        "Ack"
+      ]
+    },
+    {
+      "component": "Setup.razor",
+      "routes": [
+        "/setup"
+      ],
+      "injected_services": [
+        "AuthService",
+        "NavigationManager",
+        "StorageInfo"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    },
+    {
+      "component": "StepGroupsPage.razor",
+      "routes": [
+        "/step-groups"
+      ],
+      "injected_services": [
+        "StepGroupService",
+        "DisplayClock"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync",
+        "Load",
+        "Open",
+        "SaveDetails",
+        "Delete",
+        "UpdateAll"
+      ]
+    },
+    {
+      "component": "TransformationsPage.razor",
+      "routes": [
+        "/transformations"
+      ],
+      "injected_services": [
+        "PipelineAppService"
+      ],
+      "event_handlers": [
+        "OnInitializedAsync"
+      ]
+    }
+  ],
+  "literal_http_routes": [
+    {
+      "method": "POST",
+      "path": "/heartbeat",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/lease",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/runs/{runId:guid}/progress",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/runs/{runId:guid}/complete",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/runs/{runId:guid}/files/{token}",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/lease",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/{jobId:guid}/progress",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/{jobId:guid}/complete",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/{jobId:guid}/files/{token}",
+      "file": "src/DataEngineering.Web/Auth/AgentEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "file": "src/DataEngineering.Web/Auth/AuthSupport.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/logout",
+      "file": "src/DataEngineering.Web/Auth/AuthSupport.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/setup",
+      "file": "src/DataEngineering.Web/Auth/AuthSupport.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/healthz",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/metrics",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/backup/download",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/warehouse/v1/publications/{id:guid}",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/warehouse/v1/models/{id:guid}/review",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/warehouse/v1/runs/{runId:guid}/manifest",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/lineage/openlineage.jsonl",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bi/v1/datasets",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/models/v1/{name}/predict",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/trigger/{pipelineId:guid}",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/trigger/{pipelineId:guid}/runs/{runId:guid}",
+      "file": "src/DataEngineering.Web/Auth/HealthEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/saml/metadata",
+      "file": "src/DataEngineering.Web/Auth/SamlEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/saml/start",
+      "file": "src/DataEngineering.Web/Auth/SamlEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/saml/acs",
+      "file": "src/DataEngineering.Web/Auth/SamlEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/sso/start",
+      "file": "src/DataEngineering.Web/Auth/SsoEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/sso/callback",
+      "file": "src/DataEngineering.Web/Auth/SsoEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/windows",
+      "file": "src/DataEngineering.Web/Auth/SsoEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/warehouse/v1/session",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/warehouse/v1/connections",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/warehouse/v1/connections/{id:guid}/objects",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/warehouse/v1/connections",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/warehouse/v1/connections/{id:guid}/test",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/warehouse/v1/pipelines/{id:guid}",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/warehouse/v1/pipelines/{id:guid}",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/warehouse/v1/jobs",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/warehouse/v1/discovery",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/warehouse/v1/models/{id:guid}/analysis",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/warehouse/v1/models/{id:guid}/approval",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/warehouse/v1/publications/{id:guid}/refresh",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/warehouse/v1/jobs/{id:guid}/cancel",
+      "file": "src/DataEngineering.Web/Auth/WarehouseWorkflowEndpoints.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/agent-package/{id}",
+      "file": "src/DataEngineering.Web/Program.cs"
+    },
+    {
+      "method": "GET",
+      "path": "/culture",
+      "file": "src/DataEngineering.Web/Program.cs"
+    }
+  ],
+  "scope": "Literal registrations and page component source only; auth middleware, generated routes and runtime policies need separate review.",
+  "nxtbi_web_dependencies_inspected_read_only": {
+    "@tanstack/react-query": "5.59.16",
+    "@types/leaflet": "1.9.12",
+    "@xyflow/react": "12.3.5",
+    "echarts": "6.1.0",
+    "i18next": "23.16.4",
+    "leaflet": "1.9.4",
+    "qrcode-generator": "^2.0.4",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-i18next": "15.1.0",
+    "react-router-dom": "7.18.5"
+  },
+  "nxtbi_web_dev_dependencies": {
+    "@testing-library/dom": "10.4.0",
+    "@testing-library/react": "16.0.1",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.3",
+    "jsdom": "25.0.1",
+    "typescript": "5.6.3",
+    "vite": "5.4.10",
+    "vitest": "2.1.9"
+  }
+}

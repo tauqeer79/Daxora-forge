@@ -33,7 +33,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "total_bill",
@@ -46,7 +48,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "tip",
@@ -59,7 +63,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "sex",
@@ -72,7 +78,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "smoker",
@@ -85,7 +93,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "day",
@@ -98,7 +108,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "time",
@@ -111,7 +123,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "size",
@@ -124,7 +138,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Approved AI suggestion",
@@ -247,6 +263,9 @@
       "rowsRejected": 0,
       "qualityScore": null,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [],
       "destinationCatalog": {
         "columns": [
@@ -333,5 +352,8 @@
       "watermarkColumn": null
     }
   ],
-  "referenceChecks": []
+  "referenceChecks": [],
+  "requestedAt": null,
+  "previousPublicationId": null,
+  "releaseSchema": null
 }

@@ -1,0 +1,58 @@
+{
+  "purchasing": {
+    "destination": "Fact_Purchase",
+    "expected": "37.50",
+    "actual": "37.50",
+    "distinct_events": "5",
+    "rows": "5"
+  },
+  "claims": {
+    "destination": "Fact_Claim",
+    "expected": "37.50",
+    "actual": "37.50",
+    "distinct_events": "5",
+    "rows": "5"
+  },
+  "transport": {
+    "destination": "Fact_Shipment",
+    "expected": "37.50",
+    "actual": "37.50",
+    "distinct_events": "5",
+    "rows": "5"
+  },
+  "payroll": {
+    "destination": "Fact_Earning",
+    "expected": "37.50",
+    "actual": "37.50",
+    "distinct_events": "5",
+    "rows": "5"
+  },
+  "maintenance": {
+    "destination": "Fact_Service",
+    "expected": "37.50",
+    "actual": "37.50",
+    "distinct_events": "5",
+    "rows": "5"
+  },
+  "telecom": {
+    "destination": "Fact_Charge",
+    "expected": "37.50",
+    "actual": "37.50",
+    "distinct_events": "5",
+    "rows": "5"
+  },
+  "hospitality": {
+    "destination": "Fact_Stay",
+    "expected": "37.50",
+    "actual": "37.50",
+    "distinct_events": "5",
+    "rows": "5"
+  },
+  "education": {
+    "destination": "Fact_Tuition",
+    "expected": "37.50",
+    "actual": "37.50",
+    "distinct_events": "5",
+    "rows": "5"
+  }
+}

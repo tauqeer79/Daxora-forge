@@ -1,0 +1,228 @@
+[
+  {
+    "domain": "Admissions",
+    "provider": "deepseek-v4.1-flash",
+    "job": "9869310e-0594-4a61-a9c3-156738e7d5d6",
+    "analyzed_at": "2026-12-15T16:24:27.7734248+00:00",
+    "checks": [
+      {
+        "check": "holdout_venue role",
+        "expected": "Dimension",
+        "actual": "Dimension",
+        "passed": true
+      },
+      {
+        "check": "holdout_admission role",
+        "expected": "Fact",
+        "actual": "Fact",
+        "passed": true
+      },
+      {
+        "check": "holdout_probe role",
+        "expected": "Fact",
+        "actual": "Fact",
+        "passed": true
+      },
+      {
+        "check": "holdout_venue key in grain",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      },
+      {
+        "check": "holdout_admission key in grain",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      },
+      {
+        "check": "holdout_probe key in grain",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      },
+      {
+        "check": "directed relationship",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      },
+      {
+        "check": "no cross-domain edge",
+        "expected": 1,
+        "actual": 1,
+        "passed": true
+      },
+      {
+        "check": "show_date",
+        "expected": "Date",
+        "actual": "Date",
+        "passed": true
+      },
+      {
+        "check": "taken_on",
+        "expected": "Date",
+        "actual": "Date",
+        "passed": true
+      },
+      {
+        "check": "humidity is nonadditive",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      },
+      {
+        "check": "money has currency context and qualified advice",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      }
+    ],
+    "passed": 12,
+    "total": 12,
+    "suggestions": [
+      {
+        "object": "public.holdout_admission",
+        "name": "Ticket Admission",
+        "advice": {
+          "Refresh": "FullRead",
+          "RefreshReason": "No unambiguous change marker was measured; full read is safe for this small table.",
+          "Preparation": "No deduplication needed (0% duplicate rows). Preserve negative paid amounts as refunds. Keep currency_code for denomination.",
+          "Aggregation": "Sum paid only after filtering to a single currency_code and appropriate date range; otherwise use None."
+        }
+      },
+      {
+        "object": "public.holdout_probe",
+        "name": "Weather Probe Reading",
+        "advice": {
+          "Refresh": "FullRead",
+          "RefreshReason": "No unambiguous change marker was measured; full read is safe for this small table.",
+          "Preparation": "No deduplication needed (0% duplicate rows). humidity_pct is a measure; taken_on is a date.",
+          "Aggregation": "Avg humidity_pct across all rows is valid; Sum is not meaningful."
+        }
+      },
+      {
+        "object": "public.holdout_venue",
+        "name": "Venue House",
+        "advice": {
+          "Refresh": "FullRead",
+          "RefreshReason": "No unambiguous change marker was measured; full read is safe for this small table.",
+          "Preparation": "No deduplication needed (0% duplicate rows). house_code is the primary key; auditorium is a descriptive attribute.",
+          "Aggregation": "Count distinct house_code or auditorium; no numeric measures to aggregate."
+        }
+      }
+    ]
+  },
+  {
+    "domain": "Insurance",
+    "provider": "deepseek-v4.1-flash",
+    "job": "b55cb224-81bc-4672-8d1b-2eaf9a0e3eb5",
+    "analyzed_at": "2026-12-15T16:31:19.5193548+00:00",
+    "checks": [
+      {
+        "check": "policy role",
+        "expected": "Dimension",
+        "actual": "Dimension",
+        "passed": true
+      },
+      {
+        "check": "valuation role",
+        "expected": "Fact",
+        "actual": "Fact",
+        "passed": true
+      },
+      {
+        "check": "policy grain",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      },
+      {
+        "check": "valuation grain",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      },
+      {
+        "check": "relationship set",
+        "expected": [
+          [
+            "holdout_reserve_history",
+            "contract_ref",
+            "holdout_policy",
+            "contract_id"
+          ]
+        ],
+        "actual": [
+          [
+            "holdout_reserve_history",
+            "contract_ref",
+            "holdout_policy",
+            "contract_id"
+          ]
+        ],
+        "passed": true
+      },
+      {
+        "check": "cardinality",
+        "expected": "ManyToOne",
+        "actual": "ManyToOne",
+        "passed": true
+      },
+      {
+        "check": "valuation date semantic",
+        "expected": "Date",
+        "actual": "Date",
+        "passed": true
+      },
+      {
+        "check": "denomination retained",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      },
+      {
+        "check": "unconditional reserve aggregation",
+        "expected": "None",
+        "actual": "None",
+        "passed": true
+      },
+      {
+        "check": "snapshot classification",
+        "expected": "Snapshot candidate",
+        "actual": "Snapshot candidate",
+        "passed": true
+      },
+      {
+        "check": "late correction safe strategy",
+        "expected": true,
+        "actual": true,
+        "passed": true
+      }
+    ],
+    "passed": 11,
+    "total": 11,
+    "suggestions": [
+      {
+        "object": "dbo.holdout_policy",
+        "name": "Holdout Policy",
+        "advice": {
+          "Refresh": "FullRead",
+          "RefreshReason": "No unambiguous change marker was measured; full read is safe for a small dimension.",
+          "Preparation": "No preparation needed; contract_id is a unique identifier.",
+          "Aggregation": "Not applicable; dimension table."
+        }
+      },
+      {
+        "object": "dbo.holdout_reserve_history",
+        "name": "Holdout Reserve History",
+        "advice": {
+          "Refresh": "FullRead",
+          "RefreshReason": "No unambiguous change marker was measured; full read is safe for the small volume.",
+          "Preparation": "No preparation needed; reserve_usd is a measure, valuation_date is a date, contract_ref is a foreign key to dbo.holdout_policy.",
+          "Aggregation": "Sum reserve_usd only when grouping by valuation_date; do not sum across dates because it is a stock balance."
+        }
+      }
+    ]
+  }
+]

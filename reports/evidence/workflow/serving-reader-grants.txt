@@ -1,0 +1,22 @@
+BEGIN
+CREATE ROLE
+GRANT
+GRANT
+SET
+ currency | amount 
+----------+--------
+ EUR      |  30.00
+ USD      |  40.00
+(2 rows)
+
+ private_schemas_inaccessible 
+------------------------------
+ t
+(1 row)
+
+ analyst_cannot_update 
+-----------------------
+ t
+(1 row)
+
+ROLLBACK

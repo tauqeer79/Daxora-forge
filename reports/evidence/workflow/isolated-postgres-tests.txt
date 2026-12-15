@@ -1,0 +1,10 @@
+  PASS  PostgreSQL dialect: DDL, stage and upsert SQL run on a real server
+1 passed, 0 failed, 0 skipped, 0 partial
+  PASS  in-database: PostgreSQL gives exactly the engine's rows (case, spaces, empty text, NULLs, division by zero, rounding, SQL step); plan explained
+1 passed, 0 failed, 0 skipped, 0 partial
+  PASS  change capture, PostgreSQL: test_decoding lines, touched keys, checks, and the generated SQL run on a real server with a replication slot
+1 passed, 0 failed, 0 skipped, 0 partial
+  PASS  change capture slots: orphaned and lagging slots reach Needs attention, a slot in use cannot be dropped, the SQL runs on a real server
+1 passed, 0 failed, 0 skipped, 0 partial
+  PASS  guided scenario C and E: PostgreSQL orders → upsert on the key, incremental on a watermark, a quality rule that fails the run, explained, edited and retried
+1 passed, 0 failed, 0 skipped, 0 partial

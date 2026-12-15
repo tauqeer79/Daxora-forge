@@ -1,0 +1,54 @@
+{
+  "publication": "c21af281-2e00-4e39-ab08-ef852e12651d",
+  "previous": "d9082267-f3ba-44f2-b146-0c44d6c794b7",
+  "same_request_returns_same_job": true,
+  "date": {
+    "sourceName": "valuation_date",
+    "businessName": "Valuation Date",
+    "description": "Valuation Date is a DateTime temporal attribute of Holdout Reserve History.",
+    "role": "Date",
+    "aggregation": "None",
+    "descriptionSource": "Profile",
+    "textPreparation": null,
+    "observedPaddedRows": 0,
+    "calendarTable": null,
+    "calendarJoin": null,
+    "measurementContext": null,
+    "aggregationContextSources": [],
+    "dateRole": "SnapshotDate"
+  },
+  "measure": {
+    "sourceName": "reserve_usd",
+    "businessName": "Reserve (USD)",
+    "description": "End-of-day outstanding claim reserve in US dollars. A stock balance at valuation date, additive across contracts on the same date only.",
+    "role": "Measure",
+    "aggregation": "None",
+    "descriptionSource": "Catalog",
+    "textPreparation": null,
+    "observedPaddedRows": 0,
+    "calendarTable": null,
+    "calendarJoin": null,
+    "measurementContext": null,
+    "aggregationContextSources": [
+      "valuation_date"
+    ],
+    "dateRole": null
+  },
+  "native_checks": [
+    {
+      "source": "claims_verified.Fact_HoldoutReserveHistory",
+      "target": "claims_verified.Dim_HoldoutPolicy",
+      "members": [
+        {
+          "source": "Contract_Reference",
+          "target": "Contract_ID"
+        }
+      ],
+      "comparedRows": 4,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    }
+  ]
+}

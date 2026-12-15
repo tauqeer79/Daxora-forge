@@ -1,0 +1,174 @@
+{
+  "result": "Succeeded",
+  "configuration": "Windows Release, full solution rebuild, no restore",
+  "msbuild_warnings": 26,
+  "msbuild_errors": 0,
+  "by_code": {
+    "CS8602": 12,
+    "CS9107": 1,
+    "CS9113": 3,
+    "CS8604": 6,
+    "CS0169": 1,
+    "CS0649": 1,
+    "CS0414": 1,
+    "CS8321": 1
+  },
+  "identified_source_locations": [
+    {
+      "file": "src\\DataEngineering.Application\\Security\\Saml.cs",
+      "where": "162,34",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "src\\DataEngineering.Application\\Security\\Saml.cs",
+      "where": "170,70",
+      "id": "CS9107",
+      "msg": "Parameter 'XmlElement element' is captured into the state of the enclosing type and its value is also passed to the base constructor. The value might be captured by the base class as well."
+    },
+    {
+      "file": "src\\DataEngineering.Application\\Operations\\Freshness.cs",
+      "where": "17,105",
+      "id": "CS9113",
+      "msg": "Parameter 'settings' is unread."
+    },
+    {
+      "file": "src\\DataEngineering.Application\\Governance\\Contracts.cs",
+      "where": "92,92",
+      "id": "CS9113",
+      "msg": "Parameter 'pipelineStore' is unread."
+    },
+    {
+      "file": "src\\DataEngineering.Application\\Governance\\FlowExplainer.cs",
+      "where": "13,120",
+      "id": "CS9113",
+      "msg": "Parameter 'guard' is unread."
+    },
+    {
+      "file": "src\\DataEngineering.Intelligence\\DataIqService.cs",
+      "where": "416,88",
+      "id": "CS8604",
+      "msg": "Possible null reference argument for parameter 'column' in 'string DataIqService.FormulaPrefix(string column)'."
+    },
+    {
+      "file": "src\\DataEngineering.Intelligence\\DataIqService.cs",
+      "where": "416,64",
+      "id": "CS8604",
+      "msg": "Possible null reference argument for parameter 'OutputColumn' in 'ModelUsage.ModelUsage(Guid PipelineId, string Pipeline, int Version, string OutputColumn, bool Formula, ModelStage? Stage, int? ProductionVersion, bool Behind)'."
+    },
+    {
+      "file": "src\\DataEngineering.Intelligence\\DataIqService.cs",
+      "where": "445,46",
+      "id": "CS8604",
+      "msg": "Possible null reference argument for parameter 'column' in 'string DataIqService.FormulaPrefix(string column)'."
+    },
+    {
+      "file": "src\\DataEngineering.Intelligence\\DataIqService.cs",
+      "where": "448,54",
+      "id": "CS8604",
+      "msg": "Possible null reference argument for parameter 'prefix' in 'Task<List<StepDefinition>> DataIqService.ScoringStepsAsync(Guid modelId, string prefix, ScoreMode mode, CancellationToken ct = default(CancellationToken))'."
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Pages\\StepGroupsPage.razor",
+      "where": "122,70",
+      "id": "CS8604",
+      "msg": "Possible null reference argument for parameter 'source' in 'bool Enumerable.Any<StepGroupUpdate>(IEnumerable<StepGroupUpdate> source, Func<StepGroupUpdate, bool> predicate)'."
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Shared\\GuidedWorkspace.razor",
+      "where": "696,214",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Shared\\GuidedWorkspace.razor",
+      "where": "699,57",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Shared\\GuidedWorkspace.razor",
+      "where": "1026,45",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Shared\\GuidedWorkspace.razor",
+      "where": "1226,176",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Pages\\PipelineDesigner.razor",
+      "where": "742,115",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Pages\\PipelineDesigner.razor",
+      "where": "1259,27",
+      "id": "CS0169",
+      "msg": "The field 'PipelineDesigner.dragList' is never used"
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Pages\\ChartEditor.razor",
+      "where": "184,9",
+      "id": "CS0649",
+      "msg": "Field 'ChartEditor.refresh' is never assigned to, and will always have its default value 0"
+    },
+    {
+      "file": "src\\DataEngineering.Web\\Components\\Pages\\ProjectView.razor",
+      "where": "361,33",
+      "id": "CS0414",
+      "msg": "The field 'ProjectView.editing' is assigned but its value is never used"
+    },
+    {
+      "file": "tests\\DataEngineering.Tests\\Program.cs",
+      "where": "2162,17",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "tests\\DataEngineering.Tests\\Program.cs",
+      "where": "5106,82",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "tests\\DataEngineering.Tests\\Program.cs",
+      "where": "6237,5",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "tests\\DataEngineering.Tests\\Program.cs",
+      "where": "6552,29",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "tests\\DataEngineering.Tests\\Program.cs",
+      "where": "8701,110",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "tests\\DataEngineering.Tests\\Program.cs",
+      "where": "8741,56",
+      "id": "CS8604",
+      "msg": "Possible null reference argument for parameter 'source' in 'bool Enumerable.Contains<string>(IEnumerable<string> source, string value)'."
+    },
+    {
+      "file": "tests\\DataEngineering.Tests\\Program.cs",
+      "where": "12145,206",
+      "id": "CS8602",
+      "msg": "Dereference of a possibly null reference."
+    },
+    {
+      "file": "tests\\DataEngineering.Tests\\Program.cs",
+      "where": "7151,12",
+      "id": "CS8321",
+      "msg": "The local function 'Q' is declared but never used"
+    }
+  ]
+}

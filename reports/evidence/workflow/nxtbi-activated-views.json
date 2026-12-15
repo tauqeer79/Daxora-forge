@@ -1,0 +1,36 @@
+{
+  "Component": "Analytics.Generation, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "Execution": "Installed native connector in an isolated read-only preview process",
+  "Objects": [
+    "wh_admission_live.Dim_VenueHouse",
+    "wh_admission_live.Fact_TicketAdmission",
+    "wh_admission_live.Fact_WeatherProbeReading",
+    "wh_admission_live.daxora_warehouse_publications_v1"
+  ],
+  "Previews": [
+    {
+      "TableName": "Dim_VenueHouse",
+      "Records": 2,
+      "Columns": 2
+    },
+    {
+      "TableName": "Fact_TicketAdmission",
+      "Records": 4,
+      "Columns": 5
+    },
+    {
+      "TableName": "Fact_WeatherProbeReading",
+      "Records": 4,
+      "Columns": 3
+    },
+    {
+      "TableName": "daxora_warehouse_publications_v1",
+      "Records": 2,
+      "Columns": 5
+    }
+  ],
+  "CurrencyTotals": {
+    "USD": 40.00,
+    "EUR": 30.00
+  }
+}

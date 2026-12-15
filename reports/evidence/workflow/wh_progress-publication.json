@@ -33,7 +33,9 @@
             "observedPaddedRows": 1,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "company_name",
@@ -46,7 +48,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "country",
@@ -59,7 +63,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Approved AI suggestion",
@@ -146,6 +152,9 @@
       "rowsRejected": 0,
       "qualityScore": null,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [],
       "destinationCatalog": {
         "columns": [
@@ -230,7 +239,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "category_name",
@@ -243,7 +254,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Approved AI suggestion",
@@ -296,6 +309,9 @@
       "rowsRejected": 0,
       "qualityScore": null,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [],
       "destinationCatalog": {
         "columns": [
@@ -371,7 +387,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "product_name",
@@ -384,7 +402,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "category_id",
@@ -397,7 +417,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "unit_price",
@@ -410,7 +432,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Approved AI suggestion",
@@ -518,6 +542,9 @@
       "rowsRejected": 0,
       "qualityScore": 100,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [
         {
           "name": "Reference to Product Categories",
@@ -620,7 +647,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "customer_id",
@@ -633,7 +662,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "order_date",
@@ -646,7 +677,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "freight",
@@ -659,7 +692,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Approved AI suggestion",
@@ -767,6 +802,9 @@
       "rowsRejected": 0,
       "qualityScore": 100,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [
         {
           "name": "Reference to Customers",
@@ -853,7 +891,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "product_id",
@@ -866,7 +906,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "unit_price",
@@ -879,7 +921,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "quantity",
@@ -892,7 +936,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           },
           {
             "sourceName": "discount",
@@ -905,7 +951,9 @@
             "observedPaddedRows": 0,
             "calendarTable": null,
             "calendarJoin": null,
-            "measurementContext": null
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
           }
         ],
         "descriptionSource": "Approved AI suggestion",
@@ -1056,6 +1104,9 @@
       "rowsRejected": 0,
       "qualityScore": 100,
       "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": null,
+      "agentPeakMemoryMb": null,
       "qualityChecks": [
         {
           "name": "Reference to Orders",
@@ -1193,5 +1244,8 @@
       "distinctKeys": 72,
       "matchedKeys": 72
     }
-  ]
+  ],
+  "requestedAt": null,
+  "previousPublicationId": null,
+  "releaseSchema": null
 }

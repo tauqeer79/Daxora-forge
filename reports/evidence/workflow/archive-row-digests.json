@@ -1,0 +1,267 @@
+{
+  "compared_objects": 65,
+  "equal": true,
+  "algorithm": "PostgreSQL SHA-256 of ordered JSONB row multisets, including duplicates",
+  "live_and_restored": {
+    "\"wh_xl_validated\".\"Dim_Territories\"": [
+      "53",
+      "8333a027834fde9845d4d83ebb6a1374c56325ed6a11f04521eb76d422c0fddf"
+    ],
+    "\"wh_nw_aggregates\".\"Dim_Products\"": [
+      "77",
+      "c1f82fc9d7d1b28987a2c9fca1865ab9d45b11c98fd4bb07c08ec9f07d8b948d"
+    ],
+    "\"wh_xl_validated\".\"Dim_Products\"": [
+      "77",
+      "87f7100204b81cb8e00ef997f0a27b0fe262013044ce7ca53c42a91ba93515c9"
+    ],
+    "\"wh_nw_validated\".\"Dim_Products\"": [
+      "77",
+      "17cd52176b0de8d3522e8df4c6b47055ae8a8273f5198637cb63e3504a426075"
+    ],
+    "\"wh_nw_aggregates\".\"Agg_OrdersMonthly\"": [
+      "81",
+      "fdbd2b70a5b3b1e1586a93bd77e06f11da3a1decee5f090f316dda62ae1f9a71"
+    ],
+    "\"wh_nw_aggregates\".\"Dim_Customers\"": [
+      "93",
+      "062c2b769b74b19e35798cf23bbc8cea3d6343bc3842e0244a97c847293cf06f"
+    ],
+    "\"wh_xl_validated\".\"Dim_Customers\"": [
+      "93",
+      "062c2b769b74b19e35798cf23bbc8cea3d6343bc3842e0244a97c847293cf06f"
+    ],
+    "\"wh_nw_validated\".\"Dim_Customers\"": [
+      "93",
+      "062c2b769b74b19e35798cf23bbc8cea3d6343bc3842e0244a97c847293cf06f"
+    ],
+    "\"wh_nw_aggregates\".\"Fact_Orders\"": [
+      "100",
+      "e341a9cce572dee8260112b1c818636e36310e1f40761a36dcface4faa1dea0b"
+    ],
+    "\"wh_xl_validated\".\"Fact_Orders\"": [
+      "100",
+      "87674ec31529f275e8ea8667675db8b87e63b3c7acf6acc7f9659e413e2d4744"
+    ],
+    "\"wh_nw_validated\".\"Fact_Orders\"": [
+      "100",
+      "e4c2d33f760cf16c4a23deb882240c50a0965b0e736a11f454cbec840c97ba56"
+    ],
+    "\"wh_documented_flights\".\"Fact_MonthlyInternationalAirlinePassengers\"": [
+      "144",
+      "6de1b0c7adf0c964f51af4335b2b87e65e67c563fc346c445705fdf5b45c6e89"
+    ],
+    "\"wh_documented_tips\".\"Fact_Tips\"": [
+      "244",
+      "fb088eae90c945301dddbabea5d5f884b3086f1830103e02b6c61bee82b76fcd"
+    ],
+    "\"wh_nw_aggregates\".\"Agg_OrderLines\"": [
+      "269",
+      "0fec7c0a3f4b60367c782b2b898089afb2b56e656bebae38ceae7f386eb4c61d"
+    ],
+    "\"wh_nw_aggregates\".\"Fact_OrderLines\"": [
+      "269",
+      "8da9beedd3d2a5fc981a56ec6f3b56ba5dc9627cb9789eef81b5122224536aee"
+    ],
+    "\"wh_xl_validated\".\"Fact_OrderLines\"": [
+      "269",
+      "9489c6adc7e1c4229fa9af16107bf073bf3a6c05c85851b4d5c85e7a25e18772"
+    ],
+    "\"wh_nw_validated\".\"Fact_OrderLines\"": [
+      "269",
+      "9489c6adc7e1c4229fa9af16107bf073bf3a6c05c85851b4d5c85e7a25e18772"
+    ],
+    "\"wh_atmosphere_exact\".\"Fact_AtmosphericCO2ConcentrationSeries\"": [
+      "468",
+      "031a1a6af5fea8a9a2529809ea7f6abd81f5b4139105642a66734f205f191341"
+    ],
+    "\"wh_admission_live\".\"Fact_TicketAdmission\"": [
+      "4",
+      "0417205eabdd6d83db10b00eebdee7168290b9d75ea2fe6719ed7a0bfe91c081"
+    ],
+    "\"wh_payments\".\"Fact_PaymentEvents\"": [
+      "9",
+      "a09baeb214e98445e2d49a770046348d94c96c7a13b4b2a1bc6e94aff23d2b40"
+    ],
+    "\"wh_state_rates\".\"Fact_StateArrestStatistics1973\"": [
+      "50",
+      "06e1fff411f96a0e72258f05dd825cd568b93cda1fc82db560c0f45e1d5a125a"
+    ],
+    "\"wh_xl_validated\".\"Dim_Suppliers\"": [
+      "29",
+      "e191ecb3840de3b38e5d31104c3888ad8bd7829860626f939295b280fc49a38a"
+    ],
+    "\"wh_xl_validated\".\"Dim_Employees\"": [
+      "9",
+      "ff2d5d7e03b215956051957a80e35423b57516a71007cf9d7efda9e9bffa214b"
+    ],
+    "\"wh_admission_live\".\"Dim_VenueHouse\"": [
+      "2",
+      "3e666c28c57cf07fde7de93788110e1ac16366e3e5309a3efd75a404fde6f5cb"
+    ],
+    "\"wh_contract_catalog\".\"Fact_UsageEvent\"": [
+      "5",
+      "b1c3e51dc5c123276071a0e97d60bf95f0997a0755f51162f21de1043970fd16"
+    ],
+    "\"wh_contract_catalog\".\"Dim_TariffVersion\"": [
+      "4",
+      "fc023c5db5618eb78f071faca183bb6c3148c5c2447db8559e6194459952d00f"
+    ],
+    "\"wh_domains32\".\"Fact_Tuition\"": [
+      "5",
+      "1d4e455c50e05abbb666bf70dad516403d4ddc5801359ea96bfb3e8fb563634c"
+    ],
+    "\"wh_domains32\".\"Fact_Stay\"": [
+      "5",
+      "b828e690e2344bfd19c7ec1d2021b441f4539d319b3d35d8961ea770535984aa"
+    ],
+    "\"wh_domains32\".\"Fact_Shipment\"": [
+      "5",
+      "0565f898f1b2f6e40da137f18e9126072204b6e3a4891e17f704382d5ea9dcce"
+    ],
+    "\"wh_domains32\".\"Fact_Service\"": [
+      "5",
+      "18c198f9c1fd35528ae354f42feb17737b4088993196963656001f1d04e58a36"
+    ],
+    "\"wh_domains32\".\"Fact_Purchase\"": [
+      "5",
+      "6f8712179b9c59d60eab5f2ba78a49c6da267fa18fcaa3a7a441267989b949a3"
+    ],
+    "\"wh_domains32\".\"Fact_Earning\"": [
+      "5",
+      "e266e6ea9af048e984ce06026c13bf7a961bfb70e75262ddaceb9505242377a4"
+    ],
+    "\"wh_domains32\".\"Fact_Claim\"": [
+      "5",
+      "47cd8098365758733a7ac98dae3638c80a062242810664a1eb9e825822658195"
+    ],
+    "\"wh_domains32\".\"Fact_Charge\"": [
+      "5",
+      "ea6c65c66577cfa5a63f10a02c8988b5b338848b97e26fb0dd08ce6929e9473f"
+    ],
+    "\"wh_nw_aggregates\".\"Dim_ProductCategories\"": [
+      "8",
+      "054199ac432adffb73470fdad5c226ecf88d8a5d7bdecf4bf18d789546968d08"
+    ],
+    "\"wh_domains32\".\"Dim_Workshop\"": [
+      "3",
+      "c42a3c596d21217c063b98e7535e511986bbd205f6244f2ec04696ca11681a73"
+    ],
+    "\"wh_domains32\".\"Dim_Warehouse\"": [
+      "3",
+      "b64e6bc974ce727ad7d26f7c503dafb19cbaa3c54b41caf8d5903ec52df8cc3d"
+    ],
+    "\"wh_domains32\".\"Dim_Technician\"": [
+      "3",
+      "07eae8e503312257a68c81b8e948c19f03087c4483e67dbbdc5b0bb20e2fc14d"
+    ],
+    "\"wh_domains32\".\"Dim_Tariff\"": [
+      "3",
+      "53c9a5a3ea3582f27e412c7518f316b0001dbff962f4620586ece1160f924b42"
+    ],
+    "\"wh_domains32\".\"Dim_Supplier\"": [
+      "3",
+      "e4634904ca533e62579f94ff6f106460be004519ca6efc3e7e14bb6b69fcd50f"
+    ],
+    "\"wh_domains32\".\"Dim_Subscriber\"": [
+      "3",
+      "2a6bf3cdb496f2e6af9c7fcf4dd40dd28f003add22d4b002a6fe8793fc353df5"
+    ],
+    "\"wh_domains32\".\"Dim_Student\"": [
+      "3",
+      "114303305f85240d47218fbd3d2fe0b0db0acb8b3456c95081519e470ea620fb"
+    ],
+    "\"wh_domains32\".\"Dim_Route\"": [
+      "3",
+      "32c292079a28e0ffb7fa9fb22f2bbbcdb4f5b95c93104d60693d1768925bf0ee"
+    ],
+    "\"wh_domains32\".\"Dim_RoomClass\"": [
+      "3",
+      "bec17be1688e2802291d4a3b2740f84390cd1b8a0c7b211b17daee92440341ff"
+    ],
+    "\"wh_domains32\".\"Dim_Policy\"": [
+      "3",
+      "8a1b164902fbc8c5f0938d3df119045e62ebbc436d203ae2421226c05a1b355c"
+    ],
+    "\"wh_domains32\".\"Dim_Peril\"": [
+      "3",
+      "f91e5f40a6dcc82c399def34213a62c0e76134fef54341609ed293c0c8767b2e"
+    ],
+    "\"wh_domains32\".\"Dim_Network\"": [
+      "3",
+      "4ac6957cdef1c805d982616bc757e0b98bf7505149f7694031269926a04b4ec5"
+    ],
+    "\"wh_domains32\".\"Dim_Hotel\"": [
+      "3",
+      "8406cd6dc79b1ecd21d9132c53d480df668acf392ea422d5b98950d92b39092b"
+    ],
+    "\"wh_domains32\".\"Dim_Grade\"": [
+      "3",
+      "72dde3fa4602b153a47b1d38475fdee6eb1fe0f62be1babedcb129fde4768dd4"
+    ],
+    "\"wh_domains32\".\"Dim_Employee\"": [
+      "3",
+      "0978e0285e57d480f15f5ba9b8280860f7430c7f53de6c15f8ffa92f2ec665c8"
+    ],
+    "\"wh_domains32\".\"Dim_Depot\"": [
+      "3",
+      "d8cc4d7db0c8c5a1973314470842cb455f46e42374f637cac3f63f5666dd7686"
+    ],
+    "\"wh_domains32\".\"Dim_Department\"": [
+      "3",
+      "d4082b861dbed5d4f59534c829b88e109a0d2a61bd2a542ad4062d61d1f257f9"
+    ],
+    "\"wh_domains32\".\"Dim_Course\"": [
+      "3",
+      "e0dd0294f61ab7ac1c45a93e03a7bdeafcd0955d9dfce63d774b4bc739f3fd02"
+    ],
+    "\"wh_domains32\".\"Dim_Commodity\"": [
+      "3",
+      "7ef59696d153b657dd0e859b4f26dea3008058850203d04c7d6bf2ad16391ee0"
+    ],
+    "\"wh_domains32\".\"Dim_Carrier\"": [
+      "3",
+      "3b365d8009bb00cb7e6d9dd7208987e50729eb6c3ffc1990e9a4bcb5c4b097c6"
+    ],
+    "\"wh_domains32\".\"Dim_Campus\"": [
+      "3",
+      "3cf040060f0f8f75cb968027ff3bbf2f4b931f71a2b028e3605a7b40af7b188f"
+    ],
+    "\"wh_domains32\".\"Dim_BookingChannel\"": [
+      "3",
+      "5e847106d7a980272085e08900311ef855c6ae6d71364c831feed51ed56a62c5"
+    ],
+    "\"wh_domains32\".\"Dim_Asset\"": [
+      "3",
+      "c4fe919766e414ea4b2ec19fb50b3fcde00452b039a00009c5298f5ab6bdf3ac"
+    ],
+    "\"wh_domains32\".\"Dim_Adjuster\"": [
+      "3",
+      "a4bf5c1437f344383774a87f48674f4a2b14f21918df4aa0951c2500fdee462f"
+    ],
+    "\"wh_xl_validated\".\"Bridge_EmployeeTerritoryAssignments\"": [
+      "49",
+      "3d0fd76d192528094688ab60c37dfb545d6408a037a897536993c228f301fdd7"
+    ],
+    "\"wh_xl_validated\".\"Dim_Shippers\"": [
+      "3",
+      "9d691706ae612afcd475f87cd5deec79139fd369dd07994a64c2f6fc95476d56"
+    ],
+    "\"wh_xl_validated\".\"Dim_Regions\"": [
+      "4",
+      "f57c1ebea34c2ad0ec90876c4feb9ce64704bd74f060e7423930f385dd68d884"
+    ],
+    "\"wh_xl_validated\".\"Dim_Categories\"": [
+      "8",
+      "054199ac432adffb73470fdad5c226ecf88d8a5d7bdecf4bf18d789546968d08"
+    ],
+    "\"wh_nw_validated\".\"Dim_ProductCategories\"": [
+      "8",
+      "054199ac432adffb73470fdad5c226ecf88d8a5d7bdecf4bf18d789546968d08"
+    ],
+    "\"wh_admission_live\".\"Fact_WeatherProbeReading\"": [
+      "4",
+      "ed7bdcfa762d077a4472b6f251967ed2846f43476d0355cbcaefb772a2121849"
+    ]
+  }
+}

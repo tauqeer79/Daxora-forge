@@ -1,0 +1,25 @@
+ grouped_rows | represented_orders 
+--------------+--------------------
+           81 |                100
+(1 row)
+
+ grouped_rows | represented_lines | total_quantity 
+--------------+-------------------+----------------
+          269 |               269 |           6036
+(1 row)
+
+ original_orders 
+-----------------
+             100
+(1 row)
+
+ original_lines | source_quantity 
+----------------+-----------------
+            269 |            6036
+(1 row)
+
+ mismatched_monthly_groups 
+---------------------------
+                         0
+(1 row)
+

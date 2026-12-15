@@ -1,0 +1,126 @@
+{
+  "contractVersion": 1,
+  "modelId": "b55cb224-81bc-4672-8d1b-2eaf9a0e3eb5",
+  "revision": "2026-12-15T16:31:19.5193997+00:00",
+  "model": "deepseek-v4.1-flash",
+  "style": "Star",
+  "loads": [
+    {
+      "source": "dbo.holdout_policy",
+      "schema": "claims_verified",
+      "table": "Dim_HoldoutPolicy",
+      "role": "Dimension",
+      "grain": "one row per contract_id",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "contract_id",
+          "target": "Contract_ID",
+          "type": "String(10)",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "region_code",
+          "target": "Region_Code",
+          "type": "String(8)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is safe for a small dimension.",
+        "preparation": "No preparation needed; contract_id is a unique identifier.",
+        "aggregation": "Not applicable; dimension table."
+      }
+    },
+    {
+      "source": "dbo.holdout_reserve_history",
+      "schema": "claims_verified",
+      "table": "Fact_HoldoutReserveHistory",
+      "role": "Fact",
+      "grain": "one row per contract_ref + valuation_date",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "contract_ref",
+          "target": "Contract_Reference",
+          "type": "String(10)",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "valuation_date",
+          "target": "Valuation_Date",
+          "type": "DateTime",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "reserve_usd",
+          "target": "Reserve_USD",
+          "type": "Decimal(12,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Holdout Policy"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "dbo.holdout_policy",
+          "members": [
+            {
+              "source": "contract_ref",
+              "target": "contract_id"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 2,
+          "matchedDistinct": 2,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Contract_Reference",
+              "target": "Contract_ID"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 4,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "claims_verified.Dim_HoldoutPolicy",
+          "publishedForeignKey": "Contract_Reference",
+          "publishedTargetKey": "Contract_ID"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is safe for the small volume.",
+        "preparation": "No preparation needed; reserve_usd is a measure, valuation_date is a date, contract_ref is a foreign key to dbo.holdout_policy.",
+        "aggregation": "Sum reserve_usd only when grouping by valuation_date; do not sum across dates because it is a stock balance."
+      }
+    }
+  ],
+  "dependencies": [
+    "Claim reserves independent holdout: load Holdout Reserve History runs after Claim reserves independent holdout: load Holdout Policy (it reads their tables)."
+  ],
+  "qualityConcerns": [
+    "AI: No change markers detected in either table; refresh strategy relies on full reads.",
+    "AI: reserve_usd is a stock balance and must not be summed across valuation dates."
+  ]
+}

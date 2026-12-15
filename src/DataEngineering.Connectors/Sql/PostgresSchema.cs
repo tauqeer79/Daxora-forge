@@ -9,6 +9,15 @@ public sealed partial class PostgresConnector : ICompositeEvidenceSource, IWareh
     public Task<IReadOnlyList<WarehouseVersionInfo>> VersionsAsync(ConnectorContext context, string schema, Guid model, CancellationToken ct) =>
         WarehousePublicationStore.VersionsAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), true, model, context.Timeout, ct);
 
+    public Task<WarehouseRetentionPolicy> RetentionAsync(ConnectorContext context, string schema, Guid model, CancellationToken ct) =>
+        WarehousePublicationStore.RetentionAsync(Open(context), schema, true, Dialect.Quote, model, context.Timeout, ct);
+
+    public Task SetRetentionAsync(ConnectorContext context, string schema, Guid model, WarehouseRetentionPolicy policy, CancellationToken ct) =>
+        WarehousePublicationStore.SetRetentionAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), schema, true, Dialect.Quote, model, policy, context.Timeout, ct);
+
+    public Task RetireAsync(ConnectorContext context, string schema, Guid model, Guid target, Guid expectedActive, CancellationToken ct) =>
+        WarehousePublicationStore.RetireAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), schema, true, Dialect.Quote, model, target, expectedActive, context.Timeout, ct);
+
     public Task RestoreAsync(ConnectorContext context, string schema, Guid model, Guid target, Guid expectedActive, CancellationToken ct) =>
         WarehousePublicationStore.RestoreAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), schema, true, Dialect.Quote, model, target, expectedActive, context.Timeout, ct);
 

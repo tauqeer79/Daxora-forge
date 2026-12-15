@@ -1,0 +1,4 @@
+  PASS  PostgreSQL warehouse activation rolls back both views on second-table incompatibility
+  PASS  SQL Server warehouse activation rolls back both views on a conflicting unmanaged table
+
+2 passed, 0 failed, 0 skipped, 0 partial

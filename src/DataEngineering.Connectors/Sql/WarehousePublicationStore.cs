@@ -25,13 +25,7 @@ internal static partial class WarehousePublicationStore
             p.Value = value;
             cmd.Parameters.Add(p);
         }
-        Parameter("resource", "Daxora.WarehousePublication." + table);
-        cmd.CommandText = postgres ? "SELECT pg_advisory_xact_lock(hashtext(@resource))" : """
-            DECLARE @result int;
-            EXEC @result = sys.sp_getapplock @Resource=@resource, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=30000;
-            IF @result < 0 THROW 51000, 'Unable to acquire warehouse publication lock.', 1;
-            """;
-        await cmd.ExecuteNonQueryAsync(ct);
+        await LockPublicationAsync(cmd, table, postgres, ct);
         cmd.Parameters.Clear();
         if (servingSchema is not null)
         {

@@ -105,11 +105,15 @@ public interface IAtomicWarehousePublisher
 
 public sealed class WarehouseVersionConflict(string message) : InvalidOperationException(message);
 
-public sealed record WarehouseVersionInfo(Guid Id, DateTimeOffset ValidatedAt, bool Active, long Rows, int Tables, long StorageBytes);
+public sealed record WarehouseVersionInfo(Guid Id, DateTimeOffset ValidatedAt, bool Active, long Rows, int Tables, long StorageBytes, bool Retained);
+public sealed record WarehouseRetentionPolicy(bool Enabled = false, int KeepVersions = 3, int MinimumAgeDays = 30);
 
 public interface IWarehouseVersionCatalog
 {
     Task<IReadOnlyList<WarehouseVersionInfo>> VersionsAsync(ConnectorContext context, string schema, Guid model, CancellationToken ct);
+    Task<WarehouseRetentionPolicy> RetentionAsync(ConnectorContext context, string schema, Guid model, CancellationToken ct);
+    Task SetRetentionAsync(ConnectorContext context, string schema, Guid model, WarehouseRetentionPolicy policy, CancellationToken ct);
+    Task RetireAsync(ConnectorContext context, string schema, Guid model, Guid target, Guid expectedActive, CancellationToken ct);
     Task RestoreAsync(ConnectorContext context, string schema, Guid model, Guid target, Guid expectedActive, CancellationToken ct);
 }
 

@@ -166,6 +166,33 @@ Test("PostgreSQL warehouse activation rolls back both views on second-table inco
         var stale = (await Stage(123, false)) with { RequestedAt = DateTimeOffset.UtcNow.AddMinutes(-1) };
         await Assert.Throws<InvalidOperationException>(() => app.ActivateAsync(context, service, stale, default));
         Assert.Equal(30, await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        var third = (await Stage(30,false)) with { RequestedAt=DateTimeOffset.UtcNow };
+        await app.ActivateAsync(context, service, third, default);
+        Assert.True(!(await app.RetentionAsync(context, service, model, default)).Enabled, "Cleanup defaults to disabled");
+        await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default));
+        await app.SetRetentionAsync(context,service,model,new(true,2,1),default);
+        await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default));
+        await app.SetRetentionAsync(context,service,model,new(true,2,0),default);
+        Assert.Equal(2,(await app.RetentionAsync(context,service,model,default)).KeepVersions);
+        await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,third.PublicationId,third.PublicationId,default));
+        await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,next.PublicationId,third.PublicationId,default));
+        await using (var reader = await db.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead))
+        {
+            await using System.Data.Common.DbCommand snapshot = db.CreateCommand();
+            snapshot.Transaction=reader;
+            snapshot.CommandText=$"SELECT amount FROM dx_release_{first.PublicationId:N}.b";
+            Assert.Equal(15,Convert.ToInt32(await snapshot.ExecuteScalarAsync()));
+            await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default));
+            Assert.Equal(15,Convert.ToInt32(await snapshot.ExecuteScalarAsync()));
+            await reader.CommitAsync();
+        }
+        await app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default);
+        versions=await app.VersionsAsync(context,service,model,default);
+        Assert.Equal(3,versions.Count);
+        Assert.Equal(2,versions.Count(v=>v.Retained));
+        Assert.True(versions.Single(v=>v.Id==first.PublicationId).StorageBytes==0,"Retired snapshot storage released");
+        Assert.Equal(60,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        await Assert.Throws<WarehouseVersionConflict>(()=>app.RestoreAsync(context,service,model,first.PublicationId,third.PublicationId,default));
 
     }
     finally { foreach (var schema in fixtures) await Exec($"DROP SCHEMA IF EXISTS {schema} CASCADE"); }
@@ -229,6 +256,33 @@ Test("SQL Server warehouse activation rolls back both views on a conflicting unm
         var stale = (await Stage(123, false)) with { RequestedAt = DateTimeOffset.UtcNow.AddMinutes(-1) };
         await Assert.Throws<InvalidOperationException>(() => app.ActivateAsync(context, service, stale, default));
         Assert.Equal(30, await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        var third = (await Stage(30,false)) with { RequestedAt=DateTimeOffset.UtcNow };
+        await app.ActivateAsync(context, service, third, default);
+        Assert.True(!(await app.RetentionAsync(context, service, model, default)).Enabled, "Cleanup defaults to disabled");
+        await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default));
+        await app.SetRetentionAsync(context,service,model,new(true,2,1),default);
+        await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default));
+        await app.SetRetentionAsync(context,service,model,new(true,2,0),default);
+        Assert.Equal(2,(await app.RetentionAsync(context,service,model,default)).KeepVersions);
+        await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,third.PublicationId,third.PublicationId,default));
+        await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,next.PublicationId,third.PublicationId,default));
+        await using (var reader = await db.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead))
+        {
+            await using System.Data.Common.DbCommand snapshot = db.CreateCommand();
+            snapshot.Transaction=reader;
+            snapshot.CommandText=$"SELECT amount FROM dx_release_{first.PublicationId:N}.b";
+            Assert.Equal(15,Convert.ToInt32(await snapshot.ExecuteScalarAsync()));
+            await Assert.Throws<WarehouseVersionConflict>(()=> app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default));
+            Assert.Equal(15,Convert.ToInt32(await snapshot.ExecuteScalarAsync()));
+            await reader.CommitAsync();
+        }
+        await app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default);
+        versions=await app.VersionsAsync(context,service,model,default);
+        Assert.Equal(3,versions.Count);
+        Assert.Equal(2,versions.Count(v=>v.Retained));
+        Assert.True(versions.Single(v=>v.Id==first.PublicationId).StorageBytes==0,"Retired snapshot storage released");
+        Assert.Equal(60,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        await Assert.Throws<WarehouseVersionConflict>(()=>app.RestoreAsync(context,service,model,first.PublicationId,third.PublicationId,default));
 
     }
     finally
@@ -236,7 +290,7 @@ Test("SQL Server warehouse activation rolls back both views on a conflicting unm
         // Only remove the unique schemas and named objects created by this test.
         foreach (var schema in fixtures)
         {
-            foreach (var name in new[] {"a","b","z","daxora_warehouse_publications_v1"})
+            foreach (var name in new[] {"a","b","z","daxora_warehouse_publications_v1","daxora_warehouse_retention_v1"})
                 await Exec($"IF OBJECT_ID('{schema}.{name}', 'V') IS NOT NULL DROP VIEW {schema}.{name}; IF OBJECT_ID('{schema}.{name}','U') IS NOT NULL DROP TABLE {schema}.{name}");
             await Exec($"DROP SCHEMA IF EXISTS {schema}");
         }

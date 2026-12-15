@@ -37,12 +37,14 @@ internal static partial class WarehousePublicationStore
         cmd.CommandText = postgres ? $"""
             SELECT v.publication_id, v.validated_at, v.is_active, COALESCE(t.rows,0)::bigint, t.tables,
               COALESCE((SELECT SUM(pg_total_relation_size(c.oid)) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-                WHERE n.nspname=v.manifest->>'releaseSchema' AND c.relkind IN ('r','m')),0)::bigint
+                WHERE n.nspname=v.manifest->>'releaseSchema' AND c.relkind IN ('r','m')),0)::bigint,
+              EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspname=v.manifest->>'releaseSchema')
             FROM {catalog} v CROSS JOIN LATERAL (
               SELECT SUM((e->>'rowsWritten')::bigint) AS rows, COUNT(*)::int AS tables FROM jsonb_array_elements(v.manifest->'tables') e
             ) t WHERE v.model_id=@model ORDER BY v.is_active DESC,v.validated_at DESC
             """ : $"""
-            SELECT v.publication_id,v.validated_at,v.is_active,COALESCE(t.nrows,0),t.ntables,COALESCE(s.bytes,0)
+            SELECT v.publication_id,v.validated_at,v.is_active,COALESCE(t.nrows,0),t.ntables,COALESCE(s.bytes,0),
+              CAST(CASE WHEN SCHEMA_ID(JSON_VALUE(v.manifest,'$.releaseSchema')) IS NOT NULL THEN 1 ELSE 0 END AS bit)
             FROM {catalog} v CROSS APPLY (
               SELECT SUM(rowsWritten) nrows,COUNT(*) ntables FROM OPENJSON(v.manifest,'$.tables') WITH(rowsWritten bigint '$.rowsWritten')
             ) t OUTER APPLY (
@@ -57,7 +59,7 @@ internal static partial class WarehousePublicationStore
         while (await rows.ReadAsync(ct))
         {
             var at = rows.GetValue(1) switch { DateTime d => new DateTimeOffset(d.ToUniversalTime()), DateTimeOffset d => d, _ => throw new InvalidDataException("Invalid validation time.") };
-            result.Add(new(rows.GetGuid(0), at, rows.GetBoolean(2), rows.GetInt64(3), rows.GetInt32(4), rows.GetInt64(5)));
+            result.Add(new(rows.GetGuid(0), at, rows.GetBoolean(2), rows.GetInt64(3), rows.GetInt32(4), rows.GetInt64(5), rows.GetBoolean(6)));
         }
         return result;
     }
@@ -71,13 +73,7 @@ internal static partial class WarehousePublicationStore
         await using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandTimeout = (int)Math.Max(1, timeout.TotalSeconds);
-        SetParameter(cmd, "resource", "Daxora.WarehousePublication." + catalog);
-        cmd.CommandText = postgres ? "SELECT pg_advisory_xact_lock(hashtext(@resource))" : """
-            DECLARE @rc int;
-            EXEC @rc=sys.sp_getapplock @Resource=@resource,@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=30000;
-            IF @rc < 0 THROW 51000,'Unable to acquire warehouse publication lock.',1;
-            """;
-        await cmd.ExecuteNonQueryAsync(ct);
+        await LockPublicationAsync(cmd, catalog, postgres, ct);
         await EnsureRollbackColumnAsync(cmd, catalog, postgres, ct);
         SetParameter(cmd, "model", model);
         SetParameter(cmd, "expected", expectedActive);
@@ -95,6 +91,10 @@ internal static partial class WarehousePublicationStore
             !receipt.Tables.Select(t => t.DestinationTable).ToHashSet(StringComparer.Ordinal).SetEquals(live.Tables.Select(t => t.DestinationTable)) ||
             receipt.Tables.Any(t => t.DestinationSchema != schema))
             throw new WarehouseVersionConflict("Rollback requires a managed immutable snapshot with the same set of published tables.");
+        cmd.Parameters.Clear();
+        SetParameter(cmd, "release", receipt.ReleaseSchema);
+        cmd.CommandText = postgres ? "SELECT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname=@release)" : "SELECT IIF(SCHEMA_ID(@release) IS NULL,0,1)";
+        if (!Convert.ToBoolean(await cmd.ExecuteScalarAsync(ct))) throw new WarehouseVersionConflict("The retained snapshot has been retired.");
         if (target == expectedActive) { await tx.CommitAsync(ct); return; }
         cmd.Parameters.Clear();
         var tables = receipt.Tables.OrderBy(t => t.DestinationTable, StringComparer.Ordinal).ToList();

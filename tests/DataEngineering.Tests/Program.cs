@@ -38,9 +38,11 @@ using PI = DataEngineering.Application.Intelligence;
 var tests = new List<(string Name, Func<Task> Body)>();
 void Test(string name, Func<Task> body) => tests.Add((name, body));
 
-if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is { Length: > 0 } fixtureHost)
-    Test("library architecture: live SQL Server ordered catalog metadata", async () =>
+Test("phase 2 PostgreSQL ordered catalog", PostgresDiscoveryTests.OrderedCatalog);
+
+Test("library architecture: live SQL Server ordered catalog metadata", async () =>
     {
+        if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is not { Length: > 0 } fixtureHost) { TestCoverage.Omit("SQL Server schema fixture unavailable"); return; }
         var ctx = new ConnectorContext(new Dictionary<string, string> { ["host"] = fixtureHost, ["database"] = "DaxoraMetadataFixture",
             ["auth"] = "Windows Integrated", ["trustServerCertificate"] = "true" }, null, TimeSpan.FromSeconds(20));
         var connector = new DataEngineering.Connectors.SqlServer.SqlServerConnector();
@@ -1913,7 +1915,7 @@ Test("PostgreSQL dialect: DDL, stage and upsert SQL run on a real server", async
         SELECT string_agg("Id" || ':' || "Name" || ':' || "Amount", ',' ORDER BY "Id") FROM {table};
         """;
     var output = Psql(sql);
-    if (output is null) { Console.WriteLine("        (skipped: PG_TEST_PORT not set)"); return; }
+    if (output is null) { TestCoverage.Omit("        (skipped: PG_TEST_PORT not set)"); return; }
     Assert.Equal("1:last wins:11.50,2:keep:2.00,3:new:30.00", output.Trim().Split('\n').Last());
     await Task.CompletedTask;
 });
@@ -3961,7 +3963,7 @@ Test("in-database: PostgreSQL gives exactly the engine's rows (case, spaces, emp
           (7, 'Sharjah', 'Van', NULL, 1.115, '2025-03-01'), (8, 'Ajman', 'car', 1, 3, '2025-03-02'), (9, 'Ajman', 'Car ', 3, 10.01, '2025-03-03');
         SELECT 1;
         """);
-    if (setup is null) { Console.WriteLine("        (database part skipped: PG_TEST_PORT not set)"); return; }
+    if (setup is null) { TestCoverage.Omit("        (database part skipped: PG_TEST_PORT not set)"); return; }
     // The drivers are not available to this test process, so the engine reads the same rows as values, and the database
     // runs the generated SQL through psql; the two results must be identical.
     var flow = PipelineCompiler.Flow(d, "src", o => o.ObjectPath);
@@ -4176,7 +4178,7 @@ Test("backfill: partitions, parallel limit, partition leases, Replace by range, 
 
 Test("Python step: pandas and rows, declared outputs, library modules, guards refuse imports/eval/files/network, time limit, notebooks", async () =>
 {
-    if (!HasPython()) { Console.WriteLine("        (skipped: python3 with pandas not found)"); return; }
+    if (!HasPython()) { TestCoverage.Omit("        (skipped: python3 with pandas not found)"); return; }
     var py = new PythonProcessRunner(new PythonOptions("python3", PythonSettings.DefaultModules, 20, 2048));
     var input = new List<FlowColumn>
     {
@@ -4244,7 +4246,7 @@ Test("Python step: pandas and rows, declared outputs, library modules, guards re
 
 Test("code library and Python pipelines: turned off by default, modules copied into the step on save", async () =>
 {
-    if (!HasPython()) { Console.WriteLine("        (skipped: python3 with pandas not found)"); return; }
+    if (!HasPython()) { TestCoverage.Omit("        (skipped: python3 with pandas not found)"); return; }
     using var h = await Harness.CreateAsync();
     var (src, dst) = await CsvToExport(h);
     var svc = h.Get<PipelineAppService>();
@@ -4306,7 +4308,7 @@ Test("charts refuse tables larger than the limit unless a sample is chosen, and 
 
 Test("notebooks: SQL and Python cells on a typed sample, masking applies, cells become pipeline steps", async () =>
 {
-    if (!HasPython()) { Console.WriteLine("        (skipped: python3 with pandas not found)"); return; }
+    if (!HasPython()) { TestCoverage.Omit("        (skipped: python3 with pandas not found)"); return; }
     using var h = await Harness.CreateAsync();
     var store = h.Get<ISettingsStore>();
     var st = await store.GetAsync(); st.Python.Enabled = true; st.Python.Executable = "python3"; await store.SaveAsync(st);
@@ -4426,7 +4428,7 @@ Test("AutoML Python engine: scikit-learn models export to portable trees that sc
 {
     var py = new PythonEngine(PythonEngine.DefaultPath);
     var status = py.Probe();
-    if (!status.Available) { Console.WriteLine("        (skipped: " + status.Message + ")"); return; }
+    if (!status.Available) { TestCoverage.Omit("        (skipped: " + status.Message + ")"); return; }
     var f = Curvy(2000, 3);
     var feats = new[] { "x1", "x2", "region" };
     var reg = AutoMl.Run(f, "y", ModelTask.Regression, new(feats, [Algorithms.Linear, .. Algorithms.Python], Seed: 5), py).ToDictionary(c => c.Algorithm);
@@ -5906,7 +5908,7 @@ Test("screens: the real web app starts, and every page renders for an administra
     while (root is not null && !File.Exists(Path.Combine(root, "BI.NextGen.DataEngineering.sln"))) root = Path.GetDirectoryName(root);
     var webDir = Path.Combine(root!, "src", "DataEngineering.Web");
     var dll = Path.Combine(webDir, "bin", "Debug", "net8.0", "DataEngineering.Web.dll");
-    if (!File.Exists(dll)) { Console.WriteLine("        (skipped: build the web project first)"); return; }
+    if (!File.Exists(dll)) { TestCoverage.Omit("        (skipped: build the web project first)"); return; }
     var routes = Directory.EnumerateFiles(Path.Combine(webDir, "Components", "Pages"), "*.razor", SearchOption.AllDirectories)
         .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "@page \"(/[^\"{]*)\"").Select(m => m.Groups[1].Value))
         .Where(r => r is not ("/login" or "/setup")).Distinct().OrderBy(r => r).ToList();
@@ -6154,12 +6156,12 @@ Test("change capture, PostgreSQL: test_decoding lines, touched keys, checks, and
 
     // The real thing, through psql (sandbox/CI): slot, changes, a peek up to a position, the fetch, advancing.
     string slot = "dataforge_test_" + Guid.NewGuid().ToString("N")[..8];
-    if (Psql("SHOW wal_level;") is { } wl && wl.Trim() != "logical") { Console.WriteLine("        (live part skipped: the test server runs with wal_level = " + wl.Trim() + ")"); return; }
+    if (Psql("SHOW wal_level;") is { } wl && wl.Trim() != "logical") { TestCoverage.Omit("        (live part skipped: the test server runs with wal_level = " + wl.Trim() + ")"); return; }
     var setup = Psql($"""
         DROP TABLE IF EXISTS public."Cars_x"; CREATE TABLE public."Cars_x"(id int, region text, name text, price numeric(10,2), note text, primary key(id, region));
         {DataEngineering.Connectors.Sql.PostgresChangeCapture.CreateSlotSql(slot)};
         """);
-    if (setup is null) { Console.WriteLine("        (live part skipped: PG_TEST_PORT not set)"); return; }
+    if (setup is null) { TestCoverage.Omit("        (live part skipped: PG_TEST_PORT not set)"); return; }
     var start = long.Parse(setup.Trim().Split('\n').Last());
     var upTo = long.Parse(Psql("""
         INSERT INTO public."Cars_x" VALUES (1,'Dubai','O''Brien car',12.5,null),(2,'Abu Dhabi','b',3,'x'),(3,'Ajman','c',4,null);
@@ -6253,7 +6255,7 @@ Test("change capture slots: orphaned and lagging slots reach Needs attention, a 
     await Assert.Throws<AccessDeniedException>(() => svc.DropAsync(conn.Id, ChangeStreamService.StreamName(switched.Id)));
 
     await Assert.Throws<ArgumentException>(() => Task.Run(() => DataEngineering.Connectors.Sql.PostgresChangeCapture.DropSlotSql("other'; DROP TABLE x; --")));
-    if (Psql("SHOW wal_level;") is not { } wl || wl.Trim() != "logical") { Console.WriteLine("        (live part skipped: no PostgreSQL with wal_level = logical)"); return; }
+    if (Psql("SHOW wal_level;") is not { } wl || wl.Trim() != "logical") { TestCoverage.Omit("        (live part skipped: no PostgreSQL with wal_level = logical)"); return; }
     var slot = "dataforge_" + Guid.NewGuid().ToString("N");
     Psql(DataEngineering.Connectors.Sql.PostgresChangeCapture.CreateSlotSql(slot) + "; SELECT pg_create_logical_replication_slot('notours_" + slot[10..18] + "', 'test_decoding');");
     var listed = Psql(DataEngineering.Connectors.Sql.PostgresChangeCapture.ListSlotsSql + ";")!.Trim().Split('\n');
@@ -6270,15 +6272,15 @@ Test("browser flows: setup, sign in, connections, a pipeline run by the built-in
     var webDir = Path.Combine(root!, "src", "DataEngineering.Web");
     var dll = Path.Combine(webDir, "bin", "Debug", "net8.0", "DataEngineering.Web.dll");
     var script = Path.Combine(root!, "tests", "e2e", "flows.py");
-    if (!File.Exists(dll)) { Console.WriteLine("        (skipped: build the web project first)"); return; }
+    if (!File.Exists(dll)) { TestCoverage.Omit("        (skipped: build the web project first)"); return; }
     // Needs python3 with the playwright package and a Chromium it can find; otherwise skipped.
     try
     {
         using var probe = Process.Start(new ProcessStartInfo("python3", "-c \"import playwright\"") { RedirectStandardError = true, RedirectStandardOutput = true })!;
         probe.WaitForExit();
-        if (probe.ExitCode != 0) { Console.WriteLine("        (skipped: Python Playwright is not installed)"); return; }
+        if (probe.ExitCode != 0) { TestCoverage.Omit("        (skipped: Python Playwright is not installed)"); return; }
     }
-    catch (System.ComponentModel.Win32Exception) { Console.WriteLine("        (skipped: python3 is not installed)"); return; }
+    catch (System.ComponentModel.Win32Exception) { TestCoverage.Omit("        (skipped: python3 is not installed)"); return; }
 
     var data = Path.Combine(Path.GetTempPath(), "df-flows-" + Guid.NewGuid().ToString("N")[..8]);
     Directory.CreateDirectory(data);
@@ -6791,7 +6793,7 @@ Test("warehouse targets: Snowflake and Fabric SQL, sign-in, and the stage-before
     Assert.True(log.Any(x => x.StartsWith("INSERT INTO " + dialect.StageName) && x.EndsWith("(1, 'first', 1), (3, 'new', 2), (1, 'last wins', 3)")), string.Join(" ¦ ", log));
     var replay = string.Join(";\n", log.Where(x => !x.StartsWith("SELECT COUNT(*) FROM information_schema") && !x.StartsWith("SELECT column_name"))) + ";";
     if (Psql("DROP SCHEMA IF EXISTS wh CASCADE; CREATE SCHEMA wh; CREATE TABLE wh.t (id bigint, name varchar(20)); INSERT INTO wh.t VALUES (1, 'old'), (2, 'keep'); SELECT 1;") is null)
-    { Console.WriteLine("        (database part skipped: PG_TEST_PORT not set)"); return; }
+    { TestCoverage.Omit("        (database part skipped: PG_TEST_PORT not set)"); return; }
     Psql(replay);
     Assert.Equal("1:last wins,2:keep,3:new|0", Psql("SELECT string_agg(id || ':' || name, ',' ORDER BY id) || '|' || (SELECT count(*) FROM information_schema.tables WHERE table_name LIKE 'de_stage_%') FROM wh.t;")!.Trim());
 
@@ -6821,7 +6823,7 @@ Test("change capture, MySQL: binlog sign-in (TLS, RSA key, native), touched keys
     await Assert.Throws<InvalidOperationException>(() => Task.Run(() => DbSql.MySqlChangeCapture.Check("shop", "t", info, "1", "STATEMENT", "FULL", "")));
 
     var sock = Environment.GetEnvironmentVariable("MYSQL_TEST_SOCKET");
-    if (sock is null) { Console.WriteLine("        (live part skipped: MYSQL_TEST_SOCKET not set)"); return; }
+    if (sock is null) { TestCoverage.Omit("        (live part skipped: MYSQL_TEST_SOCKET not set)"); return; }
     string My(string sql)
     {
         var psi = new ProcessStartInfo("mysql", $"-uroot -S {sock} -N -B --default-character-set=utf8mb4") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
@@ -7451,7 +7453,7 @@ Test("chart pictures: Urdu and Persian letters join, Hebrew runs right to left, 
 Test("change capture, MariaDB: sign-in, settings, positions and touched keys from a real MariaDB binlog", async () =>
 {
     var sock = Environment.GetEnvironmentVariable("MARIADB_TEST_SOCKET");
-    if (sock is null) { Console.WriteLine("        (skipped: MARIADB_TEST_SOCKET not set)"); await Task.CompletedTask; return; }
+    if (sock is null) { TestCoverage.Omit("        (skipped: MARIADB_TEST_SOCKET not set)"); await Task.CompletedTask; return; }
     var port = int.Parse(Environment.GetEnvironmentVariable("MARIADB_TEST_PORT") ?? "3308");
     string My(string sql)
     {
@@ -7783,7 +7785,7 @@ static ConnectionInput SqlServerInput(string name, string database)
 
 Test("live SQL Server: pushdown read, Replace, incremental Upsert, History (SCD2), in-database, Change Tracking deletes, and a failed load leaves the target unchanged", async () =>
 {
-    if (SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
     var dbName = "daxora_t" + Guid.NewGuid().ToString("N")[..8];
     await SqlExec(master, $"CREATE DATABASE [{dbName}]");
     var cs = SqlServerLive(dbName)!;
@@ -7979,7 +7981,7 @@ static async Task OraExec(string cs, params string[] statements)
 Test("live Oracle: read with the filter pushed down into SQL Server, and Flashback change capture applies updates and deletes", async () =>
 {
     var oraPw = Environment.GetEnvironmentVariable("ORACLE_TEST_PASSWORD");
-    if (oraPw is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: ORACLE_TEST_PASSWORD or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (oraPw is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: ORACLE_TEST_PASSWORD or SQLSERVER_TEST_PASSWORD not set)"); return; }
     var oraHost = Environment.GetEnvironmentVariable("ORACLE_TEST_HOST") ?? "localhost";
     var oraUser = Environment.GetEnvironmentVariable("ORACLE_TEST_USER") ?? "daxora";
     var oraService = Environment.GetEnvironmentVariable("ORACLE_TEST_SERVICE") ?? "FREEPDB1";
@@ -8052,7 +8054,7 @@ Test("live Oracle: read with the filter pushed down into SQL Server, and Flashba
 Test("live PostgreSQL: filters pushed to the source keep every row (trimmed text, LIKE escapes, booleans, dates), statistics and the plan before a run", async () =>
 {
     var port = Environment.GetEnvironmentVariable("PG_TEST_PORT");
-    if (port is null) { Console.WriteLine("        (skipped: PG_TEST_PORT not set)"); return; }
+    if (port is null) { TestCoverage.Omit("        (skipped: PG_TEST_PORT not set)"); return; }
     var sch = "pd_" + Guid.NewGuid().ToString("N")[..8];
     Psql($"""
         CREATE SCHEMA {sch};
@@ -8505,14 +8507,14 @@ Test("browser: Project Intelligence end to end on a real web app and agent, in E
     var webDir = Path.Combine(root!, "src", "DataEngineering.Web");
     var dll = Path.Combine(webDir, "bin", "Debug", "net8.0", "DataEngineering.Web.dll");
     var script = Path.Combine(root!, "tests", "e2e", "intelligence.py");
-    if (!File.Exists(dll)) { Console.WriteLine("        (skipped: build the web project first)"); return; }
+    if (!File.Exists(dll)) { TestCoverage.Omit("        (skipped: build the web project first)"); return; }
     try
     {
         using var probe = Process.Start(new ProcessStartInfo("python3", "-c \"import playwright\"") { RedirectStandardError = true, RedirectStandardOutput = true })!;
         probe.WaitForExit();
-        if (probe.ExitCode != 0) { Console.WriteLine("        (skipped: Python Playwright is not installed)"); return; }
+        if (probe.ExitCode != 0) { TestCoverage.Omit("        (skipped: Python Playwright is not installed)"); return; }
     }
-    catch (System.ComponentModel.Win32Exception) { Console.WriteLine("        (skipped: python3 is not installed)"); return; }
+    catch (System.ComponentModel.Win32Exception) { TestCoverage.Omit("        (skipped: python3 is not installed)"); return; }
 
     // Synthetic data, prepared through the application's own services in the folder the web app then serves.
     var data = Path.Combine(Path.GetTempPath(), "df-intel-" + Guid.NewGuid().ToString("N")[..8]);
@@ -8722,7 +8724,7 @@ Test("data products: owned outputs, published only with active contracts, health
 
 Test("live SQL Server metadata: data contracts, products and feature sets get their own tables, created idempotently, with readable columns", async () =>
 {
-    if (SqlServerLive("DaxoraMeta163") is not { } cs) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (SqlServerLive("DaxoraMeta163") is not { } cs) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
     var dir = Path.Combine(Path.GetTempPath(), "meta163-" + Guid.NewGuid().ToString("N")[..8]);
     var opts = new MetadataOptions { DataPath = dir, SqlConnectionString = cs };
     await opts.Sql!.EnsureDatabaseAsync(default);
@@ -8799,7 +8801,7 @@ Test("live Kafka: topics as bounded batches, every message appended once across 
 {
     var bootstrap = Environment.GetEnvironmentVariable("KAFKA_TEST_BOOTSTRAP");
     var port = Environment.GetEnvironmentVariable("PG_TEST_PORT");
-    if (bootstrap is null || port is null) { Console.WriteLine("        (skipped: KAFKA_TEST_BOOTSTRAP and PG_TEST_PORT not both set)"); return; }
+    if (bootstrap is null || port is null) { TestCoverage.Omit("        (skipped: KAFKA_TEST_BOOTSTRAP and PG_TEST_PORT not both set)"); return; }
     var topic = "orders_" + Guid.NewGuid().ToString("N")[..8];
     var sch = "kf_" + Guid.NewGuid().ToString("N")[..8];
     using var admin = new Confluent.Kafka.AdminClientBuilder(new Confluent.Kafka.AdminClientConfig { BootstrapServers = bootstrap }).Build();
@@ -8918,7 +8920,7 @@ static long KafkaPositions(string wm) => DataEngineering.Connectors.Streaming.Ka
 Test("live feature store: point-in-time lookups never use later values, feature sets over pipeline outputs, generated training set run end to end", async () =>
 {
     var port = Environment.GetEnvironmentVariable("PG_TEST_PORT");
-    if (port is null) { Console.WriteLine("        (skipped: PG_TEST_PORT not set)"); return; }
+    if (port is null) { TestCoverage.Omit("        (skipped: PG_TEST_PORT not set)"); return; }
     var sch = "fs_" + Guid.NewGuid().ToString("N")[..8];
     Psql($@"CREATE SCHEMA {sch};
         CREATE TABLE {sch}.customer_history (customer_id int, valid_from date, balance numeric(12,2), segment text);
@@ -9215,7 +9217,7 @@ static string RunLog(RunDetail r) => r.Run.Error + "\n" + string.Join("\n", r.Lo
 Test("e2e workflow: Oracle → transformation → SQL Server (values, types, keys, NULLs and money totals checked against Oracle)", async () =>
 {
     var oraPw = Environment.GetEnvironmentVariable("ORACLE_TEST_PASSWORD");
-    if (oraPw is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: ORACLE_TEST_PASSWORD or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (oraPw is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: ORACLE_TEST_PASSWORD or SQLSERVER_TEST_PASSWORD not set)"); return; }
     var oraHost = Environment.GetEnvironmentVariable("ORACLE_TEST_HOST") ?? "localhost";
     var oraUser = Environment.GetEnvironmentVariable("ORACLE_TEST_USER") ?? "daxora";
     var oraService = Environment.GetEnvironmentVariable("ORACLE_TEST_SERVICE") ?? "FREEPDB1";
@@ -9297,7 +9299,7 @@ Test("e2e workflow: Oracle → transformation → SQL Server (values, types, key
 
 Test("e2e workflow: SQL Server join and aggregate → SQL Server (every group equal to the same SQL on the source, orphans kept)", async () =>
 {
-    if (SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
     var dbName = await NewSqlDb(master, "daxora_e2");
     var cs = SqlServerLive(dbName)!;
     try
@@ -9347,7 +9349,7 @@ Test("e2e workflow: SQL Server join and aggregate → SQL Server (every group eq
 
 Test("e2e workflow: PostgreSQL → preparation → SQL Server warehouse (cleaning, duplicates, rejected values, then an incremental upsert)", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
     var sch = "e3_" + Guid.NewGuid().ToString("N")[..8];
     var dbName = await NewSqlDb(master, "daxora_e3");
     var cs = SqlServerLive(dbName)!;
@@ -9432,7 +9434,7 @@ Test("e2e workflow: PostgreSQL → preparation → SQL Server warehouse (cleanin
 
 Test("e2e workflow: CSV → profiling → transformation → PostgreSQL (profile facts, then every value checked against the file)", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { Console.WriteLine("        (skipped: PG_TEST_PORT not set)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { TestCoverage.Omit("        (skipped: PG_TEST_PORT not set)"); return; }
     var sch = "e4_" + Guid.NewGuid().ToString("N")[..8];
     Psql($"CREATE SCHEMA {sch};");
     try
@@ -9482,7 +9484,7 @@ Test("e2e workflow: CSV → profiling → transformation → PostgreSQL (profile
 
 Test("e2e workflow: REST API → incremental extraction → PostgreSQL (two runs, inclusive API filter, no duplicates)", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { Console.WriteLine("        (skipped: PG_TEST_PORT not set)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { TestCoverage.Omit("        (skipped: PG_TEST_PORT not set)"); return; }
     var sch = "e5_" + Guid.NewGuid().ToString("N")[..8];
     Psql($"CREATE SCHEMA {sch};");
     // The API returns records updated at or after updated_since (inclusive, as many APIs do).
@@ -9550,7 +9552,7 @@ Test("e2e workflow: REST API → incremental extraction → PostgreSQL (two runs
 
 Test("e2e workflow: multiple files → star schema → SQL Server warehouse (generated pipelines run; keys, orphans and totals checked)", async () =>
 {
-    if (SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
     var dbName = await NewSqlDb(master, "daxora_e6");
     var cs = SqlServerLive(dbName)!;
     try
@@ -9600,8 +9602,8 @@ Test("e2e workflow: multiple files → star schema → SQL Server warehouse (gen
 
 Test("e2e workflow: PostgreSQL change capture (logical slot) → SQL Server (inserts, updates, deletes, a quiet run, slot position after commit)", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
-    if (Psql("SHOW wal_level;")!.Trim() != "logical") { Console.WriteLine("        (skipped: PostgreSQL runs without wal_level = logical)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (Psql("SHOW wal_level;")!.Trim() != "logical") { TestCoverage.Omit("        (skipped: PostgreSQL runs without wal_level = logical)"); return; }
     var sch = "e7_" + Guid.NewGuid().ToString("N")[..8];
     var dbName = await NewSqlDb(master, "daxora_e7");
     var cs = SqlServerLive(dbName)!;
@@ -9657,7 +9659,7 @@ Test("e2e workflow: PostgreSQL change capture (logical slot) → SQL Server (ins
 
 Test("e2e workflow: ML prediction → PostgreSQL write-back (every stored probability equals the registered model's own scoring)", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { Console.WriteLine("        (skipped: PG_TEST_PORT not set)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { TestCoverage.Omit("        (skipped: PG_TEST_PORT not set)"); return; }
     var sch = "e8_" + Guid.NewGuid().ToString("N")[..8];
     Psql($"CREATE SCHEMA {sch};");
     try
@@ -9702,7 +9704,7 @@ Test("e2e workflow: ML prediction → PostgreSQL write-back (every stored probab
 
 Test("e2e write modes on SQL Server and PostgreSQL: Append, Replace, Recreate, Upsert and History", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
     var sch = "wm_" + Guid.NewGuid().ToString("N")[..8];
     var dbName = await NewSqlDb(master, "daxora_wm");
     var cs = SqlServerLive(dbName)!;
@@ -9832,8 +9834,8 @@ static async Task<long> SqlCount(string cs, string table, bool dirty = false) =>
 
 Test("failure: the agent process is killed mid-load; the load rolls back, the lease expires, the retry loads every row exactly once and the watermark is right", async () =>
 {
-    if (SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
-    if (!File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { Console.WriteLine("        (skipped: build the Runtime project first)"); return; }
+    if (SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (!File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { TestCoverage.Omit("        (skipped: build the Runtime project first)"); return; }
     var dbName = await NewSqlDb(master, "daxora_f1");
     var cs = SqlServerLive(dbName)!;
     using var stack = LiveStack.Create();
@@ -9901,8 +9903,8 @@ Test("failure: the agent process is killed mid-load; the load rolls back, the le
 
 Test("failure: the web server is down while an agent finishes a load; the result is delivered when it is back, so nothing is retried or loaded twice", async () =>
 {
-    if (SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
-    if (!File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { Console.WriteLine("        (skipped: build the Runtime project first)"); return; }
+    if (SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (!File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { TestCoverage.Omit("        (skipped: build the Runtime project first)"); return; }
     var dbName = await NewSqlDb(master, "daxora_f2");
     var cs = SqlServerLive(dbName)!;
     using var stack = LiveStack.Create();
@@ -9974,7 +9976,7 @@ static async Task<RunDetail> RunWithFault(InProcessAgent agent, Guid pipelineId,
 
 Test("failure: database sessions killed mid-read and mid-write (SQL Server and PostgreSQL): the run fails cleanly, the target and watermark are unchanged, the automatic retry is exact", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
     var dbName = await NewSqlDb(master, "daxora_f3");
     var cs = SqlServerLive(dbName)!;
     var sch = "f3_" + Guid.NewGuid().ToString("N")[..8];
@@ -10061,14 +10063,14 @@ Test("failure: database sessions killed mid-read and mid-write (SQL Server and P
 
 Test("failure: the database container is paused mid-load (a network outage) and resumed; the end state is exact, never partial or doubled", async () =>
 {
-    if (SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
     var container = Environment.GetEnvironmentVariable("SQLSERVER_TEST_CONTAINER") ?? "mssql";
     static int Docker(string args)
     {
         try { using var d = Process.Start(new ProcessStartInfo("docker", args) { RedirectStandardOutput = true, RedirectStandardError = true })!; d.WaitForExit(60000); return d.ExitCode; }
         catch (System.ComponentModel.Win32Exception) { return -1; }
     }
-    if (Docker($"inspect {container}") != 0) { Console.WriteLine($"        (skipped: no docker container named {container})"); return; }
+    if (Docker($"inspect {container}") != 0) { TestCoverage.Omit($"        (skipped: no docker container named {container})"); return; }
     var dbName = await NewSqlDb(master, "daxora_f4");
     var cs = SqlServerLive(dbName)!;
     try
@@ -10117,7 +10119,7 @@ Test("failure: the database container is paused mid-load (a network outage) and 
 
 Test("failure: destination constraints (unique key, NOT NULL, CHECK) refuse a load on SQL Server and PostgreSQL; nothing of it is kept and the error names the constraint", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: PG_TEST_PORT or SQLSERVER_TEST_PASSWORD not set)"); return; }
     var dbName = await NewSqlDb(master, "daxora_f5");
     var cs = SqlServerLive(dbName)!;
     var sch = "f5_" + Guid.NewGuid().ToString("N")[..8];
@@ -10339,7 +10341,7 @@ static async Task<List<string>> LedgerRows(string cs, string? pg = null) => pg i
 
 Test("commit ledger: two attempts of one load on SQL Server, PostgreSQL, MySQL, MariaDB and Oracle; the second waits for the fence, then refuses; an older attempt cannot overwrite a newer commit", async () =>
 {
-    if (SqlServerLive() is not { } master || Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { Console.WriteLine("        (skipped: SQL Server or PostgreSQL not configured)"); return; }
+    if (SqlServerLive() is not { } master || Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { TestCoverage.Omit("        (skipped: SQL Server or PostgreSQL not configured)"); return; }
     var dbName = await NewSqlDb(master, "daxora_fl");
     var sch = "fl_" + Guid.NewGuid().ToString("N")[..8];
     Psql($"CREATE SCHEMA {sch};");
@@ -10601,21 +10603,21 @@ static async Task FencingScenario(string master, WriteMode mode, string scenario
 foreach (var mode in new[] { WriteMode.Append, WriteMode.Replace, WriteMode.Upsert, WriteMode.History })
     Test($"effectively once, {mode} on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing", async () =>
     {
-        if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { Console.WriteLine("        (skipped: SQL Server or the Runtime build missing)"); return; }
+        if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { TestCoverage.Omit("        (skipped: SQL Server or the Runtime build missing)"); return; }
         await FencingScenario(master, mode, "crash");
     });
 
 foreach (var mode in new[] { WriteMode.Append, WriteMode.Replace, WriteMode.Upsert, WriteMode.History })
     Test($"effectively once, {mode} on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing", async () =>
     {
-        if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { Console.WriteLine("        (skipped: SQL Server or the Runtime build missing)"); return; }
+        if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { TestCoverage.Omit("        (skipped: SQL Server or the Runtime build missing)"); return; }
         await FencingScenario(master, mode, "ack");
     });
 
 foreach (var mode in new[] { WriteMode.Append, WriteMode.Replace, WriteMode.Upsert, WriteMode.History })
     Test($"effectively once, {mode} on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands", async () =>
     {
-        if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { Console.WriteLine("        (skipped: SQL Server or the Runtime build missing)"); return; }
+        if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { TestCoverage.Omit("        (skipped: SQL Server or the Runtime build missing)"); return; }
         await FencingScenario(master, mode, "partition");
     });
 
@@ -10623,7 +10625,7 @@ foreach (var mode in new[] { WriteMode.Append, WriteMode.Replace, WriteMode.Upse
     foreach (var scenario in new[] { "crash", "ack", "partition" })
         Test($"effectively once, {mode} on PostgreSQL: {scenario switch { "crash" => "the agent dies right after COMMIT", "ack" => "the commit acknowledgement is lost", _ => "cut off with the load open, the retry starts, both try to commit" }}; one load lands", async () =>
         {
-            if (SqlServerLive() is not { } master || Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { Console.WriteLine("        (skipped: SQL Server, PostgreSQL or the Runtime build missing)"); return; }
+            if (SqlServerLive() is not { } master || Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { TestCoverage.Omit("        (skipped: SQL Server, PostgreSQL or the Runtime build missing)"); return; }
             await FencingScenario(master, mode, scenario, postgres: true);
         });
 
@@ -10780,20 +10782,20 @@ foreach (var mode in new[] { WriteMode.Append, WriteMode.Replace, WriteMode.Upse
     foreach (var scenario in new[] { "restarts", "recovered" })
         Test($"effectively once, {mode} on SQL Server: {(scenario == "restarts" ? "the web app restarts three times during the load and is down when the agent commits and reports" : "the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded")}", async () =>
         {
-            if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { Console.WriteLine("        (skipped: SQL Server or the Runtime build missing)"); return; }
+            if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { TestCoverage.Omit("        (skipped: SQL Server or the Runtime build missing)"); return; }
             await FencingRecoveryScenario(master, mode, scenario);
         });
 
 foreach (var mode in new[] { WriteMode.Append, WriteMode.Replace })
     Test($"effectively once, {mode} on SQL Server: a stalled older attempt wakes up after a newer run committed; the ledger refuses it", async () =>
     {
-        if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { Console.WriteLine("        (skipped: SQL Server or the Runtime build missing)"); return; }
+        if (SqlServerLive() is not { } master || !File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0", "DataEngineering.Runtime.dll"))) { TestCoverage.Omit("        (skipped: SQL Server or the Runtime build missing)"); return; }
         await FencingRecoveryScenario(master, mode, "stale");
     });
 
 Test("PostgreSQL History (SCD2): insert, update, unchanged, duplicate key, NULL change, delete, rollback, reconciliation, and one current version per key", async () =>
 {
-    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { Console.WriteLine("        (skipped: PG_TEST_PORT not set)"); return; }
+    if (Environment.GetEnvironmentVariable("PG_TEST_PORT") is null) { TestCoverage.Omit("        (skipped: PG_TEST_PORT not set)"); return; }
     var sch = "h2_" + Guid.NewGuid().ToString("N")[..8];
     Psql($"CREATE SCHEMA {sch};");
     try
@@ -11124,7 +11126,7 @@ foreach (var kind in new[] { "postgres", "sqlserver-ct", "sqlserver-cdc", "oracl
             : kind == "oracle-clock" && Environment.GetEnvironmentVariable("ORACLE_TEST_DOCKER") is null ? "ORACLE_TEST_DOCKER (the Oracle container, to revoke the SCN grant)"
             : kind == "mysql" && Environment.GetEnvironmentVariable("MYSQL_TEST_SOCKET") is null ? "MYSQL_TEST_SOCKET"
             : kind == "mariadb" && Environment.GetEnvironmentVariable("MARIADB_TEST_SOCKET") is null ? "MARIADB_TEST_SOCKET" : null;
-        if (missing is not null) { Console.WriteLine($"        (skipped: {missing} not set)"); return; }
+        if (missing is not null) { TestCoverage.Omit($"        (skipped: {missing} not set)"); return; }
         await CdcEndToEnd(kind);
     });
 
@@ -11146,7 +11148,7 @@ static string Sh(string command, bool check = true)
 /// </summary>
 Test("remote agent on an isolated network host: HTTPS with a private CA, registration, package verification, network database access, latency, a 60 s network cut, a 150 s control-plane outage at completion, agent restart, web restart, a long job", async () =>
 {
-    if (Environment.GetEnvironmentVariable("REMOTE_AGENT_TEST") is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: REMOTE_AGENT_TEST or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (Environment.GetEnvironmentVariable("REMOTE_AGENT_TEST") is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: REMOTE_AGENT_TEST or SQLSERVER_TEST_PASSWORD not set)"); return; }
     var tag = Guid.NewGuid().ToString("N")[..6];
     var dbName = await NewSqlDb(master, "daxora_ra");
     var cs = SqlServerLive(dbName)!;
@@ -11404,7 +11406,7 @@ static async Task CompletionPatienceScenario(string master, int outageMinutes)
 foreach (var minutes in new[] { 29, 32 })
     Test($"completion patience in real time: the control plane is unreachable for {minutes} minutes after the agent commits; {(minutes < 30 ? "the agent is still sending its result and it is accepted" : "the agent has given up; the retry finds the load in the ledger")}; one load lands", async () =>
     {
-        if (Environment.GetEnvironmentVariable("LONG_OUTAGE_TEST") is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: LONG_OUTAGE_TEST or SQLSERVER_TEST_PASSWORD not set)"); return; }
+        if (Environment.GetEnvironmentVariable("LONG_OUTAGE_TEST") is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: LONG_OUTAGE_TEST or SQLSERVER_TEST_PASSWORD not set)"); return; }
         await CompletionPatienceScenario(master, minutes);
     });
 
@@ -11570,7 +11572,7 @@ Test("guided scenario C and E: PostgreSQL orders → upsert on the key, incremen
     d = await g.SetScheduleAsync(d.Id, d.Version, GuidedRefresh.Weekly, "06:00", null, true);
     d = await g.BuildAsync(d.Id, d.Version);
     Assert.True(d.PipelineId is not null && d.ScheduleId is not null, string.Join(" | ", d.Warnings));
-    if (!live) { Console.WriteLine("        (run part skipped: PG_TEST_PORT / PG_TEST_PASSWORD not set)"); return; }
+    if (!live) { TestCoverage.Omit("        (run part skipped: PG_TEST_PORT / PG_TEST_PASSWORD not set)"); return; }
     var agent = await InProcessAgents.CreateAsync(h);
     var (_, r1) = await g.RunAsync(d.Id);
     var f1 = await agent.DrainAsync(r1.Run.Id);
@@ -11627,7 +11629,7 @@ Test("guided scenario F: drafts resume where they stopped, two people cannot sav
 Test("guided V2.1 acceptance: Oracle customer, sales, product and location → SQL Server monthly sales warehouse through one scenario, verified in the database", async () =>
 {
     var oraPw = Environment.GetEnvironmentVariable("ORACLE_TEST_PASSWORD");
-    if (oraPw is null || SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: ORACLE_TEST_PASSWORD or SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (oraPw is null || SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: ORACLE_TEST_PASSWORD or SQLSERVER_TEST_PASSWORD not set)"); return; }
     var oraHost = Environment.GetEnvironmentVariable("ORACLE_TEST_HOST") ?? "localhost";
     var oraUser = Environment.GetEnvironmentVariable("ORACLE_TEST_USER") ?? "daxora";
     var oraService = Environment.GetEnvironmentVariable("ORACLE_TEST_SERVICE") ?? "FREEPDB1";
@@ -11762,7 +11764,7 @@ Test("guided V2.1 acceptance: Oracle customer, sales, product and location → S
 Test("live LLM evaluation of guided planning (configured model, real Oracle metadata): table, column, grain, clarification, invented-name rejection, latency and tokens", async () =>
 {
     var oraPw = Environment.GetEnvironmentVariable("ORACLE_TEST_PASSWORD");
-    if (oraPw is null) { Console.WriteLine("        (skipped: ORACLE_TEST_PASSWORD not set)"); return; }
+    if (oraPw is null) { TestCoverage.Omit("        (skipped: ORACLE_TEST_PASSWORD not set)"); return; }
     var ocs = $"User Id=daxora;Password={oraPw};Data Source=localhost:1521/FREEPDB1";
     string Drop(string t) => $"BEGIN EXECUTE IMMEDIATE 'DROP TABLE {t} PURGE'; EXCEPTION WHEN OTHERS THEN NULL; END;";
     await OraExec(ocs, Drop("SALES"), Drop("CUSTOMERS"), Drop("PRODUCTS"), Drop("LOCATIONS"), Drop("STAFF_NOTES"),
@@ -12056,8 +12058,8 @@ Test("scheduler reliability: repeated and concurrent triggers start one run; a s
 
 Test("V2.2 security over HTTP against the running web app: every endpoint refuses anonymous, wrong-token and cross-pipeline calls; a real run leaves no password in any log", async () =>
 {
-    if (SqlServerLive() is not { } master) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
-    if (!File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Web", "bin", "Debug", "net8.0", "DataEngineering.Web.dll"))) { Console.WriteLine("        (skipped: build the Web project first)"); return; }
+    if (SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (!File.Exists(Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Web", "bin", "Debug", "net8.0", "DataEngineering.Web.dll"))) { TestCoverage.Omit("        (skipped: build the Web project first)"); return; }
     var dbName = await NewSqlDb(master, "daxora_sec");
     var cs = SqlServerLive(dbName)!;
     using var stack = LiveStack.Create();
@@ -12135,7 +12137,7 @@ Test("V2.2 security over HTTP against the running web app: every endpoint refuse
 Test("V2.2 database pairs, 200,000 rows each (Oracle, SQL Server, PostgreSQL and a file → SQL Server; SQL Server and Oracle → PostgreSQL): discovery, initial load, incremental upsert of changed and new rows, a rerun, reconciliation in the destination", async () =>
 {
     var oraPw = Environment.GetEnvironmentVariable("ORACLE_TEST_PASSWORD");
-    if (SqlServerLive() is not { } master || Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || oraPw is null) { Console.WriteLine("        (skipped: SQLSERVER_TEST_PASSWORD, PG_TEST_PORT and ORACLE_TEST_PASSWORD are all needed)"); return; }
+    if (SqlServerLive() is not { } master || Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || oraPw is null) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD, PG_TEST_PORT and ORACLE_TEST_PASSWORD are all needed)"); return; }
     const int N = 200_000;
     var tag = Guid.NewGuid().ToString("N")[..6];
     var ocs = $"User Id=daxora;Password={oraPw};Data Source=localhost:1521/FREEPDB1";
@@ -12255,7 +12257,7 @@ Test("V2.2 mail: STARTTLS with a CA-issued certificate and a login; a wrong pass
 {
     var certPath = Environment.GetEnvironmentVariable("SMTP_TEST_CERT");
     var roguePath = Environment.GetEnvironmentVariable("SMTP_TEST_ROGUE_CERT");
-    if (certPath is null || roguePath is null) { Console.WriteLine("        (skipped: SMTP_TEST_CERT and SMTP_TEST_ROGUE_CERT not set; the issuing CA must be trusted through SSL_CERT_FILE)"); return; }
+    if (certPath is null || roguePath is null) { TestCoverage.Omit("        (skipped: SMTP_TEST_CERT and SMTP_TEST_ROGUE_CERT not set; the issuing CA must be trusted through SSL_CERT_FILE)"); return; }
     var cert = new System.Security.Cryptography.X509Certificates.X509Certificate2(certPath, "");
     var rogue = new System.Security.Cryptography.X509Certificates.X509Certificate2(roguePath, "");
     const string Pw = "Mail-Secret-7781";
@@ -12660,15 +12662,22 @@ Test("guided V2.1 scenario E/H: a warehouse of CSV files runs as one scenario; i
 
 static bool AnalyzeOk(PipelineAppService svc, PipelineDefinition d) => PipelineAppService.AnalyzeFlow(d).Ok;
 
-var failed = 0;
+int failed = 0, passed = 0, skipped = 0, partial = 0;
 // TEST_FILTER=text runs only the tests whose name contains it (quick iterations); the full run is the default.
 if (Environment.GetEnvironmentVariable("TEST_FILTER") is { Length: > 0 } only) tests.RemoveAll(t => !t.Name.Contains(only, StringComparison.OrdinalIgnoreCase));
 foreach (var (name, body) in tests)
 {
-    try { await body(); Console.WriteLine($"  PASS  {name}"); }
+    TestCoverage.Reset();
+    try
+    {
+        await body();
+        if (!TestCoverage.Omitted) { passed++; Console.WriteLine($"  PASS  {name}"); }
+        else if (TestCoverage.Checked) { partial++; Console.WriteLine($"  PARTIAL  {name}"); }
+        else { skipped++; Console.WriteLine($"  SKIP  {name}"); }
+    }
     catch (Exception ex) { failed++; Console.WriteLine($"  FAIL  {name}\n        {ex.GetType().Name}: {ex.Message}{(ex is NullReferenceException || Environment.GetEnvironmentVariable("TEST_STACK") is not null ? "\n" + ex.StackTrace : "")}"); }
 }
-Console.WriteLine($"\n{tests.Count - failed} passed, {failed} failed");
+Console.WriteLine($"\n{passed} passed, {failed} failed, {skipped} skipped, {partial} partial");
 return failed == 0 ? 0 : 1;
 
 // ------------------------------------------------------------------ helpers
@@ -13172,16 +13181,24 @@ sealed class Harness : IDisposable
     public bool CallerOwnsData { get; init; }
 }
 
+static class TestCoverage
+{
+    public static bool Omitted { get; private set; }
+    public static bool Checked { get; set; }
+    public static void Reset() { Omitted = false; Checked = false; }
+    public static void Omit(string reason) { Omitted = true; Console.WriteLine(reason); }
+}
+
 static class Assert
 {
-    public static void True(bool c, string what) { if (!c) throw new Exception("Expected true: " + what); }
-    public static void False(bool c, string what) { if (c) throw new Exception("Expected false: " + what); }
-    public static void Equal<T>(T expected, T actual) { if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"Expected <{expected}> but got <{actual}>"); }
+    public static void True(bool c, string what) { TestCoverage.Checked = true; if (!c) throw new Exception("Expected true: " + what); }
+    public static void False(bool c, string what) { TestCoverage.Checked = true; if (c) throw new Exception("Expected false: " + what); }
+    public static void Equal<T>(T expected, T actual) { TestCoverage.Checked = true; if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"Expected <{expected}> but got <{actual}>"); }
 
     public static async Task<T> Throws<T>(Func<Task> action) where T : Exception
     {
         try { await action(); }
-        catch (T ex) { return ex; }
+        catch (T ex) { TestCoverage.Checked = true; return ex; }
         catch (Exception ex) { throw new Exception($"Expected {typeof(T).Name} but got {ex.GetType().Name}: {ex.Message}"); }
         throw new Exception($"Expected {typeof(T).Name} but nothing was thrown");
     }

@@ -125,7 +125,7 @@ internal sealed class LimitedReader(IRowReader inner, long max) : IRowReader
     public ValueTask DisposeAsync() => inner.DisposeAsync();
 }
 
-public sealed class PostgresConnector : AdoWritableConnector, IChangeStreamAdmin, ISourceStatistics
+public sealed partial class PostgresConnector : AdoWritableConnector, IDeclaredSchemaSource, IChangeStreamAdmin, ISourceStatistics
 {
     public const string Key = "postgresql";
     protected internal override string FactoryType => "Npgsql.NpgsqlFactory, Npgsql";

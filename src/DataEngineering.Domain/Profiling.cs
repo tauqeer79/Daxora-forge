@@ -49,13 +49,17 @@ public sealed class ColumnProfile
     public bool Is(ColumnFlags f) => (Flags & f) == f;
 }
 
-public sealed record DeclaredColumn(string Name, string Type, int MaxLength, int Precision, int Scale, bool Nullable);
+public sealed record DeclaredColumn(string Name, string Type, int MaxLength, int Precision, int Scale, bool Nullable)
+{
+    public string? Description { get; init; }
+}
 public sealed record IndexMember(string Name, int Ordinal, bool Included);
 public sealed record CatalogIndex(string Name, bool Primary, bool Unique, bool UniqueConstraint, bool Disabled, string? Filter, List<IndexMember> Columns);
 public sealed record ForeignKeyMember(string Source, string Target);
 public sealed record CatalogForeignKey(string Name, string TargetPath, bool Disabled, bool Untrusted, List<ForeignKeyMember> Columns);
 public sealed record DeclaredSchema(List<DeclaredColumn> Columns, List<CatalogIndex> Indexes, List<CatalogForeignKey> ForeignKeys)
 {
+    public string? Description { get; init; }
     public IReadOnlyList<string> PrimaryColumns() => Indexes.SingleOrDefault(i => i.Primary && !i.Disabled)?.Columns
         .Where(c => !c.Included && c.Ordinal > 0).OrderBy(c => c.Ordinal).Select(c => c.Name).ToArray() ?? [];
 }

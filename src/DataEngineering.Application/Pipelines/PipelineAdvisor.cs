@@ -316,7 +316,7 @@ public sealed class PipelineAdvisor(IConnectionRepository connectionStore, IPipe
     }
 
     /// <summary>Saves an earlier version's design as a new version (nothing is deleted).</summary>
-    public async Task<AdviceOutcome> RestoreAsync(Guid pipelineId, int version, CancellationToken ct = default)
+    public async Task<AdviceOutcome> RestoreAsync(Guid pipelineId, int version, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         var p = await pipelines.GetAsync(pipelineId, ct);
@@ -324,7 +324,7 @@ public sealed class PipelineAdvisor(IConnectionRepository connectionStore, IPipe
         if (v.DesignJson is null) throw new ValidationException($"Version {version} was saved before designs were kept with versions, so it cannot be restored.");
         var old = System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(v.DesignJson, Operations.DesignJson.Options)!;
         old.Id = p.Id; old.Name = p.Name; old.ProjectId = p.ProjectId;
-        var saved = await pipelines.SaveAsync(old, ct);
+        var saved = await pipelines.SaveAsync(old, ct, expectedRevision);
         if (!saved.NewVersion) return new($"The current design is already the same as version {version}.", saved.Version, false);
         await NoteAsync(p.Id, saved.Version, $"Restored version {version}", ct);
         var live = await deployments.AutoDeployAsync(saved, $"restored version {version} (Development)", ct);

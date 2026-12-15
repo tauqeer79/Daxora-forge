@@ -10,6 +10,9 @@ namespace DataEngineering.Web.Auth;
 
 public static class DesignerEndpoints
 {
+    public sealed record Revision(DateTimeOffset Expected);
+    public sealed record OtherObject(Guid ConnectionId,string Path);
+    public sealed record StepPrompt(PipelineDefinition Design,int Index,string Instruction);
     public sealed record DeploymentRequest(int Version, string? Note);
     public sealed record SavePipeline(DateTimeOffset Revision, PipelineDefinition Design);
     public sealed record SaveEntity(DateTimeOffset Revision, string Name, string Description, EntityRole Role, string Grain);
@@ -18,12 +21,22 @@ public static class DesignerEndpoints
 
     internal static object Document(PipelineDefinition design, bool canEdit) => new {
         design, canEdit, loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
+        options = new Dictionary<string,string[]> {
+            ["canonical"]=Enum.GetNames<CanonicalType>(), ["aggregate"]=Enum.GetNames<AggregateFunction>(),
+            ["window"]=Enum.GetNames<WindowFunction>(), ["textCase"]=Enum.GetNames<TextCase>(),
+            ["nullAction"]=Enum.GetNames<NullAction>(), ["join"]=Enum.GetNames<JoinType>(),
+            ["onError"]=Enum.GetNames<OnConversionError>(), ["aiTask"]=Enum.GetNames<AiTask>(),
+            ["aiOnFailure"]=Enum.GetNames<AiOnFailure>(), ["promptOutput"]=Enum.GetNames<PromptOutput>(),
+            ["qualityKind"]=Enum.GetNames<QualityRuleKind>(), ["severity"]=Enum.GetNames<QualitySeverity>(),
+            ["inputType"]=Enum.GetNames<RunInputType>(), ["drift"]=Enum.GetNames<DriftPolicy>()
+        },
         kinds = Enum.GetValues<StepKind>().Select(k => new { value = (int)k, name = k.ToString() })
     };
 
     public static void MapDesignerEndpoints(this RouteGroupBuilder api)
     {
         api.MapDesignCatalog();
+        api.MapEngineeringScreens();
         api.MapGet("/designer/pipelines/{id:guid}", async (Guid id, PipelineAppService pipelines, CancellationToken ct) =>
         {
             var design = await pipelines.GetAsync(id, ct);
@@ -35,13 +48,14 @@ public static class DesignerEndpoints
             if (draft.Id != id) return Results.BadRequest("Pipeline identifier mismatch.");
             return Results.Ok(new { errors = PipelineCompiler.Validate(draft) });
         });
-        api.MapPut("/designer/pipelines/{id:guid}", async (Guid id, SavePipeline input, PipelineAppService pipelines, CancellationToken ct) =>
+        api.MapPut("/designer/pipelines/{id:guid}", async (Guid id, SavePipeline input, PipelineAppService pipelines, DeploymentAppService deploy, CancellationToken ct) =>
         {
             if (input.Design.Id != id) return Results.BadRequest("Pipeline identifier mismatch.");
             var existing = await pipelines.GetAsync(id, ct);
             if (existing.UpdatedAt != input.Revision) return Results.Conflict("Reload the pipeline to see the newer version.");
             var saved = await pipelines.SaveAsync(input.Design, ct, input.Revision);
-            return Results.Ok(new { saved.Version, saved.NewVersion, design = saved.Pipeline });
+            var deployed = await deploy.AutoDeployAsync(saved, "Auto-deployed on save (Development)", ct);
+            return Results.Ok(new { saved.Version, saved.NewVersion, deployed, design = await pipelines.GetAsync(id, ct) });
         });
         api.MapPost("/designer/pipelines/{id:guid}/preview", async (Guid id, Guid? branch, int? steps,
             PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct) =>
@@ -65,6 +79,27 @@ public static class DesignerEndpoints
                 runs = (await runs.ListAsync(id, 25, ct)).Select(r => new { r.Id, r.Version, status = r.Status.ToString(), r.QueuedAt, r.StartedAt, r.EndedAt, r.RowsWritten })
             });
         });
+        api.MapGet("/designer/pipelines/{id:guid}/comparison", async (Guid id,int before,int after,PipelineAppService svc,CancellationToken ct) =>
+        {
+            await svc.GetAsync(id,ct);
+            var versions=await svc.VersionsAsync(id,ct);
+            PipelineDefinition? Read(int version) => versions.FirstOrDefault(v=>v.Version==version)?.DesignJson is {} json
+                ? System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(json,DesignJson.Options) : null;
+            var left=Read(before);var right=Read(after);
+            if(left is null||right is null)return Results.BadRequest("The selected version does not contain a stored design.");
+            return Results.Ok(await svc.CompareAsync(left,right,200,ct));
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/versions/{version:int}/restore",async(Guid id,int version,Revision revision,PipelineAdvisor advisor,CancellationToken ct)=>
+            Results.Ok(await advisor.RestoreAsync(id,version,ct,revision.Expected)));
+        api.MapPost("/designer/pipelines/{id:guid}/draft-steps",async(Guid id,StepPrompt input,PipelineAppService pipelines,StepAssistant assistant,CancellationToken ct)=>{
+            var original=await pipelines.GetAsync(id,ct);
+            if(!await pipelines.CanEditAsync(id,ct))return Results.Forbid();
+            if(input.Design.Id!=id||input.Design.Source.ConnectionId!=original.Source.ConnectionId)return Results.BadRequest("Choose the saved source before requesting suggestions.");
+            var draft=await assistant.DraftAsync(input.Design,input.Index,null,null,input.Instruction,false,ct);
+            return Results.Ok(new {draft.Steps,draft.Explanation,draft.Problems});
+        });
+        api.MapPost("/designer/pipelines/other",async(OtherObject input,PipelineAppService svc,CancellationToken ct)=>
+            Results.Ok(await svc.DescribeOtherAsync(input.ConnectionId,input.Path,ct)));
         api.MapPost("/designer/pipelines/{id:guid}/deploy", async (Guid id, DeploymentRequest input, PipelineAppService pipelines, DeploymentAppService deployments, CancellationToken ct) =>
         {
             await pipelines.GetAsync(id, ct);
@@ -120,6 +155,10 @@ public static class DesignerEndpoints
         });
     }
 }
+
+
+
+
 
 
 

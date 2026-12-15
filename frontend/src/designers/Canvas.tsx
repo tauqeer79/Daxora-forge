@@ -30,6 +30,9 @@ type Props = {
   onSelect: (id: string) => void;
   onEdge?: (id: string) => void;
   onConnect?: (connection: Connection) => void;
+  offsets?: Record<string, { x: number; y: number }>;
+  onMove?: (id: string, dx: number, dy: number) => void;
+  onReset?: () => void;
 };
 export function Canvas({
   cards,
@@ -38,6 +41,9 @@ export function Canvas({
   onSelect,
   onEdge,
   onConnect,
+  offsets,
+  onMove,
+  onReset,
 }: Props) {
   const [search, setSearch] = useState("");
   const [layoutVersion, layoutAgain] = useState(0);
@@ -66,11 +72,16 @@ export function Canvas({
     );
   }, [topology, layoutVersion]);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const original = (id: string) => {
+    const p = layout.get(id) ?? { x: 0, y: 0 },
+      d = offsets?.[id];
+    return { x: p.x + (d?.x ?? 0), y: p.y + (d?.y ?? 0) };
+  };
   useEffect(() => {
     setNodes(
       cards.map((c) => ({
         id: c.id,
-        position: positions.current.get(c.id) ?? layout.get(c.id)!,
+        position: positions.current.get(c.id) ?? original(c.id),
         data: {
           label: (
             <>
@@ -88,7 +99,7 @@ export function Canvas({
         sourcePosition: Position.Right,
       })),
     );
-  }, [layout, cards, selected, setNodes]);
+  }, [layout, cards, selected, setNodes, offsets]);
   const edges: Edge[] = links.map((e) => ({
     ...e,
     markerEnd: { type: MarkerType.ArrowClosed },
@@ -97,7 +108,7 @@ export function Canvas({
   }));
   function focus(id: string) {
     onSelect(id);
-    const pos = positions.current.get(id) ?? layout.get(id);
+    const pos = positions.current.get(id) ?? original(id);
     if (pos)
       void client?.setCenter(pos.x + 110, pos.y + 37, {
         zoom: 1,
@@ -137,6 +148,7 @@ export function Canvas({
         <button
           onClick={() => {
             positions.current.clear();
+            onReset?.();
             layoutAgain((x) => x + 1);
             requestAnimationFrame(
               () => void client?.fitView({ duration: 150 }),
@@ -165,7 +177,15 @@ export function Canvas({
           onEdgeClick={(_, e) => onEdge?.(e.id)}
           onConnect={onConnect}
           nodesConnectable={!!onConnect}
-          onNodeDragStop={(_, n) => positions.current.set(n.id, n.position)}
+          onNodeDragStop={(_, n) => {
+            const previous = positions.current.get(n.id) ?? original(n.id);
+            positions.current.set(n.id, n.position);
+            onMove?.(
+              n.id,
+              n.position.x - previous.x,
+              n.position.y - previous.y,
+            );
+          }}
           deleteKeyCode={null}
         >
           <Background />

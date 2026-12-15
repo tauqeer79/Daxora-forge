@@ -38,7 +38,7 @@ internal static class DesignCatalogEndpoints
                         target = $"{p.Target.Schema}.{p.Target.Table}", p.CurrentVersion, p.DeployedVersion, p.IsDisabled, s.CanEdit,
                         canRun = http.User.Can(Permission.RunPipelines) && scope.CanRun(p.ProjectId),
                         status = s.LastRun?.Status.ToString(), runId = s.LastRun?.Id,
-                        inputs = p.Inputs.Select(i => new { i.Name, i.Label, i.Required, i.Default, i.Choices }) };
+                        inputs = p.Inputs.Select(i => new { i.Name, i.Label, i.Required, i.Default, i.Choices, type = i.Type.ToString(), i.Help }) };
                 })
             });
         });
@@ -130,4 +130,5 @@ internal static class DesignCatalogEndpoints
     private static object Step(PipelineDefinition p,StepDefinition s,int i,string? branch)=>new {pipelineId=p.Id,pipeline=p.Name,branch,index=i+1,s.Id,s.Name,kind=s.Kind.ToString(),s.Enabled,description=s.Describe()};
     private static object Job(ProfileJob j)=>new {j.Id,j.ModelId,j.ModelName,j.Progress,j.Error,status=j.Status.ToString(),j.Submitted,j.ProfileIds,j.Paths,j.TargetConnectionId,j.TargetSchema,j.GeneratedPipelines,j.ScenarioId};
 }
+
 

@@ -1,0 +1,27 @@
+{
+  "checks": [
+    "Independent /discovery",
+    "Live source preview renders exactly two venue rows",
+    "Independent /catalog",
+    "Catalog item URL retains exact source identity",
+    "Catalog owner persists after reload",
+    "Independent /prepare/4d6a1bba-c36b-4717-b7c0-5a15fd538199",
+    "Preparation preview contains independently expected source row count",
+    "Undo and persisted preparation emit ordinary rename transformation",
+    "Independent /run-forms",
+    "Parameterized run executed saved prepared version",
+    "Independent /library",
+    "Code library SQL create and update persisted",
+    "Deleted SQL snippet disappears",
+    "Independent /flow",
+    "Graph uses actual backend nodes and links",
+    "Node selection retrieves operational evidence",
+    "Flow presentation mode hides editing panel",
+    "Independent /step-groups",
+    "Step group catalog response is real"
+  ],
+  "run": "200235",
+  "run_id": "adb4a191-bcc8-4254-aacf-8f875e30eaa9",
+  "destination": "designer_prepare_200235.venue",
+  "status": "passed"
+}

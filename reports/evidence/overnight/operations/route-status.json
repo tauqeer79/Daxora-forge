@@ -16,13 +16,13 @@
   },
   "/backfills": {
     "status": "User operations verified",
-    "evidence": "Opened the authenticated list and checked create form guards. schedule-crud-audit.json",
-    "remaining": "Actual queued range loads and policy changes remain unverified through this screen."
+    "evidence": "Authenticated creation, concurrent daily range, browser close, cancellation, retry, independent QA host restart and completed detail. SQL Server reconciled 4 groups, 5 transactions and 56.45. backfill-reconcile.json and backfill-worker-restart.json",
+    "remaining": "Selective retry after a mixture of failed and successful partitions requires additional verification."
   },
   "/backfills/:id": {
-    "status": "API integration implemented",
-    "evidence": "Detail API and React progress, range rows, run links and controls compiled.",
-    "remaining": "An actual backfill detail page with a completed range has not yet passed a browser test."
+    "status": "User operations verified",
+    "evidence": "Authenticated creation, concurrent daily range, browser close, cancellation, retry, independent QA host restart and completed detail. SQL Server reconciled 4 groups, 5 transactions and 56.45. backfill-reconcile.json and backfill-worker-restart.json",
+    "remaining": "Selective retry after a mixture of failed and successful partitions requires additional verification."
   },
   "/admin/audit": {
     "status": "User operations verified",
@@ -111,8 +111,8 @@
   },
   "/deployments": {
     "status": "User operations verified",
-    "evidence": "Exported a checksum-verified release, previewed it and blocked missing mappings. scenario-deployment-quality.json",
-    "remaining": "Cross-environment import with successful mapping and independent approval still needs an end-to-end browser test."
+    "evidence": "Exported development release to independent QA, mapped both connection IDs, verified pending approval, HTTP 400 for self-approval, and successful second-operator deployment. qa-release.json",
+    "remaining": "Provider-specific release deployment and rollback across other environments remain unverified."
   },
   "/data-quality": {
     "status": "User operations verified",

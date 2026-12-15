@@ -1,0 +1,14 @@
+{
+  "status": "Succeeded",
+  "from": "2026-10-01",
+  "toExclusive": "2026-10-03",
+  "elapsedSeconds": 2.01,
+  "continuedAfterClosingBrowserTab": true,
+  "partitions": 2,
+  "rowsWritten": 4,
+  "destination": {
+    "groups": 4,
+    "transactions": 5,
+    "amount": "56.45"
+  }
+}

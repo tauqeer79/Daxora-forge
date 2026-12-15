@@ -1,0 +1,12 @@
+{
+  "source": "isolated Development file store",
+  "destination": "independent QA file store",
+  "differentConnectionIds": true,
+  "mappedSourceAndDestination": true,
+  "version": 1,
+  "initiallyDeployed": false,
+  "approvalPending": true,
+  "selfApprovalHttpStatus": 400,
+  "secondReviewerRole": "Operator",
+  "approvedVersion": 1
+}

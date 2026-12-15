@@ -142,16 +142,17 @@ function ReleaseImport({
   });
   const apply = useMutation({
     mutationFn: () =>
-      upload<{ name: string; version: number; deployed: boolean }>(
-        "release/import",
-        file!,
-        {
-          ...Object.fromEntries(
-            Object.entries(mapping).map(([k, v]) => ["map:" + k, v]),
-          ),
-          deploy: String(deploy),
-        },
-      ),
+      upload<{
+        name: string;
+        version: number;
+        deployed: boolean;
+        awaitingApproval: boolean;
+      }>("release/import", file!, {
+        ...Object.fromEntries(
+          Object.entries(mapping).map(([k, v]) => ["map:" + k, v]),
+        ),
+        deploy: String(deploy),
+      }),
     onSuccess: (r) =>
       saved(
         t("Imported") +
@@ -159,7 +160,11 @@ function ReleaseImport({
           r.name +
           " v" +
           r.version +
-          (r.deployed ? " · " + t("deployed") : ""),
+          (r.deployed
+            ? " · " + t("deployed")
+            : r.awaitingApproval
+              ? " · " + t("Awaiting approval")
+              : ""),
       ),
     gcTime: 0,
   });

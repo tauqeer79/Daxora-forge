@@ -113,8 +113,8 @@ internal static partial class OperationsScreenEndpoints
                 if(!Guid.TryParse(field.Key[4..],out var src)||!Guid.TryParse(field.Value,out var dst))throw new ValidationException("Choose a valid connection mapping.");
                 mapping[src]=dst;
             }
-            var(p,version,deployment)=await deploy.ImportAsync(file,mapping,string.Equals(form["deploy"],"true",StringComparison.OrdinalIgnoreCase),ct);
-            return new {p.Name,version,Deployed=deployment!=null};
+            var(p,version,_)=await deploy.ImportAsync(file,mapping,string.Equals(form["deploy"],"true",StringComparison.OrdinalIgnoreCase),ct);
+            return new { p.Name, version, Deployed = p.DeployedVersion == version, AwaitingApproval = p.PendingDeploy?.Version == version };
         });
     }
     private static object ExecutionDto(ScenarioExecution e,DisplayClock clock)=>new {e.Id,e.Trigger,Status=e.Status.ToString(),Started=clock.Format(e.StartedAt),Ended=clock.Format(e.EndedAt),Steps=e.Steps.Select(s=>new{s.Index,s.Pipeline,s.RunId,s.Outcome,At=clock.Format(s.At)})};

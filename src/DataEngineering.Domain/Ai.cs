@@ -22,12 +22,20 @@ public sealed record DipColumn(
 public sealed record DipObject(string Name, long RowsProfiled, bool CompleteScan, double DuplicateRowPct, IReadOnlyList<DipColumn> Columns)
 {
     public string? CatalogDescription { get; init; }
+    public string? RefreshEvidence { get; init; }
+    public string? ChangeMarker { get; init; }
+    public IReadOnlyList<WarehouseProfileFinding> QualityEvidence { get; init; } = [];
     public IReadOnlyList<string> DeclaredPrimaryKey { get; init; } = [];
 }
 
 public sealed record DipRelationship(string From, string To, double Coverage, string Cardinality, bool TargetUnique)
 {
     public IReadOnlyList<ForeignKeyMember> Members { get; init; } = [];
+    public string? DeclaredConstraint { get; init; }
+    public bool Exact { get; init; }
+    public long? OrphanRows { get; init; }
+    public long? NullRows { get; init; }
+    public string? ReviewStatus { get; init; }
 }
 
 public sealed record DataIntelligencePackage(
@@ -38,7 +46,10 @@ public sealed record DataIntelligencePackage(
 
 // ------------------------------------------------------------------ validated AI output
 
-public sealed record AiTable(string Object, string BusinessName, string Role, string Grain, string Description, double Confidence, string Reasoning);
+public sealed record AiTable(string Object, string BusinessName, string Role, string Grain, string Description, double Confidence, string Reasoning)
+{
+    public WarehouseOperationalAdvice? OperationalAdvice { get; init; }
+}
 
 public sealed record AiColumn(string Object, string Column, string FriendlyName, string Semantic, string Aggregation, double Confidence, string Reasoning);
 

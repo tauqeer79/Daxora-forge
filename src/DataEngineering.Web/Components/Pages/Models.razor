@@ -1,5 +1,6 @@
 @page "/models"
 @inherits AppPage
+@implements IAsyncDisposable
 @using DataEngineering.Application.Modeling
 @inject ProfileJobs Jobs
 @inject ModelAppService ModelService
@@ -18,7 +19,7 @@
         <table class="data"><thead><tr><th>Model</th><th>Profiles</th><th>Status</th><th>Action</th></tr></thead><tbody>
         @foreach(var job in jobs)
         {
-            <tr><td>@job.ModelName</td><td>@(job.GenerationModelId.HasValue ? $"{job.GeneratedPipelines.Count} drafts saved" : (job.AnalysisModelId.HasValue || (job.AnalyzeAfterDiscovery && job.ModelId.HasValue)) ? "Warehouse AI analysis" : $"{job.ProfileIds.Count} / {job.Paths.Count} objects")</td><td>@job.Status @job.Progress @job.Error</td>
+            <tr data-job-id="@job.Id"><td>@job.ModelName</td><td>@(job.GenerationModelId.HasValue ? $"{job.GeneratedPipelines.Count} drafts saved" : (job.AnalysisModelId.HasValue || (job.AnalyzeAfterDiscovery && job.ModelId.HasValue)) ? "Warehouse AI analysis" : $"{job.ProfileIds.Count} / {job.Paths.Count} objects")</td><td>@job.Status @job.Progress @job.Error</td>
             <td>@if(job.Publication is not null) { <a href="/api/warehouse/v1/publications/@job.Id">Warehouse manifest</a> } @if(job.ScenarioId.HasValue) { <a href="/scenarios">Monitor warehouse</a> } @if(job.ModelId is Guid id) { <a href="@(job.TargetConnectionId == Guid.Empty ? $"/models/{id}" : $"/models/{id}?target={job.TargetConnectionId}&schema={Uri.EscapeDataString(job.TargetSchema)}")">Review model</a> @foreach(var pipeline in job.GeneratedPipelines) { <a href="/pipelines/@pipeline">Edit draft</a> } }
                 @if(job.Status is RunStatus.Queued or RunStatus.Running) { <button class="btn" @onclick="() => Cancel(job.Id)">Cancel</button> }</td></tr>
         }</tbody></table>
@@ -64,6 +65,47 @@
         await Load();
     }
     async Task Load() => await Run(async () => { items=(await ModelService.ListAsync()).ToList(); jobs=(await Jobs.MineAsync()).Where(j=>j.ModelName is not null).ToList(); });
+    private readonly CancellationTokenSource refreshCancellation = new();
+    private Task? refreshTask;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (jobs.Any(j => j.Status is RunStatus.Queued or RunStatus.Running) &&
+            (refreshTask is null || refreshTask.IsCompleted) && !refreshCancellation.IsCancellationRequested)
+            refreshTask = ObserveAsync(refreshCancellation.Token);
+    }
+
+    private async Task ObserveAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (Busy) return;
+                    jobs = (await Jobs.MineAsync(ct)).Where(j => j.ModelName is not null).ToList();
+                    if (!jobs.Any(j => j.Status is RunStatus.Queued or RunStatus.Running))
+                        items = (await ModelService.ListAsync(ct)).ToList();
+                    StateHasChanged();
+                });
+                if (!jobs.Any(j => j.Status is RunStatus.Queued or RunStatus.Running)) return;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            await InvokeAsync(() => { Fail("Progress could not be refreshed. Select Refresh to retry."); StateHasChanged(); });
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await refreshCancellation.CancelAsync();
+        if (refreshTask is not null) await refreshTask;
+        refreshCancellation.Dispose();
+    }
     async Task Cancel(Guid id)
     {
         if(await Run(()=>Jobs.CancelAsync(id))) await Load();

@@ -4,8 +4,10 @@ using DataEngineering.Domain;
 
 namespace DataEngineering.Connectors.Sql;
 
-public sealed partial class PostgresConnector : ICompositeEvidenceSource
+public sealed partial class PostgresConnector : ICompositeEvidenceSource, IWarehousePublicationSink
 {
+    public Task<PublishedWarehouse> StorePublicationAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct) =>
+        WarehousePublicationStore.SaveAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), true, publication, context.Timeout, ct);
     public Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct) =>
         key.Disabled || key.Untrusted ? Task.FromResult<CompositeLink?>(null) :
         CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => Open(context), Dialect.Quote, CatalogMeasureDialect.PostgreSql, ct);

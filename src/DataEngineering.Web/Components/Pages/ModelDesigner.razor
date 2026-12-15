@@ -86,9 +86,9 @@ else
     @if (canEdit)
     {
         <section class="panel @(justSaved ? "step-now" : "")" id="generate">
-            @if (justSaved) { <div class="next-step"><Icon Name="check" Size="18" /><div><b>Design saved.</b> Next: choose the destination below and click <b>Generate</b>; the load pipeline opens for you to review and run.</div></div> }
-            <h2><Icon Name="flow" Size="18" Class="h-ico" /> Generate pipelines</h2>
-            <p class="small">Creates a draft load pipeline per included entity (friendly column names; dimensions upserted on their key, facts replaced) and, optionally, a monthly aggregate for each fact from its accepted foreign keys, first date column and measures. Review each before running.</p>
+            @if (justSaved) { <div class="next-step"><Icon Name="check" Size="18" /><div><b>Design saved.</b> Review the destination and warehouse mappings below.</div></div> }
+            <h2><Icon Name="flow" Size="18" Class="h-ico" /> Warehouse publication</h2>
+            <p class="small">Preview the tables, mappings and refresh policies. Approval deploys the editable pipelines and starts their background loads.</p>
             <div class="inline-form">
                 <select aria-label="@UiText.Tr("Destination")" @bind="genTarget">
                     <option value="@Guid.Empty">Destination connection</option>
@@ -114,6 +114,14 @@ else
                         <summary><b>@load.Schema.@load.Table</b> · @load.Role · @load.WriteMode</summary>
                         <p>@load.Source → @load.Table · @load.Grain</p>
                         <p>Refresh: @load.LoadMode @load.Watermark</p>
+                        @if (load.OperationalAdvice is { } advice)
+                        {
+                            <dl class="small">
+                                <dt>AI refresh recommendation · @advice.Refresh</dt><dd>@advice.RefreshReason</dd>
+                                <dt>Preparation recommendation</dt><dd>@advice.Preparation</dd>
+                                <dt>Aggregation recommendation</dt><dd>@advice.Aggregation</dd>
+                            </dl>
+                        }
                         <table class="data compact"><thead><tr><th>Source column</th><th>Warehouse column</th><th>Type</th><th>Preparation</th></tr></thead>
                             <tbody>@foreach (var col in load.Columns) { <tr><td>@col.Source</td><td>@col.Target</td><td>@col.Type</td><td>@(col.Trim ? "Trim text" : "")</td></tr> }</tbody>
                         </table>

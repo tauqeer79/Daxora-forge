@@ -50,6 +50,19 @@ if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_VOLUME_ROWS"),out va
 if (Environment.GetEnvironmentVariable("DAXORA_WIDE_WAREHOUSE") == "1")
     Test("warehouse publication 50 - industrial ledger", () => WarehouseAcceptance.Publish("industrial", "movement",
         Enumerable.Range(1, 49).Select(i => $"attribute_{i}").ToArray()));
+Test("Warehouse identifiers preserve distinct business names within the PostgreSQL UTF-8 byte limit", () =>
+{
+    var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var longName = string.Concat(Enumerable.Repeat("地域", 30));
+    var first = TypeInference.SuggestTargetName(longName, used, 63);
+    var second = TypeInference.SuggestTargetName(longName + "X", used, 63);
+    var repeated = TypeInference.SuggestTargetName(longName, used, 63);
+    Assert.True(new[] { first, second, repeated }.All(s => Encoding.UTF8.GetByteCount(s) <= 63), "PostgreSQL name budget");
+    Assert.Equal(3, used.Count);
+    Assert.Equal(first, TypeInference.SuggestTargetName(longName, new HashSet<string>(), 63));
+    Assert.Equal("Total_Amount", TypeInference.SuggestTargetName("Total Amount", used, 63));
+    return Task.CompletedTask;
+});
 Test("Published composite verification measures empty, nullable, orphaned and duplicate-target references", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT") is not { } port)
@@ -1410,6 +1423,35 @@ Test("cron: parsing, next times, time zones and day rules", async () =>
     await Task.CompletedTask;
 });
 
+Test("Governed warehouse scenario pins its deployed version and refuses a later deployment", async () =>
+{
+    using var h = await Harness.CreateAsync();
+    var (src, dst) = await CsvToExport(h);
+    var pipelines = h.Get<PipelineAppService>();
+    var columns = (await pipelines.SuggestColumnsAsync(src.Id, "cars.csv")).Select(c => c.Mapping).ToList();
+    var p = (await pipelines.SaveAsync(new PipelineDefinition { Name = "Pinned cars",
+        Source = new() { ConnectionId = src.Id, ObjectPath = "cars.csv" }, Columns = columns,
+        Target = new() { ConnectionId = dst.Id, Table = "cars" } })).Pipeline;
+    var deployments = h.Get<DeploymentAppService>();
+    await deployments.DeployAsync(p.Id, 1, "reviewed");
+    var scenarios = h.Get<ScenarioAppService>();
+    var release = (await scenarios.BuildFromDependenciesAsync("Cars release", [p.Id], "", "UTC", false, requireAcyclic: true)).Scenario;
+    p = await pipelines.GetAsync(p.Id);
+    p.Target.WriteMode = WriteMode.Append;
+    await pipelines.SaveAsync(p);
+    var id = Guid.NewGuid();
+    var started = await scenarios.RunNowAsync(release.Id, requestId: id);
+    var first = started.Current!.Steps.Single();
+    var run = (await h.Get<RunAppService>().GetAsync(first.RunId!.Value)).Run;
+    Assert.Equal(1, run.Version);
+    var again = await scenarios.RunNowAsync(release.Id, requestId: id);
+    Assert.Equal(first.RunId, again.Current!.Steps.Single().RunId);
+    await scenarios.StopAsync(release.Id);
+    await deployments.DeployAsync(p.Id, 2, "another reviewed release");
+    var blocked = await scenarios.RunNowAsync(release.Id, requestId: Guid.NewGuid());
+    Assert.True(blocked.LastStatus == ScenarioStatus.Failed && blocked.History[0].Steps.Any(s => s.Outcome.Contains("approved deployment changed")),
+        "a new deployment invalidates the earlier warehouse review");
+});
 Test("deploy, rollback and which version runs in each environment", async () =>
 {
     using var h = await Harness.CreateAsync();

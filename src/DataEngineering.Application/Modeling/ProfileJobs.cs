@@ -182,7 +182,11 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                     evidence.OrphanRows, evidence.NullRows, evidence.DistinctTuples, evidence.MatchedTuples));
             }
         }
-        return new(1, job.Id, job.GenerationModelId!.Value, execution.Id, DateTimeOffset.UtcNow, manifests, checks);
+        var publication = new PublishedWarehouse(1, job.Id, job.GenerationModelId!.Value, execution.Id, DateTimeOffset.UtcNow, manifests, checks);
+        if (connectors.Get(connection.ConnectorKey) is IWarehousePublicationSink sink)
+            return await sink.StorePublicationAsync(connections.BuildContext(connection, TimeSpan.FromMinutes(2)),
+                manifests.Select(m => m.DestinationSchema).Distinct(StringComparer.Ordinal).Single(), publication, ct);
+        return publication;
     }
 
     public async Task CancelAsync(Guid id, CancellationToken ct = default)

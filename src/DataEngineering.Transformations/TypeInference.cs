@@ -1,3 +1,4 @@
+using System.Text;
 using System.Globalization;
 using DataEngineering.Domain;
 
@@ -120,16 +121,35 @@ public static class TypeInference
     }
 
     /// <summary>Makes a safe, unique target column name; source names are kept in lineage.</summary>
-    public static string SuggestTargetName(string sourceName, ISet<string> used)
+    public static string SuggestTargetName(string sourceName, ISet<string> used, int? maxUtf8Bytes = null)
     {
         var chars = sourceName.Trim().Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray();
         var name = new string(chars).Trim('_');
         while (name.Contains("__")) name = name.Replace("__", "_");
         if (name.Length == 0) name = "Column";
         if (char.IsDigit(name[0])) name = "C_" + name;
-        if (name.Length > 120) name = name[..120];
+        if (maxUtf8Bytes is > 0) name = FitIdentifier(name, maxUtf8Bytes.Value);
+        else if (name.Length > 120) name = name[..120];
         var candidate = name;
-        for (var i = 2; !used.Add(candidate); i++) candidate = $"{name}_{i}";
+        for (var i = 2; !used.Add(candidate); i++)
+            candidate = maxUtf8Bytes is > 0 ? FitIdentifier($"{name}_{i}", maxUtf8Bytes.Value) : $"{name}_{i}";
         return candidate;
+    }
+    /// <summary>PostgreSQL stores identifiers in 63 UTF-8 bytes. Keep a readable prefix and a stable suffix when shortening.</summary>
+    public static string FitIdentifier(string name, int maxBytes)
+    {
+        if (System.Text.Encoding.UTF8.GetByteCount(name) <= maxBytes) return name;
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(name));
+        var suffix = "_" + Convert.ToHexString(hash.AsSpan(0, 5)).ToLowerInvariant();
+        var available = maxBytes - suffix.Length;
+        if (available < 1) throw new ArgumentOutOfRangeException(nameof(maxBytes));
+        var prefix = new System.Text.StringBuilder();
+        foreach (var rune in name.EnumerateRunes())
+        {
+            if (rune.Utf8SequenceLength > available) break;
+            prefix.Append(rune.ToString());
+            available -= rune.Utf8SequenceLength;
+        }
+        return prefix.Append(suffix).ToString();
     }
 }

@@ -34,10 +34,11 @@ public sealed class OpenAiCompatibleAnalyzer(ILlmChat chat) : ILlmAnalyzer
         - Preserve legitimate repeated events. Equal amounts or attributes cannot establish duplicate identity. Reconcile different fact grains independently before combining totals.
         - Preserve every member of physical compound keys. Keep financial headers and their detail at separate grains. For snapshot balances and unit rates use None when a single aggregation would be unsafe across dates or units.
         - aggregationScope is AllRows only if the operation is valid across arbitrary dates, currencies and units at the table grain. Use Restricted for operations requiring a filter, date or grouping; Unknown when evidence is insufficient.
+        - For each table, explain its proposed refresh, preparation and aggregation in operations. Use measured quality findings and change-marker evidence. Without a verified change marker prefer FullRead or Review. Never imply that deleting duplicates or imputing financial values is safe. Explain any denominator or conversion a rollup needs.
         - Give every recommendation a confidence from 0 to 1 and one or two sentences of reasoning based on the statistics.
         - Respond with ONE JSON object and nothing else, with this shape:
         {
-          "tables": [{"object": "...", "businessName": "...", "role": one of {{string.Join("|", Roles)}}, "grain": "one row per ...", "description": "...", "confidence": 0.0, "reasoning": "..."}],
+          "tables": [{"object": "...", "businessName": "...", "role": one of {{string.Join("|", Roles)}}, "grain": "one row per ...", "description": "...", "operations": {"refresh": "FullRead|Watermark|ChangeCapture|Review", "refreshReason": "...", "preparation": "...", "aggregation": "..."}, "confidence": 0.0, "reasoning": "..."}],
           "columns": [{"object": "...", "column": "...", "friendlyName": "...", "semantic": one of {{string.Join("|", Semantics)}}, "aggregation": one of {{string.Join("|", Aggregations)}}, "aggregationScope": "AllRows|Restricted|Unknown", "confidence": 0.0, "reasoning": "..."}],
           "relationships": [{"fromObject": "...", "fromColumn": "...", "toObject": "...", "toColumn": "...", "confidence": 0.0, "reasoning": "..."}],
           "qualityConcerns": ["..."],
@@ -86,7 +87,11 @@ public sealed class OpenAiCompatibleAnalyzer(ILlmChat chat) : ILlmAnalyzer
             if (!ObjOk(o, "table suggestion")) continue;
             var role = Pick(S(t, "role"), Roles, $"role for {o}");
             if (role is null) continue;
-            tables.Add(new(o, Trunc(S(t, "businessName"), 100), role, Trunc(S(t, "grain"), 200), Trunc(S(t, "description"), 500), Conf(t), Trunc(S(t, "reasoning"), 600)));
+            DataEngineering.Domain.WarehouseOperationalAdvice? operations = null;
+            if (t.TryGetProperty("operations", out var op) && op.ValueKind == JsonValueKind.Object &&
+                Pick(S(op, "refresh"), ["FullRead", "Watermark", "ChangeCapture", "Review"], $"refresh for {o}") is { } refresh)
+                operations = new(refresh, Trunc(S(op, "refreshReason"), 350), Trunc(S(op, "preparation"), 350), Trunc(S(op, "aggregation"), 350));
+            tables.Add(new AiTable(o, Trunc(S(t, "businessName"), 100), role, Trunc(S(t, "grain"), 200), Trunc(S(t, "description"), 500), Conf(t), Trunc(S(t, "reasoning"), 600)) { OperationalAdvice = operations });
         }
         var columns = new List<AiColumn>();
         foreach (var c in Arr(root, "columns"))

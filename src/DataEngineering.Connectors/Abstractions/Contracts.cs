@@ -98,6 +98,10 @@ public sealed record CatalogObject(
 public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool Truncated, string? Note = null);
 
 
+public interface IWarehousePublicationSink
+{
+    Task<PublishedWarehouse> StorePublicationAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct);
+}
 public interface ICompositeEvidenceSource
 {
     Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct, bool includeEmpty = false);

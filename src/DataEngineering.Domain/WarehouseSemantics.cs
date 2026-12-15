@@ -12,10 +12,13 @@ public sealed record WarehouseSourceColumn(string SourceName, string BusinessNam
 public sealed record WarehouseProfileFinding(string Kind, IReadOnlyList<string> SourceColumns, long Count, string CountUnit,
     long ProfiledRows, bool CompleteProfile, string RecommendedAction);
 
+public sealed record WarehouseOperationalAdvice(string Refresh, string RefreshReason, string Preparation, string Aggregation);
+
 public sealed record WarehouseDatasetSemantics(Guid ModelId, string BusinessName, string Description, string Role,
     string Grain, List<WarehouseSourceColumn> SourceColumns)
 {
     public string? DescriptionSource { get; init; }
+    public WarehouseOperationalAdvice? OperationalAdvice { get; init; }
     public IReadOnlyList<WarehouseProfileFinding> ProfileFindings { get; init; } = [];
     public string? FactPattern { get; init; }
     public string? FactPatternEvidence { get; init; }

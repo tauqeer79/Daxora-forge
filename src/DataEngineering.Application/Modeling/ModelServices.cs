@@ -146,7 +146,10 @@ public sealed record WarehouseMappingReview(string Source, string Target, string
 public sealed record WarehouseLoadReview(string Source, string Schema, string Table, string Role, string Grain,
     string LoadMode, string WriteMode, string? Watermark, IReadOnlyList<WarehouseMappingReview> Columns,
     IReadOnlyList<string> Transformations, IReadOnlyList<string> Checks, IReadOnlyList<WarehouseProfileFinding> Findings,
-    IReadOnlyList<WarehouseRelationship> Relationships);
+    IReadOnlyList<WarehouseRelationship> Relationships)
+{
+    public WarehouseOperationalAdvice? OperationalAdvice { get; init; }
+}
 public sealed record WarehouseWorkflowReview(int ContractVersion, Guid ModelId, DateTimeOffset Revision, string? Model,
     string Style, IReadOnlyList<WarehouseLoadReview> Loads, IReadOnlyList<string> Dependencies, IReadOnlyList<string> QualityConcerns);
 
@@ -224,7 +227,8 @@ public sealed class ModelAppService(
             relationships.Add(new ModelRelationship {
                 Id = link.DecisionId, Status = link.Status, FromEntityId = entities[link.Source].Id,
                 ToEntityId = entities[link.Target].Id, JoinColumns = link.Columns,
-                Evidence = new RelationshipEvidence { FromUnique = link.SourceUnique, ToUnique = true, TypeCompatible = true,
+                FromColumn = link.Columns[0].Source, ToColumn = link.Columns[0].Target,
+                Evidence = new RelationshipEvidence { DeclaredConstraint = link.DeclaredConstraint, FromUnique = link.SourceUnique, ToUnique = true, TypeCompatible = true,
                     Exact = true, Matched = link.MatchedTuples, ComparedRows = link.ComparedRows, NullRows = link.NullRows, OrphanRows = link.OrphanRows, FromDistinct = link.DistinctTuples,
                     Orphans = link.DistinctTuples - link.MatchedTuples, Coverage = (double)link.MatchedTuples / link.DistinctTuples,
                     Cardinality = link.SourceUnique ? Cardinality.OneToOne : Cardinality.ManyToOne }
@@ -272,7 +276,13 @@ public sealed class ModelAppService(
         var canHistory = targetConn is not null && registry.TryGet(targetConn.ConnectorKey, out var th) && th.Descriptor.Supports(ConnectorCapabilities.History);
         var existingNames = (await pipelinesSvc.ListAsync(ct)).Select(p => p.Pipeline.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         string Unique(string n) { var c = n; for (var i = 2; existingNames.Contains(c); i++) c = $"{n} ({i})"; existingNames.Add(c); return c; }
-        static string Table(string prefix, string friendly) => prefix + string.Concat(friendly.Split(' ', '-', '_', '.').Where(w => w.Length > 0).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+        var identifierBytes = targetConn?.ConnectorKey == "postgresql" ? 63 : (int?)null;
+        string Table(string prefix, string friendly)
+        {
+            var clean = DataEngineering.Transformations.TypeInference.SuggestTargetName(friendly, new HashSet<string>());
+            var name = prefix + string.Concat(clean.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+            return identifierBytes is int max ? DataEngineering.Transformations.TypeInference.FitIdentifier(name, max) : name;
+        }
 
         var results = new List<GeneratedDesign>();
         foreach (var e in model.Entities)
@@ -299,7 +309,7 @@ public sealed class ModelAppService(
                 var mc = e.Columns.FirstOrDefault(c => c.SourceName == sgg.Mapping.SourceName);
                 var m = sgg.Mapping;
                 m.Include = mc?.Include ?? true;
-                m.TargetName = DataEngineering.Transformations.TypeInference.SuggestTargetName(mc?.FriendlyName ?? m.SourceName, used);
+                m.TargetName = DataEngineering.Transformations.TypeInference.SuggestTargetName(mc?.FriendlyName ?? m.SourceName, used, identifierBytes);
                 m.IsKey = e.Role != EntityRole.Fact && (primaryColumns.Count > 0
                     ? primaryColumns.Contains(m.SourceName)
                     : mc?.Semantic == ColumnSemantic.Identifier && profile?.Columns.FirstOrDefault(c => c.Name == m.SourceName)?.Is(ColumnFlags.PrimaryKeyCandidate) == true);
@@ -348,7 +358,7 @@ public sealed class ModelAppService(
                 var foreign = pcols.Select(x => new ForeignColumn(x.SourceName, x.TargetType)).ToList();
                 var bring = pcols.Where(x => !rightKeys.Contains(x.SourceName) && (parent.Columns.FirstOrDefault(mc => mc.SourceName == x.SourceName)?.Include ?? true))
                     .Select(x => new ForeignColumn(x.SourceName, x.TargetType,
-                        DataEngineering.Transformations.TypeInference.SuggestTargetName($"{parent.FriendlyName} {parent.Columns.FirstOrDefault(mc => mc.SourceName == x.SourceName)?.FriendlyName ?? x.SourceName}", used)))
+                        DataEngineering.Transformations.TypeInference.SuggestTargetName($"{parent.FriendlyName} {parent.Columns.FirstOrDefault(mc => mc.SourceName == x.SourceName)?.FriendlyName ?? x.SourceName}", used, identifierBytes)))
                     .ToList();
                 foreach (var b in bring) placed[(parent.Id, b.Name)] = b.Alias ?? b.Name;
                 foreach (var key in joinKeys) placed[(parent.Id, key.Right)] = key.Left;
@@ -427,7 +437,7 @@ public sealed class ModelAppService(
                     TextPreparation = columns.FirstOrDefault(m=>m.SourceName==c.SourceName && m.TargetType.Type==CanonicalType.String) is { } mapped ? (mapped.Trim ? "Trim outer whitespace" : "Preserve text") : null,
                     ObservedPaddedRows = profile?.Columns.FirstOrDefault(p=>p.Name==c.SourceName)?.PaddedTextRows }).ToList()) {
                     SourceConstraintCoverage=profile?.DeclaredSchema?.ConstraintCoverage ?? ConstraintCatalogCoverage.Unavailable,
-                    CatalogNote=profile?.CatalogNote, DescriptionSource = e.DescriptionSource, ProfileFindings=e.ProfileFindings, FactPattern=e.FactPattern, FactPatternEvidence=e.FactPatternEvidence, DeclaredSourceKey = primaryColumns, OrphanPolicy = model.OrphanPolicy,
+                    OperationalAdvice=e.OperationalAdvice, CatalogNote=profile?.CatalogNote, DescriptionSource = e.DescriptionSource, ProfileFindings=e.ProfileFindings, FactPattern=e.FactPattern, FactPatternEvidence=e.FactPatternEvidence, DeclaredSourceKey = primaryColumns, OrphanPolicy = model.OrphanPolicy,
                     Relationships = DesignRelationships(model).Where(r => r.Status == RelationshipStatus.Accepted && r.FromEntityId == e.Id)
                         .Select(r => new WarehouseRelationship(model.Entities.Single(x => x.Id == r.ToEntityId).ObjectPath,
                             r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
@@ -952,6 +962,8 @@ public sealed class ModelAppService(
         var objectProfiles = new Dictionary<Guid, ObjectProfile>();
         foreach (var e in model.Entities)
             if (await profiles.GetAsync(e.ProfileId, ct) is { } p) objectProfiles[e.Id] = p;
+        if (objectProfiles.Count != model.Entities.Count)
+            throw new ValidationException("A selected object is missing its profile. Re-profile the source before requesting recommendations.");
         var package = BuildPackage(model, objectProfiles, includeSampleValues);
         var catalog = model.Entities.Where(e => objectProfiles.ContainsKey(e.Id))
             .Select(e => new KnownObject(e.ObjectPath, objectProfiles[e.Id].Columns.Select(c => c.Name).ToList())).ToList();
@@ -968,6 +980,7 @@ public sealed class ModelAppService(
         // Each completed analysis replaces its own evidence; never offer omitted suggestions from an earlier run.
         foreach (var entity in model.Entities)
         {
+            entity.OperationalAdvice = null;
             entity.AiRole = null; entity.AiName = entity.AiGrain = entity.AiDescription = entity.AiReasoning = null;
             entity.AiConfidence = null;
             foreach (var column in entity.Columns)
@@ -980,6 +993,7 @@ public sealed class ModelAppService(
         foreach (var t in ai.Tables)
         {
             var e = byPath[t.Object];
+            e.OperationalAdvice = t.OperationalAdvice;
             e.AiRole = Enum.Parse<EntityRole>(t.Role);
             e.AiName = t.BusinessName.Length > 0 ? t.BusinessName : null;
             e.AiGrain = t.Grain.Length > 0 ? t.Grain : null;
@@ -1078,6 +1092,12 @@ public sealed class ModelAppService(
         }
         if (approveDeclared)
         {
+            foreach (var composite in model.CompositeCandidates.Where(c => c.Status == RelationshipStatus.Proposed &&
+                c.DeclaredConstraint is not null && c.DistinctTuples > 0 && c.MatchedTuples == c.DistinctTuples && c.OrphanRows == 0))
+            {
+                composite.Status = RelationshipStatus.Accepted;
+                n++;
+            }
             foreach (var edge in model.Relationships.Where(r => r.Status == RelationshipStatus.Proposed &&
                 r.Evidence is { Exact: true, Sufficient: true, Coverage: 1, Matched: > 0, DeclaredConstraint: not null }))
             {
@@ -1108,10 +1128,10 @@ public sealed class ModelAppService(
             return new WarehouseLoadReview(design.Source.ObjectPath, design.Target.Schema, design.Target.Table,
                 semantics?.Role ?? "", semantics?.Grain ?? "", design.LoadMode.ToString(), design.Target.WriteMode.ToString(),
                 design.WatermarkColumn, design.Columns.Where(c => c.Include).Select(c =>
-                    new WarehouseMappingReview(c.SourceName, c.TargetName, c.TargetType.ToString(), c.IsKey, c.Trim)).ToList(),
+                    new WarehouseMappingReview(c.SourceName, c.TargetName, c.TargetType.ToString(), c.IsKey, c.Trim && c.TargetType.Type == CanonicalType.String)).ToList(),
                 design.Steps.Where(s => s.Enabled).Select(s => s.Name).ToList(),
                 design.QualityRules.Select(r => r.Name).ToList(), semantics?.ProfileFindings ?? [],
-                semantics?.Relationships ?? []);
+                semantics?.Relationships ?? []) { OperationalAdvice = semantics?.OperationalAdvice };
         }).ToList(), notes, model.QualityConcerns);
     }
 
@@ -1170,12 +1190,16 @@ public sealed class ModelAppService(
                         ? Trunc(description, 500) : null
                 };
             }).ToList();
-            return new DipObject(p.ObjectPath, p.RowsScanned, p.IsComplete, Math.Round(p.DuplicatePct, 4), cols) { DeclaredPrimaryKey = p.DeclaredSchema?.PrimaryColumns() ?? [], CatalogDescription = p.DeclaredSchema?.Description is { Length: > 0 } text ? Trunc(text, 500) : null };
+            return new DipObject(p.ObjectPath, p.RowsScanned, p.IsComplete, Math.Round(p.DuplicatePct, 4), cols) { RefreshEvidence = e.RefreshReason, ChangeMarker = e.WatermarkSource, QualityEvidence = e.ProfileFindings, DeclaredPrimaryKey = p.DeclaredSchema?.PrimaryColumns() ?? [], CatalogDescription = p.DeclaredSchema?.Description is { Length: > 0 } text ? Trunc(text, 500) : null };
         }).ToList();
         var names = model.Entities.ToDictionary(e => e.Id, e => e.ObjectPath);
-        var rels = model.Relationships.Where(r => r.Status != RelationshipStatus.Rejected && r.Evidence is not null)
+        var rels = DesignRelationships(model).Where(r => r.Status != RelationshipStatus.Rejected && r.Evidence is not null)
             .Select(r => new DipRelationship($"{names[r.FromEntityId]}.{r.FromColumn}", $"{names[r.ToEntityId]}.{r.ToColumn}",
-                r.Evidence!.Coverage, r.Evidence.Cardinality.ToString(), r.Evidence.ToUnique) { Members = r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn,r.ToColumn)] }).ToList();
+                r.Evidence!.Coverage, r.Evidence.Cardinality.ToString(), r.Evidence.ToUnique) {
+                    Members = r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn,r.ToColumn)],
+                    DeclaredConstraint = r.Evidence.DeclaredConstraint, Exact = r.Evidence.Exact,
+                    OrphanRows = r.Evidence.OrphanRows, NullRows = r.Evidence.NullRows, ReviewStatus = r.Status.ToString()
+                }).ToList();
         var purpose = string.IsNullOrWhiteSpace(model.Description)
             ? "Recommend an analytics model (facts, dimensions, keys, measures, friendly names) for these source objects."
             : Trunc(model.Description, 2000);

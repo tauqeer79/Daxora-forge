@@ -54,6 +54,8 @@ public static class InDatabasePlanner
         }
         if (d.Source.ConnectionId != d.Target.ConnectionId || sourceConnectorKey != targetConnectorKey)
             reasons.Add("The source and the destination must use the same connection (same server and database).");
+        if (d.Columns.Any(c => c.Include && c.TargetType.RequireExactDecimal))
+            reasons.Add("Exact warehouse decimals require a per-value precision check before the destination write.");
         if (d.LoadMode == LoadMode.ChangeTracking) reasons.Add("Change tracking reads row changes, so it runs in the engine.");
         if (d.QualityRules.Any(r => r.Enabled)) reasons.Add("Quality rules check every row in the engine; turn them off or keep the engine run.");
         // Branches read the main line's rows from spool files on the agent; an in-database run never streams those rows.

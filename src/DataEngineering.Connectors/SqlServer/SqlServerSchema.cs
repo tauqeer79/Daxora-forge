@@ -5,8 +5,11 @@ using Microsoft.Data.SqlClient;
 
 namespace DataEngineering.Connectors.SqlServer;
 
-public sealed partial class SqlServerConnector : ICompositeEvidenceSource
+public sealed partial class SqlServerConnector : ICompositeEvidenceSource, IWarehousePublicationSink
 {
+    public Task<PublishedWarehouse> StorePublicationAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct) =>
+        Sql.WarehousePublicationStore.SaveAsync(new SqlConnection(BuildConnectionString(context)),
+            SqlServerTypes.Quote(schema) + "." + SqlServerTypes.Quote(Sql.WarehousePublicationStore.TableName), false, publication, context.Timeout, ct);
     // Executed only for full profiles of two selected objects with a declared, enabled and trusted constraint.
     public async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct)
     {

@@ -344,5 +344,21 @@
   "Queued / running on page": "قيد الانتظار أو التشغيل في هذه الصفحة",
   "That action is unavailable for this experiment.": "هذا الإجراء غير متاح لهذه التجربة.",
   "Rows written today on page": "الصفوف المكتوبة اليوم في هذه الصفحة",
-  "Failed today on page": "عمليات اليوم الفاشلة في هذه الصفحة"
+  "Failed today on page": "عمليات اليوم الفاشلة في هذه الصفحة",
+  "No contract yet.": "لم يُنشأ عقد بيانات بعد.",
+  "Data contract": "عقد البيانات",
+  "Draft a contract from the saved design": "إنشاء مسودة عقد من التصميم المحفوظ",
+  "Never empty": "لا يقبل قيماً فارغة",
+  "Freshness target (hours)": "مهلة تحديث البيانات (بالساعات)",
+  "Met": "مستوفى",
+  "Not met": "غير مستوفى",
+  "The saved design produces exactly the promised columns.": "ينتج التصميم المحفوظ الأعمدة المحددة في العقد بدقة.",
+  "Activate (enforce on save)": "تفعيل العقد عند الحفظ",
+  "Delete draft": "حذف المسودة",
+  "Change the contract": "تعديل العقد",
+  "Compare the design on screen": "مقارنة التصميم المعروض بالعقد",
+  "The design on screen keeps every promise exactly.": "يتطابق التصميم المعروض مع جميع شروط العقد.",
+  "What changed and why": "التغييرات وأسبابها",
+  "Why the contract is retired": "سبب إيقاف العمل بالعقد",
+  "Save details": "حفظ التفاصيل"
 }

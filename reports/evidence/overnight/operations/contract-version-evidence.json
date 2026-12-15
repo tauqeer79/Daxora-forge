@@ -1,0 +1,10 @@
+{
+  "draftDeletedAndRecreated": true,
+  "activeContractBlockedBreakingSaveHttpStatus": 400,
+  "beforeRevisionDifferences": 2,
+  "breakingDifferences": 1,
+  "authorizedPublishedVersion": 2,
+  "subsequentPipelineSaveSuccess": true,
+  "afterRevisionDifferences": 0,
+  "contractRetired": true
+}

@@ -1,0 +1,38 @@
+{
+  "contract": {
+    "status": "Active",
+    "columns": 8,
+    "freshnessHours": 48,
+    "meetsFreshness": true,
+    "differences": 0,
+    "consumers": 2
+  },
+  "product": {
+    "publishedVersion": 1,
+    "outputHealth": "Healthy",
+    "sourceContractVersion": 1,
+    "lastRunStatus": "Succeeded",
+    "liveReadHttpStatus": 200,
+    "actualTotal": "56.45",
+    "transactions": 5,
+    "liveRead": {
+      "rows": 4,
+      "columns": [
+        "PeriodStart",
+        "Clinic",
+        "row_count",
+        "total_amount",
+        "PeriodEnd",
+        "Grain",
+        "Status",
+        "RefreshedAt"
+      ],
+      "complete": true,
+      "sourceRowsRead": 5
+    },
+    "secondPublishedVersion": 2,
+    "finalStatus": "Retired",
+    "historyEntries": 3,
+    "retiredProductDeleted": true
+  }
+}

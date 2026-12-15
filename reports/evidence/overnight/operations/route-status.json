@@ -126,8 +126,8 @@
   },
   "/data-products": {
     "status": "User operations verified",
-    "evidence": "Created and edited a data product and its consumer list, blocked publication without an active data contract and deleted the draft. product-smtp-diagnostics.json",
-    "remaining": "Successful publication, retirement and live masked reads have not yet been verified in the browser."
+    "evidence": "Created an active eight-column pipeline contract, saved owner, consumers and freshness policy, published data product versions 1 and 2, reconciled the live read to four groups, five transactions and 56.45, then retired and deleted the product. product-contract-browser.json",
+    "remaining": "Cross-tenant viewing, very large product catalogs, and output-specific masking still need browser coverage."
   },
   "/admin/email": {
     "status": "User operations verified",

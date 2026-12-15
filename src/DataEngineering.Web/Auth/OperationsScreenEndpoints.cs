@@ -21,6 +21,7 @@ internal static partial class OperationsScreenEndpoints
         MapPipelineOperations(ops);
         MapEnvironment(ops);
         MapProducts(ops);
+        MapPipelineContracts(ops);
         MapAggregateScreens(ops);
         MapRuntimeScreens(ops);
         MapCopilotScreens(ops);

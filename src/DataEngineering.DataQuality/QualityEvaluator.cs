@@ -213,7 +213,7 @@ public sealed class QualityEvaluator
                 {
                     if (_uniqueCapped) return true;
                     _checked++;
-                    var key = string.Join("\u001f", _ix.Select(i => row[i] is null ? "\u0000" : Text(row[i]!)));
+                    var key = _r.PreserveKeyText ? StepEngine.Key(row,_ix,true) : string.Join("\u001f", _ix.Select(i => row[i] is null ? "\u0000" : Text(row[i]!)));
                     if (!_seen!.Add(key)) return Fail(_ix.Length == 1 ? v : key.Replace('\u001f', '|'));
                     if (_seen.Count >= MaxUniqueKeys) _uniqueCapped = true;
                     return true;
@@ -248,7 +248,7 @@ public sealed class QualityEvaluator
                 case QualityRuleKind.ReferenceExists:
                     if (_reference is null || _ix.Any(i => row[i] is null)) return true;
                     _checked++;
-                    var referenceKey = ReferenceKey(row, _ix);
+                    var referenceKey = ReferenceKey(row, _ix,_r.PreserveKeyText);
                     return _reference.Contains(referenceKey) || Fail(referenceKey);
                 case QualityRuleKind.Freshness:
                     if (v is null) return true;
@@ -320,7 +320,8 @@ public sealed class QualityEvaluator
     }
 
     /// <summary>Comparable text for reference matching: numbers lose trailing zeros so 7, 7L and 7.00m match.</summary>
-    public static string ReferenceKey(object?[] row, int[] indices) =>
+    public static string ReferenceKey(object?[] row, int[] indices,bool preserveText=false) =>
+        preserveText ? StepEngine.Key(row,indices,true) :
         indices.Length == 1 ? KeyText(row[indices[0]]) : StepEngine.Key(row, indices);
 
     public static string KeyText(object? v) => v switch

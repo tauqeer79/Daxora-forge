@@ -19,7 +19,7 @@ foreach($folder in Get-ChildItem -LiteralPath $evidence -Directory) {
     if(!(Test-Path -LiteralPath $dump)){continue}
     & psql --no-psqlrc --quiet --set ON_ERROR_STOP=1 --dbname $db --file $dump | Out-Null
     if($LASTEXITCODE){throw "Restore failed for $($folder.Name)"}
-    $metadata=Get-ChildItem -LiteralPath $folder.FullName -File | Where-Object Name -in 'publication.json','constellation.json','snapshots.json' | Select-Object -First 1
+    $metadata=Get-ChildItem -LiteralPath $folder.FullName -File | Where-Object Name -in 'publication.json','constellation.json','snapshots.json','native-publication.json' | Select-Object -First 1
     $model=Get-Content -LiteralPath $metadata.FullName -Raw | ConvertFrom-Json
     $schema=Quote-Identifier $model.destination
     $check=@()
@@ -66,6 +66,18 @@ foreach($folder in Get-ChildItem -LiteralPath $evidence -Directory) {
         $inspection=$plans | Where-Object {$_.WarehouseSemantics.Role -eq 'Fact' -and $_.WarehouseSemantics.FactPattern -eq 'Factless occurrence'}
         $table=Quote-Identifier $inspection.Target.Table
         if([long](Scalar "select count(*) from $schema.$table") -ne 3){throw 'Restored inspection grain differs'}
+    }
+    elseif($metadata.Name -eq 'native-publication.json') {
+        $pipeline=Get-Content (Join-Path $folder.FullName 'pipelines.json') -Raw | ConvertFrom-Json | Where-Object {$_.WarehouseSemantics.Role -eq 'Fact'}
+        $table=Quote-Identifier $pipeline.Target.Table
+        $key=Quote-Identifier (($pipeline.Columns | Where-Object SourceName -eq invoice_id).TargetName)
+        $amount=Quote-Identifier (($pipeline.Columns | Where-Object SourceName -eq amount).TargetName)
+        $expected=if($folder.Name -eq 'dremio'){@(@(11,12.50),@(12,-2),@(13,3.75))}else{@(@(11,13.50),@(12,-2),@(13,3.75),@(14,4.25))}
+        if([long](Scalar "select count(*) from $schema.$table") -ne $expected.Count){throw "Unexpected restored invoice count for $($folder.Name)"}
+        foreach($invoice in $expected) {
+            $value=Scalar "select $amount from $schema.$table where $key=$($invoice[0])"
+            if([decimal]::Parse($value,[cultureinfo]::InvariantCulture) -ne $invoice[1]){throw "Restored invoice $($invoice[0]) has the wrong amount in $($folder.Name)"}
+        }
     }
     $results+= [pscustomobject]@{ Domain=$folder.Name; Schema=$model.destination; Tables=$check; DumpSha256=(Get-FileHash $dump).Hash }
 }

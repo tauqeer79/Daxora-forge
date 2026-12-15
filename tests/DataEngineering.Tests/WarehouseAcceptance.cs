@@ -81,6 +81,35 @@ internal static class WarehouseAcceptance
             var inspection=plans.Single(p=>p.WarehouseSemantics?.FactPattern=="Factless occurrence" && p.WarehouseSemantics.Role=="Fact");
             await using var occurrences=new NpgsqlCommand($"SELECT count(*) FROM {destination}.\"{inspection.Target.Table}\"",db);
             Assert.Equal(3L,(long)(await occurrences.ExecuteScalarAsync())!);
+            var stockAggregate=plans.Single(p=>p.Source.ObjectPath==source+".daily_position" && p.WarehouseSemantics?.Role=="Aggregate");
+            await using(var groups=new NpgsqlCommand($"SELECT count(*) FROM {destination}.\"{stockAggregate.Target.Table}\"",db))
+                Assert.Equal(2L,(long)(await groups.ExecuteScalarAsync())!);
+            // Verify each literal SKU produces its own surrogate, and resolves independently.
+            model=await service.GetAsync(model.Id);
+            model.OrphanPolicy=WarehouseOrphanPolicy.UnknownMember;
+            await service.SaveDesignAsync(model);
+            var unknownSchema=destination+"_unknown";
+            await Execute($"CREATE SCHEMA {unknownSchema}");
+            try
+            {
+                var memberPlans=(await service.GeneratePipelinesAsync(model.Id,conn.Id,unknownSchema,false)).Select(p=>p.Pipeline).ToList();
+                foreach(var plan in memberPlans)
+                {
+                    var run=await agent.RunAsync(plan.Id);
+                    Assert.True(run.Run.Status==RunStatus.Succeeded,run.Run.Error);
+                }
+                var memberFact=memberPlans.Single(p=>p.Source.ObjectPath==source+".daily_position");
+                var relation=memberFact.WarehouseSemantics!.Relationships.Single();
+                var resolved=new NpgsqlCommandBuilder().QuoteIdentifier(relation.PublishedForeignKey!);
+                var factTable=new NpgsqlCommandBuilder().QuoteIdentifier(memberFact.Target.Table);
+                await using var qs=new NpgsqlCommand($"SELECT count(DISTINCT {resolved}),count(*) FILTER (WHERE {resolved}='UNKNOWN'),count(*) FROM {unknownSchema}.{factTable}",db);
+                await using var values=await qs.ExecuteReaderAsync();
+                Assert.True(await values.ReadAsync(),"snapshot surrogate rows");
+                Assert.Equal(2L,values.GetInt64(0));
+                Assert.Equal(0L,values.GetInt64(1));
+                Assert.Equal(4L,values.GetInt64(2));
+            }
+            finally { await Execute($"DROP SCHEMA {unknownSchema} CASCADE"); }
             if(evidence!=null)
             {
                 var dir=Directory.CreateDirectory(Path.Combine(evidence,"inventory")).FullName;

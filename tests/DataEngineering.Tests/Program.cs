@@ -38,6 +38,7 @@ using PI = DataEngineering.Application.Intelligence;
 var tests = new List<(string Name, Func<Task> Body)>();
 void Test(string name, Func<Task> body) => tests.Add((name, body));
 
+Test("large capped parent keys retain database-verified undocumented references",RelationshipAccuracyAcceptance.CappedParent);
 if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_RELATION_SEED"),out var accuracySeed))
     Test("labeled adverse relationship trial",()=>RelationshipAccuracyAcceptance.Measure(accuracySeed));
 if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_WAREHOUSE_SEED"),out var warehouseSeed))
@@ -91,6 +92,10 @@ Test("Dremio catalog REST job maps documented metadata and escapes dataset names
     Assert.True(query!.Contains("TABLE_SCHEMA = 'Space.Risk'") && query.Contains("TABLE_NAME = 'O''Brien'"),"scoped native metadata query");
     Assert.True(result.Columns[0] is {Name:"ref",Nullable:false,MaxLength:32},"text definition");
     Assert.True(result.Columns[1] is {Name:"balance",Nullable:true,Precision:18,Scale:4},"decimal definition");
+    var dotted=ConnectorExtensions.JoinObjectPath("Space.Risk","O'Brien.Q4");
+    await new DataEngineering.Connectors.Dremio.DremioConnector().ReadDeclaredSchemaAsync(ctx,dotted,default);
+    Assert.True(query!.Contains("TABLE_SCHEMA = 'Space.Risk'") && query.Contains("TABLE_NAME = 'O''Brien.Q4'"),"preserve dots in dataset names");
+    Assert.Equal("\"Space\".\"Risk\".\"O'Brien.Q4\"",DataEngineering.Connectors.Dremio.DremioConnector.QuotePath(dotted));
     Assert.True(result.Indexes.Count==0 && result.ForeignKeys.Count==0,"unsupported declarations remain absent");
 });
 Test("ODBC driver reflection against isolated SQL Server", async () =>
@@ -107,6 +112,7 @@ Test("ODBC driver reflection against isolated SQL Server", async () =>
     Assert.True(catalog.PrimaryColumns().Count==0 && catalog.ForeignKeys.Count==0,"driver indexes must not be promoted to declared constraints");
     Console.WriteLine($"        {catalog.Columns.Count} typed columns; {catalog.Indexes.Count} driver indexes.");
 });
+Test("live Dremio catalog and PostgreSQL warehouse publication",NativeWarehouseAcceptance.DremioPublication);
 Test("native Oracle to PostgreSQL warehouse publication and replay",()=>NativeWarehouseAcceptance.Publish("oracle"));
 Test("native MySQL to PostgreSQL warehouse publication and replay",()=>NativeWarehouseAcceptance.Publish("mysql"));
 Test("Oracle native catalog preserves ordered members and untrusted constraint state", async () =>

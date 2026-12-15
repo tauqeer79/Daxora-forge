@@ -128,7 +128,7 @@ public sealed class StepEngine
             case StepKind.CalendarDimension:
                 return CalendarDimension.Generate(input,st,s.Columns.Select(Ix).ToArray(),ct);
             case StepKind.DimensionMember:
-                return DimensionMembers(input,st,s.Columns.Select(Ix).ToArray(),inCols.Count,ct);
+                return DimensionMembers(input,st,s.Columns.Select(Ix).ToArray(),inCols.Count,s.PreserveKeyText,ct);
             case StepKind.AiEnrich:
             {
                 if (_ai is null) throw new RunFailedException($"Step '{s.Name}' needs the LLM, but no LLM is configured (Admin › LLM Settings).");
@@ -297,7 +297,7 @@ public sealed class StepEngine
                 return SortRows(input, st, s.SortKeys.Select(k => (Ix(k.Column), k.Descending)).ToArray(), ct);
             case StepKind.Aggregate:
                 return AggregateRows(input, st, s.Columns.Select(Ix).ToArray(),
-                    s.Aggregates.Select(a => (a.Function, string.IsNullOrEmpty(a.Column) ? -1 : Ix(a.Column))).ToArray(), outCols, ct);
+                    s.Aggregates.Select(a => (a.Function, string.IsNullOrEmpty(a.Column) ? -1 : Ix(a.Column))).ToArray(), outCols, s.PreserveKeyText, ct);
             case StepKind.Lookup:
                 return LookupRows(input, st, s, s.Keys.Select(k => Ix(k.Left)).ToArray(), outCols.Skip(inCols.Count).ToList(), s.IsAsOf() ? Ix(s.AsOfLeft!) : -1, ct);
             case StepKind.Union:
@@ -510,23 +510,28 @@ public sealed class StepEngine
     }
 
     /// <summary>Composite key text: values normalised so 42, 42.0 and "42" match; NULL is distinct from empty.</summary>
-    public static string Key(object?[] r, int[] idx)
+    public static string Key(object?[] r, int[] idx, bool preserveText = false)
     {
-        if (idx.Length == 1) return KeyPart(r[idx[0]]);
+        if (idx.Length == 1)
+        {
+            var value = r[idx[0]];
+            var part = KeyPart(value,preserveText);
+            return preserveText && value is not null and not DBNull && part.StartsWith('\0') ? "\0"+part : part;
+        }
         var sb = new StringBuilder();
         foreach (var i in idx)
         {
             if (r[i] is null or DBNull) { sb.Append("-:"); continue; }
-            var part = KeyPart(r[i]);
+            var part = KeyPart(r[i],preserveText);
             sb.Append(part.Length).Append(':').Append(part);
         }
         return sb.ToString();
     }
 
-    private static string KeyPart(object? v) => Expression.Normalize(v) switch
+    private static string KeyPart(object? v, bool preserveText = false) => Expression.Normalize(v) switch
     {
         null => "\u0000",
-        string s => s.Trim(),
+        string s => preserveText ? s : s.Trim(),
         long l => l.ToString(CultureInfo.InvariantCulture),
         decimal m => m == decimal.Truncate(m) ? decimal.Truncate(m).ToString(CultureInfo.InvariantCulture) : m.ToString("G29", CultureInfo.InvariantCulture),
         double d => d == Math.Floor(d) && Math.Abs(d) < 1e15 ? ((long)d).ToString(CultureInfo.InvariantCulture) : d.ToString("R", CultureInfo.InvariantCulture),
@@ -801,14 +806,14 @@ public sealed class StepEngine
     }
 
     private static async IAsyncEnumerable<object?[]> AggregateRows(IAsyncEnumerable<object?[]> input, StepStats st, int[] groups,
-        (AggregateFunction F, int Index)[] aggs, IReadOnlyList<FlowColumn> outCols, [EnumeratorCancellation] CancellationToken ct)
+        (AggregateFunction F, int Index)[] aggs, IReadOnlyList<FlowColumn> outCols, bool preserveKeyText, [EnumeratorCancellation] CancellationToken ct)
     {
         var table = new Dictionary<string, (object?[] Group, Agg[] Aggs)>();
         var order = new List<string>();
         await foreach (var r in input.WithCancellation(ct))
         {
             st.In++;
-            var key = groups.Length == 0 ? "" : Key(r, groups);
+            var key = groups.Length == 0 ? "" : Key(r, groups,preserveKeyText);
             if (!table.TryGetValue(key, out var entry))
             {
                 entry = (groups.Select(g => r[g]).ToArray(), aggs.Select(a => a.Index < 0 ? new Agg(a.F).Star() : new Agg(a.F)).ToArray());
@@ -831,13 +836,13 @@ public sealed class StepEngine
     }
 
     private static async IAsyncEnumerable<object?[]> DimensionMembers(IAsyncEnumerable<object?[]> input, StepStats stats, int[] indices,
-        int width, [EnumeratorCancellation] CancellationToken ct)
+        int width, bool preserveKeyText, [EnumeratorCancellation] CancellationToken ct)
     {
         await foreach (var row in input.WithCancellation(ct))
         {
             stats.In++;
             if (indices.Any(i => row[i] is null or DBNull)) throw new RunFailedException("A dimension member has an incomplete natural key.");
-            var key = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Key(row,indices)));
+            var key = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Key(row,indices,preserveKeyText)));
             stats.Out++;
             yield return [..row, Convert.ToHexString(key)];
         }
@@ -869,14 +874,14 @@ public sealed class StepEngine
         var other = s.Other!;
         var keyCols = s.Keys.Select(k => other.Columns.First(c => string.Equals(c.Name, k.Right, StringComparison.OrdinalIgnoreCase))).ToList();
         var bring = s.BringColumns.Select(b => other.Columns.First(c => string.Equals(c.Name, b.Name, StringComparison.OrdinalIgnoreCase))).ToList();
-        var needed = keyCols.Concat(bring).ToList();
+        var needed = keyCols.Select(column => s.PreserveKeyText ? column with { PreserveText = true } : column).Concat(bring).ToList();
         var table = new Dictionary<string, object?[]>();
         long dupKeys = 0, lookupRows = 0;
         var keyIdx = Enumerable.Range(0, keyCols.Count).ToArray();
         await foreach (var r in _others.ReadAsync(other, needed, ct))
         {
             lookupRows++;
-            var key = Key(r, keyIdx);
+            var key = Key(r, keyIdx,s.PreserveKeyText);
             if (keyIdx.Any(i => r[i] is null)) continue;
             if (!table.TryAdd(key, r[keyCols.Count..]))
             {
@@ -890,7 +895,7 @@ public sealed class StepEngine
         await foreach (var r in input.WithCancellation(ct))
         {
             st.In++;
-            var found = table.TryGetValue(Key(r, leftKeys), out var hit);
+            var found = table.TryGetValue(Key(r, leftKeys,s.PreserveKeyText), out var hit);
             if (!found)
             {
                 unmatched++;
@@ -925,7 +930,7 @@ public sealed class StepEngine
             lookupRows++;
             if (keyIdx.Any(i => r[i] is null)) continue;
             if (PointInTime(r[keyCols.Count]) is not { } t) { undated++; continue; }
-            var key = Key(r, keyIdx);
+            var key = Key(r, keyIdx,s.PreserveKeyText);
             if (!versions.TryGetValue(key, out var list)) versions[key] = list = [];
             list.Add((t, r[(keyCols.Count + 1)..]));
             Guard(st, ++held, $"Lookup table {other.ObjectPath}");
@@ -938,7 +943,7 @@ public sealed class StepEngine
         {
             st.In++;
             object?[]? hit = null;
-            if (versions.TryGetValue(Key(r, leftKeys), out var list) && PointInTime(r[leftAt]) is { } t)
+            if (versions.TryGetValue(Key(r, leftKeys,s.PreserveKeyText), out var list) && PointInTime(r[leftAt]) is { } t)
             {
                 int lo = 0, hi = list.Count - 1, found = -1;
                 while (lo <= hi) { var mid = (lo + hi) / 2; if (list[mid].At <= t) { found = mid; lo = mid + 1; } else hi = mid - 1; }

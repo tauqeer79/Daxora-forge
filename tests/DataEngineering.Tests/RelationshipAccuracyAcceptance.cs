@@ -6,6 +6,55 @@ using Npgsql;
 
 internal static class RelationshipAccuracyAcceptance
 {
+    public static async Task CappedParent()
+    {
+        var port=Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT");
+        if (port is null || Environment.GetEnvironmentVariable("DAXORA_LARGE_KEYS")!="1")
+        { TestCoverage.Omit("Large private PostgreSQL key fixture unavailable"); return; }
+        var timer=Stopwatch.StartNew();
+        var secret=Environment.GetEnvironmentVariable("PGPASSWORD");
+        var cs=new NpgsqlConnectionStringBuilder {Host="127.0.0.1",Port=int.Parse(port),Username="daxora",Database="postgres",Password=secret,CommandTimeout=180};
+        await using var db=new NpgsqlConnection(cs.ConnectionString);
+        await db.OpenAsync();
+        var schema="keycap_"+Guid.NewGuid().ToString("N")[..10];
+        async Task Execute(string sql) {await using var cmd=new NpgsqlCommand(sql,db);await cmd.ExecuteNonQueryAsync();}
+        await Execute($"CREATE SCHEMA {schema}");
+        try
+        {
+            var n=DataEngineering.Profiling.ProfileEngine.DistinctCap+5;
+            await Execute($"""
+                CREATE TABLE {schema}.catalog(sequence_no INTEGER PRIMARY KEY);
+                INSERT INTO {schema}.catalog SELECT n FROM generate_series(1,{n}) n;
+                CREATE TABLE {schema}.journal(ticket INTEGER);
+                INSERT INTO {schema}.journal SELECT {n}-n FROM generate_series(1,25) n CROSS JOIN generate_series(1,3);
+                INSERT INTO {schema}.journal VALUES({n+5}),({n+5}),(NULL);
+                """);
+            using var h=await Harness.CreateAsync();
+            await h.As(AppRole.DataEngineer);
+            var conn=await h.Connections.SaveAsync(new ConnectionInput {Name="Key volume",ConnectorKey="postgresql",Role=ConnectionRole.Source,NewSecret=secret,
+                Settings=new(){["host"]="127.0.0.1",["port"]=port,["database"]="postgres",["username"]="daxora",["ssl"]="Disable"}});
+            var model=await h.Get<ModelAppService>().CreateAsync("Key volume","",new[]{"catalog","journal"}.Select(t=>new ObjectRef(conn.Id,conn.Name,schema+"."+t)).ToList(),null,true);
+            var parent=model.Entities.Single(e=>e.ObjectPath==schema+".catalog");
+            var evidence=(await h.Get<ProfilingAppService>().GetAsync(parent.ProfileId)).Columns.Single();
+            Assert.True(evidence.DistinctCapped && !evidence.HasValueSet,"cap genuinely reached");
+            var link=model.Relationships.Single(r=>r.ToEntityId==parent.Id && r.FromColumn=="ticket" && r.ToColumn=="sequence_no");
+            Assert.True(link.Status==RelationshipStatus.Proposed && link.Evidence?.Exact==true && link.Evidence.DeclaredConstraint is null,"unapproved, database verified");
+            Assert.Equal(25L,link.Evidence!.Matched);
+            Assert.Equal(26L,link.Evidence.FromDistinct);
+            Assert.Equal(2L,link.Evidence.OrphanRows);
+            Assert.Equal(1L,link.Evidence.NullRows);
+            Assert.Equal(Cardinality.ManyToOne,link.Evidence.Cardinality);
+            var sampled=await h.Get<ModelAppService>().CreateAsync("Sampled key volume","",new[]{"catalog","journal"}.Select(t=>new ObjectRef(conn.Id,conn.Name,schema+"."+t)).ToList(),100,true);
+            var sampledParent=sampled.Entities.Single(e=>e.ObjectPath==schema+".catalog");
+            Assert.True(!(await h.Get<ProfilingAppService>().GetAsync(sampledParent.ProfileId)).IsComplete,"parent genuinely sampled");
+            var checkedLink=sampled.Relationships.Single(r=>r.ToEntityId==sampledParent.Id && r.FromColumn=="ticket" && r.ToColumn=="sequence_no");
+            Assert.True(checkedLink.Evidence?.Exact==true && checkedLink.Status==RelationshipStatus.Proposed,"database check beyond the disjoint samples");
+            Assert.Equal(25L,checkedLink.Evidence!.Matched);
+            Assert.Equal(2L,checkedLink.Evidence.OrphanRows);
+            Console.WriteLine($"        declared parent rows={n}, source rows=78, matched distinct=25/26, orphan rows=2, null rows=1, false positives=0, missing=0, elapsedMs={timer.ElapsedMilliseconds}");
+        }
+        finally {await Execute($"DROP SCHEMA {schema} CASCADE");}
+    }
     public static async Task Measure(int seed)
     {
         if (Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT") is not { } port)

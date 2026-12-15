@@ -176,13 +176,15 @@ public static class ModelAdvisor
             .SelectMany(key => key.Columns).Select(member => member.Source).ToHashSet(StringComparer.Ordinal);
         var amounts = p.Columns.Where(c => c.Is(ColumnFlags.Measure) && !declaredKeys.Contains(c.Name) && !foreign.Contains(c.Name)).ToList();
         var measures = amounts.Count;
-        if (incoming == 0 && outgoing > 0 && declaredKeys.Count > 0 &&
-            p.Columns.Any(c => foreign.Contains(c.Name) && c.NonNull > c.Distinct && !c.DistinctCapped) &&
-            amounts.Any(c => DefaultAggregation(c,ColumnSemantic.Measure) == AggregationKind.Sum &&
-                decimal.TryParse(c.Min,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var lo) && lo < 0 &&
-                decimal.TryParse(c.Max,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var hi) && hi > 0))
-            return (EntityRole.Fact,"a declared row key, a recurring referenced entity and signed additive activity preserve transaction grain");
         var dates = p.Columns.Count(c => c.Is(ColumnFlags.Date));
+        var signedActivity = incoming == 0 && amounts.Any(c => DefaultAggregation(c,ColumnSemantic.Measure) == AggregationKind.Sum &&
+            decimal.TryParse(c.Min,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var lo) && lo < 0 &&
+            decimal.TryParse(c.Max,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var hi) && hi > 0);
+        if (signedActivity && outgoing > 0 && declaredKeys.Count > 0 &&
+            p.Columns.Any(c => foreign.Contains(c.Name) && c.NonNull > c.Distinct && !c.DistinctCapped))
+            return (EntityRole.Fact,"a declared row key, a recurring referenced entity and signed additive activity preserve transaction grain");
+        if (signedActivity && outgoing == 0 && dates > 0 && p.Columns.Any(c => c.Unique && c.Nulls == 0 && c.Is(ColumnFlags.Identifier)))
+            return (EntityRole.Fact,"dated signed activity with a unique observed identifier and no incoming references");
         if (outgoing >= 2 && incoming == 0 && measures >= 1)
             return (EntityRole.Fact, $"references {outgoing} other objects, has {measures} measure column(s) and nothing references it");
         if (outgoing >= 1 && measures >= 2 && incoming == 0)

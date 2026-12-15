@@ -37,7 +37,10 @@ public sealed class ProfileJob
     public string Error { get; set; } = "";
 }
 
-public sealed record CandidateCheckpoint(int Checked, List<CompositeLink> Findings);
+public sealed record CandidateCheckpoint(int Checked, List<CompositeLink> Findings)
+{
+    public int AlgorithmVersion { get; init; }
+}
 
 internal sealed record CandidateProgress(Dictionary<Guid,CandidateCheckpoint> Saved,
     Func<Guid,CandidateCheckpoint,CancellationToken,Task> Save);

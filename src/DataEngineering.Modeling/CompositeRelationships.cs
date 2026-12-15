@@ -16,19 +16,36 @@ public static class CompositeRelationships
                 .OrderByDescending(index => index.Primary).ThenBy(index => index.Name, StringComparer.Ordinal)
                 .Select(index => index.Columns.Where(column => !column.Included && column.Ordinal > 0)
                     .OrderBy(column => column.Ordinal).Select(column => column.Name).ToList())
-                .Where(columns => columns.Count >= 2)
+                .Where(columns => columns.Count > 0)
                 .DistinctBy(columns => System.Text.Json.JsonSerializer.Serialize(columns));
             foreach (var key in keys)
             foreach (var source in objects.Where(o => o != target && o.Profile.ConnectionId == target.Profile.ConnectionId))
             {
+                if (key.Count == 1)
+                {
+                    // Small scalar domains use the existing exact value-set finder. A capped
+                    // declared parent instead requires a whole-table comparison in the database.
+                    var parent = target.Profile.Columns.SingleOrDefault(c => c.Name == key[0]);
+                    if (parent is null || parent.Is(ColumnFlags.Sensitive) || (target.Profile.IsComplete && !parent.DistinctCapped)) continue;
+                    foreach (var child in source.Profile.Columns.Where(c => c.NonNull >= 3 && c.Distinct >= 3 &&
+                        !c.Is(ColumnFlags.Sensitive) && !c.Is(ColumnFlags.Measure) && NativeComparable(c.Type.Type,parent.Type.Type) &&
+                        (c.DistinctCapped || c.NonNull > c.Distinct) &&
+                        source.Profile.DeclaredSchema?.ForeignKeys.Any(f => !f.Disabled && !f.Untrusted && f.Columns.Any(m => m.Source == c.Name)) != true))
+                        yield return (source.Name,target.Name,[new(child.Name,parent.Name)]);
+                    continue;
+                }
                 var members=new List<ForeignKeyMember>();
                 foreach(var part in key)
                 {
                     var targetColumn=target.Profile.Columns.SingleOrDefault(c=>c.Name==part);
-                    if(targetColumn is null || target.ValueSet(part) is not { Length: >= 2 } parentValues) break;
-                    var viable=source.Profile.Columns.Where(c => c.HasValueSet && RelationshipFinder.Compatible(c.Type.Type,targetColumn.Type.Type).Item1 &&
-                        source.ValueSet(c.Name) is { Length: >= 2 } childValues &&
-                        RelationshipFinder.CountIntersection(childValues,parentValues) >= childValues.Length*RelationshipEvidence.AcceptCoverage).ToList();
+                    if(targetColumn is null || targetColumn.Is(ColumnFlags.Sensitive)) break;
+                    var parentValues=target.ValueSet(part);
+                    if (target.Profile.IsComplete && !targetColumn.DistinctCapped && parentValues is not { Length: >= 2 }) break;
+                    var viable=source.Profile.Columns.Where(c => !c.Is(ColumnFlags.Sensitive) && !c.Is(ColumnFlags.Measure) &&
+                        NativeComparable(c.Type.Type,targetColumn.Type.Type) && (c.HasValueSet || c.DistinctCapped) &&
+                        (!target.Profile.IsComplete || !source.Profile.IsComplete || targetColumn.DistinctCapped || c.DistinctCapped ||
+                        source.ValueSet(c.Name) is { Length: >= 2 } childValues && parentValues is not null &&
+                        RelationshipFinder.CountIntersection(childValues,parentValues) >= childValues.Length*RelationshipEvidence.AcceptCoverage)).ToList();
                     if(viable.Count!=1 || members.Any(m=>m.Source==viable[0].Name)) break;
                     members.Add(new(viable[0].Name,part));
                 }
@@ -40,6 +57,9 @@ public static class CompositeRelationships
         }
     }
 
+    private static bool NativeComparable(CanonicalType left, CanonicalType right) =>
+        left == right || (left is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal &&
+            right is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal);
     public static List<CompositeLink> Find(IReadOnlyList<ObjectProfile> profiles)
     {
         var links = new List<CompositeLink>();

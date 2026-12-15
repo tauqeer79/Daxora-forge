@@ -778,7 +778,7 @@ public sealed class PipelineAppService(
             await foreach (var r in reader.ReadAsync(ct))
             {
                 var o = new object?[columns.Count];
-                for (var i = 0; i < columns.Count; i++) o[i] = ValueConverter.TryConvert(r[idx[i]], columns[i].Type, null, true, out var v, out _) ? v : null;
+                for (var i = 0; i < columns.Count; i++) o[i] = ValueConverter.TryConvert(r[idx[i]], columns[i].Type, null, !columns[i].PreserveText, out var v, out _) ? v : null;
                 yield return o;
             }
         }

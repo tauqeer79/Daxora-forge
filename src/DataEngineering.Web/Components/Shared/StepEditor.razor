@@ -13,6 +13,10 @@
         <label class="check"><input type="checkbox" @bind="Step.Enabled" @bind:after="Changed" disabled="@ReadOnly" /> Enabled</label>
     </div>
 
+    @if (Step.Kind is StepKind.Aggregate or StepKind.DimensionMember || Step.Kind == StepKind.Lookup && !Step.Fuzzy && !Step.Nearest && !Step.IsAsOf())
+    {
+        <label class="check"><input type="checkbox" @bind="Step.PreserveKeyText" @bind:after="Changed" disabled="@ReadOnly" /> Preserve leading and trailing spaces in text keys</label>
+    }
     @switch (Step.Kind)
     {
         case StepKind.Sql:

@@ -16,6 +16,7 @@ public sealed class QualityRule
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
     public string Name { get; set; } = "";
+    public bool PreserveKeyText { get; set; }
     public QualityRuleKind Kind { get; set; } = QualityRuleKind.NotNull;
     public bool Enabled { get; set; } = true;
     public QualitySeverity Severity { get; set; } = QualitySeverity.Warn;

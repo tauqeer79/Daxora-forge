@@ -43,7 +43,9 @@ public sealed class ProfilingAppService(
         {
             var connection=await connectionStore.GetAsync(group.Key,ct);
             if(connection is null || connection.IsDisabled || !connection.CanRead || registry.Get(connection.ConnectorKey) is not ICompositeEvidenceSource source) continue;
+            const int candidateAlgorithmVersion = 2;
             var state = progress?.Saved.GetValueOrDefault(group.Key);
+            if (state?.AlgorithmVersion != candidateAlgorithmVersion) state = null;
             var checkedCount = state?.Checked ?? 0;
             var findings = state?.Findings.ToList() ?? [];
             var candidates = CompositeRelationships.CatalogCandidates(group.OrderBy(o=>o.Name,StringComparer.Ordinal).ToList()).Skip(checkedCount);
@@ -63,7 +65,7 @@ public sealed class ProfilingAppService(
                         findings.Add(measured);
                 }
                 checkedCount += batch.Length;
-                if (progress is not null) await progress.Save(group.Key,new(checkedCount,findings.ToList()),ct);
+                if (progress is not null) await progress.Save(group.Key,new(checkedCount,findings.ToList()) { AlgorithmVersion=candidateAlgorithmVersion },ct);
             }
             results.AddRange(findings);
         }
@@ -528,6 +530,13 @@ public sealed class ModelAppService(
                 results.Add(new(fact.Entity,calendar,false));
             }
         }
+        foreach (var generated in results)
+        {
+            foreach (var step in generated.Design.Steps.Where(s => s.Kind is StepKind.Lookup or StepKind.DimensionMember or StepKind.Aggregate))
+                step.PreserveKeyText = true;
+            foreach (var rule in generated.Design.QualityRules.Where(r => r.Kind is QualityRuleKind.ReferenceExists or QualityRuleKind.Unique))
+                rule.PreserveKeyText = true;
+        }
         return results;
     }
 
@@ -608,14 +617,18 @@ public sealed class ModelAppService(
         }
 
         var measured = await profiling.MeasureDeclaredAsync(objectProfiles, ct);
+        measured.AddRange(await profiling.MeasureInferredAsync(po,model.QualityConcerns,ct,progress));
         model.CompositeCandidates = measured.Where(link => link.Columns.Count > 1).ToList();
         var verifiedKeys = new HashSet<(string Source, string Column)>();
+        var measuredEndpoints = new HashSet<(string Source,string Column,string Target,string Key)>();
         foreach (var link in measured.Where(link => link.Columns.Count == 1))
         {
             var member = link.Columns[0];
-            verifiedKeys.Add((link.Source, member.Source));
+            measuredEndpoints.Add((link.Source,member.Source,link.Target,member.Target));
+            if (link.DeclaredConstraint is not null) verifiedKeys.Add((link.Source, member.Source));
             var evidence = new RelationshipEvidence {
-                DeclaredConstraint = link.DeclaredConstraint, TypeCompatible = true, TypeNote = "Database-verified foreign key",
+                DeclaredConstraint = link.DeclaredConstraint, TypeCompatible = true, TypeNote = link.DeclaredConstraint is null ? "Full database verification of a candidate reference" : "Database-verified foreign key",
+                AmbiguousIdentity = link.DeclaredConstraint is null && (link.SourceUnique || measured.Count(m => m.Source == link.Source && m.Columns.Count == 1 && m.Columns[0].Source == member.Source) > 1),
                 ComparedRows = link.ComparedRows, NullRows = link.NullRows, OrphanRows = link.OrphanRows, FromDistinct = link.DistinctTuples, Matched = link.MatchedTuples, Orphans = link.DistinctTuples-link.MatchedTuples,
                 Coverage = (double)link.MatchedTuples/link.DistinctTuples, ToUnique = true, FromUnique = link.SourceUnique,
                 FromNullPct = (double)link.NullRows / (link.NullRows + link.ComparedRows), Exact = true,
@@ -625,7 +638,7 @@ public sealed class ModelAppService(
                 FromColumn = member.Source, ToColumn = member.Target, Origin = RelationshipOrigin.Profiling, Evidence = evidence,
                 Confidence = RelationshipFinder.Score(evidence) });
         }
-        model.CompositeCandidates.AddRange(await profiling.MeasureInferredAsync(po,model.QualityConcerns,ct,progress));
+
         // Physical key order belongs to the catalog. A profile can enumerate the same
         // conjunction in another order, which must not create a second review decision.
         static string Membership(CompositeLink link) => System.Text.Json.JsonSerializer.Serialize(new {
@@ -636,7 +649,8 @@ public sealed class ModelAppService(
         foreach (var link in model.CompositeCandidates)
             model.QualityConcerns.Add($"Review a possible composite relationship from {link.Source} to {link.Target}: {string.Join(", ", link.Columns.Select(c => c.Source + " → " + c.Target))}. {link.MatchedTuples}/{link.DistinctTuples} distinct tuples matched.");
 
-        foreach (var cand in RelationshipFinder.Find(po).Where(c => !verifiedKeys.Contains((c.From.Name,c.FromColumn.Name))))
+        foreach (var cand in RelationshipFinder.Find(po).Where(c => !verifiedKeys.Contains((c.From.Name,c.FromColumn.Name)) &&
+            !measuredEndpoints.Contains((c.From.Name,c.FromColumn.Name,c.To.Name,c.ToColumn.Name))))
         {
             model.Relationships.Add(new ModelRelationship
             {

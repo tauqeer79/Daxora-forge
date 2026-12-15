@@ -61,6 +61,7 @@ public sealed record KeyPair(string Left, string Right);
 /// <summary>A column of the other object with its type, so the compiler can type-check without reading data.</summary>
 public sealed record ForeignColumn(string Name, ColumnType Type, string? Alias = null)
 {
+    public bool PreserveText { get; init; }
     public string OutputName => string.IsNullOrWhiteSpace(Alias) ? Name : Alias!;
 }
 
@@ -132,6 +133,7 @@ public sealed class StepDefinition
     public OtherSource? Other { get; set; }
     public const string UnknownMember = "UNKNOWN";
     public bool RequireUniqueLookup { get; set; }
+    public bool PreserveKeyText { get; set; }
     public JoinType JoinType { get; set; } = JoinType.Left;
     public List<KeyPair> Keys { get; set; } = [];
 

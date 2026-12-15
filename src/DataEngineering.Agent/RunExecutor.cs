@@ -722,7 +722,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
                 await foreach (var row in reader.ReadAsync(ct))
                 {
                     if (indices.Any(i => row[i] is null)) continue;
-                    set.Add(QualityEvaluator.ReferenceKey(row, indices));
+                    set.Add(QualityEvaluator.ReferenceKey(row, indices,r.PreserveKeyText));
                     if (set.Count > QualityEvaluator.MaxReferenceKeys)
                         throw new RunFailedException($"Reference {r.Reference.ObjectPath} exceeds the {QualityEvaluator.MaxReferenceKeys:N0} distinct key budget.");
                 }
@@ -826,7 +826,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             {
                 var o = new object?[columns.Count];
                 for (var i = 0; i < columns.Count; i++)
-                    o[i] = ValueConverter.TryConvert(row[idx[i]], columns[i].Type, null, true, out var v, out _) ? v : null;
+                    o[i] = ValueConverter.TryConvert(row[idx[i]], columns[i].Type, null, !columns[i].PreserveText, out var v, out _) ? v : null;
                 yield return o;
             }
         }

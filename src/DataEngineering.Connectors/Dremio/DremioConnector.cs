@@ -84,7 +84,7 @@ public sealed class DremioConnector : IConnector, ISourceConnector, ITargetConne
             var name = r.GetProperty("TABLE_NAME").GetString() ?? "";
             var type = r.GetProperty("TABLE_TYPE").GetString() ?? "";
             var kind = type.Contains("VIEW", StringComparison.OrdinalIgnoreCase) ? "View" : "Table";
-            return new CatalogObject($"{schema}.{name}", name, kind, schema, null, null);
+            return new CatalogObject(ConnectorExtensions.JoinObjectPath(schema,name), name, kind, schema, null, null);
         }).ToList();
         var truncated = list.Count > ConnectorLimits.MaxDiscoveredObjects;
         if (truncated) list.RemoveAt(list.Count - 1);
@@ -96,10 +96,11 @@ public sealed class DremioConnector : IConnector, ISourceConnector, ITargetConne
         // The discovery API exposes a dot-separated path; the prefix includes space and folders.
         var split = objectPath.LastIndexOf('.');
         if (split <= 0 || split == objectPath.Length-1) return null;
+        var (schema,table) = DatasetParts(objectPath);
         var sql = $"""
             SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, NUMERIC_SCALE, IS_NULLABLE
             FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = {Literal(objectPath[..split])} AND TABLE_NAME = {Literal(objectPath[(split+1)..])}
+            WHERE TABLE_SCHEMA = {Literal(schema)} AND TABLE_NAME = {Literal(table)}
             ORDER BY ORDINAL_POSITION
             """;
         using var http = await CreateClientAsync(context,ct);
@@ -196,10 +197,17 @@ public sealed class DremioConnector : IConnector, ISourceConnector, ITargetConne
     {
         var dot = objectPath.LastIndexOf('.');
         if (dot <= 0) throw new ArgumentException($"'{objectPath}' is not a Dremio dataset path.");
-        var parts = objectPath[..dot].Split('.').Append(objectPath[(dot + 1)..]);
+        var (schema,table) = DatasetParts(objectPath);
+        var parts = schema.Split('.').Append(table);
         return string.Join(".", parts.Select(Quote));
     }
 
+    private static (string Schema,string Table) DatasetParts(string path)
+    {
+        if (path.StartsWith('[')) return ConnectorExtensions.SplitObjectPath(path);
+        var dot=path.LastIndexOf('.');
+        return (path[..dot],path[(dot+1)..]);
+    }
     public static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
 
     public static string Literal(object v) => v switch

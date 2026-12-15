@@ -18,7 +18,23 @@ type Preview = {
   masked: string[];
 };
 export function Discovery() {
-  const sources = useConnections(),
+  type Source = {
+    id: string;
+    name: string;
+    connectorName: string;
+    ownerName: string;
+    capabilities: string;
+    canPreview: boolean;
+    fileName: string | null;
+    uploadedAt: string | null;
+  };
+  const sources = useQuery({
+      queryKey: ["discovery-sources"],
+      queryFn: () =>
+        api<{ canDiscover: boolean; items: Source[] }>(
+          "/engineering/discovery",
+        ),
+    }),
     [source, src] = useState(
       new URLSearchParams(location.search).get("connection") ?? "",
     ),
@@ -45,7 +61,11 @@ export function Discovery() {
         (!container || o.container === container) &&
         o.path.toLowerCase().includes(name.toLowerCase()),
     );
+  const connection = sources.data?.items.find((c) => c.id === source);
   function browse() {
+    find("");
+    type("");
+    scope("");
     select("");
     pv(undefined);
     more(500);
@@ -78,23 +98,50 @@ export function Discovery() {
               }}
             >
               <option value="">{t("Choose")}</option>
-              {sources.data
-                ?.filter((c) => c.canRead)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+              {sources.data?.items.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
             </select>
           </label>
-          <button
-            className="btn primary"
-            disabled={!source || q.isFetching}
-            onClick={browse}
-          >
-            {t("Discover objects")}
-          </button>
+          {sources.data?.canDiscover ? (
+            <button
+              className="btn primary"
+              disabled={!source || q.isFetching}
+              onClick={browse}
+            >
+              {t(request === source && q.data ? "Refresh" : "Discover objects")}
+            </button>
+          ) : (
+            sources.data && (
+              <p className="muted">
+                {t("Your role can view connections but cannot query them.")}
+              </p>
+            )
+          )}
+          <a className="btn" href="/profiling">
+            {t("Profile objects")}
+          </a>
+          {!selected && (
+            <a className="btn" href="/pipelines/new">
+              {t("New pipeline")}
+            </a>
+          )}
         </div>
+        {connection && (
+          <p>
+            <b>{connection.name}</b> · {connection.connectorName} · {t("Owner")}{" "}
+            {connection.ownerName}
+            {connection.fileName && " · " + connection.fileName}
+            {connection.uploadedAt && " · " + when(connection.uploadedAt)}
+            <br />
+            <span className="muted small">{connection.capabilities}</span>
+          </p>
+        )}
+        {sources.isSuccess && !sources.data?.items.length && (
+          <a href="/data-sources?new=1">{t("Add a connection")}</a>
+        )}
         {request && q.data && (
           <>
             <div className="toolbar">
@@ -184,7 +231,7 @@ export function Discovery() {
           <h2>{selected}</h2>
           <div className="toolbar">
             <button
-              disabled={a.busy}
+              disabled={a.busy || !connection?.canPreview}
               onClick={() =>
                 a.run(async () =>
                   pv(
@@ -221,7 +268,10 @@ export function Discovery() {
           </div>
           {preview && (
             <>
-              <h3>{t("Preview")}</h3>
+              <div className="panel-head">
+                <h3>{t("Preview")}</h3>
+                <button onClick={() => pv(undefined)}>{t("Close")}</button>
+              </div>
               {preview.masked.length > 0 && (
                 <p>
                   {t("Masked columns")} · {preview.masked.join(", ")}

@@ -24,6 +24,13 @@ internal static class EngineeringScreenEndpoints
     internal sealed record NotebookInput(Guid ConnectionId, string ObjectPath);
     internal static void MapEngineeringScreens(this RouteGroupBuilder api)
     {
+        api.MapGet("/engineering/discovery", async (HttpContext http, ConnectionAppService connections,CancellationToken ct) =>
+            Results.Ok(new {
+                canDiscover=http.User.Can(Permission.TestConnections),
+                items=(await connections.ListSourcesAsync(ct)).Select(c=>new {c.Id,c.Name,c.ConnectorKey,c.ConnectorName,c.OwnerName,
+                    capabilities=c.Capabilities.ToString(),canPreview=c.Capabilities.HasFlag(DataEngineering.Connectors.Abstractions.ConnectorCapabilities.Read),
+                    fileName=c.Settings.GetValueOrDefault("originalName"),uploadedAt=c.Settings.GetValueOrDefault("uploadedAt")})
+            }));
         api.MapGet("/engineering/discovery/{id:guid}/preview", async (Guid id, string path, PipelineAppService pipelines, SensitiveDataService masking, CancellationToken ct) =>
         {
             var (result, masked)=await masking.ApplyAsync(id,path,await pipelines.PreviewAsync(id,path,ct),ct);

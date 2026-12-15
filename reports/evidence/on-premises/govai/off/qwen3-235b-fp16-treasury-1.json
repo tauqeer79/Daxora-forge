@@ -1,0 +1,21 @@
+{
+  "model": "qwen3-235b-fp16",
+  "case": "treasury",
+  "repeat": 1,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "id": "chatcmpl-a893b9e7e72c43bb",
+  "served_model": "qwen3-235b-fp16",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 97,
+    "prompt_tokens": 590,
+    "total_tokens": 687,
+    "prompt_tokens_details": {
+      "cached_tokens": 64,
+      "created_cache_tokens": 512
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum within currency\",\n  \"clean\": \"retain negative and zero postings\",\n  \"design\": \"single posting fact with currency context\",\n  \"grain\": \"event_id\",\n  \"label\": \"Posting Amount\",\n  \"meaning\": \"amount is a signed posting in its recorded currency\",\n  \"parent\": \"none\",\n  \"refresh\": \"upsert by event identifier using revision after successful publication\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 2.735
+}

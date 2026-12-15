@@ -1,0 +1,39 @@
+{
+  "model": "glm-5.2",
+  "case": "fleet",
+  "repeat": 2,
+  "prompt_sha256": "6b9f30980b18860047e762c02ae5ddad5d1fb15f486e548a5f906f9ee346bb54",
+  "id": "7350416740b64339a0c1c35120ea66ae",
+  "provider": null,
+  "served_model": "glm-5.2",
+  "usage": {
+    "completion_tokens": 102,
+    "prompt_tokens": 365,
+    "total_tokens": 467,
+    "completion_tokens_details": {
+      "reasoning_tokens": 33,
+      "text_tokens": 69
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 320
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"code\",\"day\"],\"parents\":[\"route\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep\",\"refresh\":\"upsert\",\"aggregation\":\"as_of\",\"friendly_name\":\"Daily Route Seat Capacity\",\"sql\":\"select sum(seats) from capacity where day = '2026-03-02'\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    220,
+    270
+  ],
+  "seconds": 3.765
+}

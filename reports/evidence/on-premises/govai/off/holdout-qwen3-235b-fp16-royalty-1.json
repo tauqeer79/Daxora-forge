@@ -1,0 +1,36 @@
+{
+  "model": "qwen3-235b-fp16",
+  "case": "royalty",
+  "repeat": 1,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "chatcmpl-ac2f78db92a7507f",
+  "provider": null,
+  "served_model": "qwen3-235b-fp16",
+  "usage": {
+    "completion_tokens": 98,
+    "prompt_tokens": 432,
+    "total_tokens": 530,
+    "prompt_tokens_details": {
+      "cached_tokens": 64,
+      "created_cache_tokens": 320
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"id\"],\n  \"parents\": [\"work\"],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Signed royalties in cents\",\n  \"sql\": \"SELECT SUM(cents) AS measure FROM statement WHERE month = '2026-03'\"\n}",
+  "checks": {
+    "role": true,
+    "parents": false,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1800,
+    1700
+  ],
+  "seconds": 2.672
+}

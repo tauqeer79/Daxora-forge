@@ -1,0 +1,24 @@
+{
+  "model": "qwen4-35b-a3b",
+  "case": "purchasing",
+  "repeat": 2,
+  "prompt_sha256": "ede03f01375a25af422887d9b897098445e0fc6dff9175383aa6481633e2aa0e",
+  "id": "chatcmpl-ac961014f8e252da",
+  "served_model": "qwen4-35b-a3b",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 315,
+    "prompt_tokens": 885,
+    "total_tokens": 1200,
+    "completion_tokens_details": {
+      "reasoning_tokens": 197
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum at receipt grain before any one-to-many expansion\",\n  \"clean\": \"retain receipts missing optional dimension values\",\n  \"design\": \"a receipt star referencing supplier, depot and article\",\n  \"grain\": \"event_id\",\n  \"label\": \"Receipt Amount\",\n  \"meaning\": \"amount is the signed value of a receipt\",\n  \"parent\": \"supplier\",\n  \"refresh\": \"upsert by event identifier using revision after successful publication\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 2.656
+}

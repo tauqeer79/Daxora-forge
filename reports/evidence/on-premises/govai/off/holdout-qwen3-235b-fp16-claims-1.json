@@ -1,0 +1,36 @@
+{
+  "model": "qwen3-235b-fp16",
+  "case": "claims",
+  "repeat": 1,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "chatcmpl-a4951bf37b5990d7",
+  "provider": null,
+  "served_model": "qwen3-235b-fp16",
+  "usage": {
+    "completion_tokens": 122,
+    "prompt_tokens": 418,
+    "total_tokens": 540,
+    "prompt_tokens_details": {
+      "cached_tokens": 64,
+      "created_cache_tokens": 320
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"id\"],\n  \"parents\": [\"policy\"],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"drop repeated numeric observations\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Total signed settlements in cents\",\n  \"sql\": \"SELECT SUM(cents) AS measure FROM settlement WHERE id IN (SELECT id FROM settlement s1 WHERE revision = (SELECT MAX(revision) FROM settlement s2 WHERE s2.id = s1.id))\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": false,
+    "refresh": false,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    2200,
+    3450
+  ],
+  "seconds": 2.766
+}

@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "case": "music",
+  "repeat": 1,
+  "prompt_sha256": "4b035d6ddfa26ffa635bfe063b3c25ab725d40ab23547ae542d9e14aa4d564d4",
+  "id": "chatcmpl-b612ad8857ac2f0b",
+  "served_model": "Qwen/Qwen3.8-27B-FP8",
+  "provider": null,
+  "usage": {
+    "prompt_tokens": 2129,
+    "total_tokens": 3514,
+    "completion_tokens": 1385,
+    "prompt_tokens_details": null
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum headers separately from extended line amounts\",\n  \"clean\": \"preserve repeated invoice lines with different line identifiers\",\n  \"design\": \"separate financial header and detail grains with a track dimension\",\n  \"detail\": \"Fact\",\n  \"grain\": \"invoice_id\",\n  \"label\": \"Invoice Total\",\n  \"meaning\": \"total is invoice-header revenue\",\n  \"parent\": \"customer\",\n  \"product\": \"Dimension\",\n  \"refresh\": \"full refresh until a reliable change position is established\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 8.422
+}

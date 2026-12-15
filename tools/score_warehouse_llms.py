@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from statistics import mean, median
 import json
-from benchmark_warehouse_llms import OUT, MODELS, WEIGHTS, read
+from benchmark_warehouse_llms import OUT, LOCAL_MODELS, WEIGHTS, read
 from benchmark_warehouse_holdout import SPECS, EXPANSION, execute
 
 
@@ -19,10 +19,10 @@ def decoded(r):
         return {}
 
 
-def comparison():
+def comparison(models=LOCAL_MODELS):
     rubric = read(OUT / "rubric.json")
     results = {}
-    for model in MODELS:
+    for model in models:
         short = model.split("/")[-1]
         ph = {}
         for mode in ("screen", "holdout", "expansion"):

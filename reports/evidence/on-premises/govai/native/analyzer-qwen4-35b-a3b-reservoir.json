@@ -1,0 +1,174 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "reservoir.vessel",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "name",
+          "FriendlyName": "Name",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "reservoir.level",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag \u002B day",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "day",
+          "FriendlyName": "Day",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "litres",
+          "FriendlyName": "Litres",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "reservoir.vessel",
+        "BusinessName": "Vessel / Site Register",
+        "Role": "Dimension",
+        "Grain": "one row per vessel (one row per site)",
+        "Description": "Small conformed dimension describing each vessel/site. Declared key is (site, tag), but site alone is unique across the 2 profiled rows while tag holds a single constant value, so site is the effective natural key and tag is a redundant, non-discriminating key member.",
+        "Confidence": 0.88,
+        "Reasoning": "2 rows, 0% duplicates, site distinct=2 and unique=true, name distinct=2 and unique=true, tag distinct=1 flagged Constant - a classic small dimension whose only usable key is site."
+      },
+      {
+        "Object": "reservoir.level",
+        "BusinessName": "Daily Vessel Volume Observation",
+        "Role": "Fact",
+        "Grain": "one row per site \u002B tag \u002B day observation (the surviving revision of that observation)",
+        "Description": "Transaction/periodic fact holding the observed volume in litres for a vessel on an observation day. Grain matches the declared key (site, tag, day): 2 sites x 1 tag x 2 days = 4 rows, consistent with rowsProfiled=4 and duplicateRowPct=0. Revisions are meant to replace a site\u002Btag\u002Bday observation, so the fact should be loaded as a latest-revision-wins snapshot at that grain.",
+        "Confidence": 0.9,
+        "Reasoning": "4 rows with 0% duplicate rows, litres Int32 ranging 60-90 with mean 75 behaves as a measure, and the declared key cardinalities (2 x 1 x 2) exactly reproduce the row count."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "reservoir.vessel",
+        "Column": "site",
+        "FriendlyName": "Vessel / Site Code",
+        "Semantic": "Identifier",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.9,
+        "Reasoning": "distinct=2, unique=true, nullPct=0 on a complete scan of 2 rows, so it is a valid primary key and a safe count-distinct across all rows."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "tag",
+        "FriendlyName": "Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.8,
+        "Reasoning": "distinct=1 with the Constant flag on both objects, so it carries no discriminating information and must not be used to split or join data; it is retained only as a declared key member."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "name",
+        "FriendlyName": "Vessel Name",
+        "Semantic": "Attribute",
+        "Aggregation": "None",
+        "Confidence": 0.75,
+        "Reasoning": "distinct=2 and unique=true, so it is a one-to-one descriptive label for site rather than a business key; it is safe for display and grouping but not for aggregation."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "site",
+        "FriendlyName": "Vessel / Site Code",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.85,
+        "Reasoning": "Same name, type and cardinality (distinct=2, nullPct=0) as the unique key of reservoir.vessel, making it the natural foreign key; overlap of the two value sets was not measured, so referential integrity is assumed rather than proven."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "tag",
+        "FriendlyName": "Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.8,
+        "Reasoning": "Constant single value in both objects; it is part of the declared grain but adds no selectivity and should not be used as a filter or join discriminator."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "day",
+        "FriendlyName": "Observation Day",
+        "Semantic": "Date",
+        "Aggregation": "None",
+        "Confidence": 0.8,
+        "Reasoning": "Semantically an observation date (distinct=2 over 4 rows) but stored as String(max), so it needs parsing/validation before date truncation; any total volume must be restricted to a single day."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "litres",
+        "FriendlyName": "Observed Volume (Litres)",
+        "Semantic": "Measure",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Int32 with min 60, max 90 and mean 75 is clearly a quantity, not an identifier despite the PrimaryKeyCandidate flag; summing is only valid within one observation day and one revision set, since adding days or superseded revisions would double count."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "site",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "site",
+        "Confidence": 0.85,
+        "Reasoning": "reservoir.vessel.site is unique (distinct=2, unique=true) and reservoir.level.site has the same type, no nulls and the same distinct count, giving a many-to-one fact-to-dimension path; the package reports no measured relationship, so the value overlap is inferred from naming and cardinality."
+      }
+    ],
+    "QualityConcerns": [
+      "tag is constant (distinct=1) in both reservoir.vessel and reservoir.level, so the declared keys (site, tag) and (site, tag, day) contain a non-discriminating member; site alone is already unique in reservoir.vessel.",
+      "litres is flagged PrimaryKeyCandidate/Identifier by the profiler but is an Int32 measure (60-90, mean 75); it must be excluded from any key definition.",
+      "day is typed String(max) rather than a date type; format, timezone and lexicographic-vs-chronological ordering are unverified, which blocks reliable \u0027latest observation date\u0027 selection.",
+      "The stated revision rule (\u0027revisions replace the site, tag and day observation\u0027) has no supporting revision, version or timestamp column, so superseded rows cannot be identified deterministically; duplicateRowPct is currently 0 but a tie-break rule is still needed before loading.",
+      "No measured relationships were returned, so referential integrity between reservoir.level.site and reservoir.vessel.site is unproven; orphan-check on load is required.",
+      "Totals are only meaningful for a single day: summing litres across the 2 observed days (or across revisions) mixes grains and would overstate volume.",
+      "Extremely small profiled volumes (2 and 4 rows) with no sample values mean cardinality, range and null statistics are not statistically representative of production data."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "Two objects with a clean fact-to-dimension path: reservoir.level is the single-grain fact (site \u002B tag \u002B day) and reservoir.vessel is a small conformed dimension keyed on site, which is the textbook minimal star. Keeping litres as a measure at the observation grain and forcing the \u0027total volume across vessels\u0027 report to filter on one day preserves the revision-replacement semantics without needing a bridge or normalized split.",
+    "ValidationNotes": [
+      "Withheld Sum as a default for reservoir.level.litres: the model did not establish an unrestricted aggregation."
+    ],
+    "Model": "qwen4-35b-a3b",
+    "Seconds": 8.2
+  }
+}

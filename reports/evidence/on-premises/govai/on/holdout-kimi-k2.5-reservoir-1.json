@@ -1,0 +1,24 @@
+{
+  "model": "kimi-k2.5",
+  "case": "reservoir",
+  "repeat": 1,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "6a7d4917c4494cb3a5cf61236d7bc69d",
+  "provider": null,
+  "served_model": "kimi-k2.5",
+  "usage": {
+    "completion_tokens": 2600,
+    "prompt_tokens": 414,
+    "total_tokens": 3014,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2600,
+      "text_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 412
+    }
+  },
+  "content": "",
+  "error": "Expecting value: line 1 column 1 (char 0)",
+  "seconds": 15.968
+}

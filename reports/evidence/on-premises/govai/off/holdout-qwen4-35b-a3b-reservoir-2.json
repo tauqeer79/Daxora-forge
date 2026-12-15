@@ -1,0 +1,39 @@
+{
+  "model": "qwen4-35b-a3b",
+  "case": "reservoir",
+  "repeat": 2,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "chatcmpl-9b8616e9221a5ce9",
+  "provider": null,
+  "served_model": "qwen4-35b-a3b",
+  "usage": {
+    "completion_tokens": 80,
+    "prompt_tokens": 432,
+    "total_tokens": 512,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"site\",\"tag\",\"day\"],\"parents\":[\"vessel\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep\",\"refresh\":\"upsert\",\"aggregation\":\"as_of\",\"friendly_name\":\"Total stored volume at close of day\",\"sql\":\"SELECT SUM(litres) FROM level WHERE day = '2026-03-02'\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 0.656
+}

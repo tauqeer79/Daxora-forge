@@ -1,0 +1,39 @@
+{
+  "model": "glm-5",
+  "case": "reservoir",
+  "repeat": 1,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "bb25d7869de64f83bb217c33a91f6906",
+  "provider": null,
+  "served_model": "glm-5",
+  "usage": {
+    "completion_tokens": 191,
+    "prompt_tokens": 413,
+    "total_tokens": 604,
+    "completion_tokens_details": {
+      "reasoning_tokens": 82,
+      "text_tokens": 109
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 64
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"site\",\"tag\",\"day\"],\"parents\":[\"vessel\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep\",\"refresh\":\"upsert\",\"aggregation\":\"as_of\",\"friendly_name\":\"Vessel Level Snapshot\",\"sql\":\"select sum(litres) as total_litres from level l where l.day = (select max(l2.day) from level l2 where l2.site = l.site and l2.tag = l.tag and l2.day <= '2026-03-02')\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 11.422
+}

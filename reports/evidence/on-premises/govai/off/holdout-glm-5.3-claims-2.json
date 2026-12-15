@@ -1,0 +1,35 @@
+{
+  "model": "glm-5.3",
+  "case": "claims",
+  "repeat": 2,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "383b3be2965c424984fe83edff9113c9",
+  "provider": null,
+  "served_model": "glm-5.3",
+  "usage": {
+    "completion_tokens": 25,
+    "prompt_tokens": 418,
+    "total_tokens": 443,
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    }
+  },
+  "content": "{\"analyze_column\":\"cents\",\"analyze_table\":\"settlement\",\"ddl\":\"...\",\"instructions\":\"...\",\"purpose\":\"...\"}",
+  "checks": {
+    "role": false,
+    "parents": false,
+    "style": false,
+    "kind": false,
+    "policy": false,
+    "refresh": false,
+    "grain": false,
+    "aggregation": false,
+    "financial": false,
+    "structure": false
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 2.766
+}

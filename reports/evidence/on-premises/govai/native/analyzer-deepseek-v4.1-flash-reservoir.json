@@ -1,0 +1,182 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "reservoir.vessel",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "name",
+          "FriendlyName": "Name",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "reservoir.level",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag \u002B day",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "day",
+          "FriendlyName": "Day",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "litres",
+          "FriendlyName": "Litres",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "reservoir.vessel",
+        "BusinessName": "Vessel",
+        "Role": "Dimension",
+        "Grain": "one row per site and tag (vessel)",
+        "Description": "Small vessel reference table with site, tag and vessel name.",
+        "Confidence": 0.9,
+        "Reasoning": "2 rows with duplicateRowPct 0; site and name are each unique, tag is constant, and the declared primary key is site,tag. This is a small dimension describing vessels."
+      },
+      {
+        "Object": "reservoir.level",
+        "BusinessName": "Reservoir Level Observation",
+        "Role": "Fact",
+        "Grain": "one row per site, tag and day observation",
+        "Description": "Observation fact table containing litres by site, tag and day; revisions replace the site/tag/day observation.",
+        "Confidence": 0.95,
+        "Reasoning": "4 rows with duplicateRowPct 0; declared primary key is site,tag,day and litres is a numeric measure from 60 to 90. The stated revision behavior confirms the observation grain."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "reservoir.vessel",
+        "Column": "site",
+        "FriendlyName": "Site",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 1,
+        "Reasoning": "Unique across 2 rows and part of the declared primary key; identifies the vessel site."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "tag",
+        "FriendlyName": "Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Constant across 2 rows (distinct=1) and part of the declared primary key, but it has no discriminating power in this sample."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "name",
+        "FriendlyName": "Vessel Name",
+        "Semantic": "Attribute",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Unique descriptive name for each vessel; it is not part of the declared primary key."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "site",
+        "FriendlyName": "Site",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Repeated site values in level and unique site values in vessel support a fact-to-dimension join; site is part of the declared primary key."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "tag",
+        "FriendlyName": "Tag",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.7,
+        "Reasoning": "Part of the declared primary key and shared with vessel, but tag is constant in both objects, so the join adds no selectivity."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "day",
+        "FriendlyName": "Observation Day",
+        "Semantic": "Date",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Date-like string used for filtering and grouping; it is part of the declared primary key and no single aggregation is appropriate."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "litres",
+        "FriendlyName": "Litres",
+        "Semantic": "Measure",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "Numeric volume measure from 60 to 90 with mean 75; sum is meaningful for total volume within a selected observation date/site/tag, but summing across arbitrary dates would mix observations."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "site",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "site",
+        "Confidence": 0.85,
+        "Reasoning": "Both objects share site; vessel.site is unique and level.site repeats, consistent with a fact-to-dimension join. No measured relationship was provided, so this is inferred."
+      },
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "tag",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "tag",
+        "Confidence": 0.6,
+        "Reasoning": "Both objects share tag and both declared keys include tag, so the relationship preserves the compound key. However, tag is constant in both objects and adds no join selectivity."
+      }
+    ],
+    "QualityConcerns": [
+      "tag is constant (distinct=1) in both reservoir.vessel and reservoir.level, yet it is part of both declared primary keys; the composite keys degenerate to site and site/day respectively.",
+      "reservoir.vessel.site and reservoir.vessel.name are each unique across 2 rows; site alone identifies a vessel, so the declared primary key site,tag is not minimal.",
+      "reservoir.level.litres is unique across 4 rows, but this uniqueness is coincidental at the sample size and should not be treated as an identifier.",
+      "No measured relationships were provided; joins between reservoir.level and reservoir.vessel are inferred from shared site and tag columns.",
+      "day is stored as String rather than a date type; date filtering and grouping should validate the format.",
+      "Revisions replace the site/tag/day observation, so deduplicate or upsert on the declared primary key before aggregating to avoid double counting.",
+      "Summing litres across multiple days is unsafe; total volume should be restricted to one observation date or grouped by day."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "One fact table, reservoir.level, at site/tag/day grain joins to one dimension, reservoir.vessel, at site/tag grain. A simple star is appropriate; the constant tag and small table sizes do not justify snowflake or normalized modeling.",
+    "ValidationNotes": [
+      "Withheld Sum as a default for reservoir.level.litres: the model did not establish an unrestricted aggregation."
+    ],
+    "Model": "deepseek-v4.1-flash",
+    "Seconds": 15
+  }
+}

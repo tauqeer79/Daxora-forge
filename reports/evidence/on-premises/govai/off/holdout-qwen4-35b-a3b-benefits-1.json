@@ -1,0 +1,39 @@
+{
+  "model": "qwen4-35b-a3b",
+  "case": "benefits",
+  "repeat": 1,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "chatcmpl-b376aed96839cae7",
+  "provider": null,
+  "served_model": "qwen4-35b-a3b",
+  "usage": {
+    "completion_tokens": 59,
+    "prompt_tokens": 429,
+    "total_tokens": 488,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[\"program\"],\"style\":\"multiple_facts\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Total Benefit Entitlement in Cents\",\"sql\":\"SELECT SUM(cents) FROM entitlement\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1300,
+    2000
+  ],
+  "seconds": 1.688
+}

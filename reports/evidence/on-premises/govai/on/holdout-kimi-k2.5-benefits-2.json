@@ -1,0 +1,24 @@
+{
+  "model": "kimi-k2.5",
+  "case": "benefits",
+  "repeat": 2,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "6bb80cb61eea40a3bf77a8bad35f2ad2",
+  "provider": null,
+  "served_model": "kimi-k2.5",
+  "usage": {
+    "completion_tokens": 2600,
+    "prompt_tokens": 416,
+    "total_tokens": 3016,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2596,
+      "text_tokens": 4
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 414
+    }
+  },
+  "content": "{\n  \"role",
+  "error": "Unterminated string starting at: line 2 column 3 (char 4)",
+  "seconds": 12.391
+}

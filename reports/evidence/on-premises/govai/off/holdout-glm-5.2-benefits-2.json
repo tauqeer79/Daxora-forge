@@ -1,0 +1,39 @@
+{
+  "model": "glm-5.2",
+  "case": "benefits",
+  "repeat": 2,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "8529a5a47ee14f42af2f6fdef17c82e6",
+  "provider": null,
+  "served_model": "glm-5.2",
+  "usage": {
+    "completion_tokens": 86,
+    "prompt_tokens": 414,
+    "total_tokens": 500,
+    "completion_tokens_details": {
+      "reasoning_tokens": 22,
+      "text_tokens": 64
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[\"program\"],\"style\":\"multiple_facts\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Total Benefit Entitlement (cents)\",\"sql\":\"select sum(cents) as total_entitlement_cents from entitlement\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1300,
+    2000
+  ],
+  "seconds": 2.641
+}

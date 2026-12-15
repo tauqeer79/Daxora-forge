@@ -1,0 +1,35 @@
+{
+  "model": "glm-5.3",
+  "case": "claims",
+  "repeat": 1,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "f8ff26a60dda4ef4afe13ebc0475ba04",
+  "provider": null,
+  "served_model": "glm-5.3",
+  "usage": {
+    "completion_tokens": 295,
+    "prompt_tokens": 418,
+    "total_tokens": 713,
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    }
+  },
+  "content": "{\"analyze_column\":\"cents\",\"analyze_table\":\"settlement\",\"ddl\":[\"create table policy(id integer primary key, class text)\",\"create table settlement(id integer primary key, policy_ref integer, revision integer, cents integer)\",\"create table review(seq integer primary key, settlement_ref integer references settlement(id))\"],\"instructions\":\"Return one plain JSON object with exactly these fields: role (Fact/Dimension/Bridge), grain (list of full natural key columns), parents (list of direct declared or business-supported dimension parents of the analyzed table), style (multiple_facts/snapshot/transaction), kind (money/balance/code), policy (keep/drop repeated numeric observations), refresh (full/upsert/watermark_upsert, assume full when no update or correction contract), aggregation (sum/as_of/average), friendly_name (meaningful English label), sql (one read-only SQLite SELECT that returns the requested single measure for any conforming records). Use no literal answer. Report measures separately at their proper grain.\",\"profiles\":{\"policy\":{\"distinct\":{\"class\":1,\"id\":1},\"rows\":1},\"review\":{\"distinct\":{\"seq\":3,\"settlement_ref\":2},\"rows\":3},\"settlement\":{\"distinct\":{\"cents\":2,\"id\":3,\"policy_ref\":2,\"revision\":3},\"rows\":3}},\"purpose\":\"What are total signed settlements in cents, including unresolved policy references? Reviews may repeat and are not financial events. revision is a monotone update sequence.\"}",
+  "checks": {
+    "role": false,
+    "parents": false,
+    "style": false,
+    "kind": false,
+    "policy": false,
+    "refresh": false,
+    "grain": false,
+    "aggregation": false,
+    "financial": false,
+    "structure": false
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 4.797
+}

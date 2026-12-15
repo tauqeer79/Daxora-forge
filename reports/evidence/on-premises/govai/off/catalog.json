@@ -1,0 +1,322 @@
+[
+  {
+    "id": "MiMo-V2.6-Flash-RL",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "arctic-text2sql",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "chatterbox",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "clef",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "cohere-transcribe-arabic",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "deepseek-ocr2",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "gemma-4-26b-a4b-it",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "glm-4-6v",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "glm-5",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "glm-5.2",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "glm-5.3",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "granite-docling",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "kimi-k2.5",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "nanonets-ocr2",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen-3.8-27b-fp8",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen-omni",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen25-vl-72b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3-235b-fp16",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3-embedding-8b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3-embedding-8b-mig",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3-fastchat",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3-fc-30b-a3b-mig",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3-reranker-8b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3-reranker-8b-mig",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3-vl-30b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3.6-27b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3.6-27b-mig",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen3.6-35b-a3b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen35-397b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen35-397b-a17b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen35-397b-alternate",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwenfastpro",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "s2-pro",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "whisper",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "whisper_asr",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen-image-2512",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "voxtral-mini-4b-realtime",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "hidream-o1-image",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "deepseek-v4.1-flash",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "canonical_slug": null,
+    "context_length": null,
+    "pricing": null,
+    "supported_parameters": null,
+    "top_provider": null
+  }
+]

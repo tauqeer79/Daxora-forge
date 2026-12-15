@@ -1,0 +1,24 @@
+{
+  "model": "qwen4-35b-a3b",
+  "case": "inventory",
+  "repeat": 1,
+  "prompt_sha256": "6126825dcc77a84bd7c0810549c02bc83cbeb30eb85da0909b713b3c6033d553",
+  "id": "chatcmpl-96d17de0303423b7",
+  "served_model": "qwen4-35b-a3b",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 394,
+    "prompt_tokens": 783,
+    "total_tokens": 1177,
+    "completion_tokens_details": {
+      "reasoning_tokens": 277
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum across items on one date only\",\n  \"clean\": \"preserve distinct padded business keys\",\n  \"design\": \"separate snapshots and factless inspections with a shared item\",\n  \"grain\": \"sku+as_of\",\n  \"label\": \"Quantity on Hand\",\n  \"meaning\": \"quantity is the balance at observation time\",\n  \"parent\": \"component\",\n  \"refresh\": \"upsert the full item and observation-date key\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 2.969
+}

@@ -1,22 +1,7 @@
 @* Fields of one model connection (the Default one or a named one). *@
 <div class="form-grid">
-    <label>Provider
-        <select @bind="Value.Provider">
-            @foreach (var p in LlmProviders.All) { <option value="@p">@LlmProviders.Label(p)</option> }
-        </select>
-        <small>@(Value.Provider switch
-        {
-            LlmProviders.Azure => "Endpoint: https://<resource>.openai.azure.com · Model: the deployment name.",
-            LlmProviders.Anthropic => "Endpoint: https://api.anthropic.com · Model: e.g. a Claude model id.",
-            _ => "Any server with /chat/completions: vLLM, Ollama, LM Studio, TGI, OpenAI, gateways.",
-        })</small>
-    </label>
-    <label>Endpoint<input @bind="Value.Endpoint" placeholder="@(Value.Provider == LlmProviders.Anthropic ? "https://api.anthropic.com" : Value.Provider == LlmProviders.Azure ? "https://acme.openai.azure.com" : "https://llm.corp.local/v1")" /></label>
-    <label>Model@(Value.Provider == LlmProviders.Azure ? " (deployment)" : "")<input @bind="Value.Model" list="@(OpenRouter ? modelListId : null)" placeholder="qwen2.5-32b-instruct" /></label>
-    @if (OpenRouter)
-    {
-        <datalist id="@modelListId"><option value="anthropic/claude-sonnet-5.5">Warehouse semantics · evaluated on synthetic data</option></datalist>
-    }
+    <label>GovAI endpoint<input @bind="Value.Endpoint" placeholder="https://llmapi.govai.ae/chat/completions" /></label>
+    <label>GovAI model ID<input @bind="Value.Model" placeholder="Enter the model ID from the authorized catalog" /></label>
     <label>Embedding model <small class="muted">(optional, for knowledge-bank search by meaning)</small>
         <input @bind="Value.EmbeddingModel" disabled="@(Value.Provider == LlmProviders.Anthropic)" placeholder="@(Value.Provider == LlmProviders.Anthropic ? "not available for Anthropic" : "e.g. text-embedding-3-small")" /></label>
     <label>API key
@@ -30,10 +15,6 @@
 </div>
 
 @code {
-    private readonly string modelListId = "warehouse-models-" + Guid.NewGuid().ToString("N");
-    private bool OpenRouter => Value.Provider == LlmProviders.OpenAi && Uri.TryCreate(Value.Endpoint, UriKind.Absolute, out var uri) &&
-        uri.Scheme == Uri.UriSchemeHttps && uri.Host == "openrouter.ai";
-
     [Parameter, EditorRequired] public LlmSettings Value { get; set; } = default!;
     [Parameter] public bool HasKey { get; set; }
     [Parameter] public string NewKey { get; set; } = "";

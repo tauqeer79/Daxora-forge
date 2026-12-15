@@ -1,0 +1,39 @@
+{
+  "model": "glm-5",
+  "case": "claims",
+  "repeat": 2,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "e78e6094db6a4237b4aac015578d0584",
+  "provider": null,
+  "served_model": "glm-5",
+  "usage": {
+    "completion_tokens": 333,
+    "prompt_tokens": 418,
+    "total_tokens": 751,
+    "completion_tokens_details": {
+      "reasoning_tokens": 231,
+      "text_tokens": 102
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 64
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"policy_ref\",\"revision\"],\"parents\":[\"policy\"],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Total signed settlement amount in cents (latest revision per policy)\",\"sql\":\"SELECT SUM(s.cents) AS total_settlement_cents FROM settlement s WHERE s.revision = (SELECT MAX(s2.revision) FROM settlement s2 WHERE s2.policy_ref = s.policy_ref)\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    950,
+    2200
+  ],
+  "seconds": 11.032
+}

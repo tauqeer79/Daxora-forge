@@ -1,0 +1,20 @@
+[
+  {
+    "path": "/models",
+    "status": 401,
+    "challenge_scheme": "",
+    "model": null
+  },
+  {
+    "path": "/v1/models",
+    "status": 401,
+    "challenge_scheme": "",
+    "model": null
+  },
+  {
+    "path": "/chat/completions",
+    "status": 401,
+    "challenge_scheme": "",
+    "model": null
+  }
+]

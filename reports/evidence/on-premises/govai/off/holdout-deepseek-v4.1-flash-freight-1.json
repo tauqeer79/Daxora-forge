@@ -1,0 +1,39 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "case": "freight",
+  "repeat": 1,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "chatcmpl-ba277d11f102c9ea",
+  "provider": null,
+  "served_model": "deepseek-v4.1-flash",
+  "usage": {
+    "completion_tokens": 77,
+    "prompt_tokens": 407,
+    "total_tokens": 484,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 384
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"line\"],\"parents\":[\"depot\"],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Extended Freight Charge (cents)\",\"sql\":\"SELECT SUM(units * rate_cents) AS extended_charge_cents FROM charge\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    310,
+    450
+  ],
+  "seconds": 1.765
+}

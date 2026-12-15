@@ -16,8 +16,9 @@ from reportlab.platypus import (
     TableStyle,
     PageBreak,
 )
-from benchmark_warehouse_llms import ROOT, EV, OUT, MODELS, read
+from benchmark_warehouse_llms import ROOT, EV, MODELS, read
 
+OUT = EV / "llm-comparison"  # Immutable prior campaign. No network access.
 reports = ROOT / "reports"
 scores = read(OUT / "scores.json")
 catalog = {m["id"]: m for m in read(OUT / "catalog.json")}

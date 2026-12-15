@@ -1,0 +1,35 @@
+{
+  "model": "glm-5.3",
+  "case": "freight",
+  "repeat": 2,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "5dec3ec03c8942d7b499d66e79c2493f",
+  "provider": null,
+  "served_model": "glm-5.3",
+  "usage": {
+    "completion_tokens": 51,
+    "prompt_tokens": 398,
+    "total_tokens": 449,
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    }
+  },
+  "content": "{\"purpose\":\"Return the signed extended freight charge over all lines in cents (units times unit rate). The aggregation field should describe extended charges, not the per-unit price. Repeated unit rates are valid. revision is a monotonic update sequence.\"}",
+  "checks": {
+    "role": false,
+    "parents": false,
+    "style": false,
+    "kind": false,
+    "policy": false,
+    "refresh": false,
+    "grain": false,
+    "aggregation": false,
+    "financial": false,
+    "structure": false
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 2.703
+}

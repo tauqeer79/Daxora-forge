@@ -1,0 +1,39 @@
+{
+  "model": "qwen-3.8-27b-fp8",
+  "case": "benefits",
+  "repeat": 1,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "chatcmpl-adea7756d4437b9a",
+  "provider": null,
+  "served_model": "qwen-3.8-27b-fp8",
+  "usage": {
+    "completion_tokens": 109,
+    "prompt_tokens": 418,
+    "total_tokens": 527,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\n    \"id\"\n  ],\n  \"parents\": [\n    \"program\"\n  ],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Total Entitlement Cents\",\n  \"sql\": \"SELECT SUM(cents) FROM entitlement\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1300,
+    2000
+  ],
+  "seconds": 1.844
+}

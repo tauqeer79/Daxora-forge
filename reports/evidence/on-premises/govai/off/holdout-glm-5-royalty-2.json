@@ -1,0 +1,39 @@
+{
+  "model": "glm-5",
+  "case": "royalty",
+  "repeat": 2,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "b1ee885ad0de41ea8f1f3eb1f50a0e93",
+  "provider": null,
+  "served_model": "glm-5",
+  "usage": {
+    "completion_tokens": 92,
+    "prompt_tokens": 430,
+    "total_tokens": 522,
+    "completion_tokens_details": {
+      "reasoning_tokens": 20,
+      "text_tokens": 72
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 64
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[\"work\"],\"style\":\"multiple_facts\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Recognized royalty statements\",\"sql\":\"select sum(s.cents) as total_cents from statement s where s.month = '2026-03'\"}",
+  "checks": {
+    "role": true,
+    "parents": false,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1800,
+    1700
+  ],
+  "seconds": 10.828
+}

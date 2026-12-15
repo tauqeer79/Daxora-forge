@@ -1,0 +1,24 @@
+{
+  "model": "kimi-k2.5",
+  "case": "royalty",
+  "repeat": 1,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "0e79779264c5493b95d67c9270c47f5c",
+  "provider": null,
+  "served_model": "kimi-k2.5",
+  "usage": {
+    "completion_tokens": 2600,
+    "prompt_tokens": 434,
+    "total_tokens": 3034,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2600,
+      "text_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 432
+    }
+  },
+  "content": "",
+  "error": "Expecting value: line 1 column 1 (char 0)",
+  "seconds": 12.265
+}

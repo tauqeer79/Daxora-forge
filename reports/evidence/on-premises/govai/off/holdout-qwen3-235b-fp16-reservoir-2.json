@@ -1,0 +1,36 @@
+{
+  "model": "qwen3-235b-fp16",
+  "case": "reservoir",
+  "repeat": 2,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "chatcmpl-b0877e30d72dc78f",
+  "provider": null,
+  "served_model": "qwen3-235b-fp16",
+  "usage": {
+    "completion_tokens": 111,
+    "prompt_tokens": 417,
+    "total_tokens": 528,
+    "prompt_tokens_details": {
+      "cached_tokens": 384,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"site\", \"tag\", \"day\"],\n  \"parents\": [\"vessel\"],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"drop\",\n  \"refresh\": \"watermark_upsert\",\n  \"aggregation\": \"as_of\",\n  \"friendly_name\": \"Stored Volume\",\n  \"sql\": \"SELECT site, tag, day, litres FROM level WHERE day = '2026-03-02'\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": false,
+    "refresh": false,
+    "grain": true,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 2.703
+}

@@ -1,0 +1,24 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "case": "treasury",
+  "repeat": 1,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "id": "chatcmpl-9126b923f01c0323",
+  "served_model": "deepseek-v4.1-flash",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 90,
+    "prompt_tokens": 600,
+    "total_tokens": 690,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 576
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\": \"sum within currency\", \"clean\": \"retain negative and zero postings\", \"design\": \"single posting fact with currency context\", \"grain\": \"event_id\", \"label\": \"Posting Amount\", \"meaning\": \"amount is a signed posting in its recorded currency\", \"parent\": \"none\", \"refresh\": \"upsert by event identifier using revision after successful publication\", \"role\": \"Fact\"}",
+  "seconds": 2.032
+}

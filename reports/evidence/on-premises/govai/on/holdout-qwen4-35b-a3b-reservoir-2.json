@@ -1,0 +1,39 @@
+{
+  "model": "qwen4-35b-a3b",
+  "case": "reservoir",
+  "repeat": 2,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "chatcmpl-af989bde88a2b3b0",
+  "provider": null,
+  "served_model": "qwen4-35b-a3b",
+  "usage": {
+    "completion_tokens": 829,
+    "prompt_tokens": 431,
+    "total_tokens": 1260,
+    "completion_tokens_details": {
+      "reasoning_tokens": 688
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"site\", \"tag\", \"day\"],\n  \"parents\": [\"vessel\"],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"keep\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"as_of\",\n  \"friendly_name\": \"Total stored litres at close of day\",\n  \"sql\": \"SELECT COALESCE(SUM(l.litres), 0) AS total_litres_at_close FROM level AS l WHERE l.day = '2026-03-02'\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 3.812
+}

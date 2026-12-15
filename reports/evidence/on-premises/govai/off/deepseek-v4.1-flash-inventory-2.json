@@ -1,0 +1,24 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "case": "inventory",
+  "repeat": 2,
+  "prompt_sha256": "6126825dcc77a84bd7c0810549c02bc83cbeb30eb85da0909b713b3c6033d553",
+  "id": "chatcmpl-9650a316e73eaf50",
+  "served_model": "deepseek-v4.1-flash",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 81,
+    "prompt_tokens": 786,
+    "total_tokens": 867,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 768,
+      "created_cache_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\":\"sum across items on one date only\",\"clean\":\"preserve distinct padded business keys\",\"design\":\"separate snapshots and factless inspections with a shared item\",\"grain\":\"sku+as_of\",\"label\":\"Quantity on Hand\",\"meaning\":\"quantity is the balance at observation time\",\"parent\":\"component\",\"refresh\":\"upsert the full item and observation-date key\",\"role\":\"Fact\"}",
+  "seconds": 1.922
+}

@@ -1,0 +1,39 @@
+{
+  "model": "glm-5",
+  "case": "fleet",
+  "repeat": 2,
+  "prompt_sha256": "6b9f30980b18860047e762c02ae5ddad5d1fb15f486e548a5f906f9ee346bb54",
+  "id": "37b5d28609564e0bb6cc1d2dc16d8c9a",
+  "provider": null,
+  "served_model": "glm-5",
+  "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 365,
+    "total_tokens": 621,
+    "completion_tokens_details": {
+      "reasoning_tokens": 145,
+      "text_tokens": 111
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 320
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"code\", \"day\"],\n  \"parents\": [\"route\"],\n  \"style\": \"multiple_facts\",\n  \"kind\": \"balance\",\n  \"policy\": \"keep\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Daily Offered Seat Capacity by Route\",\n  \"sql\": \"SELECT SUM(seats) AS total_offered_seats FROM capacity WHERE day = '2026-03-02';\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": false,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    220,
+    270
+  ],
+  "seconds": 5.453
+}

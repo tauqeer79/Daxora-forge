@@ -1,0 +1,24 @@
+{
+  "model": "kimi-k2.5",
+  "case": "inventory",
+  "repeat": 2,
+  "prompt_sha256": "6126825dcc77a84bd7c0810549c02bc83cbeb30eb85da0909b713b3c6033d553",
+  "id": "e646012fa00143119ec53a39828ab0d2",
+  "served_model": "kimi-k2.5",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 1277,
+    "prompt_tokens": 767,
+    "total_tokens": 2044,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1172,
+      "text_tokens": 105
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 765
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum across items on one date only\",\n  \"clean\": \"preserve distinct padded business keys\",\n  \"design\": \"separate snapshots and factless inspections with a shared item\",\n  \"grain\": \"sku+as_of\",\n  \"label\": \"Quantity on Hand\",\n  \"meaning\": \"quantity is the balance at observation time\",\n  \"parent\": \"component\",\n  \"refresh\": \"upsert the full item and observation-date key\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 7.094
+}

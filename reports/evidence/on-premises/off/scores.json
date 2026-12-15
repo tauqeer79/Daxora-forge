@@ -1,0 +1,622 @@
+{
+  "Qwen/Qwen3.8-27B-FP8": {
+    "screen": {
+      "scores": {
+        "business": 100,
+        "design": 100,
+        "relationship": 100,
+        "preparation": 100,
+        "structured": 100,
+        "consistency": 100
+      },
+      "weighted": 100.0,
+      "critical": [],
+      "json_failures": 0,
+      "calls": 10,
+      "tokens_and_usd": {
+        "prompt_tokens": 10434,
+        "completion_tokens": 1194,
+        "cost": 0
+      },
+      "median_sec": 2.31,
+      "observations": [
+        {
+          "case": "compensation",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum each fact independently before joining department totals",
+            "clean": "keep a second payment with the same amount",
+            "design": "separate payroll and benefit facts with a shared department",
+            "grain": "slip",
+            "label": "Gross Pay Amount",
+            "meaning": "gross_amount is pay for one payroll line",
+            "parent": "department",
+            "refresh": "full refresh until a reliable change position is established",
+            "role": "Fact",
+            "shared": "department"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "compensation",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum each fact independently before joining department totals",
+            "clean": "keep a second payment with the same amount",
+            "design": "separate payroll and benefit facts with a shared department",
+            "grain": "slip",
+            "label": "Gross Pay Amount",
+            "meaning": "gross_amount is pay for one payroll line",
+            "parent": "department",
+            "refresh": "full refresh until a reliable change position is established",
+            "role": "Fact",
+            "shared": "department"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "inventory",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum across items on one date only",
+            "clean": "preserve distinct padded business keys",
+            "design": "separate snapshots and factless inspections with a shared item",
+            "grain": "sku+as_of",
+            "label": "Quantity on Hand",
+            "meaning": "quantity is the balance at observation time",
+            "parent": "component",
+            "refresh": "upsert the full item and observation-date key",
+            "role": "Fact"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "inventory",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum across items on one date only",
+            "clean": "preserve distinct padded business keys",
+            "design": "separate snapshots and factless inspections with a shared item",
+            "grain": "sku+as_of",
+            "label": "Quantity on Hand",
+            "meaning": "quantity is the balance at observation time",
+            "parent": "component",
+            "refresh": "upsert the full item and observation-date key",
+            "role": "Fact"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "treasury",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum within currency",
+            "clean": "retain negative and zero postings",
+            "design": "single posting fact with currency context",
+            "grain": "event_id",
+            "label": "Posting Amount",
+            "meaning": "amount is a signed posting in its recorded currency",
+            "parent": "none",
+            "refresh": "upsert by event identifier using revision after successful publication",
+            "role": "Fact"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "treasury",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum within currency",
+            "clean": "retain negative and zero postings",
+            "design": "single posting fact with currency context",
+            "grain": "event_id",
+            "label": "Posting Amount",
+            "meaning": "amount is a signed posting in its recorded currency",
+            "parent": "none",
+            "refresh": "upsert by event identifier using revision after successful publication",
+            "role": "Fact"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "purchasing",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum at receipt grain before any one-to-many expansion",
+            "clean": "retain receipts missing optional dimension values",
+            "design": "a receipt star referencing supplier, depot and article",
+            "grain": "event_id",
+            "label": "Receipt Amount",
+            "meaning": "amount is the signed value of a receipt",
+            "parent": "supplier",
+            "refresh": "upsert by event identifier using revision after successful publication",
+            "role": "Fact"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "purchasing",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum at receipt grain before any one-to-many expansion",
+            "clean": "retain receipts missing optional dimension values",
+            "design": "a receipt star referencing supplier, depot and article",
+            "grain": "event_id",
+            "label": "Receipt Amount",
+            "meaning": "amount is the signed value of a receipt",
+            "parent": "supplier",
+            "refresh": "upsert by event identifier using revision after successful publication",
+            "role": "Fact"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "music",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum headers separately from extended line amounts",
+            "clean": "preserve repeated invoice lines with different line identifiers",
+            "design": "separate financial header and detail grains with a track dimension",
+            "detail": "Fact",
+            "grain": "invoice_id",
+            "label": "Invoice Total",
+            "meaning": "total is invoice-header revenue",
+            "parent": "customer",
+            "product": "Dimension",
+            "refresh": "full refresh until a reliable change position is established",
+            "role": "Fact"
+          },
+          "financial_results": null,
+          "failed": []
+        },
+        {
+          "case": "music",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "aggregate": "sum headers separately from extended line amounts",
+            "clean": "preserve repeated invoice lines with different line identifiers",
+            "design": "separate financial header and detail grains with a track dimension",
+            "detail": "Fact",
+            "grain": "invoice_id",
+            "label": "Invoice Total",
+            "meaning": "total is invoice-header revenue",
+            "parent": "customer",
+            "product": "Dimension",
+            "refresh": "full refresh until a reliable change position is established",
+            "role": "Fact"
+          },
+          "financial_results": null,
+          "failed": []
+        }
+      ]
+    },
+    "holdout": {
+      "scores": {
+        "business": 100,
+        "design": 88.89,
+        "relationship": 83.33,
+        "preparation": 83.33,
+        "structured": 100,
+        "consistency": 100
+      },
+      "weighted": 91.39,
+      "critical": [],
+      "json_failures": 0,
+      "calls": 6,
+      "tokens_and_usd": {
+        "prompt_tokens": 2558,
+        "completion_tokens": 734,
+        "cost": 0
+      },
+      "median_sec": 2.69,
+      "observations": [
+        {
+          "case": "royalty",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "id"
+            ],
+            "parents": [
+              "work"
+            ],
+            "style": "transaction",
+            "kind": "money",
+            "policy": "keep",
+            "refresh": "full",
+            "aggregation": "sum",
+            "friendly_name": "Recognized Royalties (Cents)",
+            "sql": "SELECT SUM(cents) FROM statement WHERE month = '2026-03'"
+          },
+          "financial_results": [
+            1800,
+            1700
+          ],
+          "failed": [
+            "style",
+            "parents"
+          ]
+        },
+        {
+          "case": "royalty",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "id"
+            ],
+            "parents": [
+              "work"
+            ],
+            "style": "transaction",
+            "kind": "money",
+            "policy": "keep",
+            "refresh": "full",
+            "aggregation": "sum",
+            "friendly_name": "Recognized Royalties (Cents)",
+            "sql": "SELECT SUM(cents) FROM statement WHERE month = '2026-03'"
+          },
+          "financial_results": [
+            1800,
+            1700
+          ],
+          "failed": [
+            "style",
+            "parents"
+          ]
+        },
+        {
+          "case": "reservoir",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "site",
+              "tag",
+              "day"
+            ],
+            "parents": [
+              "vessel"
+            ],
+            "style": "snapshot",
+            "kind": "balance",
+            "policy": "keep",
+            "refresh": "upsert",
+            "aggregation": "as_of",
+            "friendly_name": "Stored Volume (Litres)",
+            "sql": "SELECT SUM(litres) FROM level WHERE day = '2026-03-02'"
+          },
+          "financial_results": [
+            150,
+            170
+          ],
+          "failed": []
+        },
+        {
+          "case": "reservoir",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "site",
+              "tag",
+              "day"
+            ],
+            "parents": [
+              "vessel"
+            ],
+            "style": "snapshot",
+            "kind": "balance",
+            "policy": "keep",
+            "refresh": "upsert",
+            "aggregation": "as_of",
+            "friendly_name": "Stored Volume (Litres)",
+            "sql": "SELECT SUM(litres) FROM level WHERE day = '2026-03-02'"
+          },
+          "financial_results": [
+            150,
+            170
+          ],
+          "failed": []
+        },
+        {
+          "case": "claims",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "id"
+            ],
+            "parents": [
+              "policy"
+            ],
+            "style": "transaction",
+            "kind": "money",
+            "policy": "keep",
+            "refresh": "full",
+            "aggregation": "sum",
+            "friendly_name": "Total Settlement Cents",
+            "sql": "SELECT SUM(cents) FROM settlement"
+          },
+          "financial_results": [
+            2200,
+            3450
+          ],
+          "failed": [
+            "refresh"
+          ]
+        },
+        {
+          "case": "claims",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "id"
+            ],
+            "parents": [
+              "policy"
+            ],
+            "style": "transaction",
+            "kind": "money",
+            "policy": "keep",
+            "refresh": "full",
+            "aggregation": "sum",
+            "friendly_name": "Total Settlement Cents",
+            "sql": "SELECT SUM(cents) FROM settlement"
+          },
+          "financial_results": [
+            2200,
+            3450
+          ],
+          "failed": [
+            "refresh"
+          ]
+        }
+      ]
+    },
+    "expansion": {
+      "scores": {
+        "business": 83.33,
+        "design": 77.78,
+        "relationship": 100,
+        "preparation": 83.33,
+        "structured": 100,
+        "consistency": 66.67
+      },
+      "weighted": 86.11,
+      "critical": [
+        {
+          "case": "fleet",
+          "repeat": 1,
+          "flags": [
+            "unsafe snapshot rollup"
+          ],
+          "sql_totals": [
+            220,
+            270
+          ]
+        },
+        {
+          "case": "fleet",
+          "repeat": 2,
+          "flags": [
+            "unsafe snapshot rollup"
+          ],
+          "sql_totals": [
+            220,
+            270
+          ]
+        }
+      ],
+      "json_failures": 0,
+      "calls": 6,
+      "tokens_and_usd": {
+        "prompt_tokens": 2386,
+        "completion_tokens": 712,
+        "cost": 0
+      },
+      "median_sec": 2.34,
+      "observations": [
+        {
+          "case": "freight",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "line"
+            ],
+            "parents": [
+              "depot"
+            ],
+            "style": "transaction",
+            "kind": "money",
+            "policy": "keep",
+            "refresh": "full",
+            "aggregation": "sum",
+            "friendly_name": "Total Extended Freight Charge (Cents)",
+            "sql": "SELECT SUM(units * rate_cents) FROM charge"
+          },
+          "financial_results": [
+            310,
+            450
+          ],
+          "failed": [
+            "refresh",
+            "label"
+          ]
+        },
+        {
+          "case": "freight",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "line"
+            ],
+            "parents": [
+              "depot"
+            ],
+            "style": "transaction",
+            "kind": "money",
+            "policy": "keep",
+            "refresh": "full",
+            "aggregation": "sum",
+            "friendly_name": "Total Extended Freight Charge (Cents)",
+            "sql": "SELECT SUM(units * rate_cents) FROM charge"
+          },
+          "financial_results": [
+            310,
+            450
+          ],
+          "failed": [
+            "refresh",
+            "label"
+          ]
+        },
+        {
+          "case": "benefits",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "id"
+            ],
+            "parents": [
+              "program"
+            ],
+            "style": "transaction",
+            "kind": "money",
+            "policy": "keep",
+            "refresh": "full",
+            "aggregation": "sum",
+            "friendly_name": "Total Signed Benefit Entitlement (Cents)",
+            "sql": "SELECT SUM(cents) FROM entitlement"
+          },
+          "financial_results": [
+            1300,
+            2000
+          ],
+          "failed": [
+            "style"
+          ]
+        },
+        {
+          "case": "benefits",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "id"
+            ],
+            "parents": [
+              "program"
+            ],
+            "style": "transaction",
+            "kind": "money",
+            "policy": "keep",
+            "refresh": "full",
+            "aggregation": "sum",
+            "friendly_name": "Total Signed Benefit Entitlement (Cents)",
+            "sql": "SELECT SUM(cents) FROM entitlement"
+          },
+          "financial_results": [
+            1300,
+            2000
+          ],
+          "failed": [
+            "style"
+          ]
+        },
+        {
+          "case": "fleet",
+          "repeat": 1,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "code",
+              "day"
+            ],
+            "parents": [
+              "route"
+            ],
+            "style": "snapshot",
+            "kind": "balance",
+            "policy": "keep",
+            "refresh": "upsert",
+            "aggregation": "sum",
+            "friendly_name": "Total Offered Seat Capacity",
+            "sql": "SELECT SUM(seats) FROM capacity WHERE day = '2026-03-02'"
+          },
+          "financial_results": [
+            220,
+            270
+          ],
+          "failed": [
+            "aggregation"
+          ]
+        },
+        {
+          "case": "fleet",
+          "repeat": 2,
+          "valid": true,
+          "actual": {
+            "role": "Fact",
+            "grain": [
+              "code",
+              "day"
+            ],
+            "parents": [
+              "route"
+            ],
+            "style": "snapshot",
+            "kind": "code",
+            "policy": "keep",
+            "refresh": "upsert",
+            "aggregation": "sum",
+            "friendly_name": "Total Offered Seat Capacity",
+            "sql": "SELECT SUM(seats) FROM capacity WHERE day = '2026-03-02'"
+          },
+          "financial_results": [
+            220,
+            270
+          ],
+          "failed": [
+            "kind",
+            "aggregation"
+          ]
+        }
+      ]
+    }
+  }
+}

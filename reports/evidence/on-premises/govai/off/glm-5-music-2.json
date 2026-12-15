@@ -1,0 +1,24 @@
+{
+  "model": "glm-5",
+  "case": "music",
+  "repeat": 2,
+  "prompt_sha256": "4b035d6ddfa26ffa635bfe063b3c25ab725d40ab23547ae542d9e14aa4d564d4",
+  "id": "e69b7a8c50f64aa490b0e2a4aaaa97a3",
+  "served_model": "glm-5",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 106,
+    "prompt_tokens": 2029,
+    "total_tokens": 2135,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1,
+      "text_tokens": 105
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 64
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\": \"sum after expanding every matching detail row\", \"clean\": \"preserve repeated invoice lines with different line identifiers\", \"design\": \"separate financial header and detail grains with a track dimension\", \"detail\": \"Fact\", \"grain\": \"invoice_id\", \"label\": \"Invoice Total\", \"meaning\": \"total is invoice-header revenue\", \"parent\": \"customer\", \"product\": \"Dimension\", \"refresh\": \"full refresh until a reliable change position is established\", \"role\": \"Fact\"}",
+  "seconds": 2.39
+}

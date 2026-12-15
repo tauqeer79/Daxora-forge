@@ -1,0 +1,24 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "case": "compensation",
+  "repeat": 1,
+  "prompt_sha256": "899e059f5af638a15103464d4f1d99ec13888777d0dbcf088b412965916f62bc",
+  "id": "chatcmpl-8913fd7e25d59057",
+  "served_model": "deepseek-v4.1-flash",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 86,
+    "prompt_tokens": 857,
+    "total_tokens": 943,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 832
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\":\"sum each fact independently before joining department totals\",\"clean\":\"keep a second payment with the same amount\",\"design\":\"separate payroll and benefit facts with a shared department\",\"grain\":\"slip\",\"label\":\"Gross Pay Amount\",\"meaning\":\"gross_amount is pay for one payroll line\",\"parent\":\"department\",\"refresh\":\"full refresh until a reliable change position is established\",\"role\":\"Fact\",\"shared\":\"department\"}",
+  "seconds": 1.828
+}

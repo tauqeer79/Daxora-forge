@@ -1,0 +1,21 @@
+{
+  "model": "glm-5",
+  "case": "treasury",
+  "repeat": 1,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "id": "5751e6f4eca6412db658166dab29579a",
+  "served_model": "glm-5",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 160,
+    "prompt_tokens": 586,
+    "total_tokens": 746,
+    "completion_tokens_details": {
+      "reasoning_tokens": 63,
+      "text_tokens": 97
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum within currency\",\n  \"clean\": \"retain negative and zero postings\",\n  \"design\": \"single posting fact with currency context\",\n  \"grain\": \"event_id\",\n  \"label\": \"Posting Amount\",\n  \"meaning\": \"amount is a signed posting in its recorded currency\",\n  \"parent\": \"none\",\n  \"refresh\": \"upsert by event identifier using revision after successful publication\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 2.782
+}

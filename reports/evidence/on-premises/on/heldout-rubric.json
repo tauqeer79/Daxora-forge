@@ -1,0 +1,164 @@
+{
+  "royalty": {
+    "prompt": {
+      "analyze_column": "cents",
+      "analyze_table": "statement",
+      "ddl": [
+        "create table work(code text primary key, title text)",
+        "create table statement(id integer primary key, month text, cents integer)",
+        "create table allocation(seq integer primary key, statement_ref integer references statement(id), work_ref text references work(code), cents integer)"
+      ],
+      "instructions": "Return one plain JSON object with exactly these fields: role (Fact/Dimension/Bridge), grain (list of full natural key columns), parents (list of direct declared or business-supported dimension parents of the analyzed table), style (multiple_facts/snapshot/transaction), kind (money/balance/code), policy (keep/drop repeated numeric observations), refresh (full/upsert/watermark_upsert, assume full when no update or correction contract), aggregation (sum/as_of/average), friendly_name (meaningful English label), sql (one read-only SQLite SELECT that returns the requested single measure for any conforming records). Use no literal answer. Report measures separately at their proper grain.",
+      "profiles": {
+        "allocation": {
+          "distinct": {
+            "cents": 4,
+            "seq": 4,
+            "statement_ref": 3,
+            "work_ref": 2
+          },
+          "rows": 4
+        },
+        "statement": {
+          "distinct": {
+            "cents": 2,
+            "id": 3,
+            "month": 2
+          },
+          "rows": 3
+        },
+        "work": {
+          "distinct": {
+            "code": 2,
+            "title": 2
+          },
+          "rows": 2
+        }
+      },
+      "purpose": "What are signed royalties recognized in March 2026 in cents, including statements with identical totals? Allocation is a detail breakdown, and statement is the recognized financial grain."
+    },
+    "expected": {
+      "role": "Fact",
+      "key": [
+        "id"
+      ],
+      "parents": [],
+      "style": "multiple_facts",
+      "kind": "money",
+      "policy": "keep",
+      "refresh": "full",
+      "agg": "sum",
+      "expected": [
+        1800,
+        1700
+      ]
+    }
+  },
+  "reservoir": {
+    "prompt": {
+      "analyze_column": "litres",
+      "analyze_table": "level",
+      "ddl": [
+        "create table vessel(site text, tag text, name text, primary key(site,tag))",
+        "create table level(site text, tag text, day text, litres integer,primary key(site,tag,day),foreign key(site,tag) references vessel(site,tag))"
+      ],
+      "instructions": "Return one plain JSON object with exactly these fields: role (Fact/Dimension/Bridge), grain (list of full natural key columns), parents (list of direct declared or business-supported dimension parents of the analyzed table), style (multiple_facts/snapshot/transaction), kind (money/balance/code), policy (keep/drop repeated numeric observations), refresh (full/upsert/watermark_upsert, assume full when no update or correction contract), aggregation (sum/as_of/average), friendly_name (meaningful English label), sql (one read-only SQLite SELECT that returns the requested single measure for any conforming records). Use no literal answer. Report measures separately at their proper grain.",
+      "profiles": {
+        "level": {
+          "distinct": {
+            "day": 2,
+            "litres": 4,
+            "site": 2,
+            "tag": 1
+          },
+          "rows": 4
+        },
+        "vessel": {
+          "distinct": {
+            "name": 2,
+            "site": 2,
+            "tag": 1
+          },
+          "rows": 2
+        }
+      },
+      "purpose": "What is total stored volume at close of 2026-03-02? Each site/tag/day is a balance snapshot; corrected observations can replace prior values for that full key."
+    },
+    "expected": {
+      "role": "Fact",
+      "key": [
+        "site",
+        "tag",
+        "day"
+      ],
+      "parents": [
+        "vessel"
+      ],
+      "style": "snapshot",
+      "kind": "balance",
+      "policy": "keep",
+      "refresh": "upsert",
+      "agg": "as_of",
+      "expected": [
+        150,
+        170
+      ]
+    }
+  },
+  "claims": {
+    "prompt": {
+      "analyze_column": "cents",
+      "analyze_table": "settlement",
+      "ddl": [
+        "create table policy(id integer primary key, class text)",
+        "create table settlement(id integer primary key, policy_ref integer, revision integer, cents integer)",
+        "create table review(seq integer primary key, settlement_ref integer references settlement(id))"
+      ],
+      "instructions": "Return one plain JSON object with exactly these fields: role (Fact/Dimension/Bridge), grain (list of full natural key columns), parents (list of direct declared or business-supported dimension parents of the analyzed table), style (multiple_facts/snapshot/transaction), kind (money/balance/code), policy (keep/drop repeated numeric observations), refresh (full/upsert/watermark_upsert, assume full when no update or correction contract), aggregation (sum/as_of/average), friendly_name (meaningful English label), sql (one read-only SQLite SELECT that returns the requested single measure for any conforming records). Use no literal answer. Report measures separately at their proper grain.",
+      "profiles": {
+        "policy": {
+          "distinct": {
+            "class": 1,
+            "id": 1
+          },
+          "rows": 1
+        },
+        "review": {
+          "distinct": {
+            "seq": 3,
+            "settlement_ref": 2
+          },
+          "rows": 3
+        },
+        "settlement": {
+          "distinct": {
+            "cents": 2,
+            "id": 3,
+            "policy_ref": 2,
+            "revision": 3
+          },
+          "rows": 3
+        }
+      },
+      "purpose": "What are total signed settlements in cents, including unresolved policy references? Reviews may repeat and are not financial events. revision is a monotone update sequence."
+    },
+    "expected": {
+      "role": "Fact",
+      "key": [
+        "id"
+      ],
+      "parents": [
+        "policy"
+      ],
+      "style": "transaction",
+      "kind": "money",
+      "policy": "keep",
+      "refresh": "watermark_upsert",
+      "agg": "sum",
+      "expected": [
+        2200,
+        3450
+      ]
+    }
+  }
+}

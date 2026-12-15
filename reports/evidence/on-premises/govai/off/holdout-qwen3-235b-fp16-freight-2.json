@@ -1,0 +1,36 @@
+{
+  "model": "qwen3-235b-fp16",
+  "case": "freight",
+  "repeat": 2,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "chatcmpl-a551482391796089",
+  "provider": null,
+  "served_model": "qwen3-235b-fp16",
+  "usage": {
+    "completion_tokens": 89,
+    "prompt_tokens": 398,
+    "total_tokens": 487,
+    "prompt_tokens_details": {
+      "cached_tokens": 384,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"line\"],\n  \"parents\": [\"origin\"],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Extended freight charge\",\n  \"sql\": \"SELECT line, units * rate_cents AS measure FROM charge\"\n}",
+  "checks": {
+    "role": true,
+    "parents": false,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": false,
+    "grain": true,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 2.594
+}

@@ -1,0 +1,21 @@
+{
+  "model": "glm-5",
+  "case": "inventory",
+  "repeat": 2,
+  "prompt_sha256": "6126825dcc77a84bd7c0810549c02bc83cbeb30eb85da0909b713b3c6033d553",
+  "id": "b1a37beb8fd24e1199d81ce2f8416d41",
+  "served_model": "glm-5",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 167,
+    "prompt_tokens": 768,
+    "total_tokens": 935,
+    "completion_tokens_details": {
+      "reasoning_tokens": 72,
+      "text_tokens": 95
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\": \"sum across items on one date only\", \"clean\": \"preserve distinct padded business keys\", \"design\": \"separate snapshots and factless inspections with a shared item\", \"grain\": \"sku+as_of\", \"label\": \"Quantity on Hand\", \"meaning\": \"quantity is the balance at observation time\", \"parent\": \"component\", \"refresh\": \"upsert the full item and observation-date key\", \"role\": \"Fact\"}",
+  "seconds": 2.969
+}

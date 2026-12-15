@@ -1,0 +1,39 @@
+{
+  "model": "glm-5.2",
+  "case": "royalty",
+  "repeat": 1,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "5403b3953897419d8eabf7d3348ed547",
+  "provider": null,
+  "served_model": "glm-5.2",
+  "usage": {
+    "completion_tokens": 91,
+    "prompt_tokens": 430,
+    "total_tokens": 521,
+    "completion_tokens_details": {
+      "reasoning_tokens": 22,
+      "text_tokens": 69
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[\"work\"],\"style\":\"multiple_facts\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Recognized royalty statements\",\"sql\":\"select sum(cents) as total_cents from statement where month = 'March 2026'\"}",
+  "checks": {
+    "role": true,
+    "parents": false,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 3.016
+}

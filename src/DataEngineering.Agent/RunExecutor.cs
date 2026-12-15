@@ -258,7 +258,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             var mappedFlow = transformer.Columns.Select(c => new FlowColumn(c.TargetName, c.TargetType, c.Nullable, [], [])).ToList();
             if (historyIndex.Length == 3) mappedFlow.AddRange(ChangeTrackingInfo.HistoryColumns.Select(h => new FlowColumn(h.Name, h.Type, false, [], [])));
             var others = new AgentOtherSources(this, lease, package, workDir, state);
-            using var aiHttp = lease.Llm is null ? null : new HttpClient { Timeout = TimeSpan.FromSeconds(Math.Max(30, lease.Llm.TimeoutSeconds)) };
+            using var aiHttp = lease.Llm is null ? null : OnPremisesLlmTransport.Create(TimeSpan.FromSeconds(Math.Max(30, lease.Llm.TimeoutSeconds)));
             var ai = lease.Llm is null ? null : new LlmTextEnricher((system, user, token) => LlmChatAsync(aiHttp!, lease.Llm, llmMeter, system, user, token), lease.Llm.Model);
             if (lease.Llm is { RedactPii: true } && stepDefs.Any(s => s.Enabled && s.Kind == StepKind.AiEnrich))
                 state.Info("Personal data (e-mail, phone, Emirates ID, IBAN, card numbers) is replaced with placeholders before texts are sent to the model.");

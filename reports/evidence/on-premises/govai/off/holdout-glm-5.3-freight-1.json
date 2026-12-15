@@ -1,0 +1,35 @@
+{
+  "model": "glm-5.3",
+  "case": "freight",
+  "repeat": 1,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "3a9792df80b640a0bcccf0ad41c8274d",
+  "provider": null,
+  "served_model": "glm-5.3",
+  "usage": {
+    "completion_tokens": 69,
+    "prompt_tokens": 398,
+    "total_tokens": 467,
+    "prompt_tokens_details": {
+      "cached_tokens": 64
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"line\",\"revision\"],\"parents\":[\"depot\"],\"style\":\"multiple_facts\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Extended Freight Charge\",\"sql\":\"select sum(units * rate_cents) as extended_charge_cents from charge\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    310,
+    450
+  ],
+  "seconds": 2.875
+}

@@ -1,0 +1,4 @@
+Windows Release solution build: 9 warnings, 0 errors.
+Transport/redaction focused regression: 1 passed, 0 failed, 0 skipped, 0 partial.
+Native Daxora PostgreSQL warehouse analyzer on GovAI qwen4-35b-a3b: 1 passed, 0 failed, 0 skipped, 0 partial.
+Native Daxora PostgreSQL warehouse analyzer on GovAI deepseek-v4.1-flash: 1 passed, 0 failed, 0 skipped, 0 partial.

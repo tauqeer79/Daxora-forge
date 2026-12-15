@@ -1,0 +1,12 @@
+[
+  {
+    "requested": "kimi-k2.5",
+    "http": 200,
+    "served": "kimi-k2.5"
+  },
+  {
+    "requested": "qwen4-35b-a3b",
+    "http": 200,
+    "served": "qwen4-35b-a3b"
+  }
+]

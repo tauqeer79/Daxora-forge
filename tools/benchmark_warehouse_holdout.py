@@ -1,7 +1,7 @@
 """Held-out, free-response tests with a read-only SQLite financial reconciliation."""
 
 import concurrent.futures, hashlib, json, os, sqlite3, time, urllib.error
-from benchmark_warehouse_llms import MODELS, OUT, completion
+from benchmark_warehouse_llms import LOCAL_MODELS, OUT, completion
 
 # Definitions and counterfactual results are independent of model answers.
 SPECS = [
@@ -326,7 +326,7 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", action="append", choices=MODELS)
+    parser.add_argument("--model", action="append", choices=LOCAL_MODELS)
     parser.add_argument("--expansion", action="store_true")
     args = parser.parse_args()
     suite = EXPANSION if args.expansion else SPECS
@@ -364,7 +364,7 @@ if __name__ == "__main__":
                 run,
                 [
                     (m, s, i)
-                    for m in args.model or MODELS
+                    for m in args.model or LOCAL_MODELS
                     for s in suite
                     for i in [1, 2]
                 ],

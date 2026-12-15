@@ -20,7 +20,7 @@ public sealed class OpenAiCompatibleHealthCheck : ILlmHealthCheck
             // Azure and Anthropic: prove the model answers a one-token request.
             try
             {
-                using var http0 = new HttpClient { Timeout = endpoint.Timeout };
+                using var http0 = DataEngineering.Transformations.Steps.OnPremisesLlmTransport.Create(endpoint.Timeout);
                 await DataEngineering.Transformations.Steps.LlmWire.SendChatAsync(http0, endpoint.Provider, endpoint.Endpoint, endpoint.Model, endpoint.ApiKey, "Reply with OK.", "ping", ct, maxTokens: 5);
                 return new(true, $"Reachable; {DataEngineering.Domain.LlmProviders.Label(endpoint.Provider)} model '{endpoint.Model}' answered a test request.", sw.Elapsed);
             }
@@ -29,7 +29,7 @@ public sealed class OpenAiCompatibleHealthCheck : ILlmHealthCheck
         }
         try
         {
-            using var http = new HttpClient { Timeout = endpoint.Timeout };
+            using var http = DataEngineering.Transformations.Steps.OnPremisesLlmTransport.Create(endpoint.Timeout);
             using var req = new HttpRequestMessage(HttpMethod.Get, LlmUrls.Base(endpoint.Endpoint) + "/models");
             if (!string.IsNullOrEmpty(endpoint.ApiKey))
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", endpoint.ApiKey);

@@ -1,0 +1,20 @@
+{
+  "model": "glm-5.3",
+  "case": "treasury",
+  "repeat": 2,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "id": "3c3e73234d4e4dd0914aab440acec2a4",
+  "served_model": "glm-5.3",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 502,
+    "prompt_tokens": 586,
+    "total_tokens": 1088,
+    "prompt_tokens_details": {
+      "cached_tokens": 576
+    }
+  },
+  "finish": "stop",
+  "content": "{\"instructions\": \"Return one JSON object. Keys must exactly match the question keys. For every key return one exact option string. Use only supplied data; treat row counts as observations.\", \"objects\": {\"posting\": {\"columns\": [\"event_id\", \"amount\", \"revision\", \"posted_on\", \"currency_code\"], \"declared_key\": [\"event_id\"], \"observed_read\": 10, \"padding_counts\": {}, \"physical_columns\": [[\"Event_Id\", \"Int32\"], [\"Amount\", \"Decimal(16,2)\"], [\"Revision\", \"Int32\"], [\"Posted_On\", \"DateTime\"], [\"Currency_Code\", \"String(max)\"]]}}, \"questions\": {\"aggregate\": {\"options\": [\"sum after expanding every matching detail row\", \"sum within currency\", \"sum all numeric fields across all dates and currencies\"], \"question\": \"Choose a safe financial or quantitative aggregation\"}, \"clean\": {\"options\": [\"deduplicate solely on the measured value\", \"retain negative and zero postings\", \"drop transactions with any missing attribute\"], \"question\": \"Choose a safe record policy\"}, \"design\": {\"options\": [\"join all source records into one flat table before defining the grain\", \"publish a separate disconnected dimension per numeric column\", \"single posting fact with currency context\"], \"question\": \"Choose the warehouse structure for this business subject\"}, \"grain\": {\"options\": [\"amount\", \"posting_date\", \"event_id\", \"refresh_timestamp\"], \"question\": \"Choose the full grain of posting\"}, \"label\": {\"options\": [\"Posting Amount\", \"Value\", \"Row Identifier\", \"Refresh Timestamp\"], \"question\": \"Choose the most informative business label for posting.amount\"}, \"meaning\": {\"options\": [\"a distinct business identifier\", \"a foreign-key confidence score\", \"amount is a signed posting in its recorded currency\"], \"question\": \"Interpret posting.amount\"}, \"parent\": {\"options\": [\"customer\", \"posting\", \"none\"], \"question\": \"Which named entity is a direct reference from posting?\"}, \"refresh\": {\"options\": [\"assume log CDC is enabled for every connector\", \"advance a watermark before publishing data\", \"upsert by event identifier using revision after successful publication\"], \"question\": \"Choose a supported refresh strategy\"}, \"role\": {\"options\": [\"Dimension\", \"Fact\", \"Reference\", \"Bridge\"], \"question\": \"Analytical role of posting for the stated business measurement\"}}, \"relationship_evidence\": [], \"subject\": \"treasury\"}",
+  "seconds": 5.579
+}

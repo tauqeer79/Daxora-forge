@@ -1,0 +1,24 @@
+{
+  "model": "qwen4-35b-a3b",
+  "case": "claims",
+  "repeat": 2,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "chatcmpl-a9a29d30555f8aac",
+  "provider": null,
+  "served_model": "qwen4-35b-a3b",
+  "usage": {
+    "completion_tokens": 2600,
+    "prompt_tokens": 432,
+    "total_tokens": 3032,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2600
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": null,
+  "error": "the JSON object must be str, bytes or bytearray, not NoneType",
+  "seconds": 8.969
+}

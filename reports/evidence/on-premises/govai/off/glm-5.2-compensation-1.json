@@ -1,0 +1,21 @@
+{
+  "model": "glm-5.2",
+  "case": "compensation",
+  "repeat": 1,
+  "prompt_sha256": "899e059f5af638a15103464d4f1d99ec13888777d0dbcf088b412965916f62bc",
+  "id": "18027bc4380340449e01bc129c59cdaa",
+  "served_model": "glm-5.2",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 176,
+    "prompt_tokens": 836,
+    "total_tokens": 1012,
+    "completion_tokens_details": {
+      "reasoning_tokens": 72,
+      "text_tokens": 104
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\": \"sum each fact independently before joining department totals\", \"clean\": \"keep a second payment with the same amount\", \"design\": \"separate payroll and benefit facts with a shared department\", \"grain\": \"slip\", \"label\": \"Gross Pay Amount\", \"meaning\": \"gross_amount is pay for one payroll line\", \"parent\": \"department\", \"refresh\": \"full refresh until a reliable change position is established\", \"role\": \"Fact\", \"shared\": \"department\"}",
+  "seconds": 3.688
+}

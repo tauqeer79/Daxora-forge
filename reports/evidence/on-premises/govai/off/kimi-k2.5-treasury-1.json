@@ -1,0 +1,8 @@
+{
+  "model": "kimi-k2.5",
+  "case": "treasury",
+  "repeat": 1,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "error": "<urlopen error [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond>",
+  "seconds": 21.172
+}

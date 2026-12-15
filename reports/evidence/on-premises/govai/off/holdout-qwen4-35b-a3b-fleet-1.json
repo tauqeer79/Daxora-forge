@@ -1,0 +1,39 @@
+{
+  "model": "qwen4-35b-a3b",
+  "case": "fleet",
+  "repeat": 1,
+  "prompt_sha256": "6b9f30980b18860047e762c02ae5ddad5d1fb15f486e548a5f906f9ee346bb54",
+  "id": "chatcmpl-bba0694d684f9da0",
+  "provider": null,
+  "served_model": "qwen4-35b-a3b",
+  "usage": {
+    "completion_tokens": 72,
+    "prompt_tokens": 384,
+    "total_tokens": 456,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"code\",\"day\"],\"parents\":[\"route\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep\",\"refresh\":\"upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Total offered seat capacity\",\"sql\":\"SELECT SUM(seats) FROM capacity WHERE day = '2026-03-02'\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": false,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    220,
+    270
+  ],
+  "seconds": 1.625
+}

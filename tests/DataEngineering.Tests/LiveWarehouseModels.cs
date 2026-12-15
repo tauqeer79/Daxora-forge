@@ -27,8 +27,8 @@ internal static class LiveWarehouseModels
             await h.As(AppRole.Administrator);
             var admin = h.Get<DataEngineering.Application.Platform.SettingsAppService>();
             var profile = await admin.SaveLlmProfileAsync(new LlmProfile {
-                Name="Synthetic warehouse benchmark", Endpoint="https://openrouter.ai/api/v1", Model=modelId, TimeoutSeconds=150
-            },Environment.GetEnvironmentVariable("OPENROUTER_API_KEY"),false);
+                Name="Synthetic warehouse benchmark", Endpoint="https://llmapi.govai.ae/chat/completions", Model=modelId, TimeoutSeconds=150
+            },Environment.GetEnvironmentVariable("ReportStudio__Ai__ApiKey"),false);
             await admin.SetWarehouseProfileAsync(profile.Id);
             Assert.Equal(profile.Id, (await admin.GetAsync()).Settings.WarehouseProfileId!.Value);
             await Assert.Throws<ValidationException>(() => admin.DeleteLlmProfileAsync(profile.Id));
@@ -49,7 +49,7 @@ internal static class LiveWarehouseModels
                 var baseline = model.Entities.Select(e => new { e.ObjectPath,e.Role,e.Grain, Columns=e.Columns.Select(c=>new{c.SourceName,c.FriendlyName,c.Semantic,c.Aggregation}) }).ToArray();
                 var ai = await service.AnalyzeWithAiAsync(model.Id,includeSampleValues:false);
                 var evidence = new { Baseline = baseline, Relationships=model.Relationships.Select(r=>new { From=model.Entities.Single(e=>e.Id==r.FromEntityId).ObjectPath, To=model.Entities.Single(e=>e.Id==r.ToEntityId).ObjectPath }), Analysis=ai };
-                await File.WriteAllTextAsync(Path.Combine(outDir,"analyzer-"+modelId.Split('/')[1]+"-"+schema+".json"),JsonSerializer.Serialize(evidence,json));
+                await File.WriteAllTextAsync(Path.Combine(outDir,"analyzer-"+modelId.Split('/')[^1]+"-"+schema+".json"),JsonSerializer.Serialize(evidence,json));
                 Assert.True(ai.Tables.Count>0,"Live analyzer returned table recommendations.");
             }
         }

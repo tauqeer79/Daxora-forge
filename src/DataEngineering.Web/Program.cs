@@ -134,21 +134,58 @@ using (var scope = app.Services.CreateScope())
     }
     if (check.From is not null && check.From != check.To) app.Logger.LogWarning("{Message}", check.Message);
 }
-// Optional: LLM endpoint kept in the shared settings file (Llm:Endpoint, Llm:Model, Llm:ApiKey), so it survives any reinstall.
-// Applied only when the stored settings have no LLM yet; the key is encrypted before it is stored.
-if (!string.IsNullOrWhiteSpace(app.Configuration["Llm:Endpoint"]) && !string.IsNullOrWhiteSpace(app.Configuration["Llm:Model"]))
+// The enterprise environment overrides stale saved defaults, including rotated credentials.
+var enterpriseAi = app.Configuration.GetSection("ReportStudio:Ai");
+var managedAi = enterpriseAi.Exists();
+var sourceAi = managedAi ? enterpriseAi : app.Configuration.GetSection("Llm");
+var configuredEndpoint = sourceAi["Endpoint"]?.Trim();
+var configuredModel = sourceAi["Model"]?.Trim();
+var configuredKey = sourceAi["ApiKey"];
+if (managedAi && (string.IsNullOrWhiteSpace(configuredModel) || string.IsNullOrWhiteSpace(configuredKey) ||
+    !Uri.TryCreate(configuredEndpoint, UriKind.Absolute, out var origin) ||
+    !DataEngineering.Transformations.Steps.OnPremisesLlmTransport.IsAuthorized(origin)))
+    throw new InvalidOperationException("ReportStudio AI requires the authorized GovAI endpoint, model and key.");
+if (!string.IsNullOrWhiteSpace(configuredEndpoint) && !string.IsNullOrWhiteSpace(configuredModel))
 {
     using var scope = app.Services.CreateScope();
     var store = scope.ServiceProvider.GetRequiredService<DataEngineering.Application.ISettingsStore>();
     var current = await store.GetAsync();
-    if (!current.Llm.IsConfigured)
+    if (managedAi || !current.Llm.IsConfigured)
     {
-        current.Llm.Endpoint = app.Configuration["Llm:Endpoint"]!.Trim();
-        current.Llm.Model = app.Configuration["Llm:Model"]!.Trim();
-        if (app.Configuration["Llm:ApiKey"] is { Length: > 0 } key)
-            current.Llm.ProtectedApiKey = scope.ServiceProvider.GetRequiredService<DataEngineering.Application.ISecretProtector>().Protect(key);
-        await store.SaveAsync(current);
-        app.Logger.LogWarning("LLM settings restored from configuration (Llm:Endpoint {Endpoint}, model {Model}).", current.Llm.Endpoint, current.Llm.Model);
+        var protector = scope.ServiceProvider.GetRequiredService<DataEngineering.Application.ISecretProtector>();
+        var changed = current.Llm.Endpoint != configuredEndpoint || current.Llm.Model != configuredModel ||
+            current.Llm.Provider != DataEngineering.Domain.LlmProviders.OpenAi;
+        current.Llm.Endpoint = configuredEndpoint;
+        current.Llm.Model = configuredModel;
+        current.Llm.Provider = DataEngineering.Domain.LlmProviders.OpenAi;
+        if (!string.IsNullOrEmpty(configuredKey) && (current.Llm.ProtectedApiKey is null ||
+            protector.Unprotect(current.Llm.ProtectedApiKey) != configuredKey))
+        {
+            current.Llm.ProtectedApiKey = protector.Protect(configuredKey);
+            changed = true;
+        }
+        if (managedAi)
+        {
+            // Seed once. Subsequent administrator selections survive a restart.
+            var profileId = Guid.Parse("868d401a-ea95-48da-97ac-c335e0acb883");
+            var warehouse = current.LlmProfiles.FirstOrDefault(p => p.Id == profileId);
+            if (warehouse is null)
+            {
+                warehouse = new DataEngineering.Domain.LlmProfile {
+                    Id = profileId, Name = "GovAI warehouse", Endpoint = configuredEndpoint,
+                    Model = "deepseek-v4.1-flash", ProtectedApiKey = current.Llm.ProtectedApiKey
+                };
+                current.LlmProfiles.Add(warehouse);
+                current.WarehouseProfileId ??= profileId;
+                changed = true;
+            }
+            else if (warehouse.Endpoint == configuredEndpoint && warehouse.ProtectedApiKey != current.Llm.ProtectedApiKey)
+            {
+                warehouse.ProtectedApiKey = current.Llm.ProtectedApiKey;
+                changed = true;
+            }
+        }
+        if (changed) await store.SaveAsync(current);
     }
 }
 app.UseForwardedHeaders();
@@ -165,7 +202,7 @@ app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
     ctx.Response.Headers["X-Frame-Options"] = "DENY";
-    // No inline or third-party script; styles allow inline attributes (Blazor renders style="â€¦"); the circuit uses same-origin WebSockets.
+    // No inline or third-party script; styles allow inline attributes (Blazor renders style="…"); the circuit uses same-origin WebSockets.
     ctx.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
     ctx.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
@@ -180,7 +217,7 @@ app.UseStaticFiles();
     var cultures = DataEngineering.Domain.UiLanguages.All.Where(l => l.Available).Select(l => l.CultureName).ToArray();
     var loc = new Microsoft.AspNetCore.Builder.RequestLocalizationOptions().SetDefaultCulture(cultures[0]).AddSupportedCultures(cultures).AddSupportedUICultures(cultures);
     loc.RequestCultureProviders.Insert(0, new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider { CookieName = DataEngineering.Web.Localization.UiText.CookieName });
-    // No personal choice yet: the organisation's default language (Admin â€º Organisation).
+    // No personal choice yet: the organisation's default language (Admin › Organisation).
     loc.RequestCultureProviders.Insert(1, new Microsoft.AspNetCore.Localization.CustomRequestCultureProvider(async ctx =>
     {
         try
@@ -198,12 +235,12 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapAuthEndpoints();
-// One-click agent installer: a single-use link created on Admin â€º Runtime Settings for the administrator who created it.
+// One-click agent installer: a single-use link created on Admin › Runtime Settings for the administrator who created it.
 app.MapGet("/admin/agent-package/{id}", async (string id, HttpContext ctx, DataEngineering.Web.Auth.AgentPackageService packages, DataEngineering.Application.AuditWriter audit) =>
 {
     var user = ctx.User.Identity?.Name ?? "";
     var ticket = await packages.TakeAsync(id, user);
-    if (ticket is null) return Results.NotFound("This download link was already used or has expired (15 minutes). Create the agent again in Admin â€º Runtime Settings.");
+    if (ticket is null) return Results.NotFound("This download link was already used or has expired (15 minutes). Create the agent again in Admin › Runtime Settings.");
     var path = await packages.BuildAsync(ticket, ctx.RequestAborted);
     await audit.WriteAsync(user, "agent.package", ticket.AgentName, $"installer downloaded for {ticket.ControlPlaneUrl}", ct: ctx.RequestAborted);
     var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.DeleteOnClose | FileOptions.Asynchronous);

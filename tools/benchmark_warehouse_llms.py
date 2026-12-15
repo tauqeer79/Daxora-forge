@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EV = ROOT / "reports/evidence"
-OUT = EV / "llm-comparison"
+OUT = EV / "on-premises" / "govai" / os.getenv("DAXORA_LOCAL_THINKING", "off")
 MODELS = [
     "deepseek/deepseek-v4.1-flash-1214",
     "qwen/qwen4-35b-a3b",
@@ -112,16 +112,38 @@ def post(url, body=None, key=None):
     req = urllib.request.Request(
         url, data=None if body is None else json.dumps(body).encode(), headers=h
     )
-    with urllib.request.urlopen(req, timeout=120) as r:
+    from urllib.parse import urlsplit
+    if urlsplit(url).netloc != "llmapi.govai.ae" or not url.startswith("https://llmapi.govai.ae/"):
+        raise ValueError("Only the authorized GovAI benchmark origin is enabled")
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            return None
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    with opener.open(req, timeout=120) as r:
         return json.load(r)
 
 
+LOCAL_MODELS = ["kimi-k2.5", "qwen4-35b-a3b", "glm-5", "glm-5.2", "glm-5.3", "qwen3-235b-fp16", "qwen-3.8-27b-fp8", "deepseek-v4.1-flash"]
+WAREHOUSE_GUIDANCE = ("Validate grain and declared keys before selecting a design. Preserve separate facts and legitimate "
+    "repeated events. Never deduplicate by amount. Snapshot balances and capacity cannot be summed across time; "
+    "distinguish a scoped SQL answer from a safe default aggregation. Preserve units, currency and effective dates. "
+    "Use only identifiers and enumerated output values supplied by the contract. Validate the answer before returning JSON.")
+
+
+def govai_key():
+    endpoint = os.environ.get("ReportStudio__Ai__Endpoint", "").strip().rstrip("/")
+    if endpoint != "https://llmapi.govai.ae/chat/completions":
+        raise ValueError("ReportStudio AI environment must select the verified GovAI path")
+    return os.environ["ReportStudio__Ai__ApiKey"]
+
+
 def completion(model, payload):
-    if model == "Qwen/Qwen3.8-27B-FP8":
-        # This endpoint accepts anonymous synthetic fixtures. Do not pass any account credential.
-        body = {k:v for k,v in payload.items() if k != "provider"}
-        return post("http://instruct.dgxdubai.ae/v1/chat/completions", body)
-    return post("https://openrouter.ai/api/v1/chat/completions", payload, os.environ["OPENROUTER_API_KEY"])
+    if model not in LOCAL_MODELS:
+        raise ValueError("Model is unavailable on the authorized benchmark endpoint")
+    body = {k:v for k,v in payload.items() if k != "provider"}
+    body["messages"] = [{"role":"system","content":WAREHOUSE_GUIDANCE}, *body["messages"]]
+    body["chat_template_kwargs"] = {"enable_thinking": os.getenv("DAXORA_LOCAL_THINKING", "off") == "on"}
+    return post("https://llmapi.govai.ae/chat/completions", body, govai_key())
 
 
 def make(case):
@@ -332,7 +354,6 @@ def run(job):
         "temperature": 0,
         "max_tokens": 2400,
         "response_format": {"type": "json_object"},
-        "provider": {"allow_fallbacks": True},
     }
     entry = {
         "model": model,
@@ -367,9 +388,9 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", action="append", choices=MODELS)
+    parser.add_argument("--model", action="append", choices=LOCAL_MODELS)
     args = parser.parse_args()
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     cases = [make(c) for c in CASES]
     (OUT / "rubric.json").write_text(
         json.dumps(
@@ -387,7 +408,7 @@ if __name__ == "__main__":
         encoding="utf-8",
     )
     catalog = post(
-        "https://openrouter.ai/api/v1/models/user", key=os.environ["OPENROUTER_API_KEY"]
+        "https://llmapi.govai.ae/models", key=govai_key()
     )["data"]
     (OUT / "catalog.json").write_text(
         json.dumps(
@@ -411,7 +432,7 @@ if __name__ == "__main__":
     )
     jobs = [
         (model, n, i, p)
-        for model in args.model or MODELS
+        for model in args.model or LOCAL_MODELS
         for n, p, *_ in cases
         for i in (1, 2)
     ]

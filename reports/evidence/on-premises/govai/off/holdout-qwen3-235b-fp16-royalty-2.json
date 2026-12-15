@@ -1,0 +1,36 @@
+{
+  "model": "qwen3-235b-fp16",
+  "case": "royalty",
+  "repeat": 2,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "chatcmpl-bdf2a6f114376ce3",
+  "provider": null,
+  "served_model": "qwen3-235b-fp16",
+  "usage": {
+    "completion_tokens": 105,
+    "prompt_tokens": 432,
+    "total_tokens": 537,
+    "prompt_tokens_details": {
+      "cached_tokens": 64,
+      "created_cache_tokens": 320
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"id\"],\n  \"parents\": [\"work\"],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Signed royalties recognized in March 2026 in cents\",\n  \"sql\": \"SELECT s.cents FROM statement s WHERE s.month = '2026-03'\"\n}",
+  "checks": {
+    "role": true,
+    "parents": false,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 2.563
+}

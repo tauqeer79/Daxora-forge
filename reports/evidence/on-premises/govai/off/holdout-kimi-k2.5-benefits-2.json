@@ -1,0 +1,24 @@
+{
+  "model": "kimi-k2.5",
+  "case": "benefits",
+  "repeat": 2,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "ecbfa2adf3014f6da8c8e2646d30faa8",
+  "provider": null,
+  "served_model": "kimi-k2.5",
+  "usage": {
+    "completion_tokens": 2600,
+    "prompt_tokens": 416,
+    "total_tokens": 3016,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2603,
+      "text_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 414
+    }
+  },
+  "content": "",
+  "error": "Expecting value: line 1 column 1 (char 0)",
+  "seconds": 11.953
+}

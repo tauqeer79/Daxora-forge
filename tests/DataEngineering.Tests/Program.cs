@@ -5318,6 +5318,13 @@ Test("GenAI: personal-data redaction, provider wire formats, prompt protocol, ch
     var up = AiEnrichProtocol.UserPrompt(["call +971 56 444 1212 — شكرا"], true);
     Assert.True(up.Contains("+971 56 444 1212") && up.Contains("شكرا") && !new PiiRedactor().Redact(up).Contains("444 1212"), up);
 
+    Assert.True(OnPremisesLlmTransport.IsAuthorized(new Uri("https://llmapi.govai.ae/chat/completions")), "GovAI endpoint accepted");
+    using (var localOnly = OnPremisesLlmTransport.Create(TimeSpan.FromSeconds(2)))
+    {
+        foreach (var address in new[] { "https://example.invalid/v1", "http://llmapi.govai.ae/", "https://llmapi.govai.ae.example.invalid/", "https://llmapi.govai.ae:444/", "https://user@llmapi.govai.ae/" })
+            await Assert.Throws<InvalidOperationException>(async () => { using var refused = await localOnly.GetAsync(address); });
+    }
+
     using (var req = LlmWire.Chat(LlmProviders.Anthropic, "https://api.anthropic.com", "claude-x", "k", "sys", "hi"))
     {
         var body = await req.Content!.ReadAsStringAsync();

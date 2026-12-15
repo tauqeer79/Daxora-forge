@@ -1,0 +1,35 @@
+{
+  "model": "glm-5.3",
+  "case": "royalty",
+  "repeat": 1,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "d77aa58a290b4738bba437268636cf91",
+  "provider": null,
+  "served_model": "glm-5.3",
+  "usage": {
+    "completion_tokens": 305,
+    "prompt_tokens": 430,
+    "total_tokens": 735,
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    }
+  },
+  "content": "{\"analyze_column\":\"cents\",\"analyze_table\":\"statement\",\"ddl\":[\"create table work(code text primary key, title text)\",\"create table statement(id integer primary key, month text, cents integer)\",\"create table allocation(seq integer primary key, statement_ref integer references statement(id), work_ref text references work(code), cents integer)\"],\"instructions\":\"Return one plain JSON object with exactly these fields: role (Fact/Dimension/Bridge), grain (list of full natural key columns), parents (list of direct declared or business-supported dimension parents of the analyzed table), style (multiple_facts/snapshot/transaction), kind (money/balance/code), policy (keep/drop repeated numeric observations), refresh (full/upsert/watermark_upsert, assume full when no update or correction contract), aggregation (sum/as_of/average), friendly_name (meaningful English label), sql (one read-only SQLite SELECT that returns the requested single measure for any conforming records). Use no literal answer. Report measures separately at their proper grain.\",\"profiles\":{\"allocation\":{\"distinct\":{\"cents\":4,\"seq\":4,\"statement_ref\":3,\"work_ref\":2},\"rows\":4},\"statement\":{\"distinct\":{\"cents\":2,\"id\":3,\"month\":2},\"rows\":3},\"work\":{\"distinct\":{\"code\":2,\"title\":2},\"rows\":2}},\"purpose\":\"What are signed royalties recognized in March 2026 in cents, including statements with identical totals? Allocation is a detail breakdown, and statement is the recognized financial grain.\"}",
+  "checks": {
+    "role": false,
+    "parents": true,
+    "style": false,
+    "kind": false,
+    "policy": false,
+    "refresh": false,
+    "grain": false,
+    "aggregation": false,
+    "financial": false,
+    "structure": false
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 6.515
+}

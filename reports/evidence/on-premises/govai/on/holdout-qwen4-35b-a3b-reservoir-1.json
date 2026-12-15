@@ -1,0 +1,39 @@
+{
+  "model": "qwen4-35b-a3b",
+  "case": "reservoir",
+  "repeat": 1,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "chatcmpl-a755df909343b966",
+  "provider": null,
+  "served_model": "qwen4-35b-a3b",
+  "usage": {
+    "completion_tokens": 1274,
+    "prompt_tokens": 431,
+    "total_tokens": 1705,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1086
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"site\", \"tag\", \"day\"],\n  \"parents\": [\"vessel\"],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"keep\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"as_of\",\n  \"friendly_name\": \"Total stored volume in litres at close of 2026-03-02\",\n  \"sql\": \"SELECT SUM(cur.litres) AS total_litres_at_close FROM level AS cur JOIN (SELECT site, tag, MAX(day) AS close_day FROM level WHERE day <= '2026-03-02' GROUP BY site, tag) AS latest ON latest.site = cur.site AND latest.tag = cur.tag AND latest.close_day = cur.day\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 4.766
+}

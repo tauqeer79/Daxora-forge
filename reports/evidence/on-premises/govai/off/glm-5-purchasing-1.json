@@ -1,0 +1,21 @@
+{
+  "model": "glm-5",
+  "case": "purchasing",
+  "repeat": 1,
+  "prompt_sha256": "ede03f01375a25af422887d9b897098445e0fc6dff9175383aa6481633e2aa0e",
+  "id": "a21e1773d2864f4a9c715630d00b10e1",
+  "served_model": "glm-5",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 101,
+    "prompt_tokens": 861,
+    "total_tokens": 962,
+    "completion_tokens_details": {
+      "reasoning_tokens": 5,
+      "text_tokens": 96
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\": \"sum at receipt grain before any one-to-many expansion\", \"clean\": \"retain receipts missing optional dimension values\", \"design\": \"a receipt star referencing supplier, depot and article\", \"grain\": \"event_id\", \"label\": \"Receipt Amount\", \"meaning\": \"amount is the signed value of a receipt\", \"parent\": \"supplier\", \"refresh\": \"upsert by event identifier using revision after successful publication\", \"role\": \"Fact\"}",
+  "seconds": 2.844
+}

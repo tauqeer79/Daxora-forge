@@ -1,0 +1,39 @@
+{
+  "model": "qwen-3.8-27b-fp8",
+  "case": "claims",
+  "repeat": 1,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "chatcmpl-b7dbff80af539a01",
+  "provider": null,
+  "served_model": "qwen-3.8-27b-fp8",
+  "usage": {
+    "completion_tokens": 108,
+    "prompt_tokens": 422,
+    "total_tokens": 530,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\n    \"id\"\n  ],\n  \"parents\": [\n    \"policy\"\n  ],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Total Settlement Cents\",\n  \"sql\": \"SELECT SUM(cents) FROM settlement\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": false,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    2200,
+    3450
+  ],
+  "seconds": 1.734
+}

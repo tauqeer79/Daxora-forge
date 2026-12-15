@@ -1,0 +1,39 @@
+{
+  "model": "qwen-3.8-27b-fp8",
+  "case": "freight",
+  "repeat": 2,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "chatcmpl-a1588405dcbe59d1",
+  "provider": null,
+  "served_model": "qwen-3.8-27b-fp8",
+  "usage": {
+    "completion_tokens": 115,
+    "prompt_tokens": 402,
+    "total_tokens": 517,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\n    \"line\"\n  ],\n  \"parents\": [\n    \"depot\"\n  ],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Total Extended Freight Charge (Cents)\",\n  \"sql\": \"SELECT SUM(units * rate_cents) FROM charge\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": false,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    310,
+    450
+  ],
+  "seconds": 1.844
+}

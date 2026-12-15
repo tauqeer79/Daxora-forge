@@ -1,0 +1,24 @@
+{
+  "model": "kimi-k2.5",
+  "case": "music",
+  "repeat": 1,
+  "prompt_sha256": "4b035d6ddfa26ffa635bfe063b3c25ab725d40ab23547ae542d9e14aa4d564d4",
+  "id": "c0bd61d9278b423988c66e95307be626",
+  "served_model": "kimi-k2.5",
+  "provider": null,
+  "usage": {
+    "completion_tokens": 2400,
+    "prompt_tokens": 2017,
+    "total_tokens": 4417,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2403,
+      "text_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 120
+    }
+  },
+  "finish": "length",
+  "content": "",
+  "seconds": 11.953
+}

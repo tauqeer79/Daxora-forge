@@ -1,0 +1,36 @@
+{
+  "model": "glm-5",
+  "case": "claims",
+  "repeat": 1,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "685d5fe8c9db4ecbbbb577d71228948c",
+  "provider": null,
+  "served_model": "glm-5",
+  "usage": {
+    "completion_tokens": 213,
+    "prompt_tokens": 418,
+    "total_tokens": 631,
+    "completion_tokens_details": {
+      "reasoning_tokens": 145,
+      "text_tokens": 68
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"policy_ref\",\"revision\"],\"parents\":[\"policy\"],\"style\":\"multiple_facts\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Total signed settlement cents\",\"sql\":\"SELECT SUM(s.cents) AS total_settlement_cents FROM settlement s;\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": false,
+    "grain": false,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    2200,
+    3450
+  ],
+  "seconds": 11.047
+}

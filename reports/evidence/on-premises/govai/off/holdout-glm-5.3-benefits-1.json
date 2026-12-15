@@ -1,0 +1,35 @@
+{
+  "model": "glm-5.3",
+  "case": "benefits",
+  "repeat": 1,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "8b5a5c5afde34d698677e77b2757909a",
+  "provider": null,
+  "served_model": "glm-5.3",
+  "usage": {
+    "completion_tokens": 13,
+    "prompt_tokens": 414,
+    "total_tokens": 427,
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    }
+  },
+  "content": "{\"analyze_table\":\"entitlement\",\"analyze_column\":\"cents\"}",
+  "checks": {
+    "role": false,
+    "parents": false,
+    "style": false,
+    "kind": false,
+    "policy": false,
+    "refresh": false,
+    "grain": false,
+    "aggregation": false,
+    "financial": false,
+    "structure": false
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 2.25
+}

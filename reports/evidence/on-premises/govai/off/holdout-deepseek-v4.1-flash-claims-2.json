@@ -1,0 +1,39 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "case": "claims",
+  "repeat": 2,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "chatcmpl-871fbe818a7108c8",
+  "provider": null,
+  "served_model": "deepseek-v4.1-flash",
+  "usage": {
+    "completion_tokens": 79,
+    "prompt_tokens": 430,
+    "total_tokens": 509,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 384,
+      "created_cache_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[\"policy\"],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Total Signed Settlements (Cents)\",\"sql\":\"SELECT SUM(s.cents) AS total_signed_settlement_cents FROM settlement AS s\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    2200,
+    3450
+  ],
+  "seconds": 1.829
+}

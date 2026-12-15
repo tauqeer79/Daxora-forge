@@ -29,6 +29,7 @@ public sealed class OpenAiCompatibleAnalyzer(ILlmChat chat) : ILlmAnalyzer
         Rules:
         - Use object and column names EXACTLY as given. Never invent objects or columns.
         - Only propose relationships between columns that exist. Measured relationships are facts; you may confirm, explain or add to them.
+        - Preserve legitimate repeated events. Equal amounts or attributes cannot establish duplicate identity. Reconcile different fact grains independently before combining totals.
         - Preserve every member of physical compound keys. Keep financial headers and their detail at separate grains. For snapshot balances and unit rates use None when a single aggregation would be unsafe across dates or units.
         - aggregationScope is AllRows only if the operation is valid across arbitrary dates, currencies and units at the table grain. Use Restricted for operations requiring a filter, date or grouping; Unknown when evidence is insufficient.
         - Give every recommendation a confidence from 0 to 1 and one or two sentences of reasoning based on the statistics.

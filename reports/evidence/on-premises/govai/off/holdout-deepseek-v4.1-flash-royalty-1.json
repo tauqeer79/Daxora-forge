@@ -1,0 +1,39 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "case": "royalty",
+  "repeat": 1,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "chatcmpl-a44876723b003277",
+  "provider": null,
+  "served_model": "deepseek-v4.1-flash",
+  "usage": {
+    "completion_tokens": 72,
+    "prompt_tokens": 442,
+    "total_tokens": 514,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "created_cache_tokens": 384
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Signed Royalties Recognized (cents)\",\"sql\":\"SELECT SUM(cents) AS cents FROM statement WHERE month = '2026-03'\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1800,
+    1700
+  ],
+  "seconds": 1.828
+}

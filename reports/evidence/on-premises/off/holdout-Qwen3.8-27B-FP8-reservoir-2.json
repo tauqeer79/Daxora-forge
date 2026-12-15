@@ -1,0 +1,33 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "case": "reservoir",
+  "repeat": 2,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "chatcmpl-a5e7a45d5096ccc1",
+  "provider": null,
+  "served_model": "Qwen/Qwen3.8-27B-FP8",
+  "usage": {
+    "prompt_tokens": 421,
+    "total_tokens": 558,
+    "completion_tokens": 137,
+    "prompt_tokens_details": null
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\n    \"site\",\n    \"tag\",\n    \"day\"\n  ],\n  \"parents\": [\n    \"vessel\"\n  ],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"keep\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"as_of\",\n  \"friendly_name\": \"Stored Volume (Litres)\",\n  \"sql\": \"SELECT SUM(litres) FROM level WHERE day = '2026-03-02'\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 2.813
+}

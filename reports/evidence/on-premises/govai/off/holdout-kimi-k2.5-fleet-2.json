@@ -1,0 +1,24 @@
+{
+  "model": "kimi-k2.5",
+  "case": "fleet",
+  "repeat": 2,
+  "prompt_sha256": "6b9f30980b18860047e762c02ae5ddad5d1fb15f486e548a5f906f9ee346bb54",
+  "id": "6b1adc3405c045b8834f3f30d17ee438",
+  "provider": null,
+  "served_model": "kimi-k2.5",
+  "usage": {
+    "completion_tokens": 2600,
+    "prompt_tokens": 367,
+    "total_tokens": 2967,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2601,
+      "text_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 365
+    }
+  },
+  "content": "",
+  "error": "Expecting value: line 1 column 1 (char 0)",
+  "seconds": 13.859
+}

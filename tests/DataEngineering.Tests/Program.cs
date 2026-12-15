@@ -2170,7 +2170,8 @@ static string? Psql(string sql)
     var output = p.StandardOutput.ReadToEnd(); var err = p.StandardError.ReadToEnd();
     p.WaitForExit();
     if (p.ExitCode != 0) throw new Exception("psql failed: " + err);
-    return output;
+    // psql emits platform line endings. Test consumers split rows on LF.
+    return output.ReplaceLineEndings("\n");
 }
 
 Test("PostgreSQL dialect: DDL, stage and upsert SQL run on a real server", async () =>

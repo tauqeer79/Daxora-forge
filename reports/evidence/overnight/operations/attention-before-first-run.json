@@ -1,0 +1,8 @@
+{
+  "preFixMissingFirstApproval": true,
+  "postFixWaitingApprovalShown": true,
+  "reviewLinkMatchedWorkflow": true,
+  "separateReviewerRole": "Operator",
+  "versionDeployedBeforeFirstRun": 1,
+  "resolvedItemDisappearedWithoutCacheDelay": true
+}

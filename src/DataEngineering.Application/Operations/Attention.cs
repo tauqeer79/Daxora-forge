@@ -31,8 +31,8 @@ public sealed record DailySummary(int Succeeded, int Failed, long RowsWritten, I
 /// scenarios and offline agents. Feeds the "Needs attention" page and the daily summary email.
 /// </summary>
 public sealed class AttentionService(IPipelineRepository pipelines, IRunRepository runs, IRunLogStore logs, ISchemaDriftRepository drifts,
-    IScenarioRepository scenarios, IApprovedQueryRepository queries, IAgentRepository agents, FreshnessService freshness, ISettingsStore settings,
-    RunAlerts alerts, AccessGuard guard, Platform.ProjectService projectScope, IMetadataHealth metadataHealth, ChangeStreamStatus changeStreams, IMailLocalizer mail, WebInstanceService webServers, Pipelines.StreamService streams, IEnumerable<IAttentionSource> sources)
+    IScenarioRepository scenarios, IApprovedQueryRepository queries, IConnectionRepository connections, IAgentRepository agents, FreshnessService freshness, ISettingsStore settings,
+    RunAlerts alerts, AccessGuard guard, Platform.ProjectService projectScope, IMetadataHealth metadataHealth, ChangeStreamService changeStreams, IMailLocalizer mail, WebInstanceService webServers, Pipelines.StreamService streams, IEnumerable<IAttentionSource> sources)
 {
     // The bell in the top bar asks on every page and every minute; the list is built at most once per user per 20 seconds.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime At, IReadOnlyList<AttentionItem> Items)> Recent = new();
@@ -41,7 +41,7 @@ public sealed class AttentionService(IPipelineRepository pipelines, IRunReposito
     public async Task<IReadOnlyList<AttentionItem>> ListAsync(CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
-        var key = $"{TenantContext.Current}|{user.Id:N}|{user.FocusProjectId}";
+        var key = $"{TenantContext.Current}|{user.Id:N}|{user.FocusProjectId}|{Platform.ProjectScopeVersion.Current}";
         if (Recent.TryGetValue(key, out var hit) && DateTime.UtcNow - hit.At < Fresh) return hit.Items;
         var items = await CollectAsync(ct);
         Recent[key] = (DateTime.UtcNow, items);
@@ -55,14 +55,20 @@ public sealed class AttentionService(IPipelineRepository pipelines, IRunReposito
     private async Task<List<AttentionItem>> CollectAsync(CancellationToken ct)
     {
         var items = new List<AttentionItem>();
-        // Only what the list needs: each pipeline's latest finished run, and the queue.
-        var latestFinished = (await runs.LatestPerPipelineAsync(new RunQuery { FinishedOnly = true }, ct)).ToDictionary(r => r.PipelineId);
-        var queuedCount = await runs.CountAsync(new RunQuery { Statuses = [RunStatus.Queued] }, ct);
         var scope = await projectScope.ScopeAsync(ct);
-        var visible = await projectScope.PipelineFilterAsync(ct);
-        var defs = (await pipelines.ListAsync(ct)).Where(p => !p.IsDisabled && scope.Sees(p.ProjectId)).ToList();
+        var all = await pipelines.ListAsync(ct);
+        var byProject = all.ToDictionary(p => p.Id, p => p.ProjectId);
+        bool Visible(Guid id) => byProject.TryGetValue(id, out var project) ? scope.Sees(project) : scope.CanSeeUnattributedHistory;
+        var defs = all.Where(p => !p.IsDisabled && scope.Sees(p.ProjectId)).ToList();
+        var byId = defs.ToDictionary(p => p.Id);
+        var ids = byId.Keys.ToList();
+        var latestFinished = (await runs.LatestPerPipelineAsync(new RunQuery { FinishedOnly = true, PipelineIds = ids }, ct)).ToDictionary(r => r.PipelineId);
+        var queuedCount = ids.Count == 0 ? 0 : await runs.CountAsync(new RunQuery { Statuses = [RunStatus.Queued], PipelineIds = ids }, ct);
         foreach (var p in defs)
         {
+            if (p.PendingDeploy is { } pd)
+                items.Add(new(AttentionLevel.Waiting, "Deploy approval", p.Name, $"Version {pd.Version} requested by {pd.RequestedBy}.", "/deployments", "Review", pd.RequestedAt,
+                    "Version {0} requested by {1}.", [pd.Version, pd.RequestedBy]));
             var last = latestFinished.GetValueOrDefault(p.Id);
             if (last is null) continue;
             if (last.Status == RunStatus.Failed)
@@ -74,11 +80,8 @@ public sealed class AttentionService(IPipelineRepository pipelines, IRunReposito
             }
             else if (last.ReconcilePassed == false)
                 items.Add(new(AttentionLevel.Problem, "Reconciliation", p.Name, string.Join(" ", last.Reconciliation?.Where(l => l.Contains("MISMATCH")) ?? []), $"/runs/{last.Id}", "Open run", last.EndedAt));
-            if (p.PendingDeploy is { } pd)
-                items.Add(new(AttentionLevel.Waiting, "Deploy approval", p.Name, $"Version {pd.Version} requested by {pd.RequestedBy}.", "/deployments", "Review", pd.RequestedAt,
-                    "Version {0} requested by {1}.", [pd.Version, pd.RequestedBy]));
         }
-        foreach (var f in (await freshness.ComputeAsync(DateTimeOffset.UtcNow, ct)).Where(f => f.State is FreshnessState.Stale or FreshnessState.Due && scope.Sees(defs.FirstOrDefault(p => p.Id == f.PipelineId)?.ProjectId)))
+        foreach (var f in (await freshness.ComputeAsync(DateTimeOffset.UtcNow, ct)).Where(f => f.State is FreshnessState.Stale or FreshnessState.Due && byId.ContainsKey(f.PipelineId)))
             items.Add(f.State == FreshnessState.Stale
                 ? new(AttentionLevel.Problem, "Stale data", f.Destination, $"{f.Pipeline}: {f.Note}", "/freshness", "Open board", f.LastSuccessAt)
                 : new(AttentionLevel.Info, "Due soon", f.Destination, $"{f.Pipeline}: {f.Note}", "/freshness", "Open board", f.LastSuccessAt));
@@ -86,18 +89,19 @@ public sealed class AttentionService(IPipelineRepository pipelines, IRunReposito
         var recentRuns = await runs.QueryAsync(new RunQuery { FinishedOnly = true, QueuedSince = DateTimeOffset.UtcNow.AddDays(-45), PipelineIds = defs.Select(p => p.Id).ToList(), Take = 5000 }, ct);
         foreach (var g in recentRuns.GroupBy(r => r.PipelineId))
         {
-            var p = defs.FirstOrDefault(x => x.Id == g.Key);
+            var p = byId.GetValueOrDefault(g.Key);
             if (p is null || latestFinished.GetValueOrDefault(p.Id)?.Status == RunStatus.Failed) continue;   // a failure is already listed
             var trends = HealthTrends.Of(g.ToList());
             if (trends.Count == 0) continue;
             items.Add(new(AttentionLevel.Info, "Trend", p.Name, string.Join(" ", trends.Select(t => $"{t.Title}: {t.Detail}")), $"/runs/{trends[0].LatestRunId}", "Open run",
                 g.Max(r => r.EndedAt)));
         }
-        foreach (var d in (await drifts.ListAsync(ct)).Where(d => !d.Acknowledged && visible(d.PipelineId)))
+        foreach (var d in (await drifts.ListAsync(ct)).Where(d => !d.Acknowledged && Visible(d.PipelineId)))
             items.Add(new(AttentionLevel.Waiting, "Schema drift", d.PipelineName, $"{d.ObjectPath}: {string.Join("; ", d.Changes.Take(3))}", "/schema-drift", "Review", d.DetectedAt));
         foreach (var s in (await scenarios.ListAsync(ct)).Where(s => s.LastStatus == ScenarioStatus.Failed && scope.Sees(s.ProjectId)))
             items.Add(new(AttentionLevel.Problem, "Scenario failed", s.Name, s.History.FirstOrDefault()?.Steps.LastOrDefault()?.Outcome ?? "", "/scenarios", "Open", s.History.FirstOrDefault()?.EndedAt));
-        foreach (var q in (await queries.ListAsync(ct)).Where(q => !q.Approved))
+        var querySources = (await connections.ListAsync(ct)).Where(c => !c.IsDisabled && scope.Sees(c.ProjectId, sharedAlwaysListed: true)).Select(c => c.Id).ToHashSet();
+        foreach (var q in (await queries.ListAsync(ct)).Where(q => !q.Approved && (scope.CanSeeUnattributedHistory || querySources.Contains(q.ConnectionId))))
             items.Add(new(AttentionLevel.Waiting, "Query approval", q.Name, $"Written by {q.CreatedBy}; questions cannot use it until approved.", "/ask", "Review", q.UpdatedAt,
                 "Written by {0}; questions cannot use it until approved.", [q.CreatedBy]));
         var ag = await agents.ListAsync(ct);
@@ -113,7 +117,7 @@ public sealed class AttentionService(IPipelineRepository pipelines, IRunReposito
                 items.Add(new(AttentionLevel.Problem, "Stream stalled", p.Name, "Streaming is on, but no cycle has finished for a while. Check that an agent is online and the source is reachable.", $"/pipelines/{p.Id}", "Open", null,
                     "Streaming is on, but no cycle has finished for a while. Check that an agent is online and the source is reachable.", []));
         }
-        var slotCheck = await changeStreams.LastAsync(ct);
+        var slotCheck = await changeStreams.LastVisibleAsync(ct);
         foreach (var cs in slotCheck?.Streams.Where(x => x.Orphan || x.Lagging) ?? [])
             items.Add(cs.Orphan
                 ? new(AttentionLevel.Problem, "Replication slot", cs.Name,

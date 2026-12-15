@@ -127,6 +127,31 @@ internal static class OperationsAccessAcceptance
         var all = await lineage.ExportAsync();
         Assert.True(all.Contains(visible.Name) && all.Contains(hidden.Name), "An administrator without project focus sees the tenant's jobs.");
     }
+    public static async Task AttentionScope()
+    {
+        using var h = await Harness.CreateAsync();
+        var (visible, hidden) = await ProjectPipelines(h);
+        var pipelines = h.Get<IPipelineRepository>();
+        foreach (var pipeline in new[] {visible, hidden})
+        {
+            pipeline.PendingDeploy = new DeployRequest { Version = 1, RequestedBy = "Engineering" };
+            await pipelines.SaveAsync(pipeline);
+        }
+        var connections = h.Get<IConnectionRepository>();
+        var own = new Connection { Name = "Member source", ProjectId = visible.ProjectId };
+        var other = new Connection { Name = "Private source", ProjectId = hidden.ProjectId };
+        await connections.SaveAsync(own); await connections.SaveAsync(other);
+        var queryStore = h.Get<IApprovedQueryRepository>();
+        await queryStore.SaveAsync(new ApprovedQuery { Name = "Member question", ConnectionId = own.Id });
+        await queryStore.SaveAsync(new ApprovedQuery { Name = "Private question", ConnectionId = other.Id });
+        await h.Get<ChangeStreamStatus>().SetAsync(new ChangeStreamCheck(DateTimeOffset.UtcNow,
+            [new(other.Id, other.Name, "dataforge_private", null, null, ChangeStreamService.Orphan, 20, false, "")], []));
+        AttentionService.Invalidate();
+        var result = await h.Get<AttentionService>().ListAsync();
+        Assert.Equal(visible.Name, result.Single(i => i.Area == "Deploy approval").Title);
+        Assert.Equal("Member question", result.Single(i => i.Area == "Query approval").Title);
+        Assert.True(!result.Any(i => i.Area == "Replication slot"), "Private slot details must not appear on the attention board.");
+    }
     private static async Task<(PipelineDefinition Visible, PipelineDefinition Hidden)> ProjectPipelines(Harness h)
     {
         var viewer = await h.As(AppRole.Viewer);

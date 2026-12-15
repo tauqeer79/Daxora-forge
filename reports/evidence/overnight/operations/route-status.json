@@ -52,12 +52,12 @@
   "/admin/compliance": {
     "status": "User operations verified",
     "evidence": "Performed an audited synthetic person search and cleared the input. governance-browser.json",
-    "remaining": "Report download and destructive erasure have not been verified on a disposable database."
+    "remaining": "Populated inventory CSV and search across a classified source remain unverified."
   },
   "/admin/validation": {
     "status": "User operations verified",
     "evidence": "Queried seven-day validation report; unauthenticated request denied. governance-browser.json",
-    "remaining": "Live reconciliation execution and downloads need further browser coverage."
+    "remaining": "All selectable reporting periods and displayed totals still need comparison with recorded history."
   },
   "/monitor": {
     "status": "User operations verified",
@@ -70,9 +70,9 @@
     "remaining": "Live multi-agent outages and memory/worker trends need verification."
   },
   "/attention": {
-    "status": "API integration implemented",
-    "evidence": "Authenticated attention board loaded. execution-lineage-plugins.json",
-    "remaining": "Resolving a real awaiting item and dashboard-only role coverage remain pending."
+    "status": "User operations verified",
+    "evidence": "Reproduced a missing first approval in QA. A separate Operator saw the new pipeline, used Review, approved version 1 before any runs, and the board cleared immediately. Native scope tests cover private questions and replication slots. attention-before-first-run.json",
+    "remaining": "Dashboard-only role behavior and every recommendation contributor have not been exercised in the browser."
   },
   "/schema-drift": {
     "status": "User operations verified",

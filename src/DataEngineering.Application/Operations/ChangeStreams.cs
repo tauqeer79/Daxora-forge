@@ -76,8 +76,11 @@ public sealed class ChangeStreamService(IConnectionRepository connections, IPipe
     public async Task<ChangeStreamCheck?> LastAsync(CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return await VisibleAsync(await status.LastAsync(ct), ct);
+        return await LastVisibleAsync(ct);
     }
+
+    internal async Task<ChangeStreamCheck?> LastVisibleAsync(CancellationToken ct) =>
+        await VisibleAsync(await status.LastAsync(ct), ct);
 
     /// <summary>Only slots on connections the user may open (a project's sources stay inside the project).</summary>
     private async Task<ChangeStreamCheck?> VisibleAsync(ChangeStreamCheck? check, CancellationToken ct)

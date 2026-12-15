@@ -42,6 +42,7 @@ Test("React operations pages run history with scoped filtering and disjoint resu
 Test("React operations protect durable history after pipeline deletion", OperationsAccessAcceptance.OrphanHistory);
 Test("React operations scope change stream diagnostics to authorized sources", OperationsAccessAcceptance.ChangeStreamDiagnostics);
 Test("React operations limit lineage downloads to the current project scope", OperationsAccessAcceptance.LineageExportScope);
+Test("React operations show first approvals and filter attention by project", OperationsAccessAcceptance.AttentionScope);
 Test("React operations restrict notifications before applying the page limit", OperationsAccessAcceptance.NotificationHistory);
 Test("React designer keeps reviewed semantics through AI approval",ReactDesignerAcceptance.ReviewedBusinessEvidence);
 Test("React designer scopes model and profile access by source project",ReactDesignerAcceptance.SourceProjectBoundary);

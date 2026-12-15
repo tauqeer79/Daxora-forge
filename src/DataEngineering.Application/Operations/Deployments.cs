@@ -117,6 +117,7 @@ public sealed class DeploymentAppService(
         if (p.DeployedVersion == version) throw new ValidationException($"Version {version} is already deployed.");
         p.PendingDeploy = new DeployRequest { Version = version, RequestedBy = user.UserName, Note = Text.Clean(note) };
         await pipelines.SaveAsync(p, ct);
+        AttentionService.Invalidate();
         await audit.WriteAsync(user.UserName, "pipeline.deploy-request", p.Name, $"version {version}" + (p.PendingDeploy.Note.Length > 0 ? $": {p.PendingDeploy.Note}" : ""), ct: ct);
         return (null, p.PendingDeploy);
     }
@@ -137,6 +138,7 @@ public sealed class DeploymentAppService(
             return (await DeployCoreAsync(user, pipelineId, version, DeploymentKind.Deploy, note, ct), null);
         p.PendingDeploy = new DeployRequest { Version = version, RequestedBy = user.UserName, Note = Text.Clean(note) };
         await pipelines.SaveAsync(p, ct);
+        AttentionService.Invalidate();
         await audit.WriteAsync(user.UserName, "pipeline.deploy-request", p.Name, $"version {version}: {p.PendingDeploy.Note}", ct: ct);
         return (null, p.PendingDeploy);
     }
@@ -162,6 +164,7 @@ public sealed class DeploymentAppService(
         var req = p.PendingDeploy ?? throw new ValidationException($"'{p.Name}' has no deploy waiting for approval.");
         p.PendingDeploy = null;
         await pipelines.SaveAsync(p, ct);
+        AttentionService.Invalidate();
         await audit.WriteAsync(user.UserName, "pipeline.deploy-reject", p.Name, $"version {req.Version} requested by {req.RequestedBy}" + (string.IsNullOrWhiteSpace(reason) ? "" : $": {Text.Clean(reason)}"), ct: ct);
     }
 
@@ -195,6 +198,7 @@ public sealed class DeploymentAppService(
         p.DeployedVersion = version;
         if (p.PendingDeploy is { } pending && (kind == DeploymentKind.Deploy || pending.Version == version)) p.PendingDeploy = null;
         await pipelines.SaveAsync(p, ct);
+        AttentionService.Invalidate();
         await deployments.AddAsync(d, ct);
         await audit.WriteAsync(user.UserName, $"pipeline.{kind.ToString().ToLowerInvariant()}", p.Name,
             $"version {version} to {env}" + (d.PreviousVersion is { } prev ? $" (was {prev})" : "") + (d.Note.Length > 0 ? $": {d.Note}" : ""), ct: ct);

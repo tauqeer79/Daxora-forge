@@ -300,7 +300,7 @@ public sealed class ModelAppService(
                 {
                     Kind = StepKind.Lookup, Name = $"Add {parent.FriendlyName}", JoinType = JoinType.Left,
                     Other = new OtherSource { ConnectionId = parent.ConnectionId, ConnectionName = pconn?.Name ?? "", ConnectorKey = pconn?.ConnectorKey ?? "", ObjectPath = parent.ObjectPath, Columns = foreign },
-                    Keys = joinKeys, BringColumns = bring,
+                    Keys = joinKeys, BringColumns = bring, RequireUniqueLookup = true,
                 });
             }
             var prefix = shape == ModelStyle.Denormalized && e.Role == EntityRole.Fact && mergeSteps.Count > 0 ? "Wide_"
@@ -425,7 +425,8 @@ public sealed class ModelAppService(
                 results.Add(new(e, agg, true));
             }
         }
-        return results;
+        return model.OrphanPolicy == WarehouseOrphanPolicy.UnknownMember && targetConn is not null
+            ? UnknownDimensionMembers.Apply(model, results, DesignRelationships(model), targetConn) : results;
     }
 
     public async Task<IReadOnlyList<DataModel>> ListAsync(CancellationToken ct = default)

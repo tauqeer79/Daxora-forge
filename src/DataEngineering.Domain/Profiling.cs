@@ -209,7 +209,7 @@ public sealed class ModelRelationship
     public string? OverrideReason { get; set; }
 }
 
-public enum WarehouseOrphanPolicy { Defer, Quarantine, Strict }
+public enum WarehouseOrphanPolicy { Defer, Quarantine, Strict, UnknownMember }
 
 public sealed class DataModel
 {

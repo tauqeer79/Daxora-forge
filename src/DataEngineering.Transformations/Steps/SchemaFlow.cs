@@ -86,6 +86,14 @@ public static class SchemaFlow
 
         switch (s.Kind)
         {
+            case StepKind.DimensionMember:
+            {
+                if (s.Columns.Count==0 || s.Columns.Any(c=>Find(c) is null)) { errors.Add("choose the natural key of the dimension"); return cols; }
+                if (string.IsNullOrWhiteSpace(s.OutputColumn) || cols.Any(c=>string.Equals(c.Name,s.OutputColumn,StringComparison.OrdinalIgnoreCase)))
+                { errors.Add("choose an unused surrogate key column name"); return cols; }
+                return [..cols.Select(c=>c with { Nullable=true }), new FlowColumn(s.OutputColumn,ColumnType.Text(64),false,SourcesOf(s.Columns),
+                    ["SHA-256 of the ordered natural key; reserved unknown member"])];
+            }
             case StepKind.Limit:
                 if (s.Limit is null or < 1) errors.Add("keep at least 1 row");
                 return cols;

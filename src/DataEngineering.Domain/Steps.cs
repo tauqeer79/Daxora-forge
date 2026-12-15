@@ -26,7 +26,8 @@ public enum StepKind
     Sql,           // SELECT … FROM input: translated into the steps above (never executed as SQL)
     Python,        // transform(df) in a guarded Python process; declared output columns
     Score,         // score rows with a registered model (portable form; no Data IQ code runs)
-    Area           // which zone (GeoJSON polygon) each latitude/longitude falls in; adds the zone's properties
+    Area,          // which zone (GeoJSON polygon) each latitude/longitude falls in; adds the zone's properties
+    DimensionMember // stable surrogate for a natural key and one reserved unknown member
 }
 
 public enum WindowFunction { RowNumber, Rank, DenseRank, RunningSum, RunningCount, Previous, Next, MovingAverage, GroupSum, GroupCount, GroupAvg, GroupMin, GroupMax, PercentOfGroup }
@@ -128,6 +129,8 @@ public sealed class StepDefinition
 
     // Lookup / Union
     public OtherSource? Other { get; set; }
+    public const string UnknownMember = "UNKNOWN";
+    public bool RequireUniqueLookup { get; set; }
     public JoinType JoinType { get; set; } = JoinType.Left;
     public List<KeyPair> Keys { get; set; } = [];
 
@@ -213,6 +216,7 @@ public sealed class StepDefinition
         StepKind.Window => $"Window{(Columns.Count > 0 ? " per " + string.Join(", ", Columns) : "")}: {string.Join(", ", Windows.Select(w => w.Output))}",
         StepKind.AiEnrich => $"AI {AiTask.ToString().ToLowerInvariant()} of {Columns.FirstOrDefault()} → {OutputColumn}_*",
         StepKind.Limit => $"Keep the first {Limit:N0} row(s)",
+        StepKind.DimensionMember => $"Dimension key {string.Join(" + ",Columns)} → {OutputColumn}",
         StepKind.Area => $"Zone of {string.Join("/", Columns)} → {string.Join(", ", AreaProperties)}",
         StepKind.Score => $"Score with {Model?.Label ?? "a model"} → {OutputColumn}",
         StepKind.Python => $"Python: {(KeepInput ? "input + " : "")}{string.Join(", ", Outputs.Select(o => o.Column))}",

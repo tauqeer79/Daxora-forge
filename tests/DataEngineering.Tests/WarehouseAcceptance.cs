@@ -176,6 +176,34 @@ internal static class WarehouseAcceptance
                     policyChecks.Add(new { Policy=policy.ToString(), Status=outcome.Run.Status.ToString(),outcome.Run.RowsWritten,outcome.Run.RowsRejected,
                         Violations=outcome.Run.Quality.Single(q=>q.Kind==QualityRuleKind.ReferenceExists).Failed, ActualTotal=await Read<decimal>($"SELECT sum({Column("amount")}) FROM {table}") });
                 }
+                model.OrphanPolicy=WarehouseOrphanPolicy.UnknownMember;
+                await models.SaveDesignAsync(model);
+                var unknownSchema=destination+"_members";
+                await RunSql($"CREATE SCHEMA {unknownSchema}");
+                try
+                {
+                    var resolvedPlans=await models.GeneratePipelinesAsync(model.Id,connection.Id,unknownSchema,true);
+                    var factPlan=resolvedPlans.Select(x=>x.Pipeline).Single(p=>p.Source.ObjectPath==entity.ObjectPath && p.WarehouseSemantics!.Role!="Aggregate");
+                    var published=factPlan.WarehouseSemantics!.Relationships.Single();
+                    var parentTable=resolvedPlans.Select(x=>x.Pipeline).Single(p=>p.Source.ObjectPath==source+"."+dimensions[0]).Target.Table;
+                    var joined=$"FROM {unknownSchema}.\"{factPlan.Target.Table}\" f LEFT JOIN {unknownSchema}.\"{parentTable}\" d ON f.\"{published.PublishedForeignKey}\"=d.\"{published.PublishedTargetKey}\"";
+                    for(int round=0;round<2;round++)
+                    {
+                        if(round==1) await RunSql($"INSERT INTO {source}.{dimensions[0]} VALUES (9999,'Late member')");
+                        foreach(var plan in resolvedPlans)
+                        {
+                            var completed=await agent.RunAsync(plan.Pipeline.Id);
+                            Assert.True(completed.Run.Status==RunStatus.Succeeded,completed.Run.Error);
+                        }
+                        Assert.Equal(12L,await Read<long>($"SELECT count(*) {joined}"));
+                        Assert.Equal(0L,await Read<long>($"SELECT count(*) {joined} WHERE d.\"{published.PublishedTargetKey}\" IS NULL"));
+                        Assert.Equal(135.50m,await Read<decimal>($"SELECT sum(f.{Column("amount")}) {joined}"));
+                        Assert.Equal(round==0 ? 2L : 1L,await Read<long>($"SELECT count(*) {joined} WHERE f.\"{published.PublishedForeignKey}\"='UNKNOWN'"));
+                    }
+                    policyChecks.Add(new { Policy="UnknownMember",Rows=12,FinancialTotal=135.50m,UnmatchedAfterJoin=0,
+                        UnknownBefore=2,UnknownAfterLateDimension=1,Destination=unknownSchema, Manifest=await h.Get<RunAppService>().WarehouseManifestAsync((await agent.RunAsync(factPlan.Id)).Run.Id) });
+                }
+                finally { if(evidencePath is null) await RunSql($"DROP SCHEMA {unknownSchema} CASCADE"); }
             }
             if (evidencePath is not null)
             {

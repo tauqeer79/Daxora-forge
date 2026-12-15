@@ -125,6 +125,8 @@ public sealed class StepEngine
 
         switch (s.Kind)
         {
+            case StepKind.DimensionMember:
+                return DimensionMembers(input,st,s.Columns.Select(Ix).ToArray(),inCols.Count,ct);
             case StepKind.AiEnrich:
             {
                 if (_ai is null) throw new RunFailedException($"Step '{s.Name}' needs the LLM, but no LLM is configured (Admin › LLM Settings).");
@@ -826,6 +828,23 @@ public sealed class StepEngine
         }
     }
 
+    private static async IAsyncEnumerable<object?[]> DimensionMembers(IAsyncEnumerable<object?[]> input, StepStats stats, int[] indices,
+        int width, [EnumeratorCancellation] CancellationToken ct)
+    {
+        await foreach (var row in input.WithCancellation(ct))
+        {
+            stats.In++;
+            if (indices.Any(i => row[i] is null or DBNull)) throw new RunFailedException("A dimension member has an incomplete natural key.");
+            var key = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Key(row,indices)));
+            stats.Out++;
+            yield return [..row, Convert.ToHexString(key)];
+        }
+        var unknown = new object?[width+1];
+        unknown[^1] = StepDefinition.UnknownMember;
+        stats.Out++;
+        yield return unknown;
+    }
+
     private async IAsyncEnumerable<object?[]> LookupRows(IAsyncEnumerable<object?[]> input, StepStats st, StepDefinition s, int[] leftKeys,
         IReadOnlyList<FlowColumn> broughtCols, int leftAt, [EnumeratorCancellation] CancellationToken ct)
     {
@@ -857,7 +876,11 @@ public sealed class StepEngine
             lookupRows++;
             var key = Key(r, keyIdx);
             if (keyIdx.Any(i => r[i] is null)) continue;
-            if (!table.TryAdd(key, r[keyCols.Count..])) dupKeys++;
+            if (!table.TryAdd(key, r[keyCols.Count..]))
+            {
+                if(s.RequireUniqueLookup) throw new RunFailedException($"Lookup {other.ObjectPath} contains a repeated key; the warehouse grain cannot be preserved.");
+                dupKeys++;
+            }
             Guard(st, table.Count, $"Lookup table {other.ObjectPath}");
         }
         st.Note = $"lookup {other.ObjectPath}: {lookupRows:N0} rows, {table.Count:N0} keys" + (dupKeys > 0 ? $", {dupKeys:N0} duplicate keys ignored (first kept)" : "");

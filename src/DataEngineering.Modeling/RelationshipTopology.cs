@@ -1,11 +1,20 @@
 using DataEngineering.Domain;
 using QuikGraph;
+using QuikGraph.Algorithms;
 using QuikGraph.Algorithms.ConnectedComponents;
 
 namespace DataEngineering.Modeling;
 
 public sealed record RelationshipTopology(IReadOnlyList<IReadOnlyList<Guid>> Groups, bool HasCycle)
 {
+    public static Dictionary<Guid,int> LoadOrder(IReadOnlyList<ModelEntity> entities,IEnumerable<ModelRelationship> relationships)
+    {
+        var graph=new AdjacencyGraph<Guid,Edge<Guid>>();
+        graph.AddVertexRange(entities.Select(e=>e.Id));
+        graph.AddEdgeRange(relationships.Select(r=>new Edge<Guid>(r.ToEntityId,r.FromEntityId)));
+        return graph.TopologicalSort().Select((id,index)=>(id,index)).ToDictionary(x=>x.id,x=>x.index);
+    }
+
     public static RelationshipTopology Analyze(IReadOnlyList<ModelEntity> entities, IEnumerable<ModelRelationship> relationships)
     {
         var graph = new AdjacencyGraph<Guid, Edge<Guid>>();

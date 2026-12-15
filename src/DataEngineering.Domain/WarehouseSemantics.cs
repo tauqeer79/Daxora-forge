@@ -12,7 +12,12 @@ public sealed record WarehouseDatasetSemantics(Guid ModelId, string BusinessName
     public WarehouseOrphanPolicy? OrphanPolicy { get; init; }
 }
 public sealed record WarehouseRelationship(string TargetSource, IReadOnlyList<ForeignKeyMember> Members, string Cardinality,
-    long? ComparedDistinct, long? MatchedDistinct, bool CompleteEvidence);
+    long? ComparedDistinct, long? MatchedDistinct, bool CompleteEvidence)
+{
+    public string? PublishedTarget { get; init; }
+    public string? PublishedForeignKey { get; init; }
+    public string? PublishedTargetKey { get; init; }
+}
 public sealed record PublishedQualityCheck(string Name, string Kind, string Severity, long Checked, long Failed, bool Passed);
 public sealed record PublishedWarehouseColumn(string Name, string CanonicalType, bool Nullable,
     IReadOnlyList<string> Sources, IReadOnlyList<string> Operations);

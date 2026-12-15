@@ -8,10 +8,10 @@ public sealed partial class PostgresConnector : ICompositeEvidenceSource
 {
     public Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct) =>
         key.Disabled || key.Untrusted ? Task.FromResult<CompositeLink?>(null) :
-        CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => Open(context), Dialect.Quote, false, ct);
+        CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => Open(context), Dialect.Quote, CatalogMeasureDialect.PostgreSql, ct);
 
     public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct) =>
-        CompositeCatalogEvidence.MeasureAsync(context, source, target, members, null, () => Open(context), Dialect.Quote, false, ct);
+        CompositeCatalogEvidence.MeasureAsync(context, source, target, members, null, () => Open(context), Dialect.Quote, CatalogMeasureDialect.PostgreSql, ct);
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
     {
@@ -59,7 +59,7 @@ public sealed partial class PostgresConnector : ICompositeEvidenceSource
         List<T> Read<T>(int i) => reader.IsDBNull(i) ? [] : JsonSerializer.Deserialize<List<T>>(reader.GetString(i)) ?? [];
         return new(Read<DeclaredColumn>(1), Read<CatalogIndex>(2), Read<PostgresReference>(3).Select(f =>
             new CatalogForeignKey(f.Name, ConnectorExtensions.JoinObjectPath(f.TargetSchema,f.TargetTable),f.Disabled,f.Untrusted,f.Columns)).ToList())
-            { Description = reader.IsDBNull(0) ? null : reader.GetString(0) };
+            { ConstraintCoverage=ConstraintCatalogCoverage.VisibleCatalog, Description = reader.IsDBNull(0) ? null : reader.GetString(0) };
     }
     private sealed record PostgresReference(string Name, string TargetSchema, string TargetTable, bool Disabled, bool Untrusted, List<ForeignKeyMember> Columns);
 }

@@ -9,7 +9,7 @@ using DataEngineering.Domain;
 
 namespace DataEngineering.Connectors.Dremio;
 
-public sealed class DremioConnector : IConnector, ISourceConnector, ITargetConnector
+public sealed class DremioConnector : IConnector, ISourceConnector, ITargetConnector, IDeclaredSchemaSource
 {
     public const string Key = "dremio";
     private const string Password = "Username and password";
@@ -91,6 +91,25 @@ public sealed class DremioConnector : IConnector, ISourceConnector, ITargetConne
         return new(list, truncated, "Dremio does not report row counts in INFORMATION_SCHEMA.");
     }
 
+    public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context,string objectPath,CancellationToken ct)
+    {
+        // The discovery API exposes a dot-separated path; the prefix includes space and folders.
+        var split = objectPath.LastIndexOf('.');
+        if (split <= 0 || split == objectPath.Length-1) return null;
+        var sql = $"""
+            SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, NUMERIC_SCALE, IS_NULLABLE
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = {Literal(objectPath[..split])} AND TABLE_NAME = {Literal(objectPath[(split+1)..])}
+            ORDER BY ORDINAL_POSITION
+            """;
+        using var http = await CreateClientAsync(context,ct);
+        var rows = await RunSqlAsync(http,sql,context.Timeout,ct);
+        static int Numeric(JsonElement r,string field,int fallback=0) =>
+            r.TryGetProperty(field,out var value) && int.TryParse(value.ToString(),out var number) ? number : fallback;
+        return rows.Count==0 ? null : new(rows.Select(r=>new DeclaredColumn(r.GetProperty("COLUMN_NAME").GetString()!,
+            r.GetProperty("DATA_TYPE").GetString()!,Numeric(r,"CHARACTER_MAXIMUM_LENGTH",-1),Numeric(r,"NUMERIC_PRECISION"),
+            Numeric(r,"NUMERIC_SCALE"),r.GetProperty("IS_NULLABLE").GetString()!="NO")).ToList(),[],[]) { ConstraintCoverage=ConstraintCatalogCoverage.Unavailable };
+    }
     internal static async Task<HttpClient> CreateClientAsync(ConnectorContext c, CancellationToken ct)
     {
         var url = c.Get("url");

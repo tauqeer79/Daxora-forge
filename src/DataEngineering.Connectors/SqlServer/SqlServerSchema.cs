@@ -11,11 +11,11 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource
     public async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct)
     {
         if (key.Disabled || key.Untrusted) return null;
-        return await DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => new SqlConnection(BuildConnectionString(context)), SqlServerTypes.Quote, true, ct);
+        return await DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => new SqlConnection(BuildConnectionString(context)), SqlServerTypes.Quote, DataEngineering.Connectors.Sql.CatalogMeasureDialect.SqlServer, ct);
     }
 
     public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct) =>
-        DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context,source,target,members,null,() => new SqlConnection(BuildConnectionString(context)),SqlServerTypes.Quote,true,ct);
+        DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context,source,target,members,null,() => new SqlConnection(BuildConnectionString(context)),SqlServerTypes.Quote,DataEngineering.Connectors.Sql.CatalogMeasureDialect.SqlServer,ct);
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
     {
@@ -27,7 +27,8 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource
         cmd.CommandText = """
             SELECT
                 (SELECT c.name AS Name, TYPE_NAME(c.user_type_id) AS Type, c.max_length AS MaxLength,
-                        c.precision AS Precision, c.scale AS Scale, c.is_nullable AS Nullable
+                        c.precision AS Precision, c.scale AS Scale, c.is_nullable AS Nullable,
+                        (SELECT CONVERT(nvarchar(4000),ep.value) FROM sys.extended_properties ep WHERE ep.class=1 AND ep.major_id=c.object_id AND ep.minor_id=c.column_id AND ep.name=N'MS_Description') AS Description
                  FROM sys.columns c WHERE c.object_id=o.object_id ORDER BY c.column_id FOR JSON PATH),
                 (SELECT i.name AS Name, i.is_primary_key AS [Primary], i.is_unique AS [Unique],
                         i.is_unique_constraint AS UniqueConstraint, i.is_disabled AS Disabled, i.filter_definition AS Filter,
@@ -44,6 +45,7 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource
                                     ORDER BY k.constraint_column_id FOR JSON PATH)) AS Columns
                  FROM sys.foreign_keys f JOIN sys.tables rt ON rt.object_id=f.referenced_object_id
                  JOIN sys.schemas rs ON rs.schema_id=rt.schema_id WHERE f.parent_object_id=o.object_id ORDER BY f.object_id FOR JSON PATH)
+                ,(SELECT CONVERT(nvarchar(4000),ep.value) FROM sys.extended_properties ep WHERE ep.class=1 AND ep.major_id=o.object_id AND ep.minor_id=0 AND ep.name=N'MS_Description')
             FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id
             WHERE s.name=@schema AND o.name=@table AND o.type IN ('U','V')
             """;
@@ -52,6 +54,6 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) return null;
         List<T> ReadList<T>(int column) => reader.IsDBNull(column) ? [] : JsonSerializer.Deserialize<List<T>>(reader.GetString(column)) ?? [];
-        return new(ReadList<DeclaredColumn>(0), ReadList<CatalogIndex>(1), ReadList<CatalogForeignKey>(2));
+        return new(ReadList<DeclaredColumn>(0), ReadList<CatalogIndex>(1), ReadList<CatalogForeignKey>(2)) { Description=reader.IsDBNull(3)?null:reader.GetString(3), ConstraintCoverage=ConstraintCatalogCoverage.VisibleCatalog };
     }
 }

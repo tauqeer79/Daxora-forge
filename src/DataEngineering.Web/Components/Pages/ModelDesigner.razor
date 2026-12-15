@@ -42,6 +42,13 @@ else
                     <option value="Strict">Reject the load on an unresolved key</option>
                 </select>
             </label>
+            <label>Text preparation
+                <select @bind="model.TextPolicy" disabled="@(!canEdit)">
+                    <option value="">Use saved mapping defaults</option>
+                    <option value="Preserve">Preserve source text</option>
+                    <option value="TrimDescriptiveText">Trim measured padding on descriptive text</option>
+                </select>
+            </label>
             <label class="check"><input type="checkbox" @bind="model.IncludeCalendar" disabled="@(!canEdit)" /> Generate a shared calendar from fact dates</label>
             <p class="small"><b>Rule-based:</b> @model.StyleReason</p>
             @if (model.AiStyle is not null) { <p class="small"><b>AI suggests @model.AiStyle:</b> @model.AiStyleReasoning</p> }

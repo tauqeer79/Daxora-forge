@@ -1,3 +1,4 @@
+using DataEngineering.Application.Pipelines;
 using DataEngineering.Application.Connections;
 using DataEngineering.Connectors.Abstractions;
 using DataEngineering.Domain;
@@ -102,11 +103,16 @@ public sealed class ProfilingAppService(
             try
             {
                 var ctx = connections.BuildContext(c, TimeSpan.FromMinutes(15));
-                var declared = connector is IDeclaredSchemaSource metadata
-                    ? await metadata.ReadDeclaredSchemaAsync(ctx, path, cts.Token) : null;
+                string? catalogNote=null;
+                DeclaredSchema? declared=null;
+                try { declared = connector is IDeclaredSchemaSource metadata
+                    ? await metadata.ReadDeclaredSchemaAsync(ctx, path, cts.Token) : null; }
+                catch (System.Data.Common.DbException ex) when (!cts.IsCancellationRequested)
+                { catalogNote=$"Catalog metadata unavailable ({ex.GetType().Name}, {ex.ErrorCode}). Relationship declarations require independent verification."; }
                 await using var reader = await source.OpenReaderAsync(ctx, path, new ReadOptions(maxRows), cts.Token);
                 var (profile, sets) = await ProfileEngine.ProfileAsync(reader, maxRows, cts.Token);
                 profile.DeclaredSchema = declared;
+                profile.CatalogNote = catalogNote;
                 profile.ConnectionId = c.Id;
                 profile.ConnectionName = c.Name;
                 profile.ConnectorKey = c.ConnectorKey;
@@ -267,6 +273,17 @@ public sealed class ModelAppService(
             var columns = new List<ColumnMapping>();
             var profile = await profiles.GetAsync(e.ProfileId, ct);
             var primaryColumns = profile?.DeclaredSchema?.PrimaryColumns() ?? [];
+            var protectedKeys = (profile?.DeclaredSchema?.Indexes ?? []).Where(index=>index.Primary || index.Unique)
+                .SelectMany(index=>index.Columns.Where(c=>!c.Included).Select(c=>c.Name)).ToHashSet(StringComparer.Ordinal);
+            foreach (var relationship in DesignRelationships(model).Where(r=>r.Status!=RelationshipStatus.Rejected && (r.FromEntityId==e.Id || r.ToEntityId==e.Id)))
+            {
+                var members=relationship.JoinColumns.Count>0 ? relationship.JoinColumns : [new ForeignKeyMember(relationship.FromColumn,relationship.ToColumn)];
+                foreach(var member in members)
+                {
+                    if(relationship.FromEntityId==e.Id) protectedKeys.Add(member.Source);
+                    if(relationship.ToEntityId==e.Id) protectedKeys.Add(member.Target);
+                }
+            }
             foreach (var sgg in suggestions)
             {
                 var mc = e.Columns.FirstOrDefault(c => c.SourceName == sgg.Mapping.SourceName);
@@ -276,6 +293,14 @@ public sealed class ModelAppService(
                 m.IsKey = e.Role != EntityRole.Fact && (primaryColumns.Count > 0
                     ? primaryColumns.Contains(m.SourceName)
                     : mc?.Semantic == ColumnSemantic.Identifier && profile?.Columns.FirstOrDefault(c => c.Name == m.SourceName)?.Is(ColumnFlags.PrimaryKeyCandidate) == true);
+                if (m.TargetType.Type == CanonicalType.String)
+                {
+                    var identity = protectedKeys.Contains(m.SourceName) || mc?.Semantic is ColumnSemantic.Identifier or ColumnSemantic.ForeignKey or ColumnSemantic.Code;
+                    if (identity || model.TextPolicy.HasValue)
+                        m.Trim = !identity && model.TextPolicy == WarehouseTextPolicy.TrimDescriptiveText &&
+                            mc?.Semantic is ColumnSemantic.Attribute or ColumnSemantic.Text && mc.MeasurementContext is null &&
+                            profile?.Columns.Any(c=>c.Name==m.SourceName && c.PaddedTextRows>0)==true;
+                }
                 if (m.IsKey || primaryColumns.Contains(m.SourceName)) m.Nullable = false;
                 columns.Add(m);
             }
@@ -381,8 +406,11 @@ public sealed class ModelAppService(
             }
             def.WarehouseSemantics = new(model.Id, e.FriendlyName, e.Description, e.Role.ToString(), e.Grain,
                 e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
-                    c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext, DescriptionSource=c.DescriptionSource }).ToList()) {
-                    DescriptionSource = e.DescriptionSource, FactPattern=e.FactPattern, FactPatternEvidence=e.FactPatternEvidence, DeclaredSourceKey = primaryColumns, OrphanPolicy = model.OrphanPolicy,
+                    c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext, DescriptionSource=c.DescriptionSource,
+                    TextPreparation = columns.FirstOrDefault(m=>m.SourceName==c.SourceName && m.TargetType.Type==CanonicalType.String) is { } mapped ? (mapped.Trim ? "Trim outer whitespace" : "Preserve text") : null,
+                    ObservedPaddedRows = profile?.Columns.FirstOrDefault(p=>p.Name==c.SourceName)?.PaddedTextRows }).ToList()) {
+                    SourceConstraintCoverage=profile?.DeclaredSchema?.ConstraintCoverage ?? ConstraintCatalogCoverage.Unavailable,
+                    CatalogNote=profile?.CatalogNote, DescriptionSource = e.DescriptionSource, ProfileFindings=e.ProfileFindings, FactPattern=e.FactPattern, FactPatternEvidence=e.FactPatternEvidence, DeclaredSourceKey = primaryColumns, OrphanPolicy = model.OrphanPolicy,
                     Relationships = DesignRelationships(model).Where(r => r.Status == RelationshipStatus.Accepted && r.FromEntityId == e.Id)
                         .Select(r => new WarehouseRelationship(model.Entities.Single(x => x.Id == r.ToEntityId).ObjectPath,
                             r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
@@ -441,6 +469,34 @@ public sealed class ModelAppService(
         }
         results = model.OrphanPolicy == WarehouseOrphanPolicy.UnknownMember && targetConn is not null
             ? UnknownDimensionMembers.Apply(model, results, DesignRelationships(model), targetConn) : results;
+        var physicalTargets = results.Where(result => !result.Aggregate).ToDictionary(result => result.Entity.ObjectPath, StringComparer.Ordinal);
+        foreach (var plan in results.Where(result => result.Design.WarehouseSemantics?.Relationships.Count > 0))
+        {
+            var design = plan.Design;
+            var semantics = design.WarehouseSemantics!;
+            var finalColumns = PipelineAppService.AnalyzeFlow(design).Final.Select(column => column.Name).ToHashSet(StringComparer.Ordinal);
+            WarehouseRelationship MapDestination(WarehouseRelationship relation)
+            {
+                if (relation.PublishedForeignKey is { } resolved && relation.PublishedTargetKey is { } surrogate)
+                    return relation with { DestinationMembers = [new(resolved,surrogate)] };
+                if (!physicalTargets.TryGetValue(relation.TargetSource,out var parent)) return relation;
+                var pairs = new List<ForeignKeyMember>();
+                foreach (var member in relation.Members)
+                {
+                    var left = design.Columns.FirstOrDefault(column => column.Include && column.SourceName == member.Source);
+                    var right = parent.Design.Columns.FirstOrDefault(column => column.Include && column.SourceName == member.Target);
+                    if (left is null || right is null || !finalColumns.Contains(left.TargetName)) return relation;
+                    pairs.Add(new(left.TargetName,right.TargetName));
+                }
+                return relation with {
+                    PublishedTarget = ConnectorExtensions.JoinObjectPath(parent.Design.Target.Schema,parent.Design.Target.Table),
+                    DestinationMembers = pairs,
+                    PublishedForeignKey = pairs.Count == 1 ? pairs[0].Source : null,
+                    PublishedTargetKey = pairs.Count == 1 ? pairs[0].Target : null
+                };
+            }
+            design.WarehouseSemantics = semantics with { Relationships = semantics.Relationships.Select(MapDestination).ToList() };
+        }
         if (model.IncludeCalendar)
         {
             var factPlans = results.Where(p => !p.Aggregate && p.Entity.Role == EntityRole.Fact).ToList();
@@ -535,7 +591,7 @@ public sealed class ModelAppService(
             if (toProfile.Count > 0) objectProfiles.AddRange(await profiling.ProfileAsync(group.Key, toProfile, maxRows, ct));
         }
 
-        var model = new DataModel { Id=jobId ?? Guid.NewGuid(), OrphanPolicy = WarehouseOrphanPolicy.Defer, Name = name, Description = Text.Clean(description), OwnerId = user.Id, OwnerName = user.UserName };
+        var model = new DataModel { Id=jobId ?? Guid.NewGuid(), OrphanPolicy = WarehouseOrphanPolicy.Defer, TextPolicy=WarehouseTextPolicy.Preserve, Name = name, Description = Text.Clean(description), OwnerId = user.Id, OwnerName = user.UserName };
         var po = new List<ProfiledObject>();
         foreach (var p in objectProfiles) po.Add(await ProfiledAsync(p, ct));
         var byPath = new Dictionary<string, ModelEntity>();
@@ -570,8 +626,13 @@ public sealed class ModelAppService(
                 Confidence = RelationshipFinder.Score(evidence) });
         }
         model.CompositeCandidates.AddRange(await profiling.MeasureInferredAsync(po,model.QualityConcerns,ct,progress));
-        var declaredIds = model.CompositeCandidates.Select(c => c.DecisionId).ToHashSet();
-        model.CompositeCandidates.AddRange(CompositeRelationships.Find(objectProfiles).Where(c => !declaredIds.Contains(c.DecisionId)));
+        // Physical key order belongs to the catalog. A profile can enumerate the same
+        // conjunction in another order, which must not create a second review decision.
+        static string Membership(CompositeLink link) => System.Text.Json.JsonSerializer.Serialize(new {
+            link.Source, link.Target, Members = link.Columns.OrderBy(m => m.Source, StringComparer.Ordinal).ThenBy(m => m.Target, StringComparer.Ordinal)
+        });
+        var known = model.CompositeCandidates.Select(Membership).ToHashSet(StringComparer.Ordinal);
+        model.CompositeCandidates.AddRange(CompositeRelationships.Find(objectProfiles).Where(link => known.Add(Membership(link))));
         foreach (var link in model.CompositeCandidates)
             model.QualityConcerns.Add($"Review a possible composite relationship from {link.Source} to {link.Target}: {string.Join(", ", link.Columns.Select(c => c.Source + " → " + c.Target))}. {link.MatchedTuples}/{link.DistinctTuples} distinct tuples matched.");
 
@@ -589,6 +650,7 @@ public sealed class ModelAppService(
         foreach (var p in objectProfiles)
         {
             var e = byPath[p.ObjectPath];
+            if(p.CatalogNote is not null) model.QualityConcerns.Add($"{p.ObjectPath}: {p.CatalogNote}");
             var outgoing = designEdges.Count(r => r.FromEntityId == e.Id && r.ToEntityId != e.Id);
             var incoming = designEdges.Count(r => r.ToEntityId == e.Id && r.FromEntityId != e.Id);
             (e.Role, e.RoleReason) = ModelAdvisor.SuggestRole(p, outgoing, incoming);
@@ -612,6 +674,7 @@ public sealed class ModelAppService(
                 var sem = fks.Contains(c.Name) ? ColumnSemantic.ForeignKey
                     : c.Is(ColumnFlags.Date) ? ColumnSemantic.Date
                     : p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true ? ColumnSemantic.Identifier
+                    : ModelAdvisor.HasDescriptiveTextEvidence(c,p.DeclaredSchema) ? ColumnSemantic.Text
                     : ModelAdvisor.Semantic(c, false);
                 var context = ModelAdvisor.MeasurementContext(c);
                 var catalogDescription = p.DeclaredSchema?.Columns.FirstOrDefault(col => col.Name == c.Name)?.Description;
@@ -640,12 +703,28 @@ public sealed class ModelAppService(
                 if (e.DescriptionSource == "Profile")
                     e.Description = $"{e.FriendlyName}. {e.FactPattern}. Profiled grain: {e.Grain}.";
             }
+            void Finding(string kind, string[] columns, long count, string unit, string action)
+            {
+                if (count > 0) e.ProfileFindings.Add(new(kind,columns,count,unit,p.RowsScanned,p.IsComplete,action));
+            }
+            if (p.DuplicateRows > 0) e.ProfileFindings.Add(new("Repeated complete row",[],p.DuplicateRows,"excess rows",
+                p.DuplicateRowsChecked ?? p.RowsScanned, p.IsComplete && (p.DuplicateRowsChecked ?? p.RowsScanned) == p.RowsScanned,
+                "Compare transaction identifiers and business dates before approving deduplication."));
             foreach (var c in p.Columns)
             {
+                Finding("Category spelling differs by case",[c.Name],c.CategoryCaseVariantRows,"rows belonging to competing spellings",
+                    "Review the permitted category labels and their case sensitivity before grouping or changing values.");
+                Finding("Missing value",[c.Name],c.Nulls,"rows","Review whether missing values are valid for this business attribute.");
+                Finding("Conversion failed",[c.Name],c.Unconvertible,"rows","Review the source format and quarantine rejected values before changing the mapping.");
+                Finding("Outer whitespace",[c.Name],c.PaddedTextRows,"rows","Preserve identifiers; approved text preparation may trim descriptive attributes.");
+                if(c.Is(ColumnFlags.Identifier) && !c.DistinctCapped && !fks.Contains(c.Name) && !declaredKey.Contains(c.Name))
+                    Finding("Repeated identifier",[c.Name],c.NonNull-c.Distinct,"excess non-null occurrences",
+                        "Check transaction grain, composite keys and history before treating repeated identifiers as errors.");
+                if (c.PaddedTextRows > 0) model.QualityConcerns.Add($"{p.ObjectPath}.{c.Name}: {c.PaddedTextRows:N0} profiled values contain outer whitespace.");
                 if (c.NullPct >= 0.5) model.QualityConcerns.Add($"{p.ObjectPath}.{c.Name}: {c.NullPct:P0} empty.");
                 if (c.Unconvertible > 0) model.QualityConcerns.Add($"{p.ObjectPath}.{c.Name}: {c.Unconvertible:N0} values do not convert to {c.Type}.");
             }
-            if (p.DuplicateRows > 0) model.QualityConcerns.Add($"{p.ObjectPath}: {p.DuplicateRows:N0} fully duplicated rows ({p.DuplicatePct:P1}).");
+            if (p.DuplicateRows > 0) model.QualityConcerns.Add($"{p.ObjectPath}: {p.DuplicateRows:N0} repeated rows observed among {p.DuplicateRowsChecked ?? p.RowsScanned:N0} checked rows.");
         }
         foreach (var r in model.Relationships.Where(r => r.Evidence is { Orphans: > 0 } ev && ev.Coverage < 1))
             model.QualityConcerns.Add($"{Describe(model, r)}: {r.Evidence!.Orphans:N0} values have no match ({r.Evidence.Coverage:P1} integrity).");
@@ -677,6 +756,7 @@ public sealed class ModelAppService(
         model.Style = input.Style;
         model.OrphanPolicy = input.OrphanPolicy;
         model.IncludeCalendar = input.IncludeCalendar;
+        model.TextPolicy = input.TextPolicy;
         foreach (var e in model.Entities)
         {
             var src = input.Entities.FirstOrDefault(x => x.Id == e.Id);

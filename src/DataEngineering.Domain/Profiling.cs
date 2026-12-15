@@ -32,6 +32,8 @@ public sealed class ColumnProfile
     /// <summary>True when distinct values exceeded the tracking cap; Distinct is then a lower bound.</summary>
     public bool DistinctCapped { get; set; }
     public bool Unique { get; set; }
+    public long PaddedTextRows { get; set; }
+    public long CategoryCaseVariantRows { get; set; }
     public long Unconvertible { get; set; }
     public string? Min { get; set; }
     public string? Max { get; set; }
@@ -57,9 +59,11 @@ public sealed record IndexMember(string Name, int Ordinal, bool Included);
 public sealed record CatalogIndex(string Name, bool Primary, bool Unique, bool UniqueConstraint, bool Disabled, string? Filter, List<IndexMember> Columns);
 public sealed record ForeignKeyMember(string Source, string Target);
 public sealed record CatalogForeignKey(string Name, string TargetPath, bool Disabled, bool Untrusted, List<ForeignKeyMember> Columns);
+public enum ConstraintCatalogCoverage { Unknown, VisibleCatalog, Unavailable }
 public sealed record DeclaredSchema(List<DeclaredColumn> Columns, List<CatalogIndex> Indexes, List<CatalogForeignKey> ForeignKeys)
 {
     public string? Description { get; init; }
+    public ConstraintCatalogCoverage ConstraintCoverage { get; init; }
     public IReadOnlyList<string> PrimaryColumns() => Indexes.SingleOrDefault(i => i.Primary && !i.Disabled)?.Columns
         .Where(c => !c.Included && c.Ordinal > 0).OrderBy(c => c.Ordinal).Select(c => c.Name).ToArray() ?? [];
 }
@@ -90,8 +94,10 @@ public sealed class ObjectProfile
     public List<PairSignature> PairSignatures { get; set; } = [];
     public List<string[]> ObservedCompositeKeys { get; set; } = [];
     public DeclaredSchema? DeclaredSchema { get; set; }
+    public string? CatalogNote { get; set; }
     public long? RowCountEstimate { get; set; }
     public long DuplicateRows { get; set; }
+    public long? DuplicateRowsChecked { get; set; }
     public double DuplicatePct { get; set; }
     public double Seconds { get; set; }
     public List<ColumnProfile> Columns { get; set; } = [];
@@ -181,6 +187,7 @@ public sealed class ModelEntity
     public string Description { get; set; } = "";
     public string DescriptionSource { get; set; } = "";
     public string? AiDescription { get; set; }
+    public List<WarehouseProfileFinding> ProfileFindings { get; set; } = [];
     public string? FactPattern { get; set; }
     public string? FactPatternEvidence { get; set; }
     public string RoleReason { get; set; } = "";
@@ -217,10 +224,13 @@ public sealed class ModelRelationship
     public string? OverrideReason { get; set; }
 }
 
+public enum WarehouseTextPolicy { Preserve, TrimDescriptiveText }
+
 public enum WarehouseOrphanPolicy { Defer, Quarantine, Strict, UnknownMember }
 
 public sealed class DataModel
 {
+    public WarehouseTextPolicy? TextPolicy { get; set; }
     public bool IncludeCalendar { get; set; }
     public WarehouseOrphanPolicy? OrphanPolicy { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();

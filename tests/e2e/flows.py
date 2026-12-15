@@ -7,6 +7,8 @@ import os, sys, time, json, urllib.request, urllib.error, urllib.parse
 from playwright.sync_api import sync_playwright
 
 B, DATA, CSV = sys.argv[1].rstrip('/'), sys.argv[2], sys.argv[3]
+SHOTS = os.environ.get('DAXORA_BROWSER_EVIDENCE') or DATA
+os.makedirs(SHOTS, exist_ok=True)
 STEP = ['start']
 # Signing in lands on the start page: Projects since 1.62 (Overview before).
 import re
@@ -125,7 +127,7 @@ with sync_playwright() as p:
         plan = pg.inner_text('table.plan')
         check('Read from the source and map columns' in plan and 'Write batches to the destination' in plan and 'Commit the destination' in plan, f'plan stages missing: {plan}')
         check('Agent' in pg.inner_text('section:has(h2:has-text("Execution plan"))'), 'plan does not say where it ran')
-        pg.screenshot(path=os.path.join(DATA, 'run-plan.png'), full_page=True)
+        pg.screenshot(path=os.path.join(SHOTS, 'run-plan.png'), full_page=True)
 
         step('the designer estimates the plan before a run, with the last run measured')
         go(pg, '/pipelines'); pg.wait_for_timeout(1500)
@@ -136,7 +138,7 @@ with sync_playwright() as p:
         check('Stream through the agent' in est and 'recommended' in est and 'do not expose statistics' in est, f'estimate incomplete: {est[:600]}')
         last_rows = pg.locator('.plan-estimate table.plan tbody tr').first.locator('td').nth(6).inner_text()
         check(last_rows.strip() == '3', f'last measured read should be 3 rows, got {last_rows!r}')
-        pg.screenshot(path=os.path.join(DATA, 'designer-plan.png'), full_page=True)
+        pg.screenshot(path=os.path.join(SHOTS, 'designer-plan.png'), full_page=True)
 
         step('the advisor checks the saved pipeline and finds nothing to change in a plain copy')
         pg.click('#advisor > summary'); pg.click('#advisor button:has-text("Check this pipeline")')

@@ -36,6 +36,18 @@ public sealed class RunAppService(
         if (design?.WarehouseSemantics is not { } semantics) throw new NotFoundException("The pipeline has no warehouse model metadata.");
         var flow = PipelineAppService.AnalyzeFlow(design);
         if (!flow.Ok) throw new ValidationException(flow.Errors);
+        WarehouseRelationship CheckDestination(WarehouseRelationship relation)
+        {
+            if (run.PublishedSchema is not { ConstraintCoverage: ConstraintCatalogCoverage.VisibleCatalog } catalog ||
+                relation.PublishedTarget is null || relation.DestinationMembers.Count == 0) return relation;
+            var key = catalog.ForeignKeys.FirstOrDefault(fk => fk.TargetPath == relation.PublishedTarget &&
+                fk.Columns.Count == relation.DestinationMembers.Count && fk.Columns.All(relation.DestinationMembers.Contains));
+            return relation with {
+                DestinationConstraintState = key is null ? "NoVisibleDeclaration" : key.Disabled ? "Disabled" : key.Untrusted ? "Unvalidated" : "DeclaredEnabled",
+                DestinationConstraintName = key?.Name
+            };
+        }
+        semantics = semantics with { Relationships = semantics.Relationships.Select(CheckDestination).ToList() };
         return new(1, run.Id, run.PipelineId, run.Version, version.Sha256, run.EndedAt, design.Source.ObjectPath,
             design.Target.Schema, design.Target.Table, semantics, flow.Final.Select(c =>
                 new PublishedWarehouseColumn(c.Name, c.Type.ToString(), c.Nullable, c.Sources, c.Ops)).ToList(),

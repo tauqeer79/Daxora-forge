@@ -87,12 +87,12 @@
                     @foreach (var act in g) { var aa = act; <button class="prep-action" @onclick="() => Add(aa.Step)">@aa.Label</button> }
                 }
                 <div class="prep-group">Rename</div>
-                <div class="inline-form"><input @bind="renameTo" placeholder="New name" /><button class="btn small" disabled="@string.IsNullOrWhiteSpace(renameTo)" @onclick="@(() => { Add(Prepare.Rename(col.Name, renameTo.Trim())); renameTo = ""; })">Rename</button></div>
+                <div class="inline-form"><input @bind="renameTo" placeholder="New name" /><button class="btn small" disabled="@string.IsNullOrWhiteSpace(renameTo)" @onclick="@(async () => { await Add(Prepare.Rename(col.Name, renameTo.Trim())); renameTo = ""; })">Rename</button></div>
                 @if (col.Type.Type == CanonicalType.String)
                 {
                     <div class="prep-group">Find and replace</div>
                     <div class="inline-form"><input @bind="find" placeholder="Find" style="width:7rem" /><input @bind="replaceWith" placeholder="Replace with" style="width:7rem" />
-                        <button class="btn small" disabled="@string.IsNullOrEmpty(find)" @onclick="@(() => { Add(Prepare.FindReplace(col.Name, find, replaceWith)); find = replaceWith = ""; })">Replace</button></div>
+                        <button class="btn small" disabled="@string.IsNullOrEmpty(find)" @onclick="@(async () => { await Add(Prepare.FindReplace(col.Name, find, replaceWith)); find = replaceWith = ""; })">Replace</button></div>
                 }
             }
             else

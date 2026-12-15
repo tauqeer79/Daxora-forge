@@ -51,7 +51,7 @@ internal static class OdbcCatalog
                 }
             }
             // SQLStatistics does not identify primary-key constraints or ordered foreign-key pairs.
-            return new(columns,indexes,[]);
+            return new(columns,indexes,[]) { ConstraintCoverage=ConstraintCatalogCoverage.Unavailable };
         }
     }
 }

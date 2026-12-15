@@ -6,7 +6,7 @@ using Oracle.ManagedDataAccess.Client;
 
 namespace DataEngineering.Connectors.Oracle;
 
-public sealed class OracleConnector : IConnector, ISourceConnector, ITargetConnector, ISourceStatistics, IFencedTarget
+public sealed partial class OracleConnector : IConnector, ISourceConnector, ITargetConnector, ISourceStatistics, IFencedTarget
 {
     public const string Key = "oracle";
 

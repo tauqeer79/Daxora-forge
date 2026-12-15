@@ -32,8 +32,8 @@ public static class ProfileEngine
         var started = DateTimeOffset.UtcNow;
         var cols = reader.Columns;
         var acc = cols.Select((c, i) => new Accumulator(i, c)).ToArray();
-        var rowHashes = new HashSet<ulong>();
-        var rowHashCapped = false;
+        var rowHashes = new HashSet<Guid>();
+        long duplicateRowsChecked = 0;
         long rows = 0, duplicates = 0;
         var buffered = new List<object?[]>(InferenceSample);
         var complete = true;
@@ -48,10 +48,10 @@ public static class ProfileEngine
                 Feed(acc, row);
             }
 
-            if (!rowHashCapped)
+            if (rowHashes.Count < 2_000_000)
             {
                 if (!rowHashes.Add(HashRow(row))) duplicates++;
-                if (rowHashes.Count >= 2_000_000) rowHashCapped = true;
+                duplicateRowsChecked++;
             }
             if (maxRows is { } m && rows >= m) { complete = false; break; }
         }
@@ -62,6 +62,7 @@ public static class ProfileEngine
             RowsScanned = rows,
             IsComplete = complete,
             DuplicateRows = duplicates,
+            DuplicateRowsChecked = duplicateRowsChecked,
             DuplicatePct = rows == 0 ? 0 : (double)duplicates / rows,
             Seconds = (DateTimeOffset.UtcNow - started).TotalSeconds,
         };
@@ -119,24 +120,36 @@ public static class ProfileEngine
         _ => Convert.ToString(v, CultureInfo.InvariantCulture) ?? ""
     };
 
-    private static ulong HashRow(object?[] row)
+    // Preserve the raw representation when comparing complete rows. Relationship
+    // comparison separately normalizes values across independently typed sources.
+    private static Guid HashRow(object?[] row)
     {
-        var h = 14695981039346656037UL;
-        foreach (var v in row)
+        using var buffer = new MemoryStream();
+        using var writer = new BinaryWriter(buffer, Encoding.UTF8, leaveOpen: true);
+        foreach (var value in row)
         {
-            var x = v is null ? 0x9E3779B97F4A7C15UL : HashValue(v);
-            h ^= x; h *= 1099511628211UL;
+            if (value is null or DBNull) { writer.Write(""); continue; }
+            writer.Write(value.GetType().FullName!);
+            writer.Write(value switch {
+                string text => text,
+                byte[] bytes => Convert.ToBase64String(bytes),
+                DateTime date => date.ToString("O", CultureInfo.InvariantCulture),
+                DateTimeOffset offset => offset.ToString("O", CultureInfo.InvariantCulture),
+                IFormattable scalar => scalar.ToString(null, CultureInfo.InvariantCulture) ?? "",
+                _ => value.ToString() ?? ""
+            });
         }
-        return h;
+        Span<byte> digest = stackalloc byte[32];
+        System.Security.Cryptography.SHA256.HashData(buffer.GetBuffer().AsSpan(0, checked((int)buffer.Length)), digest);
+        return new Guid(digest[..16]);
     }
-
     private sealed class Accumulator(int ordinal, SourceColumn source)
     {
         public int Ordinal { get; } = ordinal;
         private ColumnType _type = source.Type;
         private string _evidence = source.IsTyped ? $"source type {source.NativeType}" : "";
         private string? _format;
-        private long _nonNull, _nulls, _bad;
+        private long _nonNull, _nulls, _bad, _padded;
         private readonly HashSet<ulong> _distinct = [];
         private bool _capped;
         private readonly Dictionary<string, long> _top = new(StringComparer.Ordinal);
@@ -159,6 +172,7 @@ public static class ProfileEngine
 
         public void Add(object? raw)
         {
+            if (raw is string { Length: > 0 } original && (char.IsWhiteSpace(original[0]) || char.IsWhiteSpace(original[^1]))) _padded++;
             if (raw is null or DBNull || raw is string { Length: 0 } || raw is string s0 && s0.Trim().Length == 0) { _nulls++; return; }
             _nonNull++;
 
@@ -224,6 +238,7 @@ public static class ProfileEngine
                 Distinct = _capped ? DistinctCap : _distinct.Count,
                 DistinctCapped = _capped,
                 Unconvertible = _bad,
+                PaddedTextRows = _padded,
                 MinLength = _minLen,
                 MaxLength = _maxLen,
                 Min = _min is null ? null : ValueText(_min),
@@ -244,7 +259,9 @@ public static class ProfileEngine
                 && p.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.String or CanonicalType.Guid or CanonicalType.Decimal
                 && (p.Type.Type != CanonicalType.String || (_maxLen ?? 0) <= 100)
                 && !p.Is(ColumnFlags.Sensitive) && !p.Is(ColumnFlags.Measure);
-            if (_topCapped) p.TopValues = p.TopValues.Select(v => v with { Value = v.Value }).ToList();
+            if (!_topCapped && p.Is(ColumnFlags.Code) && !p.Is(ColumnFlags.Sensitive) && !p.Is(ColumnFlags.Identifier))
+                p.CategoryCaseVariantRows = _top.GroupBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+                    .Where(group => group.Skip(1).Any()).Sum(group => group.Sum(pair => pair.Value));
             return p;
         }
 

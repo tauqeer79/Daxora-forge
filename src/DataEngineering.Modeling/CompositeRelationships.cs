@@ -2,7 +2,7 @@ using DataEngineering.Domain;
 
 namespace DataEngineering.Modeling;
 
-/// <summary>Bounded two-column inclusion dependencies for review. Scalar lookup paths must never consume one member alone.</summary>
+/// <summary>Catalog-directed composite verification and two-column profile proposals for review.</summary>
 public static class CompositeRelationships
 {
     // Prune by the target's declared tuple and observed scalar inclusion, without enumerating column permutations.
@@ -10,10 +10,16 @@ public static class CompositeRelationships
     {
         foreach (var target in objects)
         {
-            var key = target.Profile.DeclaredSchema?.PrimaryColumns();
-            if (key is not { Count: >= 2 }) continue;
-            foreach (var source in objects.Where(o=>o!=target && o.Profile.ConnectionId==target.Profile.ConnectionId &&
-                o.Profile.DeclaredSchema?.ForeignKeys.Any(f=>f.TargetPath==target.Name)!=true))
+            if (target.Profile.DeclaredSchema is not { } catalog) continue;
+            var keys = catalog.Indexes
+                .Where(index => (index.Primary || index.UniqueConstraint) && !index.Disabled && index.Filter is null)
+                .OrderByDescending(index => index.Primary).ThenBy(index => index.Name, StringComparer.Ordinal)
+                .Select(index => index.Columns.Where(column => !column.Included && column.Ordinal > 0)
+                    .OrderBy(column => column.Ordinal).Select(column => column.Name).ToList())
+                .Where(columns => columns.Count >= 2)
+                .DistinctBy(columns => System.Text.Json.JsonSerializer.Serialize(columns));
+            foreach (var key in keys)
+            foreach (var source in objects.Where(o => o != target && o.Profile.ConnectionId == target.Profile.ConnectionId))
             {
                 var members=new List<ForeignKeyMember>();
                 foreach(var part in key)
@@ -26,7 +32,10 @@ public static class CompositeRelationships
                     if(viable.Count!=1 || members.Any(m=>m.Source==viable[0].Name)) break;
                     members.Add(new(viable[0].Name,part));
                 }
-                if(members.Count==key.Count) yield return (source.Name,target.Name,members);
+                if (members.Count != key.Count) continue;
+                var alreadyDeclared = source.Profile.DeclaredSchema?.ForeignKeys.Any(f => !f.Disabled && !f.Untrusted &&
+                    f.TargetPath == target.Name && f.Columns.Count == members.Count && f.Columns.All(members.Contains)) == true;
+                if (!alreadyDeclared) yield return (source.Name,target.Name,members);
             }
         }
     }

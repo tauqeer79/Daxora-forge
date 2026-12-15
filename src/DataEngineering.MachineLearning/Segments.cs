@@ -80,6 +80,8 @@ public static class Segments
         var names = specs.SelectMany(s => s.FeatureNames()).ToList();
         // Profiles in original units: numeric means, category shares.
         var profiles = new List<SegmentProfile>();
+        if (best.Assign is null || best.Centroids is null)
+            throw new ArgumentException("The requested number of groups must be smaller than the number of available rows.", nameof(k));
         var kFinal = best.Centroids.Length;
         for (var s = 0; s < kFinal; s++)
         {

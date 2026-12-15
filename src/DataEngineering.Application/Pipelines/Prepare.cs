@@ -117,8 +117,12 @@ public static class Prepare
                 a.Add(new("Empty values", $"Fill empty {name} with 0", new() { Kind = StepKind.NullHandling, Name = $"Fill {name} with 0", Columns = [name], NullValue = "0" }));
                 if (nums.Count > 0)
                 {
-                    var median = nums[nums.Count / 2];
-                    a.Add(new("Empty values", $"Fill empty {name} with the median ({median:0.##})", new() { Kind = StepKind.NullHandling, Name = $"Fill {name} with median", Columns = [name], NullValue = median.ToString(CultureInfo.InvariantCulture) }));
+                    var lower = nums[(nums.Count - 1) / 2];
+                    var upper = nums[nums.Count / 2];
+                    // Decimal source values can exceed the exact integer range of a binary64 median.
+                    var median = Math.Sign(lower) == Math.Sign(upper) ? lower + (upper - lower) / 2m : (lower + upper) / 2m;
+                    if (c.Type.Type is not (CanonicalType.Int32 or CanonicalType.Int64) || median == decimal.Truncate(median))
+                    a.Add(new("Empty values", $"Fill empty {name} with the median ({median:G29})", new() { Kind = StepKind.NullHandling, Name = $"Fill {name} with median", Columns = [name], NullValue = median.ToString(CultureInfo.InvariantCulture) }));
                 }
             }
             else if (c.Type.Type == CanonicalType.String)

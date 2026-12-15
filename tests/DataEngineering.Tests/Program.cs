@@ -38,6 +38,8 @@ using PI = DataEngineering.Application.Intelligence;
 var tests = new List<(string Name, Func<Task> Body)>();
 void Test(string name, Func<Task> body) => tests.Add((name, body));
 
+if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_RELATION_SEED"),out var accuracySeed))
+    Test("labeled adverse relationship trial",()=>RelationshipAccuracyAcceptance.Measure(accuracySeed));
 if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_WAREHOUSE_SEED"),out var warehouseSeed))
     Test("seeded warehouse publication", () => WarehouseAcceptance.Publish("seeded","transaction_event",
         (warehouseSeed % 4) switch { 0 => [], 1 => ["location"], 2 => ["branch","account","product"], _ => ["customer","product","ledger","market"] }, warehouseSeed));
@@ -47,6 +49,50 @@ if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_VOLUME_ROWS"),out va
 if (Environment.GetEnvironmentVariable("DAXORA_WIDE_WAREHOUSE") == "1")
     Test("warehouse publication 50 - industrial ledger", () => WarehouseAcceptance.Publish("industrial", "movement",
         Enumerable.Range(1, 49).Select(i => $"attribute_{i}").ToArray()));
+Test("SQL Server catalog retains table and column business descriptions", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is not { Length:>0 } host)
+    { TestCoverage.Omit("Local SQL Server fixture unavailable"); return; }
+    var cs=new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource=host,IntegratedSecurity=true,InitialCatalog="master",TrustServerCertificate=true };
+    var name=await NewSqlDb(cs.ConnectionString,"daxora_comments");
+    try
+    {
+        var target=new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs.ConnectionString) { InitialCatalog=name };
+        await SqlExec(target.ConnectionString,"""
+            CREATE TABLE dbo.Ledger(ref int PRIMARY KEY, amount decimal(18,4));
+            EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=N'Approved ledger entries', @level0type=N'SCHEMA',@level0name=N'dbo',@level1type=N'TABLE',@level1name=N'Ledger';
+            EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=N'Signed settlement amount', @level0type=N'SCHEMA',@level0name=N'dbo',@level1type=N'TABLE',@level1name=N'Ledger',@level2type=N'COLUMN',@level2name=N'amount';
+            """);
+        var context=new ConnectorContext(new Dictionary<string,string>{["host"]=host,["database"]=name,["auth"]="Windows Integrated",["trustServerCertificate"]="true"},null,TimeSpan.FromSeconds(20));
+        var catalog=(await new DataEngineering.Connectors.SqlServer.SqlServerConnector().ReadDeclaredSchemaAsync(context,"dbo.Ledger",default))!;
+        Assert.Equal("Approved ledger entries",catalog.Description);
+        Assert.Equal("Signed settlement amount",catalog.Columns.Single(c=>c.Name=="amount").Description);
+        Assert.Equal(ConstraintCatalogCoverage.VisibleCatalog,catalog.ConstraintCoverage);
+    }
+    finally { await DropSqlDb(cs.ConnectionString,name); }
+});
+Test("Dremio catalog REST job maps documented metadata and escapes dataset names", async () =>
+{
+    string? query=null;
+    var fixture=FakeApi(request=>{
+        if(request.Url!.AbsolutePath=="/api/v3/sql")
+        {
+            using var body=new StreamReader(request.InputStream);
+            query=JsonNode.Parse(body.ReadToEnd())!["sql"]!.GetValue<string>();
+            return (200,"""{"id":"catalog-01"}""");
+        }
+        if(request.Url.AbsolutePath.EndsWith("/results"))
+            return (200,"""{"rowCount":2,"rows":[{"COLUMN_NAME":"ref","DATA_TYPE":"VARCHAR","CHARACTER_MAXIMUM_LENGTH":32,"NUMERIC_PRECISION":null,"NUMERIC_SCALE":null,"IS_NULLABLE":"NO"},{"COLUMN_NAME":"balance","DATA_TYPE":"DECIMAL","CHARACTER_MAXIMUM_LENGTH":null,"NUMERIC_PRECISION":18,"NUMERIC_SCALE":4,"IS_NULLABLE":"YES"}]}""");
+        return (200,"""{"jobState":"COMPLETED","rowCount":2}""");
+    });
+    using var server=fixture.Listener;
+    var ctx=new ConnectorContext(new Dictionary<string,string>{["url"]=new Uri(fixture.Url).GetLeftPart(UriPartial.Authority),["auth"]="Personal access token"},"test-fixture",TimeSpan.FromSeconds(15));
+    var result=(await new DataEngineering.Connectors.Dremio.DremioConnector().ReadDeclaredSchemaAsync(ctx,"Space.Risk.O'Brien",default))!;
+    Assert.True(query!.Contains("TABLE_SCHEMA = 'Space.Risk'") && query.Contains("TABLE_NAME = 'O''Brien'"),"scoped native metadata query");
+    Assert.True(result.Columns[0] is {Name:"ref",Nullable:false,MaxLength:32},"text definition");
+    Assert.True(result.Columns[1] is {Name:"balance",Nullable:true,Precision:18,Scale:4},"decimal definition");
+    Assert.True(result.Indexes.Count==0 && result.ForeignKeys.Count==0,"unsupported declarations remain absent");
+});
 Test("ODBC driver reflection against isolated SQL Server", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is not { Length: >0 } host)
@@ -61,13 +107,40 @@ Test("ODBC driver reflection against isolated SQL Server", async () =>
     Assert.True(catalog.PrimaryColumns().Count==0 && catalog.ForeignKeys.Count==0,"driver indexes must not be promoted to declared constraints");
     Console.WriteLine($"        {catalog.Columns.Count} typed columns; {catalog.Indexes.Count} driver indexes.");
 });
+Test("native Oracle to PostgreSQL warehouse publication and replay",()=>NativeWarehouseAcceptance.Publish("oracle"));
+Test("native MySQL to PostgreSQL warehouse publication and replay",()=>NativeWarehouseAcceptance.Publish("mysql"));
+Test("Oracle native catalog preserves ordered members and untrusted constraint state", async () =>
+{
+    var secret=Environment.GetEnvironmentVariable("DAXORA_ORACLE_FIXTURE");
+    if(string.IsNullOrEmpty(secret)) { TestCoverage.Omit("Private Oracle fixture unavailable"); return; }
+    var connector=new DataEngineering.Connectors.Oracle.OracleConnector();
+    var context=new ConnectorContext(new Dictionary<string,string> {
+        ["host"]="127.0.0.1", ["port"]="1521", ["database"]="FREEPDB1", ["username"]="DAXORA_QA"
+    },secret,TimeSpan.FromSeconds(30));
+    var parent=(await connector.ReadDeclaredSchemaAsync(context,"DAXORA_QA.COORDINATE",default))!;
+    Assert.True(parent.PrimaryColumns().SequenceEqual(["SEQUENCE_NO","REGION_ID"]),"composite primary key order");
+    Assert.Equal("Coordinate register",parent.Description);
+    Assert.Equal("Display title",parent.Columns.Single(c=>c.Name=="CAPTION").Description);
+    Assert.Equal(3,parent.Columns.Single(c=>c.Name=="AMOUNT").Scale);
+    var child=(await connector.ReadDeclaredSchemaAsync(context,"DAXORA_QA.OBSERVATION",default))!;
+    var fk=child.ForeignKeys.Single();
+    Assert.True(fk.Untrusted && !fk.Disabled,"enabled without validation");
+    Assert.True(fk.Columns.SequenceEqual([new ForeignKeyMember("SERIAL","SEQUENCE_NO"),new("TERRITORY","REGION_ID")]),"ordered foreign members");
+    Assert.True(await connector.MeasureAsync(context,"DAXORA_QA.OBSERVATION",fk,default)==null,"untrusted key cannot bypass verification");
+    var evidence=(await connector.VerifyCandidateAsync(context,"DAXORA_QA.OBSERVATION",fk.TargetPath,fk.Columns,default))!;
+    Assert.Equal(2L,evidence.MatchedTuples);
+    Assert.Equal(3L,evidence.DistinctTuples);
+    Assert.Equal(1L,evidence.NullRows);
+    Assert.Equal(2L,evidence.OrphanRows);
+    Console.WriteLine("        Oracle ordered composite matched 2 of 3 tuples, 1 null and 2 orphan rows. ENABLE NOVALIDATE remained untrusted.");
+});
 Test("MariaDB catalog and database-side ordered relationship evidence", async () =>
 {
     var secret = Environment.GetEnvironmentVariable("DAXORA_MARIA_FIXTURE");
     if (string.IsNullOrEmpty(secret)) { TestCoverage.Omit("Private MariaDB catalog fixture unavailable"); return; }
     var connector = new DbSql.MySqlConnector();
     var context = new ConnectorContext(new Dictionary<string,string> {
-        ["host"]="127.0.0.1", ["port"]="55483", ["database"]="daxora_catalog_fixture", ["username"]="root", ["ssl"]="None"
+        ["host"]="127.0.0.1", ["port"]=Environment.GetEnvironmentVariable("DAXORA_MYSQL_FIXTURE_PORT") ?? "55483", ["database"]="daxora_catalog_fixture", ["username"]="root", ["ssl"]="None"
     }, secret, TimeSpan.FromSeconds(30));
     var parent = (await connector.ReadDeclaredSchemaAsync(context,"daxora_catalog_fixture.parent",default))!;
     Assert.True(parent.PrimaryColumns().SequenceEqual(["sequence_no","district"]), "ordered primary key");
@@ -923,6 +996,33 @@ Test("watermark advances only on success; failures retry with delay", async () =
 
 // ------------------------------------------------------------------ slice 3: profiling, relationships, AI, models
 
+Test("category spelling reports affected rows without changing case-sensitive values",async () =>
+{
+    await using var reader=await OpenCsv("state,event_id\nOpen,1\nOPEN,2\nClosed,3\nOpen,4\n");
+    var result=await DataEngineering.Profiling.ProfileEngine.ProfileAsync(reader,null,default);
+    var category=result.Profile.Columns.Single(c=>c.Name=="state");
+    Assert.Equal(3L,category.CategoryCaseVariantRows);
+    Assert.Equal(3L,category.Distinct);
+    Assert.True(category.TopValues.Any(v=>v.Value=="OPEN" && v.Count==1),"literal spelling preserved");
+    Assert.Equal(0L,result.Profile.Columns.Single(c=>c.Name=="event_id").CategoryCaseVariantRows);
+});
+Test("whole-row duplicate evidence preserves raw identifiers and binary values", async () =>
+{
+    var name="raw_"+Guid.NewGuid().ToString("N");
+    MemDbConnector.Tables[name]=new() { Columns=["identifier","payload"],Rows=[
+        [" A",new byte[]{1,2}],["A ",new byte[]{1,2}],[" A",new byte[]{1,3}],
+        [" A",new byte[]{1,2}],[" A",null],[" A",""],[" A","AQI="]
+    ] };
+    try
+    {
+        await using var reader=await new MemDbConnector().OpenReaderAsync(new(new Dictionary<string,string>(),null,TimeSpan.FromSeconds(5)),"mem."+name,new ReadOptions(),default);
+        var result=await DataEngineering.Profiling.ProfileEngine.ProfileAsync(reader,null,default);
+        Assert.Equal(1L,result.Profile.DuplicateRows);
+        Assert.Equal(7L,result.Profile.DuplicateRowsChecked);
+        Assert.Equal(1d/7,result.Profile.DuplicatePct);
+    }
+    finally { MemDbConnector.Tables.Remove(name); }
+});
 Test("profiler finds types, keys, nulls, duplicates and sensitive columns", async () =>
 {
     var csv = "id,customer_email,city,amount,signup\n1,a@x.com,Dubai,10.5,2024-01-01\n2,b@x.com,Dubai,20,2024-01-02\n3,,Sharjah,30.25,2024-01-03\n3,,Sharjah,30.25,2024-01-03\n";
@@ -3717,6 +3817,17 @@ Test("chart engine: grouping, time grain, series, filters, top N, KPI and EChart
     await Assert.Throws<ValidationException>(() => { ChartEngine.Compute(new ChartDefinition { ObjectPath = "t", X = "Nope", Measures = [new() { Agg = ChartAgg.Count }] }, names, rows, cols); return Task.CompletedTask; });
 });
 
+Test("preparation median retains decimal precision and only proposes representable integer fills", () =>
+{
+    var money=new FlowColumn("Value",new(CanonicalType.Decimal,null,28,2),true,[],[]);
+    var integer=new FlowColumn("Count",new(CanonicalType.Int32),true,[],[]);
+    var fill=Prepare.Suggest(money,[9007199254740992m,9007199254740994m,null],null,[money])
+        .Single(a=>a.Label.Contains("with the median"));
+    Assert.Equal("9007199254740993",fill.Step.NullValue);
+    Assert.True(!Prepare.Suggest(integer,[1,2,null],null,[integer]).Any(a=>a.Label.Contains("with the median")),"fractional fill cannot preserve integer type");
+    return Task.CompletedTask;
+});
+
 Test("prepare: suggestions read from the values become steps that run", async () =>
 {
     var input = new List<FlowColumn> { new("City", ColumnType.Text(50), true, [], []), new("Listed", ColumnType.Text(20), true, [], []), new("Price", ColumnType.Text(20), true, [], []), new("Tags", ColumnType.Text(50), true, [], []) };
@@ -6451,7 +6562,7 @@ Test("browser flows: setup, sign in, connections, a pipeline run by the built-in
     // Needs python3 with the playwright package and a Chromium it can find; otherwise skipped.
     try
     {
-        using var probe = Process.Start(new ProcessStartInfo("python3", "-c \"import playwright\"") { RedirectStandardError = true, RedirectStandardOutput = true })!;
+        using var probe = Process.Start(new ProcessStartInfo(Environment.GetEnvironmentVariable("DAXORA_BROWSER_PYTHON") ?? "python3", "-c \"import playwright\"") { RedirectStandardError = true, RedirectStandardOutput = true })!;
         probe.WaitForExit();
         if (probe.ExitCode != 0) { TestCoverage.Omit("        (skipped: Python Playwright is not installed)"); return; }
     }
@@ -6480,7 +6591,7 @@ Test("browser flows: setup, sign in, connections, a pipeline run by the built-in
         var up = false;
         for (var i = 0; i < 90 && !up; i++) { try { await http.GetAsync("/login"); up = true; } catch (HttpRequestException) { await Task.Delay(500); } }
         Assert.True(up, "the web app did not start: " + log);
-        var run = new ProcessStartInfo("python3") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var run = new ProcessStartInfo(Environment.GetEnvironmentVariable("DAXORA_BROWSER_PYTHON") ?? "python3") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var a in new[] { script, baseUrl, data, csv }) run.ArgumentList.Add(a);
         using var py = Process.Start(run)!;
         var stdout = py.StandardOutput.ReadToEndAsync(); var stderr = py.StandardError.ReadToEndAsync();
@@ -8693,7 +8804,7 @@ Test("browser: Project Intelligence end to end on a real web app and agent, in E
     if (!File.Exists(dll)) { TestCoverage.Omit("        (skipped: build the web project first)"); return; }
     try
     {
-        using var probe = Process.Start(new ProcessStartInfo("python3", "-c \"import playwright\"") { RedirectStandardError = true, RedirectStandardOutput = true })!;
+        using var probe = Process.Start(new ProcessStartInfo(Environment.GetEnvironmentVariable("DAXORA_BROWSER_PYTHON") ?? "python3", "-c \"import playwright\"") { RedirectStandardError = true, RedirectStandardOutput = true })!;
         probe.WaitForExit();
         if (probe.ExitCode != 0) { TestCoverage.Omit("        (skipped: Python Playwright is not installed)"); return; }
     }
@@ -8745,7 +8856,7 @@ Test("browser: Project Intelligence end to end on a real web app and agent, in E
         Assert.True(up, "the web app did not start: " + log);
         var shots = Environment.GetEnvironmentVariable("INTEL_SHOTS") ?? data;
         Directory.CreateDirectory(shots);
-        var run = new ProcessStartInfo("python3") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var run = new ProcessStartInfo(Environment.GetEnvironmentVariable("DAXORA_BROWSER_PYTHON") ?? "python3") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var a in new[] { script, baseUrl, data, shots, projectId.ToString(), cleanId.ToString(), checkedId.ToString() }) run.ArgumentList.Add(a);
         using var py = Process.Start(run)!;
         var stdout = py.StandardOutput.ReadToEndAsync(); var stderr = py.StandardError.ReadToEndAsync();
@@ -13397,7 +13508,7 @@ static class TestCoverage
 
 static class Assert
 {
-    public static void True(bool c, string what) { TestCoverage.Checked = true; if (!c) throw new Exception("Expected true: " + what); }
+    public static void True(bool c, string? what) { TestCoverage.Checked = true; if (!c) throw new Exception(what is null ? "Expected the assertion to be true." : "Expected true: " + what); }
     public static void False(bool c, string what) { TestCoverage.Checked = true; if (c) throw new Exception("Expected false: " + what); }
     public static void Equal<T>(T expected, T actual) { TestCoverage.Checked = true; if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"Expected <{expected}> but got <{actual}>"); }
 

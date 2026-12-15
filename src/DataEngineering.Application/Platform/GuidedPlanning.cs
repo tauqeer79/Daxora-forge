@@ -111,11 +111,11 @@ public static class GuidedPlanner
         var key = KeyColumn(fact);
         AddClean(d, def, notes);
         def.Steps.AddRange(FilterSteps(d, fact, Out, notes));
-        if (d.Intent.Dedupe)
+        if (d.Intent.Dedupe && (d.Intent.DedupeWord is null || Stem(fact.Source.Name).Contains(d.Intent.DedupeWord.TrimEnd('s'), StringComparison.OrdinalIgnoreCase)))
         {
             var dupPct = fact.Profile?.DuplicatePct ?? 0;
             def.Steps.Add(new StepDefinition { Kind = StepKind.Deduplicate, Name = "Remove duplicate rows", Columns = [] });
-            notes.Add(dupPct > 0 ? $"Remove duplicates: {dupPct:0.#}% of {fact.Source.Name}'s profiled rows are exact duplicates; the first of each is kept."
+            notes.Add(dupPct > 0 ? $"Remove duplicates: {dupPct:P1} of {fact.Source.Name}'s profiled rows are exact duplicates; the first of each is kept."
                 : $"Remove duplicates: the profile found no exact duplicate rows in {fact.Source.Name}; the step stays as a safeguard.");
         }
 
@@ -434,7 +434,7 @@ public static class GuidedWarehouse
         if (d.Intent.Dedupe && (d.Intent.DedupeWord is null || GuidedPlanner.Stem(fact.Source.Name).Contains(d.Intent.DedupeWord.TrimEnd('s'), StringComparison.OrdinalIgnoreCase)))
         {
             fdef.Steps.Add(new StepDefinition { Kind = StepKind.Deduplicate, Name = "Remove duplicate rows", Columns = [] });
-            fn.Add((fact.Profile?.DuplicatePct ?? 0) > 0 ? $"{fact.Profile!.DuplicatePct:0.#}% of {fact.Source.Name}'s profiled rows are exact duplicates; the first of each is kept." : $"No exact duplicate rows were found in {fact.Source.Name}; the step stays as a safeguard.");
+            fn.Add((fact.Profile?.DuplicatePct ?? 0) > 0 ? $"{fact.Profile!.DuplicatePct:P1} of {fact.Source.Name}'s profiled rows are exact duplicates; the first of each is kept." : $"No exact duplicate rows were found in {fact.Source.Name}; the step stays as a safeguard.");
         }
         var date = GuidedPlanner.DateColumn(fact);
         var period = d.Intent.Period;

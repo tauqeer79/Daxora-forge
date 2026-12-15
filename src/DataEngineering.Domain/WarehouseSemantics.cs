@@ -3,16 +3,24 @@ namespace DataEngineering.Domain;
 public sealed record WarehouseSourceColumn(string SourceName, string BusinessName, string Description, string Role, string Aggregation)
 {
     public string? DescriptionSource { get; init; }
+    public string? TextPreparation { get; init; }
+    public long? ObservedPaddedRows { get; init; }
     public string? CalendarTable { get; init; }
     public string? CalendarJoin { get; init; }
     public string? MeasurementContext { get; init; }
 }
+public sealed record WarehouseProfileFinding(string Kind, IReadOnlyList<string> SourceColumns, long Count, string CountUnit,
+    long ProfiledRows, bool CompleteProfile, string RecommendedAction);
+
 public sealed record WarehouseDatasetSemantics(Guid ModelId, string BusinessName, string Description, string Role,
     string Grain, List<WarehouseSourceColumn> SourceColumns)
 {
     public string? DescriptionSource { get; init; }
+    public IReadOnlyList<WarehouseProfileFinding> ProfileFindings { get; init; } = [];
     public string? FactPattern { get; init; }
     public string? FactPatternEvidence { get; init; }
+    public ConstraintCatalogCoverage SourceConstraintCoverage { get; init; }
+    public string? CatalogNote { get; init; }
     public IReadOnlyList<string> DeclaredSourceKey { get; init; } = [];
     public IReadOnlyList<WarehouseRelationship> Relationships { get; init; } = [];
     public WarehouseOrphanPolicy? OrphanPolicy { get; init; }
@@ -21,6 +29,9 @@ public sealed record WarehouseRelationship(string TargetSource, IReadOnlyList<Fo
     long? ComparedDistinct, long? MatchedDistinct, bool CompleteEvidence)
 {
     public bool Recursive { get; init; }
+    public IReadOnlyList<ForeignKeyMember> DestinationMembers { get; init; } = [];
+    public string DestinationConstraintState { get; init; } = "Unknown";
+    public string? DestinationConstraintName { get; init; }
     public long? ComparedRows { get; init; }
     public long? NullRows { get; init; }
     public long? OrphanRows { get; init; }

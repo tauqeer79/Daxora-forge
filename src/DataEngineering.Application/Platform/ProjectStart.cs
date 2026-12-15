@@ -53,20 +53,20 @@ public sealed class ProjectStartService(ProjectService projects, AutoLoadService
         foreach (var p in profs)
         {
             var key = p.Columns.FirstOrDefault(c => c.Unique && c.NullPct == 0 && !c.Is(ColumnFlags.Measure))?.Name;
-            var gaps = p.Columns.Count(c => c.NullPct > 5);
-            overview.Add($"{Short(p.ObjectPath)}: {p.Columns.Count} columns, key {(key is null ? "not found" : key)}{(gaps > 0 ? $", {gaps} column(s) with empty values" : "")}{(p.DuplicatePct > 0 ? $", {p.DuplicatePct:0.#}% duplicate rows" : "")}.");
+            var gaps = p.Columns.Count(c => c.NullPct > 0.05);
+            overview.Add($"{Short(p.ObjectPath)}: {p.Columns.Count} columns, key {(key is null ? "not found" : key)}{(gaps > 0 ? $", {gaps} column(s) with empty values" : "")}{(p.DuplicatePct > 0 ? $", {p.DuplicatePct:P1} duplicate rows" : "")}.");
         }
 
         var steps = new List<ProjectStartStep>
         {
             new("Load the data into the warehouse", $"Builds {shape.Recommended.Tables.Count} table(s) as a {shape.Recommended.Title.ToLowerInvariant()}, with keys, quality rules and a scenario that runs them in order. Done by this wizard when you choose a warehouse.", "/quick-load"),
         };
-        var gapCols = profs.SelectMany(p => p.Columns.Where(c => c.NullPct is > 1 and < 60 && !c.Is(ColumnFlags.Constant)).Select(c => (Table: Short(p.ObjectPath), c)))
+        var gapCols = profs.SelectMany(p => p.Columns.Where(c => c.NullPct is > 0.01 and < 0.60 && !c.Is(ColumnFlags.Constant)).Select(c => (Table: Short(p.ObjectPath), c)))
             .OrderByDescending(x => x.c.NullPct).Take(3).ToList();
         if (gapCols.Count > 0)
-            steps.Add(new("Add quality rules for empty values", string.Join(" ", gapCols.Select(x => $"{x.Table}.{x.c.Name} is empty in {x.c.NullPct:0.#}% of rows.")) + " Decide whether to reject, fill or warn.", "/data-quality"));
+            steps.Add(new("Add quality rules for empty values", string.Join(" ", gapCols.Select(x => $"{x.Table}.{x.c.Name} is empty in {x.c.NullPct:P1} of rows.")) + " Decide whether to reject, fill or warn.", "/data-quality"));
         foreach (var p in profs.Where(p => p.DuplicatePct > 0).Take(2))
-            steps.Add(new($"Remove duplicate rows in {Short(p.ObjectPath)}", $"{p.DuplicatePct:0.#}% of rows are exact duplicates; a Deduplicate step fixes it.", "/pipelines"));
+            steps.Add(new($"Review repeated rows in {Short(p.ObjectPath)}", $"{p.DuplicatePct:P1} of profiled rows repeat. Confirm the business grain before removing transactions.", "/pipelines"));
         foreach (var p in profs)
         {
             var wm = p.Columns.FirstOrDefault(c => Modified.IsMatch(c.Name) && c.Type.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset);
@@ -75,7 +75,7 @@ public sealed class ProjectStartService(ProjectService projects, AutoLoadService
         foreach (var p in profs)
         {
             // Two-valued columns, the ones that read as an outcome first (is_active, churned, yes/no) rather than a place or a type.
-            var target = p.Columns.Where(c => c.Distinct == 2 && c.NullPct < 20 && !IdLike.IsMatch(c.Name) && (p.RowsScanned == 0 || c.NonNull > 50))
+            var target = p.Columns.Where(c => c.Distinct == 2 && c.NullPct < 0.20 && !IdLike.IsMatch(c.Name) && (p.RowsScanned == 0 || c.NonNull > 50))
                 .OrderByDescending(c => Outcome.IsMatch(c.Name) || c.TopValues.All(v => BoolLike.IsMatch(v.Value))).FirstOrDefault();
             if (target is not null && (p.RowCountEstimate ?? p.RowsScanned) >= 100) { steps.Add(new($"Predict {target.Name}", $"{Short(p.ObjectPath)}.{target.Name} has two values ({string.Join(" / ", target.TopValues.Take(2).Select(v => v.Value))}), so a model can learn what drives it. Experiments trains and compares models; the best one scores new rows inside a pipeline.", "/experiments")); break; }
         }

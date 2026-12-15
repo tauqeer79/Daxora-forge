@@ -29,9 +29,9 @@ internal static class WarehouseAcceptance
                 CREATE TABLE {source}.component(sku text PRIMARY KEY, description text);
                 CREATE TABLE {source}.daily_position(sku text REFERENCES {source}.component, as_of date, quantity numeric(12,2), PRIMARY KEY(sku,as_of));
                 CREATE TABLE {source}.inspection(sku text REFERENCES {source}.component, inspected_on date, PRIMARY KEY(sku,inspected_on));
-                INSERT INTO {source}.component VALUES('A','Plates'),('B','Pins');
-                INSERT INTO {source}.daily_position VALUES('A','2025-12-30',12.00),('B','2025-12-30',4.00),('A','2025-12-31',10.00),('B','2025-12-31',7.00);
-                INSERT INTO {source}.inspection VALUES('A','2025-12-30'),('A','2025-12-31'),('B','2025-12-31');
+                INSERT INTO {source}.component VALUES(' A','  Replacement plates for workshop  '),('A ','  Replacement pins for inspection  ');
+                INSERT INTO {source}.daily_position VALUES(' A','2025-12-30',12.00),('A ','2025-12-30',4.00),(' A','2025-12-31',10.00),('A ','2025-12-31',7.00);
+                INSERT INTO {source}.inspection VALUES(' A','2025-12-30'),(' A','2025-12-31'),('A ','2025-12-31');
                 """);
             using var h=await Harness.CreateAsync();
             await h.As(AppRole.DataEngineer);
@@ -46,6 +46,9 @@ internal static class WarehouseAcceptance
             Assert.Equal(AggregationKind.None,stock.Columns.Single(c=>c.SourceName=="quantity").Aggregation);
             foreach(var r in model.Relationships.Where(r=>r.Evidence?.DeclaredConstraint is not null))
                 Assert.True((await service.DecideAsync(model.Id,r.Id,true,null)).Accepted,"declared stock relationship");
+            model=await service.GetAsync(model.Id);
+            model.TextPolicy=WarehouseTextPolicy.TrimDescriptiveText;
+            await service.SaveDesignAsync(model);
             var plans=(await service.GeneratePipelinesAsync(model.Id,conn.Id,destination,true)).Select(p=>p.Pipeline).ToList();
             using var agent=await InProcessAgents.CreateAsync(h);
             var manifests=new List<PublishedWarehouseManifest>();
@@ -56,6 +59,15 @@ internal static class WarehouseAcceptance
                 manifests.Add(await h.Get<RunAppService>().WarehouseManifestAsync(completed.Run.Id));
                 Assert.True(!plan.Steps.SelectMany(s=>s.Aggregates).Any(a=>a.Function==AggregateFunction.Sum && string.Equals(a.Column,"Quantity",StringComparison.OrdinalIgnoreCase)),"snapshot stock must not sum across days");
             }
+            var component=plans.Single(p=>p.Source.ObjectPath==source+".component");
+            var key=component.Columns.Single(c=>c.SourceName=="sku");
+            var description=component.Columns.Single(c=>c.SourceName=="description");
+            Assert.True(!key.Trim && description.Trim,"trim descriptive padding while preserving literal natural keys");
+            var evidenceColumn=component.WarehouseSemantics!.SourceColumns.Single(c=>c.SourceName=="description");
+            Assert.Equal(2L,evidenceColumn.ObservedPaddedRows);
+            Assert.Equal(2L,component.WarehouseSemantics.ProfileFindings.Single(f=>f.Kind=="Outer whitespace" && f.SourceColumns.Contains("description")).Count);
+            await using(var labels=new NpgsqlCommand($"SELECT count(*) FROM {destination}.\"{component.Target.Table}\" WHERE \"{key.TargetName}\" IN (' A','A ') AND \"{description.TargetName}\"=btrim(\"{description.TargetName}\")",db))
+                Assert.Equal(2L,(long)(await labels.ExecuteScalarAsync())!);
             var position=plans.Single(p=>p.WarehouseSemantics?.FactPattern=="Snapshot candidate" && p.WarehouseSemantics.Role=="Fact");
             string Column(PipelineDefinition p,string sourceName) => "\"" + p.Columns.Single(c=>c.SourceName==sourceName).TargetName+"\"";
             await using var q=new NpgsqlCommand($"""
@@ -308,7 +320,7 @@ internal static class WarehouseAcceptance
         var source = "src_" + runKey;
         var destination = "dw_" + runKey;
         var password = Environment.GetEnvironmentVariable("PGPASSWORD");
-        var settings = new NpgsqlConnectionStringBuilder { Host = "127.0.0.1", Port = int.Parse(port), Database = "postgres", Username = "daxora", Password = password };
+        var settings = new NpgsqlConnectionStringBuilder { Host = "127.0.0.1", Port = int.Parse(port), Database = "postgres", Username = "daxora", Password = password, CommandTimeout = volume.HasValue ? 300 : 30 };
         await using var db = new NpgsqlConnection(settings.ConnectionString);
         await db.OpenAsync();
         async Task RunSql(string sql)

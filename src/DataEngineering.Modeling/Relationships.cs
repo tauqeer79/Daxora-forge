@@ -171,7 +171,17 @@ public static class ModelAdvisor
 {
     public static (EntityRole Role, string Reason) SuggestRole(ObjectProfile p, int outgoing, int incoming)
     {
-        var measures = p.Columns.Count(c => c.Is(ColumnFlags.Measure));
+        var declaredKeys = p.DeclaredSchema?.PrimaryColumns() ?? [];
+        var foreign = (p.DeclaredSchema?.ForeignKeys ?? []).Where(key => !key.Disabled && !key.Untrusted)
+            .SelectMany(key => key.Columns).Select(member => member.Source).ToHashSet(StringComparer.Ordinal);
+        var amounts = p.Columns.Where(c => c.Is(ColumnFlags.Measure) && !declaredKeys.Contains(c.Name) && !foreign.Contains(c.Name)).ToList();
+        var measures = amounts.Count;
+        if (incoming == 0 && outgoing > 0 && declaredKeys.Count > 0 &&
+            p.Columns.Any(c => foreign.Contains(c.Name) && c.NonNull > c.Distinct && !c.DistinctCapped) &&
+            amounts.Any(c => DefaultAggregation(c,ColumnSemantic.Measure) == AggregationKind.Sum &&
+                decimal.TryParse(c.Min,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var lo) && lo < 0 &&
+                decimal.TryParse(c.Max,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var hi) && hi > 0))
+            return (EntityRole.Fact,"a declared row key, a recurring referenced entity and signed additive activity preserve transaction grain");
         var dates = p.Columns.Count(c => c.Is(ColumnFlags.Date));
         if (outgoing >= 2 && incoming == 0 && measures >= 1)
             return (EntityRole.Fact, $"references {outgoing} other objects, has {measures} measure column(s) and nothing references it");
@@ -262,6 +272,15 @@ public static class ModelAdvisor
         return candidates.Count == 1 ? candidates[0].Name : null;
     }
 
+    public static bool HasDescriptiveTextEvidence(ColumnProfile column, DeclaredSchema? schema)
+    {
+        if (schema is null || schema.PrimaryColumns().Count == 0 || column.Type.Type != CanonicalType.String ||
+            schema.Indexes.Any(i=>i.Unique && i.Columns.Any(k=>k.Name==column.Name && !k.Included))) return false;
+        var words = FriendlyName(column.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        return words.Any(word=>word.Equals("Description",StringComparison.OrdinalIgnoreCase) || word.Equals("Caption",StringComparison.OrdinalIgnoreCase) ||
+            word.Equals("Notes",StringComparison.OrdinalIgnoreCase) || word.Equals("Title",StringComparison.OrdinalIgnoreCase)) &&
+            column.TopValues.Any(value=>value.Value.Trim().Any(char.IsWhiteSpace));
+    }
     public static string? MeasurementContext(ColumnProfile c)
     {
         if (c.Type.Type != CanonicalType.String || c.NonNull == 0) return null;

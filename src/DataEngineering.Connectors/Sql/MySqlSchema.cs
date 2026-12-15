@@ -7,10 +7,10 @@ public sealed partial class MySqlConnector : IDeclaredSchemaSource, ICompositeEv
 {
     public Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct) =>
         key.Disabled || key.Untrusted ? Task.FromResult<CompositeLink?>(null) :
-        CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => Open(context), Dialect.Quote, false, ct, mysql: true);
+        CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => Open(context), Dialect.Quote, CatalogMeasureDialect.MySql, ct);
 
     public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct) =>
-        CompositeCatalogEvidence.MeasureAsync(context, source, target, members, null, () => Open(context), Dialect.Quote, false, ct, mysql: true);
+        CompositeCatalogEvidence.MeasureAsync(context, source, target, members, null, () => Open(context), Dialect.Quote, CatalogMeasureDialect.MySql, ct);
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
     {
@@ -69,6 +69,6 @@ public sealed partial class MySqlConnector : IDeclaredSchemaSource, ICompositeEv
                 links.Add(name, key = new(name, ConnectorExtensions.JoinObjectPath(reader.GetString(1), reader.GetString(2)), false, false, []));
             key.Columns.Add(new(reader.GetString(3), reader.GetString(4)));
         }
-        return new(columns, indexes.Values.ToList(), links.Values.ToList()) { Description = description };
+        return new(columns, indexes.Values.ToList(), links.Values.ToList()) { Description = description, ConstraintCoverage=ConstraintCatalogCoverage.VisibleCatalog };
     }
 }

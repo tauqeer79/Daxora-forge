@@ -1096,7 +1096,7 @@ public sealed class GuidedService(ProjectService projects, ConnectionAppService 
         var d = await GetAsync(id, ct);
         var tips = new List<GuidedTip>();
         foreach (var f in d.Findings.Where(f => f.DuplicatePct > 0))
-            tips.Add(new($"{GuidedPlanner.Stem(f.Object)} has duplicate records.", $"{f.DuplicatePct:0.#}% of the {f.Rows:N0} profiled rows are exact duplicates.", "duplicates"));
+            tips.Add(new($"{GuidedPlanner.Stem(f.Object)} has duplicate records.", $"{f.DuplicatePct:P1} of the {f.Rows:N0} profiled rows are exact duplicates.", "duplicates"));
         foreach (var f in d.Findings.Where(f => f.Key is null && f.DuplicatePct == 0 && d.Relationships.Any(r => GuidedPlanner.Same(r.ToObject, new GuidedSource { ObjectPath = f.Object }))))
             tips.Add(new($"{GuidedPlanner.Stem(f.Object)} has no unique key.", "No column was unique and complete in the profile, so lookups keep the first row of each value.", "key"));
         foreach (var r in d.Relationships.Where(r => r.Status == "Proposed"))

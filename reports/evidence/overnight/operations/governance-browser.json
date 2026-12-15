@@ -1,0 +1,15 @@
+[
+  "/freshness",
+  "Filtered persisted pipeline freshness rows: 9",
+  "/notifications",
+  "Changed notification kind and delivery filters",
+  "/admin/change-streams",
+  "Checked slots through admin service in connection-free isolated database",
+  "/admin/backup",
+  "Backup download options visible; sensitive archive not downloaded",
+  "/admin/compliance",
+  "Completed audited person search with synthetic input and cleared field",
+  "/admin/validation",
+  "Queried 7-day validation report",
+  "Unauthenticated validation request denied: 302"
+]

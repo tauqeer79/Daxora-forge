@@ -1,0 +1,14 @@
+[
+  "/schedules",
+  "Rejected invalid cron before save",
+  "Created disabled schedule",
+  "Edited persisted schedule",
+  "Enabled schedule",
+  "Disabled schedule",
+  "Deleted isolated test schedule",
+  "/admin/audit",
+  "Audit filtered database rows and exported CSV",
+  "/runs",
+  "/backfills",
+  "Backfill form guards"
+]

@@ -49,6 +49,11 @@ public sealed class ScheduleAppService(IScheduleRepository schedules, IPipelineR
             throw new ValidationException("Schedules can fire at most every 5 minutes.");
 
         var s = input.Id is { } id ? await schedules.GetAsync(id, ct) ?? throw new NotFoundException("The schedule no longer exists.") : new PipelineSchedule { CreatedBy = user.UserName };
+        if (input.Id is not null && s.PipelineId != p.Id)
+        {
+            var original = await pipelines.GetAsync(s.PipelineId, ct) ?? throw new NotFoundException("The original pipeline no longer exists.");
+            await projectScope.RequireEditAsync(original.ProjectId, ct);
+        }
         var isNew = input.Id is null;
         s.PipelineId = p.Id;
         s.PipelineName = p.Name;

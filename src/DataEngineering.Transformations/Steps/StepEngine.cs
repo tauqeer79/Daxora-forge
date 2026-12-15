@@ -125,6 +125,8 @@ public sealed class StepEngine
 
         switch (s.Kind)
         {
+            case StepKind.CalendarDimension:
+                return CalendarDimension.Generate(input,st,s.Columns.Select(Ix).ToArray(),ct);
             case StepKind.DimensionMember:
                 return DimensionMembers(input,st,s.Columns.Select(Ix).ToArray(),inCols.Count,ct);
             case StepKind.AiEnrich:

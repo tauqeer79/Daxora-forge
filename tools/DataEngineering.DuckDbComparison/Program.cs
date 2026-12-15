@@ -19,7 +19,7 @@ foreach (var size in new[] { 24, 10_000, 250_000 })
     Execute($"create table ledger as select i, case when i%13=0 then null else i%17 end bucket, cast((i%201-100)*0.01 as decimal(18,2)) amount from range({size}) t(i)");
     var timer = Stopwatch.StartNew();
     command.CommandText = "select bucket,count(*),sum(amount) from ledger group by bucket";
-    var actual = new Dictionary<long,(long, decimal)>();
+    var actual = new Dictionary<long, (long, decimal)>();
     using (var reader = command.ExecuteReader())
         while (reader.Read())
             actual.Add(reader.IsDBNull(0) ? -1 : reader.GetInt64(0), (reader.GetInt64(1), reader.GetDecimal(2)));
@@ -29,8 +29,12 @@ foreach (var size in new[] { 24, 10_000, 250_000 })
         new("Bucket", new(CanonicalType.Int64), true, [], []),
         new("Amount", new(CanonicalType.Decimal,null,18,2), false, [], [])
     };
-    var group = new StepDefinition { Kind=StepKind.Aggregate, Columns=["Bucket"],
-        Aggregates=[new("Rows",AggregateFunction.Count,null),new("Total",AggregateFunction.Sum,"Amount")] };
+    var group = new StepDefinition
+    {
+        Kind = StepKind.Aggregate,
+        Columns = ["Bucket"],
+        Aggregates = [new("Rows", AggregateFunction.Count, null), new("Total", AggregateFunction.Sum, "Amount")]
+    };
     var engine = new StepEngine(input, [group], new UnusedReader(), new EvalContext());
     timer.Restart();
     var groups = 0;
@@ -42,20 +46,28 @@ foreach (var size in new[] { 24, 10_000, 250_000 })
         groups++;
     }
     var runtimeMs = timer.Elapsed.TotalMilliseconds;
-    if (groups != actual.Count || actual.Values.Sum(v=>v.Item1) != size) throw new InvalidOperationException("Grain mismatch");
+    if (groups != actual.Count || actual.Values.Sum(v => v.Item1) != size) throw new InvalidOperationException("Grain mismatch");
     var parquet = Path.GetTempFileName();
     try
     {
-        var path = parquet.Replace("'","''");
+        var path = parquet.Replace("'", "''");
         Execute($"copy ledger to '{path}' (format parquet)");
         command.CommandText = $"select count(*) from ( (select * from ledger except all select * from read_parquet('{path}')) union all (select * from read_parquet('{path}') except all select * from ledger) )";
         if (Convert.ToInt64(command.ExecuteScalar()) != 0) throw new InvalidOperationException("Parquet parity failed.");
-        results.Add(new { Rows=size, Groups=groups, DuckDbGroupMs=duckMs, RuntimeGroupMs=runtimeMs, ParquetBytes=new FileInfo(parquet).Length,
-            ProcessPeakBytes=Process.GetCurrentProcess().PeakWorkingSet64, ParquetDifferences=0 });
+        results.Add(new
+        {
+            Rows = size,
+            Groups = groups,
+            DuckDbGroupMs = duckMs,
+            RuntimeGroupMs = runtimeMs,
+            ParquetBytes = new FileInfo(parquet).Length,
+            ProcessPeakBytes = Process.GetCurrentProcess().PeakWorkingSet64,
+            ParquetDifferences = 0
+        });
     }
     finally { File.Delete(parquet); }
 }
-File.WriteAllText(Path.Combine(directory,"comparison.json"), JsonSerializer.Serialize(results,new JsonSerializerOptions { WriteIndented=true }));
+File.WriteAllText(Path.Combine(directory, "comparison.json"), JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true }));
 if (args.Contains("--pressure", StringComparer.Ordinal))
 {
     // Independent readers of the same on-disk database share a fixed native memory budget.
@@ -91,29 +103,37 @@ if (args.Contains("--pressure", StringComparer.Ordinal))
                 comparison.CommandText = $"SELECT count(*), count(DISTINCT (f.region,f.channel)),sum(f.amount) FROM {source} f JOIN range(97) d(id) ON f.region=d.id";
                 using var reader = comparison.ExecuteReader();
                 reader.Read();
-                return (reader.GetInt64(0),Convert.ToInt32(reader.GetValue(1)),reader.GetDecimal(2));
+                return (reader.GetInt64(0), Convert.ToInt32(reader.GetValue(1)), reader.GetDecimal(2));
             });
         }
         started.Restart();
         var audits = await Task.WhenAll(Audit(false), Audit(true));
         var concurrentMs = started.ElapsedMilliseconds;
         decimal expected = 0;
-        for (int i = 0; i < 3500000; i++) expected += (i%201-100)*0.01m;
-        if (audits.Any(a => a != (3500000,97*71,expected))) throw new InvalidOperationException("Concurrent join totals or composite counts differ");
-        File.WriteAllText(Path.Combine(directory,"pressure.json"),JsonSerializer.Serialize(new {
-            Rows=audits[0].Rows,CompositeGroups=audits[0].DistinctKeys,ExpectedAmount=expected,VerifiedAmount=audits[0].Total,
-            PeakNativeBufferBytes=peakBufferBytes,PeakSpillBytes=spillBytes,SortedParquetMs=sortedMs,ConcurrentReads=2,ConcurrentMs=concurrentMs
-        }, new JsonSerializerOptions { WriteIndented=true }));
+        for (int i = 0; i < 3500000; i++) expected += (i % 201 - 100) * 0.01m;
+        if (audits.Any(a => a != (3500000, 97 * 71, expected))) throw new InvalidOperationException("Concurrent join totals or composite counts differ");
+        File.WriteAllText(Path.Combine(directory, "pressure.json"), JsonSerializer.Serialize(new
+        {
+            Rows = audits[0].Rows,
+            CompositeGroups = audits[0].DistinctKeys,
+            ExpectedAmount = expected,
+            VerifiedAmount = audits[0].Total,
+            PeakNativeBufferBytes = peakBufferBytes,
+            PeakSpillBytes = spillBytes,
+            SortedParquetMs = sortedMs,
+            ConcurrentReads = 2,
+            ConcurrentMs = concurrentMs
+        }, new JsonSerializerOptions { WriteIndented = true }));
     }
     finally { scratch.Delete(true); }
 }
 static async IAsyncEnumerable<object?[]> Input(int size)
 {
     await Task.CompletedTask;
-    for (int i=0;i<size;i++) yield return [i%13==0 ? null : (long?)(i%17), (i%201-100)*0.01m];
+    for (int i = 0; i < size; i++) yield return [i % 13 == 0 ? null : (long?)(i % 17), (i % 201 - 100) * 0.01m];
 }
 sealed class UnusedReader : IOtherSourceReader
 {
-    public IAsyncEnumerable<object?[]> ReadAsync(OtherSource source, IReadOnlyList<ForeignColumn> columns,CancellationToken ct)
+    public IAsyncEnumerable<object?[]> ReadAsync(OtherSource source, IReadOnlyList<ForeignColumn> columns, CancellationToken ct)
         => throw new NotSupportedException();
 }

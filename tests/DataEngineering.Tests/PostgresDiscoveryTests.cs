@@ -84,6 +84,21 @@ internal static class PostgresDiscoveryTests
             await Assert.Throws<DataEngineering.Application.ValidationException>(()=>models.DecideCompositeAsync(model.Id,inferred,true));
             // Compare reflection against the same independently declared keys as the native adapter.
             using var comparisonDb = new NpgsqlConnection(settings.ConnectionString);
+            cmd.CommandText=$"""
+                CREATE TABLE {schema}.unit(unit_id int PRIMARY KEY, parent_id int REFERENCES {schema}.unit, name text);
+                INSERT INTO {schema}.unit VALUES(1,NULL,'Root'),(2,1,'North'),(3,1,'South'),(4,2,'Purchasing'),(5,2,'Stores'),(6,3,'Marine'),(7,3,'Fleet');
+                """;
+            await cmd.ExecuteNonQueryAsync();
+            var hierarchy=await models.CreateAsync("Organization","",[
+                new DataEngineering.Application.Modeling.ObjectRef(entry.Id,entry.Name,schema+".unit")],null,true);
+            var recursive=hierarchy.Relationships.Single(r=>r.FromEntityId==r.ToEntityId);
+            Assert.Equal("parent_id",recursive.FromColumn);
+            Assert.Equal("unit_id",recursive.ToColumn);
+            Assert.Equal(6L,recursive.Evidence!.ComparedRows);
+            Assert.Equal(1L,recursive.Evidence.NullRows);
+            Assert.Equal(0L,recursive.Evidence.OrphanRows);
+            Assert.True((await models.DecideAsync(hierarchy.Id,recursive.Id,true,null)).Accepted,"verified organizational hierarchy");
+            Console.WriteLine("        Self-reference: 6 reporting lines, one root, 0 orphan rows.");
             using var reflection = new DatabaseSchemaReader.DatabaseReader(comparisonDb,
                 DatabaseSchemaReader.DataSchema.SqlType.PostgreSql) { Owner = schema, CommandTimeout = 30 };
             var timer = System.Diagnostics.Stopwatch.StartNew();

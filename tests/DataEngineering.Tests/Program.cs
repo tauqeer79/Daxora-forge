@@ -42,9 +42,50 @@ if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_WAREHOUSE_SEED"),out
     Test("seeded warehouse publication", () => WarehouseAcceptance.Publish("seeded","transaction_event",
         (warehouseSeed % 4) switch { 0 => [], 1 => ["location"], 2 => ["branch","account","product"], _ => ["customer","product","ledger","market"] }, warehouseSeed));
 
+if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_VOLUME_ROWS"),out var volume) && volume is > 0 and <= 2000000)
+    Test("volume warehouse reconciliation", () => WarehouseAcceptance.Publish("volume","movement",["depot","supplier"],volume:volume));
 if (Environment.GetEnvironmentVariable("DAXORA_WIDE_WAREHOUSE") == "1")
     Test("warehouse publication 50 - industrial ledger", () => WarehouseAcceptance.Publish("industrial", "movement",
         Enumerable.Range(1, 49).Select(i => $"attribute_{i}").ToArray()));
+Test("ODBC driver reflection against isolated SQL Server", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is not { Length: >0 } host)
+    { TestCoverage.Omit("Local ODBC fixture unavailable"); return; }
+    var ctx = new ConnectorContext(new Dictionary<string,string> {
+        ["connection"]=$"Driver={{ODBC Driver 18 for SQL Server}};Server={host};Database=DaxoraMetadataFixture;Trusted_Connection=yes;Encrypt=no"
+    },null,TimeSpan.FromSeconds(30));
+    var catalog=(await new DbSql.OdbcConnector().ReadDeclaredSchemaAsync(ctx,"dbo.Child",default))!;
+    Assert.True(catalog.Columns.Single(c=>c.Name=="Tag") is { Nullable:true },"nullable driver column");
+    Assert.True(catalog.Columns.Count>1,"reflected typed columns");
+    Assert.True(catalog.Columns.All(c=>c.Type.Length>0),"physical types reported");
+    Assert.True(catalog.PrimaryColumns().Count==0 && catalog.ForeignKeys.Count==0,"driver indexes must not be promoted to declared constraints");
+    Console.WriteLine($"        {catalog.Columns.Count} typed columns; {catalog.Indexes.Count} driver indexes.");
+});
+Test("MariaDB catalog and database-side ordered relationship evidence", async () =>
+{
+    var secret = Environment.GetEnvironmentVariable("DAXORA_MARIA_FIXTURE");
+    if (string.IsNullOrEmpty(secret)) { TestCoverage.Omit("Private MariaDB catalog fixture unavailable"); return; }
+    var connector = new DbSql.MySqlConnector();
+    var context = new ConnectorContext(new Dictionary<string,string> {
+        ["host"]="127.0.0.1", ["port"]="55483", ["database"]="daxora_catalog_fixture", ["username"]="root", ["ssl"]="None"
+    }, secret, TimeSpan.FromSeconds(30));
+    var parent = (await connector.ReadDeclaredSchemaAsync(context,"daxora_catalog_fixture.parent",default))!;
+    Assert.True(parent.PrimaryColumns().SequenceEqual(["sequence_no","district"]), "ordered primary key");
+    Assert.Equal("District register",parent.Description);
+    Assert.Equal("Display title",parent.Columns.Single(c=>c.Name=="caption").Description);
+    Assert.Equal(3,parent.Columns.Single(c=>c.Name=="price").Scale);
+    Assert.True(parent.Indexes.Single(i=>i.Name=="ux_caption").UniqueConstraint,"unique constraint");
+    var child = (await connector.ReadDeclaredSchemaAsync(context,"daxora_catalog_fixture.child",default))!;
+    var fk = child.ForeignKeys.Single();
+    Assert.True(fk.Columns.SequenceEqual([new ForeignKeyMember("serial","sequence_no"),new("territory","district")]), "ordered differently named members");
+    var evidence = (await connector.MeasureAsync(context,"daxora_catalog_fixture.child",fk,default))!;
+    Assert.Equal(2L,evidence.MatchedTuples);
+    Assert.Equal(3L,evidence.DistinctTuples);
+    Assert.Equal(2L,evidence.OrphanRows);
+    Assert.Equal(1L,evidence.NullRows);
+    Assert.True(!evidence.SourceUnique,"repeated matching and orphan keys");
+    Console.WriteLine($"        ordered members {fk.Columns.Count}; distinct {evidence.DistinctTuples}; matched {evidence.MatchedTuples}; null rows {evidence.NullRows}; orphan rows {evidence.OrphanRows}");
+});
 Test("composite grouping keys preserve tuple boundaries and distinguish null", () =>
 {
     int[] columns = [0, 1];
@@ -53,6 +94,10 @@ Test("composite grouping keys preserve tuple boundaries and distinguish null", (
     Assert.Equal(StepEngine.Key([42L, "X"], columns), StepEngine.Key([42.00m, "X"], columns));
     return Task.CompletedTask;
 });
+if (Environment.GetEnvironmentVariable("DAXORA_DEEP_DISCOVERY") == "1")
+    Test("progressive discovery across 55 objects", WarehouseAcceptance.ProgressiveModel);
+Test("inventory snapshot grain and factless inspections", WarehouseAcceptance.InventorySnapshots);
+Test("compensation constellation shares a dimension across independently grained facts", WarehouseAcceptance.ConformedDimension);
 Test("warehouse publication currency - treasury", () => WarehouseAcceptance.Publish("treasury","posting",[]));
 Test("warehouse publication 1 - laboratory", () => WarehouseAcceptance.Publish("laboratory","assay",[]));
 Test("warehouse publication 2 - insurance", () => WarehouseAcceptance.Publish("insurance","settlement",["policy"]));
@@ -96,6 +141,44 @@ Test("background profiling survives a disconnected caller and an expired worker 
     finally { await worker.StopAsync(default); }
 });
 
+Test("model queue recovers a pinned profile checkpoint after a process restarts", async () =>
+{
+    using var first = await Harness.CreateAsync();
+    await first.As(AppRole.DataEngineer);
+    var source = await CsvConnection(first,"climate",("stations.csv","station_id,region\n1,East\n2,West\n"),
+        ("readings.csv","reading_id,station_id,temp\n10,1,20.5\n11,1,21.0\n12,2,18.2\n"));
+    var captured = (await first.Get<ProfilingAppService>().ProfileAsync(source.Id, ["stations.csv"], null)).Single();
+    var jobs = first.Get<ProfileJobs>();
+    var job = await jobs.SubmitModelAsync("Climate network","",[
+        new ObjectRef(source.Id,source.Name,"stations.csv"), new ObjectRef(source.Id,source.Name,"readings.csv")], null,true);
+    await first.Get<IProfileJobStore>().ChangeAsync(all => {
+        var checkpoint = all.Single(x=>x.Id==job.Id);
+        checkpoint.ProfileIds.Add(captured.Id);
+        checkpoint.Status = RunStatus.Running;
+        checkpoint.LeaseUntil = DateTimeOffset.UtcNow.AddMinutes(-1);
+        checkpoint.Lease = Guid.NewGuid();
+        return checkpoint;
+    },default);
+    using var restarted = await Harness.CreateAsync(seedAdmin:false,dataPath:first.Options.DataPath);
+    var worker = restarted.Services.GetServices<IHostedService>().OfType<ProfileJobWorker>().Single();
+    using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+    await worker.StartAsync(limit.Token);
+    try
+    {
+        ProfileJob? result;
+        do {
+            await Task.Delay(50,limit.Token);
+            result = await restarted.Get<IProfileJobStore>().GetAsync(job.Id,limit.Token);
+        } while(result?.Status is RunStatus.Queued or RunStatus.Running);
+        Assert.True(result?.Status==RunStatus.Succeeded,result?.Error);
+        Assert.Equal(job.Id,result!.ModelId);
+        Assert.Equal(captured.Id,result.ProfileIds.First());
+        Assert.Equal(2,result.ProfileIds.Distinct().Count());
+        var saved=await first.Get<ModelAppService>().GetAsync(job.Id);
+        Assert.True(saved.Entities.Select(e=>e.ProfileId).SequenceEqual(result.ProfileIds),"model consumes exact committed checkpoints");
+    }
+    finally { await worker.StopAsync(default); }
+});
 Test("phase 2 PostgreSQL ordered catalog", PostgresDiscoveryTests.OrderedCatalog);
 
 Test("library architecture: live SQL Server ordered catalog metadata", async () =>
@@ -945,6 +1028,24 @@ Test("model: measured relationships, override rule, AI suggestions kept separate
     var applied = await svc.ApplyAiSuggestionsAsync(model.Id, 0.7);
     Assert.True(applied > 0, "applied");
     Assert.Equal("Order Lines", (await svc.GetAsync(model.Id)).Entities.Single(e => e.ObjectPath == "orders.csv").FriendlyName);
+    var queue = h.Get<ProfileJobs>();
+    var analysis = await queue.SubmitAnalysisAsync(model.Id, false);
+    Assert.Equal(analysis.Id, (await queue.SubmitAnalysisAsync(model.Id,false)).Id);
+    var worker = h.Services.GetServices<IHostedService>().OfType<ProfileJobWorker>().Single();
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    await worker.StartAsync(timeout.Token);
+    try
+    {
+        ProfileJob? state;
+        do {
+            await Task.Delay(50,timeout.Token);
+            state = await h.Get<IProfileJobStore>().GetAsync(analysis.Id,timeout.Token);
+        } while (state?.Status is RunStatus.Queued or RunStatus.Running);
+        Assert.True(state?.Status==RunStatus.Succeeded,state?.Error);
+        Assert.Equal(analysis.Id,(await svc.GetAsync(model.Id)).LastAnalysisJob);
+        Assert.True(FakeAnalyzer.LastPackage!.Objects.SelectMany(o=>o.Columns).All(c=>c.SampleValues is null),"queued analysis honors sample consent");
+    }
+    finally { await worker.StopAsync(default); }
 });
 
 // ------------------------------------------------------------------ slice 4: expressions, steps, lineage, pushdown

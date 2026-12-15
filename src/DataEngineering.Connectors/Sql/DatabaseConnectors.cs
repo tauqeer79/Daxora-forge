@@ -168,7 +168,7 @@ public sealed partial class PostgresConnector : AdoWritableConnector, IDeclaredS
         """;
 }
 
-public sealed class MySqlConnector : AdoWritableConnector
+public sealed partial class MySqlConnector : AdoWritableConnector
 {
     public const string Key = "mysql";
     protected internal override string FactoryType => "MySqlConnector.MySqlConnectorFactory, MySqlConnector";
@@ -214,7 +214,7 @@ public sealed class MySqlConnector : AdoWritableConnector
 /// read-only queries, incremental by watermark. Target: create, append, replace and upsert (staged, then UPDATE + INSERT)
 /// inside one transaction. Password or key-pair sign-in.
 /// </summary>
-public sealed class SnowflakeConnector : AdoWritableConnector
+public sealed partial class SnowflakeConnector : AdoWritableConnector
 {
     public const string Key = "snowflake";
     public const string Password = "Password", KeyPair = "Key pair (private key file)";
@@ -365,7 +365,7 @@ public sealed class FabricConnector : AdoWritableConnector
 }
 
 /// <summary>Any ODBC driver installed on the agent and web server (DSN or driver connection string). Source only.</summary>
-public sealed class OdbcConnector : AdoDatabaseConnector
+public sealed partial class OdbcConnector : AdoDatabaseConnector
 {
     public const string Key = "odbc";
     protected internal override string FactoryType => "System.Data.Odbc.OdbcFactory, System.Data.Odbc";

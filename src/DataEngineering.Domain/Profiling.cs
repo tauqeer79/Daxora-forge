@@ -121,6 +121,9 @@ public sealed class RelationshipEvidence
     public string? DeclaredConstraint { get; set; }
     public bool TypeCompatible { get; set; }
     public string TypeNote { get; set; } = "";
+    public long? ComparedRows { get; set; }
+    public long? OrphanRows { get; set; }
+    public long? NullRows { get; set; }
     public long FromDistinct { get; set; }
     public long Matched { get; set; }
     public double Coverage { get; set; }
@@ -148,6 +151,7 @@ public sealed class ModelColumn
 {
     public string SourceName { get; set; } = "";
     public string FriendlyName { get; set; } = "";
+    public string DescriptionSource { get; set; } = "";
     public string? MeasurementContext { get; set; }
     public ColumnSemantic Semantic { get; set; } = ColumnSemantic.Attribute;
     public AggregationKind Aggregation { get; set; }
@@ -175,6 +179,10 @@ public sealed class ModelEntity
     public EntityRole Role { get; set; } = EntityRole.Dimension;
     public string Grain { get; set; } = "";
     public string Description { get; set; } = "";
+    public string DescriptionSource { get; set; } = "";
+    public string? AiDescription { get; set; }
+    public string? FactPattern { get; set; }
+    public string? FactPatternEvidence { get; set; }
     public string RoleReason { get; set; } = "";
     /// <summary>Load as history (SCD Type 2): changed rows get a new version instead of overwriting. Off until a person turns it on.</summary>
     public bool KeepHistory { get; set; }
@@ -213,6 +221,7 @@ public enum WarehouseOrphanPolicy { Defer, Quarantine, Strict, UnknownMember }
 
 public sealed class DataModel
 {
+    public bool IncludeCalendar { get; set; }
     public WarehouseOrphanPolicy? OrphanPolicy { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
@@ -229,6 +238,7 @@ public sealed class DataModel
     public string OwnerName { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public Guid? LastAnalysisJob { get; set; }
     public DateTimeOffset? AiAnalyzedAt { get; set; }
     public string? AiModel { get; set; }
     public List<string> AiNotes { get; set; } = [];

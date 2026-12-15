@@ -2,6 +2,7 @@
 @inherits AppPage
 @using DataEngineering.Application.Modeling
 @inject ModelAppService ModelService
+@inject ProfileJobs Jobs
 @inject DataEngineering.Application.Operations.DeploymentAppService DeploySvc
 @inject NavigationManager Nav
 @inject DisplayClock Clock
@@ -41,6 +42,7 @@ else
                     <option value="Strict">Reject the load on an unresolved key</option>
                 </select>
             </label>
+            <label class="check"><input type="checkbox" @bind="model.IncludeCalendar" disabled="@(!canEdit)" /> Generate a shared calendar from fact dates</label>
             <p class="small"><b>Rule-based:</b> @model.StyleReason</p>
             @if (model.AiStyle is not null) { <p class="small"><b>AI suggests @model.AiStyle:</b> @model.AiStyleReasoning</p> }
             @if (canEdit) { <button class="btn small" @onclick="RecomputeStyle">Recompute from current roles</button> }
@@ -88,6 +90,7 @@ else
                 <input @bind="genSchema" placeholder="schema" style="width:110px" />
                 <label class="check"><input type="checkbox" @bind="genAggregates" /> Include aggregates</label>
                 <button class="btn primary" disabled="@(Busy || genTarget == Guid.Empty)" @onclick="Generate">Generate</button>
+                <button class="btn" disabled="@(Busy || genTarget == Guid.Empty)" @onclick="QueueDrafts">Queue editable drafts</button>
             </div>
             @if (generated.Count > 0)
             {
@@ -286,6 +289,11 @@ else
     bool genAggregates = true;
     List<DataEngineering.Application.Pipelines.SaveResult> generated = [];
 
+    async Task QueueDrafts()
+    {
+        if (await Run(async () => { await Jobs.SubmitGenerationAsync(Id,genTarget,genSchema,genAggregates); }))
+            Ok("Pipeline generation queued. Open Models to check progress and edit the generated drafts.");
+    }
     async Task Generate()
     {
         if (await Run(async () =>
@@ -395,12 +403,9 @@ else
     async Task Analyze()
     {
         analyzing = true;
-        DataEngineering.Domain.Ai.AiAnalysis? ai = null;
-        await Run(async () => ai = await ModelService.AnalyzeWithAiAsync(Id, shareSamples));
+        if (await Run(async () => { await Jobs.SubmitAnalysisAsync(Id,shareSamples); }))
+            Ok("AI analysis queued. Open Models to check progress and review suggestions when it finishes.");
         analyzing = false;
-        if (ai is null) return;
-        await Load();
-        Ok($"AI analysis by {ai.Model} in {ai.Seconds:N1} s: {ai.Tables.Count} tables, {ai.Columns.Count} columns, {ai.Relationships.Count} relationships suggested; {ai.ValidationNotes.Count} invalid items dropped. Review below; nothing was applied.");
     }
 
     async Task ApplyAi()

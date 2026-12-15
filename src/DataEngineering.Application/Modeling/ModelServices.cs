@@ -22,7 +22,7 @@ public sealed class ProfilingAppService(
         {
             var paths = group.Select(p => p.ObjectPath).ToHashSet(StringComparer.Ordinal);
             var candidates = group.SelectMany(p => (p.DeclaredSchema?.ForeignKeys ?? []).Where(f => !f.Disabled && !f.Untrusted
-                && f.Columns.Count > 0 && f.TargetPath != p.ObjectPath && paths.Contains(f.TargetPath)).Select(f => (p.ObjectPath, Key: f))).ToList();
+                && f.Columns.Count > 0 && paths.Contains(f.TargetPath)).Select(f => (p.ObjectPath, Key: f))).ToList();
             if (candidates.Count == 0) continue;
             var connection = await connectionStore.GetAsync(group.Key, ct);
             if (connection is null || connection.IsDisabled || !connection.CanRead
@@ -34,7 +34,7 @@ public sealed class ProfilingAppService(
         return results;
     }
 
-    internal async Task<List<CompositeLink>> MeasureInferredAsync(IReadOnlyList<ProfiledObject> objects,List<string> concerns,CancellationToken ct)
+    internal async Task<List<CompositeLink>> MeasureInferredAsync(IReadOnlyList<ProfiledObject> objects,List<string> concerns,CancellationToken ct,CandidateProgress? progress=null)
     {
         var results=new List<CompositeLink>();
         const int budget=24;
@@ -42,15 +42,29 @@ public sealed class ProfilingAppService(
         {
             var connection=await connectionStore.GetAsync(group.Key,ct);
             if(connection is null || connection.IsDisabled || !connection.CanRead || registry.Get(connection.ConnectorKey) is not ICompositeEvidenceSource source) continue;
-            var candidates=CompositeRelationships.CatalogCandidates(group.ToList()).Take(budget+1).ToList();
-            if(candidates.Count>budget) concerns.Add($"The database verification budget of {budget} inferred tuples was reached for {connection.Name}. Select a smaller subject area to verify additional candidates.");
-            var context=connections.BuildContext(connection,TimeSpan.FromSeconds(30));
-            foreach(var candidate in candidates.Take(budget))
+            var state = progress?.Saved.GetValueOrDefault(group.Key);
+            var checkedCount = state?.Checked ?? 0;
+            var findings = state?.Findings.ToList() ?? [];
+            var candidates = CompositeRelationships.CatalogCandidates(group.OrderBy(o=>o.Name,StringComparer.Ordinal).ToList()).Skip(checkedCount);
+            var context = connections.BuildContext(connection,TimeSpan.FromSeconds(30));
+            foreach (var batch in candidates.Chunk(budget))
             {
-                var measured=await source.VerifyCandidateAsync(context,candidate.Source,candidate.Target,candidate.Members,ct);
-                if(measured is { DistinctTuples: >=3 } && measured.MatchedTuples >= measured.DistinctTuples*RelationshipEvidence.AcceptCoverage)
-                    results.Add(measured);
+                if (progress is null && checkedCount >= budget)
+                {
+                    concerns.Add($"The interactive query budget of {budget} inferred tuples was reached for {connection.Name}. Build a background model to verify the remaining candidates.");
+                    break;
+                }
+                foreach (var candidate in batch)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var measured = await source.VerifyCandidateAsync(context,candidate.Source,candidate.Target,candidate.Members,ct);
+                    if (measured is { DistinctTuples: >=3 } && measured.MatchedTuples >= measured.DistinctTuples * RelationshipEvidence.AcceptCoverage)
+                        findings.Add(measured);
+                }
+                checkedCount += batch.Length;
+                if (progress is not null) await progress.Save(group.Key,new(checkedCount,findings.ToList()),ct);
             }
+            results.AddRange(findings);
         }
         return results;
     }
@@ -195,7 +209,7 @@ public sealed class ModelAppService(
                 Id = link.DecisionId, Status = link.Status, FromEntityId = entities[link.Source].Id,
                 ToEntityId = entities[link.Target].Id, JoinColumns = link.Columns,
                 Evidence = new RelationshipEvidence { FromUnique = link.SourceUnique, ToUnique = true, TypeCompatible = true,
-                    Exact = true, Matched = link.MatchedTuples, FromDistinct = link.DistinctTuples,
+                    Exact = true, Matched = link.MatchedTuples, ComparedRows = link.ComparedRows, NullRows = link.NullRows, OrphanRows = link.OrphanRows, FromDistinct = link.DistinctTuples,
                     Orphans = link.DistinctTuples - link.MatchedTuples, Coverage = (double)link.MatchedTuples / link.DistinctTuples,
                     Cardinality = link.SourceUnique ? Cardinality.OneToOne : Cardinality.ManyToOne }
             });
@@ -367,12 +381,12 @@ public sealed class ModelAppService(
             }
             def.WarehouseSemantics = new(model.Id, e.FriendlyName, e.Description, e.Role.ToString(), e.Grain,
                 e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
-                    c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext }).ToList()) {
-                    DeclaredSourceKey = primaryColumns, OrphanPolicy = model.OrphanPolicy,
+                    c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext, DescriptionSource=c.DescriptionSource }).ToList()) {
+                    DescriptionSource = e.DescriptionSource, FactPattern=e.FactPattern, FactPatternEvidence=e.FactPatternEvidence, DeclaredSourceKey = primaryColumns, OrphanPolicy = model.OrphanPolicy,
                     Relationships = DesignRelationships(model).Where(r => r.Status == RelationshipStatus.Accepted && r.FromEntityId == e.Id)
                         .Select(r => new WarehouseRelationship(model.Entities.Single(x => x.Id == r.ToEntityId).ObjectPath,
                             r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
-                            r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true)).ToList()
+                            r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true) { Recursive = r.FromEntityId == r.ToEntityId, ComparedRows=r.Evidence?.ComparedRows, NullRows=r.Evidence?.NullRows, OrphanRows=r.Evidence?.OrphanRows }).ToList()
                 };
             results.Add(new(e, def, false));
 
@@ -425,8 +439,40 @@ public sealed class ModelAppService(
                 results.Add(new(e, agg, true));
             }
         }
-        return model.OrphanPolicy == WarehouseOrphanPolicy.UnknownMember && targetConn is not null
+        results = model.OrphanPolicy == WarehouseOrphanPolicy.UnknownMember && targetConn is not null
             ? UnknownDimensionMembers.Apply(model, results, DesignRelationships(model), targetConn) : results;
+        if (model.IncludeCalendar)
+        {
+            var factPlans = results.Where(p => !p.Aggregate && p.Entity.Role == EntityRole.Fact).ToList();
+            var table = Table("Calendar_",model.Name);
+            if (results.Any(p => string.Equals(p.Design.Target.Table,table,StringComparison.OrdinalIgnoreCase)))
+                throw new ValidationException("The generated calendar conflicts with another destination table.");
+            if (factPlans.Count > 1 && !canUpsert)
+                throw new ValidationException("A shared calendar across facts requires a destination with keyed upserts.");
+            foreach (var fact in factPlans)
+            {
+                var dates = fact.Design.Columns.Where(c => c.Include && c.TargetType.Type is CanonicalType.Date or CanonicalType.DateTime &&
+                    fact.Entity.Columns.Any(mc => mc.SourceName==c.SourceName && mc.Semantic==ColumnSemantic.Date)).ToList();
+                if (dates.Count == 0) continue;
+                var sources = dates.Select(c => c.SourceName).ToHashSet();
+                var semantics = fact.Design.WarehouseSemantics!;
+                var path = ConnectorExtensions.JoinObjectPath(schema,table);
+                fact.Design.WarehouseSemantics = semantics with { SourceColumns = semantics.SourceColumns.Select(c => sources.Contains(c.SourceName)
+                    ? c with {CalendarTable=path,CalendarJoin="Local calendar date to Calendar_Date"} : c).ToList() };
+                var calendar = new PipelineDefinition {
+                    Name = Unique($"{model.Name}: calendar from {fact.Entity.FriendlyName}"),
+                    Source = new() { ConnectionId=fact.Entity.ConnectionId,ObjectPath=fact.Entity.ObjectPath },
+                    Columns=dates.Select(c=>new ColumnMapping { SourceName=c.SourceName,TargetName=c.TargetName,TargetType=c.TargetType,Nullable=true,Include=true }).ToList(),
+                    Steps=[new StepDefinition { Kind=StepKind.CalendarDimension,Name="Generate Gregorian calendar",Columns=dates.Select(c=>c.TargetName).ToList() }],
+                    Target=new() { ConnectionId=targetConnectionId,Schema=schema,Table=table,
+                        WriteMode=canUpsert ? WriteMode.Upsert : WriteMode.Replace,KeyColumns=["Calendar_Date"] },
+                    WarehouseSemantics=new(model.Id,"Calendar","Gregorian calendar with ISO week and week-year.","DateDimension",
+                        "one row per calendar date", semantics.SourceColumns.Where(c=>sources.Contains(c.SourceName)).ToList())
+                };
+                results.Add(new(fact.Entity,calendar,false));
+            }
+        }
+        return results;
     }
 
     public async Task<IReadOnlyList<DataModel>> ListAsync(CancellationToken ct = default)
@@ -449,11 +495,11 @@ public sealed class ModelAppService(
         CreateCoreAsync(name,description,objects,maxRows,reprofile,null,null,ct);
 
     internal Task<DataModel> CreateCheckpointedAsync(string name,string description,IReadOnlyList<ObjectRef> objects,
-        Guid jobId,IReadOnlyList<Guid> profileIds,CancellationToken ct) =>
-        CreateCoreAsync(name,description,objects,null,false,jobId,profileIds,ct);
+        Guid jobId,IReadOnlyList<Guid> profileIds,CancellationToken ct,CandidateProgress? progress=null) =>
+        CreateCoreAsync(name,description,objects,null,false,jobId,profileIds,ct,progress);
 
     private async Task<DataModel> CreateCoreAsync(string name,string description,IReadOnlyList<ObjectRef> objects,
-        long? maxRows,bool reprofile,Guid? jobId,IReadOnlyList<Guid>? profileIds,CancellationToken ct)
+        long? maxRows,bool reprofile,Guid? jobId,IReadOnlyList<Guid>? profileIds,CancellationToken ct,CandidateProgress? progress=null)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         name = Text.Clean(name);
@@ -464,7 +510,7 @@ public sealed class ModelAppService(
             throw new ValidationException($"A model named '{name}' already exists.");
 
         if (objects.Count == 0) throw new ValidationException("Add at least one object to the model.");
-        if (objects.Count > 50) throw new ValidationException("A model can start from at most 50 objects.");
+        if (objects.Count > 50 && jobId is null) throw new ValidationException("Use a background model to profile more than fifty objects.");
         if (objects.Select(o => o.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != objects.Count)
             throw new ValidationException("Two chosen objects have the same name; rename one source so entities stay distinguishable.");
         var objectProfiles = new List<ObjectProfile>();
@@ -514,7 +560,7 @@ public sealed class ModelAppService(
             verifiedKeys.Add((link.Source, member.Source));
             var evidence = new RelationshipEvidence {
                 DeclaredConstraint = link.DeclaredConstraint, TypeCompatible = true, TypeNote = "Database-verified foreign key",
-                FromDistinct = link.DistinctTuples, Matched = link.MatchedTuples, Orphans = link.DistinctTuples-link.MatchedTuples,
+                ComparedRows = link.ComparedRows, NullRows = link.NullRows, OrphanRows = link.OrphanRows, FromDistinct = link.DistinctTuples, Matched = link.MatchedTuples, Orphans = link.DistinctTuples-link.MatchedTuples,
                 Coverage = (double)link.MatchedTuples/link.DistinctTuples, ToUnique = true, FromUnique = link.SourceUnique,
                 FromNullPct = (double)link.NullRows / (link.NullRows + link.ComparedRows), Exact = true,
                 Cardinality = link.SourceUnique ? Cardinality.OneToOne : Cardinality.ManyToOne
@@ -523,7 +569,7 @@ public sealed class ModelAppService(
                 FromColumn = member.Source, ToColumn = member.Target, Origin = RelationshipOrigin.Profiling, Evidence = evidence,
                 Confidence = RelationshipFinder.Score(evidence) });
         }
-        model.CompositeCandidates.AddRange(await profiling.MeasureInferredAsync(po,model.QualityConcerns,ct));
+        model.CompositeCandidates.AddRange(await profiling.MeasureInferredAsync(po,model.QualityConcerns,ct,progress));
         var declaredIds = model.CompositeCandidates.Select(c => c.DecisionId).ToHashSet();
         model.CompositeCandidates.AddRange(CompositeRelationships.Find(objectProfiles).Where(c => !declaredIds.Contains(c.DecisionId)));
         foreach (var link in model.CompositeCandidates)
@@ -543,8 +589,8 @@ public sealed class ModelAppService(
         foreach (var p in objectProfiles)
         {
             var e = byPath[p.ObjectPath];
-            var outgoing = designEdges.Count(r => r.FromEntityId == e.Id);
-            var incoming = designEdges.Count(r => r.ToEntityId == e.Id);
+            var outgoing = designEdges.Count(r => r.FromEntityId == e.Id && r.ToEntityId != e.Id);
+            var incoming = designEdges.Count(r => r.ToEntityId == e.Id && r.FromEntityId != e.Id);
             (e.Role, e.RoleReason) = ModelAdvisor.SuggestRole(p, outgoing, incoming);
             e.WatermarkSource = ModelAdvisor.CandidateWatermark(p);
             e.RefreshReason = e.WatermarkSource is { } marker
@@ -556,19 +602,43 @@ public sealed class ModelAppService(
                 e.Grain = "one row per " + string.Join(" + ", primary);
             else if (pk is null && p.ObservedCompositeKeys.Count == 1)
                 e.Grain = "observed one row per " + string.Join(" + ", p.ObservedCompositeKeys[0]) + " (validate business grain)";
+            e.DescriptionSource = string.IsNullOrWhiteSpace(e.Description) ? "Profile" : "Catalog";
+            if (string.IsNullOrWhiteSpace(e.Description))
+                e.Description = $"{e.FriendlyName}. Recommended role: {e.Role}. Profiled grain: {e.Grain}.";
             var fks = designEdges.Where(r => r.FromEntityId == e.Id)
                 .SelectMany(r => r.JoinColumns.Count > 0 ? r.JoinColumns.Select(k=>k.Source) : [r.FromColumn]).ToHashSet();
             foreach (var c in p.Columns)
             {
-                var sem = ModelAdvisor.Semantic(c, fks.Contains(c.Name));
+                var sem = fks.Contains(c.Name) ? ColumnSemantic.ForeignKey
+                    : c.Is(ColumnFlags.Date) ? ColumnSemantic.Date
+                    : p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true ? ColumnSemantic.Identifier
+                    : ModelAdvisor.Semantic(c, false);
                 var context = ModelAdvisor.MeasurementContext(c);
+                var catalogDescription = p.DeclaredSchema?.Columns.FirstOrDefault(col => col.Name == c.Name)?.Description;
                 e.Columns.Add(new ModelColumn
                 {
                     SourceName = c.Name, FriendlyName = ModelAdvisor.FriendlyName(c.Name), Semantic = sem,
                     MeasurementContext = context, Aggregation = ModelAdvisor.DefaultAggregation(c, sem),
                     Include = context is not null || sem == ColumnSemantic.Measure || !c.Is(ColumnFlags.Constant) || p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true,
-                    Description = p.DeclaredSchema?.Columns.FirstOrDefault(col => col.Name == c.Name)?.Description ?? "",
+                    DescriptionSource = string.IsNullOrWhiteSpace(catalogDescription) ? "Profile" : "Catalog",
+                    Description = !string.IsNullOrWhiteSpace(catalogDescription) ? catalogDescription : ProfileDescription(c, sem, context, e),
                 });
+            }
+            var declaredKey = p.DeclaredSchema?.PrimaryColumns() ?? [];
+            var datedKey = e.Columns.Any(c => c.Semantic == ColumnSemantic.Date && declaredKey.Contains(c.SourceName));
+            var repeatingReference = p.Columns.Any(c => fks.Contains(c.Name) && declaredKey.Contains(c.Name) && c.Distinct < c.NonNull);
+            if (datedKey && repeatingReference)
+            {
+                var measures = e.Columns.Where(c => c.Semantic == ColumnSemantic.Measure).ToList();
+                e.Role = EntityRole.Fact;
+                e.FactPattern = measures.Count == 0 ? "Factless occurrence" : "Snapshot candidate";
+                e.FactPatternEvidence = $"A date and a recurring entity reference share the declared grain ({string.Join(", ",declaredKey)}). " +
+                    (measures.Count == 0 ? "Count occurrences at this grain." : "Confirm whether these values represent a balance or activity before summing across dates.");
+                e.RoleReason = e.FactPatternEvidence;
+                if (measures.Count > 0)
+                    foreach (var measure in measures.Where(c=>c.Aggregation==AggregationKind.Sum)) measure.Aggregation=AggregationKind.None;
+                if (e.DescriptionSource == "Profile")
+                    e.Description = $"{e.FriendlyName}. {e.FactPattern}. Profiled grain: {e.Grain}.";
             }
             foreach (var c in p.Columns)
             {
@@ -606,6 +676,7 @@ public sealed class ModelAppService(
         model.Description = Text.Clean(input.Description);
         model.Style = input.Style;
         model.OrphanPolicy = input.OrphanPolicy;
+        model.IncludeCalendar = input.IncludeCalendar;
         foreach (var e in model.Entities)
         {
             var src = input.Entities.FirstOrDefault(x => x.Id == e.Id);
@@ -616,6 +687,7 @@ public sealed class ModelAppService(
             e.WatermarkSource = src.WatermarkSource;
             e.KeepHistory = src.KeepHistory && src.Role == EntityRole.Dimension;
             e.Grain = Text.Clean(src.Grain);
+            if (e.Description != Text.Clean(src.Description)) e.DescriptionSource = "User";
             e.Description = Text.Clean(src.Description);
             foreach (var c in e.Columns)
             {
@@ -625,6 +697,7 @@ public sealed class ModelAppService(
                 c.Semantic = sc.Semantic;
                 c.Aggregation = sc.Aggregation;
                 c.Include = sc.Include;
+                if (c.Description != Text.Clean(sc.Description)) c.DescriptionSource = "User";
                 c.Description = Text.Clean(sc.Description);
             }
         }
@@ -749,7 +822,7 @@ public sealed class ModelAppService(
     /// Sends the Data Intelligence Package to the configured LLM. Validated suggestions are stored beside
     /// the current design; nothing is applied until the user applies it. New AI relationships get measured evidence.
     /// </summary>
-    public async Task<AiAnalysis> AnalyzeWithAiAsync(Guid modelId, bool includeSampleValues, CancellationToken ct = default)
+    public async Task<AiAnalysis> AnalyzeWithAiAsync(Guid modelId, bool includeSampleValues, CancellationToken ct = default, Guid? jobId = null)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var s = await settings.GetAsync(ct);
@@ -780,7 +853,7 @@ public sealed class ModelAppService(
             e.AiGrain = t.Grain.Length > 0 ? t.Grain : null;
             e.AiConfidence = t.Confidence;
             e.AiReasoning = t.Reasoning;
-            if (e.Description.Length == 0 && t.Description.Length > 0) e.Description = t.Description;
+            e.AiDescription = string.IsNullOrWhiteSpace(t.Description) ? null : t.Description;
         }
         foreach (var c in ai.Columns)
         {
@@ -818,6 +891,9 @@ public sealed class ModelAppService(
         model.AiStyleReasoning = ai.ModelStyleReasoning;
         foreach (var q in ai.QualityConcerns) if (!model.QualityConcerns.Contains("AI: " + q)) model.QualityConcerns.Add("AI: " + q);
         model.AiNotes = ai.ValidationNotes.ToList();
+        var current = await models.GetAsync(modelId,ct);
+        if (current is null || current.UpdatedAt != model.UpdatedAt) throw new ValidationException("The model changed during AI analysis. Re-run the analysis against the current design.");
+        model.LastAnalysisJob = jobId;
         model.AiAnalyzedAt = DateTimeOffset.UtcNow;
         model.AiModel = ai.Model;
         model.AiSampleValuesShared = includeSampleValues;
@@ -838,13 +914,20 @@ public sealed class ModelAppService(
         {
             if (e.AiRole is { } role && role != e.Role) { e.Role = role; e.RoleReason = $"AI ({e.AiConfidence:P0}): {e.AiReasoning}"; n++; }
             if (e.AiName is { } nm && nm != e.FriendlyName) { e.FriendlyName = nm; n++; }
-            if (e.AiGrain is { } g && g != e.Grain) { e.Grain = g; n++; }
+            var profile = await profiles.GetAsync(e.ProfileId, ct);
+            if (e.AiGrain is { } g && g != e.Grain && profile?.DeclaredSchema?.PrimaryColumns().Count is not > 0)
+            { e.Grain = g; n++; }
+            if (e.AiDescription is { } description && description != e.Description &&
+                (e.DescriptionSource == "Profile" || e.Description.Length == 0))
+            { e.Description = description; e.DescriptionSource = "Approved AI suggestion"; n++; }
         }
         foreach (var c in model.Entities.SelectMany(e => e.Columns).Where(c => c.AiConfidence >= minConfidence))
         {
             if (c.AiFriendlyName is { } f && f != c.FriendlyName) { c.FriendlyName = f; n++; }
+            if (c.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Identifier || c.MeasurementContext is not null) continue;
             if (c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
-            if (c.AiAggregation is { } a && a != c.Aggregation) { c.Aggregation = a; n++; }
+            // Changing a non-additive measure to SUM requires an explicit grain and unit decision.
+            if (c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }
         }
         model.UpdatedAt = DateTimeOffset.UtcNow;
         await models.SaveAsync(model, ct);
@@ -852,6 +935,19 @@ public sealed class ModelAppService(
         return n;
     }
 
+    private static string ProfileDescription(ColumnProfile column, ColumnSemantic role, string? context, ModelEntity entity)
+    {
+        var display = ModelAdvisor.FriendlyName(column.Name);
+        if (context is not null)
+            return $"{display} qualifies measures on {entity.FriendlyName}. Group measures by this {context} unless an approved conversion is available.";
+        if (role == ColumnSemantic.ForeignKey)
+            return $"{display} is a candidate reference on {entity.FriendlyName}. Use the approved relationship for its target and cardinality.";
+        if (role == ColumnSemantic.Measure)
+            return $"{display} is a numeric measure at the grain of {entity.FriendlyName}.";
+        if (role == ColumnSemantic.Date)
+            return $"{display} is a {column.Type} temporal attribute of {entity.FriendlyName}.";
+        return $"{display} is a {column.Type} {role.ToString().ToLowerInvariant()} from {entity.ObjectPath}.{column.Name}.";
+    }
     private static List<ModelRelationship> StructuralRelationships(DataModel model)
     {
         var allEdges = DesignRelationships(model);

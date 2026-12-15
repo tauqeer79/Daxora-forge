@@ -86,6 +86,14 @@ public static class SchemaFlow
 
         switch (s.Kind)
         {
+            case StepKind.CalendarDimension:
+            {
+                if (s.Columns.Count == 0 || s.Columns.Any(name => Find(name)?.Type.Type is not (CanonicalType.Date or CanonicalType.DateTime)))
+                    errors.Add("Select a date or local timestamp. Normalize time zones before calendar generation.");
+                var sources = SourcesOf(s.Columns);
+                return CalendarDimension.Attributes.Select((name, i) => new FlowColumn(name,
+                    new(i == 0 ? CanonicalType.Date : CanonicalType.Int32), false, sources, ["Gregorian calendar range, ISO week and week-year"])).ToList();
+            }
             case StepKind.DimensionMember:
             {
                 if (s.Columns.Count==0 || s.Columns.Any(c=>Find(c) is null)) { errors.Add("choose the natural key of the dimension"); return cols; }

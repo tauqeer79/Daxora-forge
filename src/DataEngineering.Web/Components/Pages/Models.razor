@@ -18,8 +18,8 @@
         <table class="data"><thead><tr><th>Model</th><th>Profiles</th><th>Status</th><th>Action</th></tr></thead><tbody>
         @foreach(var job in jobs)
         {
-            <tr><td>@job.ModelName</td><td>@job.ProfileIds.Count / @job.Paths.Count</td><td>@job.Status @job.Error</td>
-            <td>@if(job.ModelId is Guid id) { <a href="/models/@id">Open model</a> }
+            <tr><td>@job.ModelName</td><td>@(job.GenerationModelId.HasValue ? $"{job.GeneratedPipelines.Count} drafts saved" : job.AnalysisModelId.HasValue ? "AI analysis" : $"{job.ProfileIds.Count} / {job.Paths.Count} objects")</td><td>@job.Status @job.Error</td>
+            <td>@if(job.ModelId is Guid id) { <a href="/models/@id">Open model</a> @foreach(var pipeline in job.GeneratedPipelines) { <a href="/pipelines/@pipeline">Edit draft</a> } }
                 else if(job.Status is RunStatus.Queued or RunStatus.Running) { <button class="btn" @onclick="() => Cancel(job.Id)">Cancel</button> }</td></tr>
         }</tbody></table>
     </section>

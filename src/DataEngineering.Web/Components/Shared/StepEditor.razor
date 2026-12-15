@@ -231,6 +231,14 @@
             <button class="btn small" disabled="@(ReadOnly || InputNames.Count == 0)" @onclick="@(() => { Step.SortKeys.Add(new(InputNames[0])); return Changed(); })">+ Sort column</button>
             break;
 
+        case StepKind.CalendarDimension:
+            <label>Date columns (comma separated)<input value="@string.Join(", ", Step.Columns)" disabled="@ReadOnly" @onchange="@(e => { Step.Columns = Split(e.Value); return Changed(); })" /></label>
+            <p class="small">Generates one calendar row per day from the earliest through the latest selected date, including ISO week and week-year.</p>
+            break;
+        case StepKind.DimensionMember:
+            <label>Natural key columns in order<input value="@string.Join(", ", Step.Columns)" disabled="@ReadOnly" @onchange="@(e => { Step.Columns = Split(e.Value); return Changed(); })" /></label>
+            <label>Surrogate key column<input @bind="Step.OutputColumn" @bind:after="Changed" disabled="@ReadOnly" /></label>
+            break;
         case StepKind.Aggregate:
             <b class="small">Group by</b>
             <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
@@ -254,7 +262,9 @@
             break;
 
         case StepKind.Lookup:
+
         case StepKind.Union:
+            @if (Step.Kind == StepKind.Lookup) { <label class="check"><input type="checkbox" @bind="Step.RequireUniqueLookup" @bind:after="Changed" disabled="@ReadOnly" /> Fail on duplicate exact lookup keys</label> }
             <div class="form-grid">
                 <label>@(Step.Kind == StepKind.Lookup ? "Look up in" : "Append rows from")
                     <select value="@(Step.Other?.BranchId is { } lb ? "line:" + lb : (Step.Other?.ConnectionId ?? Guid.Empty).ToString())" disabled="@ReadOnly" @onchange="OtherConnection">

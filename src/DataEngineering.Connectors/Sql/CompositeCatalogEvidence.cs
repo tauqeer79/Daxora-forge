@@ -6,14 +6,15 @@ namespace DataEngineering.Connectors.Sql;
 
 internal static class CompositeCatalogEvidence
 {
-    internal static async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, string targetPath, List<ForeignKeyMember> members, string? declaration, Func<DbConnection> open, Func<string,string> quote, bool sqlServer, CancellationToken ct)
+    internal static async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, string targetPath, List<ForeignKeyMember> members, string? declaration, Func<DbConnection> open, Func<string,string> quote, bool sqlServer, CancellationToken ct, bool mysql = false)
     {
+        var integer = mysql ? "SIGNED" : "bigint";
         var count = sqlServer ? "COUNT_BIG" : "COUNT";
         if (members.Count == 0) return null;
         string Table(string path)
         {
             var (schema, name) = ConnectorExtensions.SplitObjectPath(path);
-            return quote(schema) + "." + quote(name);
+            return string.IsNullOrEmpty(schema) ? quote(name) : quote(schema) + "." + quote(name);
         }
         var sourceColumns = members.Select(k => "s." + quote(k.Source)).ToArray();
         var groups = string.Join(", ", sourceColumns);
@@ -30,10 +31,10 @@ internal static class CompositeCatalogEvidence
             measured AS (SELECT g.n, CASE WHEN {nulls} THEN 0 ELSE 1 END AS usable,
                 CASE WHEN EXISTS (SELECT 1 FROM {Table(targetPath)} AS t WHERE {matches}) THEN 1 ELSE 0 END AS matched
                 FROM grouped AS g)
-            SELECT CAST(COALESCE(SUM(CASE WHEN usable=1 THEN n ELSE 0 END),0) AS bigint),
-                   CAST(COALESCE(SUM(CASE WHEN usable=0 THEN n ELSE 0 END),0) AS bigint),
+            SELECT CAST(COALESCE(SUM(CASE WHEN usable=1 THEN n ELSE 0 END),0) AS {integer}),
+                   CAST(COALESCE(SUM(CASE WHEN usable=0 THEN n ELSE 0 END),0) AS {integer}),
                    {count}(CASE WHEN usable=1 THEN 1 END), {count}(CASE WHEN matched=1 THEN 1 END),
-                   CAST(COALESCE(SUM(CASE WHEN usable=1 AND matched=0 THEN n ELSE 0 END),0) AS bigint)
+                   CAST(COALESCE(SUM(CASE WHEN usable=1 AND matched=0 THEN n ELSE 0 END),0) AS {integer})
             FROM measured
             HAVING NOT EXISTS (SELECT 1 FROM {Table(targetPath)} AS t GROUP BY {targetColumns} HAVING {count}(*) > 1)
             """;

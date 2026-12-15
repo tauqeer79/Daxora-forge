@@ -27,7 +27,8 @@ public enum StepKind
     Python,        // transform(df) in a guarded Python process; declared output columns
     Score,         // score rows with a registered model (portable form; no Data IQ code runs)
     Area,          // which zone (GeoJSON polygon) each latitude/longitude falls in; adds the zone's properties
-    DimensionMember // stable surrogate for a natural key and one reserved unknown member
+    DimensionMember, // stable surrogate for a natural key and one reserved unknown member
+    CalendarDimension
 }
 
 public enum WindowFunction { RowNumber, Rank, DenseRank, RunningSum, RunningCount, Previous, Next, MovingAverage, GroupSum, GroupCount, GroupAvg, GroupMin, GroupMax, PercentOfGroup }
@@ -216,6 +217,7 @@ public sealed class StepDefinition
         StepKind.Window => $"Window{(Columns.Count > 0 ? " per " + string.Join(", ", Columns) : "")}: {string.Join(", ", Windows.Select(w => w.Output))}",
         StepKind.AiEnrich => $"AI {AiTask.ToString().ToLowerInvariant()} of {Columns.FirstOrDefault()} → {OutputColumn}_*",
         StepKind.Limit => $"Keep the first {Limit:N0} row(s)",
+        StepKind.CalendarDimension => "Calendar days from " + string.Join(", ", Columns),
         StepKind.DimensionMember => $"Dimension key {string.Join(" + ",Columns)} → {OutputColumn}",
         StepKind.Area => $"Zone of {string.Join("/", Columns)} → {string.Join(", ", AreaProperties)}",
         StepKind.Score => $"Score with {Model?.Label ?? "a model"} → {OutputColumn}",

@@ -1,0 +1,7 @@
+{
+  "postgres_release_bytes": 65536,
+  "sqlserver_release_reserved_bytes": 147456,
+  "postgres_business_rows": 10,
+  "scope": "Current immutable release objects only; excludes staging, earlier versions, log and catalog. Tiny fixtures cannot predict large warehouse storage.",
+  "sqlserver_business_rows": 6
+}

@@ -1,17 +1,25 @@
+import { WarehousePolicies, ColumnPolicies } from "./WarehousePolicies";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, useConnections, type Review } from "../api";
 import { Canvas, type Card, type Link } from "./Canvas";
 
 type Member = { source: string; target: string };
-type Column = {
+export type Column = {
+  aggregation: number;
+  include: boolean;
   sourceName: string;
   friendlyName: string;
   semantic: number;
   description: string;
   measurementContext?: string;
 };
-type Entity = {
+export type Entity = {
+  refresh: number;
+  watermarkSource: string | null;
+  keepHistory: boolean;
+  historyReason?: string;
+  refreshReason?: string;
   id: string;
   objectPath: string;
   friendlyName: string;
@@ -48,8 +56,17 @@ type Composite = {
   status: number;
   comparedRows: number;
 };
-type Contract = {
+export type Contract = {
+  styles: string[];
+  orphans: string[];
+  textPolicies: string[];
+  refreshModes: string[];
+  aggregations: string[];
   model: {
+    style: number;
+    orphanPolicy: number | null;
+    textPolicy: number | null;
+    includeCalendar: boolean;
     id: string;
     name: string;
     description: string;
@@ -110,8 +127,13 @@ function Warehouse({
   const [busy, working] = useState(false),
     [problem, fail] = useState(""),
     [message, notify] = useState("");
-  const [target, setTarget] = useState(""),
-    [schema, setSchema] = useState(""),
+  const [target, setTarget] = useState(
+      new URLSearchParams(location.search).get("target") ?? "",
+    ),
+    [schema, setSchema] = useState(
+      new URLSearchParams(location.search).get("schema") ?? "",
+    ),
+    [agg, aggregate] = useState(false),
     [review, setReview] = useState<Review>();
   const [view, switchView] = useState<"source" | "business" | "destination">(
     "business",
@@ -461,6 +483,23 @@ function Warehouse({
           }
         />
       )}
+      {data.canEdit && (
+        <WarehousePolicies
+          key={model.updatedAt}
+          data={data}
+          path={path}
+          saved={reloadDesign}
+        />
+      )}
+      {data.canEdit && entity && (
+        <ColumnPolicies
+          key={entity.id + model.updatedAt}
+          data={data}
+          path={path}
+          entity={entity}
+          saved={reloadDesign}
+        />
+      )}
       {model.qualityConcerns.length > 0 && (
         <section className="panel">
           <h2>Model quality findings</h2>
@@ -507,6 +546,18 @@ function Warehouse({
               />
             </label>
           </div>
+          <label>
+            <input
+              type="checkbox"
+              checked={agg}
+              onChange={(e) => {
+                aggregate(e.target.checked);
+                setReview(undefined);
+                switchView("business");
+              }}
+            />{" "}
+            Include aggregates
+          </label>
           <button
             disabled={!target || busy}
             onClick={() =>
@@ -516,7 +567,11 @@ function Warehouse({
                     "/models/" +
                       model.id +
                       "/review?" +
-                      new URLSearchParams({ target, schema }),
+                      new URLSearchParams({
+                        target,
+                        schema,
+                        aggregates: String(agg),
+                      }),
                   ),
                 );
                 switchView("destination");
@@ -525,6 +580,28 @@ function Warehouse({
           >
             Generate design preview
           </button>
+          {review && data.canEdit && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                action(async () => {
+                  const job = await api<{ id: string }>(
+                    "/models/" + model.id + "/approval",
+                    "POST",
+                    {
+                      revision: review.revision,
+                      target,
+                      schema,
+                      aggregates: agg,
+                    },
+                  );
+                  location.assign("/workspace#/job/" + job.id);
+                })
+              }
+            >
+              Approve and publish reviewed warehouse
+            </button>
+          )}
           {review && (
             <div className="designer-table">
               <table className="data">

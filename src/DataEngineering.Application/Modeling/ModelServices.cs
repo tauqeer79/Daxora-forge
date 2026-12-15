@@ -757,6 +757,8 @@ public sealed class ModelAppService(
             e.DescriptionSource = string.IsNullOrWhiteSpace(e.Description) ? "Profile" : "Catalog";
             if (string.IsNullOrWhiteSpace(e.Description))
                 e.Description = $"{e.FriendlyName}. Recommended role: {e.Role}. Profiled grain: {e.Grain}.";
+            var referenced = designEdges.Where(r => r.ToEntityId == e.Id)
+                .SelectMany(r => r.JoinColumns.Count > 0 ? r.JoinColumns.Select(k => k.Target) : [r.ToColumn]).ToHashSet();
             var fks = designEdges.Where(r => r.FromEntityId == e.Id)
                 .SelectMany(r => r.JoinColumns.Count > 0 ? r.JoinColumns.Select(k=>k.Source) : [r.FromColumn]).ToHashSet();
             foreach (var c in p.Columns)
@@ -775,7 +777,7 @@ public sealed class ModelAppService(
                 {
                     SourceName = c.Name, FriendlyName = ModelAdvisor.FriendlyName(c.Name), Semantic = sem,
                     MeasurementContext = context, Aggregation = ModelAdvisor.DefaultAggregation(c, sem),
-                    Include = context is not null || sem == ColumnSemantic.Measure || !c.Is(ColumnFlags.Constant) || p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true,
+                    Include = context is not null || sem is ColumnSemantic.Measure or ColumnSemantic.ForeignKey || referenced.Contains(c.Name) || !c.Is(ColumnFlags.Constant) || p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true,
                     DescriptionSource = string.IsNullOrWhiteSpace(catalogDescription) ? "Profile" : "Catalog",
                     Description = !string.IsNullOrWhiteSpace(catalogDescription) ? catalogDescription : ProfileDescription(c, sem, context, e),
                 });
@@ -870,7 +872,11 @@ public sealed class ModelAppService(
             {
                 var sc = src.Columns.FirstOrDefault(x => x.SourceName == c.SourceName);
                 if (sc is null) continue;
-                c.FriendlyName = Text.Clean(sc.FriendlyName) is { Length: > 0 } cf ? cf : c.FriendlyName;
+                var columnName = Text.Clean(sc.FriendlyName) is { Length: > 0 } cf ? cf : c.FriendlyName;
+                if (c.FriendlyName != columnName) c.NameReviewed = true;
+                if (c.Semantic != sc.Semantic) c.SemanticReviewed = true;
+                if (c.Aggregation != sc.Aggregation) c.AggregationReviewed = true;
+                c.FriendlyName = columnName;
                 c.Semantic = sc.Semantic;
                 c.Aggregation = sc.Aggregation;
                 c.Include = sc.Include;
@@ -1132,12 +1138,12 @@ public sealed class ModelAppService(
         }
         foreach (var c in model.Entities.SelectMany(e => e.Columns).Where(c => c.AiConfidence >= minConfidence))
         {
-            if (c.AiFriendlyName is { } f && f != c.FriendlyName) { c.FriendlyName = f; n++; }
+            if (!c.NameReviewed && c.AiFriendlyName is { } f && f != c.FriendlyName) { c.FriendlyName = f; n++; }
             if (c.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Identifier || c.MeasurementContext is not null ||
                 (c.Semantic == ColumnSemantic.Measure && c.Aggregation == AggregationKind.None)) continue;
-            if (c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
+            if (!c.SemanticReviewed && c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
             // Changing a non-additive measure to SUM requires an explicit grain and unit decision.
-            if (c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }
+            if (!c.AggregationReviewed && c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }
         }
         if (approveDeclared)
         {

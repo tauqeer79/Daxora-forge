@@ -1,0 +1,21 @@
+{
+  "checks": [
+    "Reviewed semantic column name and description retained",
+    "Warehouse policies persisted",
+    "Reviewed entity refresh persisted",
+    "Destination scope preserved in designer",
+    "Plan contains three independent, ordered physical loads",
+    "Approved background generation completed",
+    "Permanent generated pipelines and deployment scenario returned"
+  ],
+  "run": "201754",
+  "job": "f69761c0-880b-4f53-ac39-dfed419ba122",
+  "schema": "designer_published_201754",
+  "generated_pipelines": [
+    "b953cfdf-a37e-46bf-8746-a5c25d0ce7b3",
+    "fdc8fc0c-926a-4084-9b92-4c9db0357049",
+    "d8825226-ffb8-40e5-8897-722f486b092c"
+  ],
+  "scenario": "e98a6bce-04e3-4382-9a3b-4f090ba69077",
+  "status": "passed"
+}

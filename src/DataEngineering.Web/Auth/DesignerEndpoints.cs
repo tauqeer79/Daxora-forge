@@ -10,6 +10,9 @@ namespace DataEngineering.Web.Auth;
 
 public static class DesignerEndpoints
 {
+    public sealed record ColumnEdit(DateTimeOffset Revision, string Source, string Name, string Description, ColumnSemantic Semantic, AggregationKind Aggregation, bool Include);
+    public sealed record WarehousePolicy(DateTimeOffset Revision, ModelStyle Style, WarehouseOrphanPolicy? Orphans, WarehouseTextPolicy? TextPolicy, bool Calendar);
+    public sealed record RefreshPolicy(DateTimeOffset Revision, WarehouseRefresh Refresh, string? Watermark, bool KeepHistory);
     public sealed record Revision(DateTimeOffset Expected);
     public sealed record OtherObject(Guid ConnectionId,string Path);
     public sealed record StepPrompt(PipelineDefinition Design,int Index,string Instruction);
@@ -117,7 +120,7 @@ public static class DesignerEndpoints
             var model = await models.GetAsync(id, ct);
             return Results.Ok(new { model,
                 canEdit = http.User.Can(Permission.ManagePipelines) && (http.User.UserId() == model.OwnerId || http.User.Can(Permission.ManageAllConnections)),
-                semantics = Enum.GetNames<ColumnSemantic>(), roles = Enum.GetNames<EntityRole>(), statuses = Enum.GetNames<RelationshipStatus>(), cardinalities = Enum.GetNames<Cardinality>(),
+                styles = Enum.GetNames<ModelStyle>(), orphans = Enum.GetNames<WarehouseOrphanPolicy>(), textPolicies = Enum.GetNames<WarehouseTextPolicy>(), refreshModes = Enum.GetNames<WarehouseRefresh>(), aggregations = Enum.GetNames<AggregationKind>(), semantics = Enum.GetNames<ColumnSemantic>(), roles = Enum.GetNames<EntityRole>(), statuses = Enum.GetNames<RelationshipStatus>(), cardinalities = Enum.GetNames<Cardinality>(),
                 composites = model.CompositeCandidates.Select(c => new { id = c.DecisionId, c.Source, c.Target, c.Columns, c.OrphanRows, c.Status, c.ComparedRows }) });
         });
         api.MapPut("/designer/models/{id:guid}/entities/{entityId:guid}", async (Guid id, Guid entityId, SaveEntity input,
@@ -134,6 +137,49 @@ public static class DesignerEndpoints
             entity.Grain = input.Grain;
             var saved = await models.SaveDesignAsync(model, ct, input.Revision);
             return Results.Ok(new { revision = saved.UpdatedAt });
+        });
+        api.MapPut("/designer/models/{id:guid}/policy", async (Guid id, WarehousePolicy input, ModelAppService models, CancellationToken ct) =>
+        {
+            var model = await models.GetAsync(id, ct);
+            if (input.Revision != model.UpdatedAt) return Results.Conflict("Reload the model before applying policies.");
+            if (!Enum.IsDefined(input.Style) || (input.Orphans is {} orphan && !Enum.IsDefined(orphan)) ||
+                (input.TextPolicy is {} text && !Enum.IsDefined(text))) return Results.BadRequest("Choose a supported warehouse policy.");
+            model.Style = input.Style;
+            model.OrphanPolicy = input.Orphans;
+            model.TextPolicy = input.TextPolicy;
+            model.IncludeCalendar = input.Calendar;
+            await models.SaveDesignAsync(model, ct, input.Revision);
+            return Results.NoContent();
+        });
+        api.MapPut("/designer/models/{id:guid}/entities/{entityId:guid}/refresh", async (Guid id, Guid entityId, RefreshPolicy input, ModelAppService models, CancellationToken ct) =>
+        {
+            var model = await models.GetAsync(id, ct);
+            if (input.Revision != model.UpdatedAt) return Results.Conflict("Reload the model before editing refresh.");
+            var entity = model.Entities.FirstOrDefault(e => e.Id == entityId);
+            if (entity is null) return Results.NotFound();
+            if (!Enum.IsDefined(input.Refresh) || (input.Watermark is {} watermark && !entity.Columns.Any(c => c.SourceName == watermark)) ||
+                (input.Refresh is WarehouseRefresh.IncrementalUpsert or WarehouseRefresh.IncrementalAppend && input.Watermark is null) ||
+                (input.KeepHistory && entity.Role != EntityRole.Dimension)) return Results.BadRequest("Choose a valid refresh policy, watermark and history setting.");
+            entity.Refresh = input.Refresh;
+            entity.WatermarkSource = input.Watermark;
+            entity.KeepHistory = input.KeepHistory;
+            await models.SaveDesignAsync(model, ct, input.Revision);
+            return Results.NoContent();
+        });
+        api.MapPut("/designer/models/{id:guid}/entities/{entityId:guid}/column", async (Guid id, Guid entityId, ColumnEdit input, ModelAppService models, CancellationToken ct) =>
+        {
+            var model = await models.GetAsync(id, ct);
+            if (input.Revision != model.UpdatedAt) return Results.Conflict("Reload the model before editing columns.");
+            var column = model.Entities.FirstOrDefault(e => e.Id == entityId)?.Columns.FirstOrDefault(c => c.SourceName == input.Source);
+            if (column is null) return Results.NotFound();
+            if (string.IsNullOrWhiteSpace(input.Name) || !Enum.IsDefined(input.Semantic) || !Enum.IsDefined(input.Aggregation)) return Results.BadRequest("Choose a business name, semantic type and aggregation.");
+            column.FriendlyName = input.Name;
+            column.Description = input.Description;
+            column.Semantic = input.Semantic;
+            column.Aggregation = input.Aggregation;
+            column.Include = input.Include;
+            await models.SaveDesignAsync(model, ct, input.Revision);
+            return Results.NoContent();
         });
         api.MapPost("/designer/models/{id:guid}/joins", async (Guid id, JoinEdit input, ModelAppService models, CancellationToken ct) =>
         {

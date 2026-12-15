@@ -96,7 +96,7 @@ public sealed class StepAssistant(PipelineAppService pipelines, ISettingsStore s
                 var hidden = await sensitive.PipelineColumnsAsync(before, prev.Columns.Select(c => c.Name).ToList(), ct);
                 for (var i = 0; i < prev.Columns.Count; i++)
                 {
-                    if (hidden.Contains(prev.Columns[i].Name)) continue;
+                    if (hidden.Contains(prev.Columns[i].Name) || prev.Columns[i].Sources.Any(hidden.Contains)) continue;
                     samples[prev.Columns[i].Name] = prev.Rows.Select(r => r[i] switch { null => "", DateTime d => d.ToString(d.TimeOfDay == TimeSpan.Zero ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm"), var v => Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "" })
                         .Where(v => v.Length > 0).Distinct().Take(3).Select(v => v.Length > 40 ? v[..40] : v).ToList();
                 }

@@ -96,7 +96,10 @@ public sealed class SensitiveDataService(AccessGuard guard, ICatalogRepository c
     public async Task<HashSet<string>> PipelineColumnsAsync(PipelineDefinition d, IReadOnlyList<string> names, CancellationToken ct = default)
     {
         var sourceNames = d.Columns.Select(c => c.SourceName).Concat(names).ToList();
-        var sensitive = new HashSet<string>(await ColumnsAsync(d.Source.ConnectionId, d.Source.IsQuery ? "(query)" : d.Source.ObjectPath, sourceNames, ct), StringComparer.OrdinalIgnoreCase);
+        // Free-form SQL can alias a protected column or combine several source objects.
+        // Without verified projection lineage, treat every result as restricted.
+        if (d.Source.IsQuery) return sourceNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var sensitive = new HashSet<string>(await ColumnsAsync(d.Source.ConnectionId, d.Source.ObjectPath, sourceNames, ct), StringComparer.OrdinalIgnoreCase);
         foreach (var m in d.Columns.Where(m => sensitive.Contains(m.SourceName))) sensitive.Add(m.TargetName.Trim());
         var steps = d.Steps.Concat(d.Branches.Where(b => b.Enabled).SelectMany(b => b.Steps));
         var objects = steps.Where(s => s.Enabled && s.Other is { BranchId: null }).Select(s => s.Other!)

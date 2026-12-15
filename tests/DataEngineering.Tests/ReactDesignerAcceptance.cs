@@ -64,6 +64,10 @@ internal static class ReactDesignerAcceptance
         Assert.True(!Equals(masked.Rows[0][0],preview.Rows[0][0]),"output values are masked");
         Assert.True(Equals(masked.Rows[0][1],42),"unrelated measure remains visible");
         Assert.True(Equals(preview.Rows[0][0],"customer@example.invalid"),"preview input is immutable");
+        pipeline.Source.Query = "SELECT email AS alias, count AS amount FROM contacts";
+        var (queryPreview, queryNames) = await h.Get<SensitiveDataService>().ApplyAsync(pipeline,preview);
+        Assert.True(queryNames.SequenceEqual(["Copy", "Quantity"]), "opaque SQL projection has no verified safe lineage");
+        Assert.True(!Equals(queryPreview.Rows[0][1],42), "unproven SQL aliases stay masked for viewers");
     }
 }
 

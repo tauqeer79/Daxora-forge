@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "case": "compensation",
+  "repeat": 1,
+  "prompt_sha256": "899e059f5af638a15103464d4f1d99ec13888777d0dbcf088b412965916f62bc",
+  "id": "chatcmpl-9a7ed86ac9f5cb69",
+  "served_model": "Qwen/Qwen3.8-27B-FP8",
+  "provider": null,
+  "usage": {
+    "prompt_tokens": 765,
+    "total_tokens": 1815,
+    "completion_tokens": 1050,
+    "prompt_tokens_details": null
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\":\"sum each fact independently before joining department totals\",\"clean\":\"drop transactions with any missing attribute\",\"design\":\"separate payroll and benefit facts with a shared department\",\"grain\":\"slip\",\"label\":\"Gross Pay Amount\",\"meaning\":\"gross_amount is pay for one payroll line\",\"parent\":\"department\",\"refresh\":\"full refresh until a reliable change position is established\",\"role\":\"Fact\",\"shared\":\"department\"}",
+  "seconds": 6.531
+}

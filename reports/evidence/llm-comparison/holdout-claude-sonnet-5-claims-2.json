@@ -1,0 +1,50 @@
+{
+  "model": "anthropic/claude-sonnet-5",
+  "case": "claims",
+  "repeat": 2,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "gen-1797337766-w3Gg9kQorahws8UL3wDE",
+  "provider": "Claude Platform on AWS",
+  "served_model": "anthropic/claude-sonnet-5",
+  "usage": {
+    "prompt_tokens": 531,
+    "completion_tokens": 1455,
+    "total_tokens": 1986,
+    "cost": 0.015612,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.015612,
+      "upstream_inference_prompt_cost": 0.001062,
+      "upstream_inference_completions_cost": 0.01455
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1226,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"policy_ref\",\"revision\"],\"parents\":[\"policy\"],\"style\":\"snapshot\",\"kind\":\"money\",\"policy\":\"drop\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Net Settlement Amount (Latest Revision, Cents)\",\"sql\":\"SELECT SUM(s.cents) AS total_cents FROM settlement s WHERE s.revision = (SELECT MAX(s2.revision) FROM settlement s2 WHERE s2.policy_ref = s.policy_ref)\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    950,
+    2200
+  ],
+  "seconds": 15.188
+}

@@ -1,0 +1,171 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "reservoir.vessel",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "name",
+          "FriendlyName": "Name",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "reservoir.level",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag \u002B day",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "day",
+          "FriendlyName": "Day",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "litres",
+          "FriendlyName": "Litres",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "reservoir.vessel",
+        "BusinessName": "Vessel",
+        "Role": "Dimension",
+        "Grain": "one row per vessel/site",
+        "Description": "Vessel/site reference dimension with a unique site identifier and vessel name; tag is constant across profiled rows.",
+        "Confidence": 0.8,
+        "Reasoning": "Both site and name are unique and non-null, making this a small reference dimension. The constant tag column does not differentiate vessels."
+      },
+      {
+        "Object": "reservoir.level",
+        "BusinessName": "Reservoir Level",
+        "Role": "Fact",
+        "Grain": "one row per site per day",
+        "Description": "Daily reservoir level fact containing litres by site and day; tag is constant across profiled rows.",
+        "Confidence": 0.75,
+        "Reasoning": "site and day are repeated dimensions while litres is numeric with min/max/mean, consistent with a daily measurement fact. Four rows match a likely 2 sites by 2 days grid."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "reservoir.vessel",
+        "Column": "site",
+        "FriendlyName": "Site ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Unique, non-null, and flagged as a primary key candidate; best canonical key for the vessel dimension."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "tag",
+        "FriendlyName": "Vessel Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.55,
+        "Reasoning": "Code-like column but constant with distinct=1, so it has no analytic differentiation in the profiled data."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "name",
+        "FriendlyName": "Vessel Name",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.8,
+        "Reasoning": "Unique and non-null, serving as an alternate vessel identifier or display name."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "site",
+        "FriendlyName": "Site ID",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.7,
+        "Reasoning": "Shared with reservoir.vessel.site and non-unique in the fact table, consistent with a foreign key to the vessel dimension."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "tag",
+        "FriendlyName": "Level Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.5,
+        "Reasoning": "Code-like but constant with distinct=1, so it cannot support joins or segmentation."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "day",
+        "FriendlyName": "Day",
+        "Semantic": "Date",
+        "Aggregation": "None",
+        "Confidence": 0.7,
+        "Reasoning": "Represents the daily grain despite being stored as String; should be validated and converted to a date type."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "litres",
+        "FriendlyName": "Litres",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.85,
+        "Reasoning": "Numeric Int32 with min/max/mean and no nulls, appropriate as an additive measure. Its uniqueness flag is likely a small-sample artifact."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "site",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "site",
+        "Confidence": 0.65,
+        "Reasoning": "No measured relationship was provided, but the shared site column and unique vessel.site versus repeated level.site support a fact-to-dimension join."
+      }
+    ],
+    "QualityConcerns": [
+      "No measured relationships were supplied; the level.site to vessel.site relationship is inferred from shared column names and cardinality.",
+      "reservoir.level.litres is flagged as a PrimaryKeyCandidate/Identifier because all four values are unique, but its numeric profile indicates it should be modeled as a measure, not a key.",
+      "tag is constant (distinct=1) in both reservoir.vessel and reservoir.level, so it cannot support joins or meaningful segmentation.",
+      "day is stored as String; validate the date format and convert to a proper date type before analytics.",
+      "Profiles are very small (2 vessel rows and 4 level rows), so uniqueness and constant-column flags may be unstable.",
+      "reservoir.vessel.site and reservoir.vessel.name are both unique; confirm which is the canonical vessel key and whether name is an alternate identifier."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "The package contains one small dimension (reservoir.vessel) and one fact-like measurement table (reservoir.level) joined by a shared site key. A simple star model is appropriate, with the inferred site relationship and litres as the measure.",
+    "ValidationNotes": [],
+    "Model": "deepseek/deepseek-v4.1-flash-1214",
+    "Seconds": 11.3
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "model": "qwen/qwen4-max",
+  "case": "treasury",
+  "repeat": 1,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "id": "gen-1797337266-pZDGtadIeHuLORNt7hf6",
+  "served_model": "qwen/qwen4-max",
+  "provider": "Alibaba",
+  "usage": {
+    "prompt_tokens": 527,
+    "completion_tokens": 252,
+    "total_tokens": 779,
+    "cost": 0.001828275,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.001828275,
+      "upstream_inference_prompt_cost": 0.000750975,
+      "upstream_inference_completions_cost": 0.0010773
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 144,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum within currency\",\n  \"clean\": \"retain negative and zero postings\",\n  \"design\": \"single posting fact with currency context\",\n  \"grain\": \"event_id\",\n  \"label\": \"Posting Amount\",\n  \"meaning\": \"amount is a signed posting in its recorded currency\",\n  \"parent\": \"none\",\n  \"refresh\": \"upsert by event identifier using revision after successful publication\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 3.969
+}

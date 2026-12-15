@@ -1,0 +1,50 @@
+{
+  "model": "openai/gpt-5.4-mini",
+  "case": "reservoir",
+  "repeat": 1,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "gen-1797337572-mCt4gvoGhokpqCSsnGA3",
+  "provider": "OpenAI",
+  "served_model": "openai/gpt-5.4-mini",
+  "usage": {
+    "prompt_tokens": 335,
+    "completion_tokens": 82,
+    "total_tokens": 417,
+    "cost": 0.00062025,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00062025,
+      "upstream_inference_prompt_cost": 0.00025125,
+      "upstream_inference_completions_cost": 0.000369
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"site\",\"tag\",\"day\"],\"parents\":[\"vessel\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"drop\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"as_of\",\"friendly_name\":\"Stored volume litres\",\"sql\":\"SELECT l.litres FROM level AS l WHERE l.day = '2026-03-02'\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": false,
+    "refresh": false,
+    "grain": true,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 1.671
+}

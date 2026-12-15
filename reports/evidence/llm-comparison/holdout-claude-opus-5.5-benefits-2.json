@@ -1,0 +1,35 @@
+{
+  "model": "anthropic/claude-opus-5.5",
+  "case": "benefits",
+  "repeat": 2,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "gen-1797337862-TgeVCzp2NCbRq2c9jA6J",
+  "provider": "Claude Platform on AWS",
+  "served_model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "prompt_tokens": 533,
+    "completion_tokens": 748,
+    "total_tokens": 1281,
+    "cost": 0.017092,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.017092,
+      "upstream_inference_prompt_cost": 0.002132,
+      "upstream_inference_completions_cost": 0.01496
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 256,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "```json\n{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[\"program\"],\"style\":\"multiple_facts\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Total Benefit Entitlement (Cents)\",\"sql\":\"SELECT COALESCE(SUM(e.cents), 0) AS total_entitlement_cents FROM entitlement AS e\"}\n```\n\n- **Role and grain:** `entitlement` is a fact table with one row per entitlement, keyed by `id`.\n- **Parent:** Its parent dimension is `program`, through the declared foreign key `program_ref`.\n- **Style:** Entitlements and funding are separate financial events at different grains, so this is a multiple-facts design. The funding rows refer to entitlements, but they are a separate fact.\n- **Measure:** `cents` is a signed money amount. It is summed directly from the entitlement table.\n- **Why there is no join to funding:** Joining would repeat each entitlement once per funding row and inflate the total. It would also risk dropping entitlements that have no funding, and those must count.\n- **Repeated values:** Equal cent values across rows are separate entitlements, so they are all kept. The profile shows 2 distinct values across 3 rows.\n- **Refresh:** There is no update or correction contract, so a full refresh is assumed.\n- **Empty table:** `COALESCE` makes the query return 0 instead of NULL when there are no rows.",
+  "error": "Expecting value: line 1 column 1 (char 0)",
+  "seconds": 8.016
+}

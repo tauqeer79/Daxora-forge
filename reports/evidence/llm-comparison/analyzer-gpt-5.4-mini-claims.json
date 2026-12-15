@@ -1,0 +1,212 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "claims.policy",
+      "Role": "Reference",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "class",
+          "FriendlyName": "Class",
+          "Semantic": "Code",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.settlement",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "policy_ref",
+          "FriendlyName": "Policy Ref",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "revision",
+          "FriendlyName": "Revision",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.review",
+      "Role": "Reference",
+      "Grain": "one row per seq",
+      "Columns": [
+        {
+          "SourceName": "seq",
+          "FriendlyName": "Seq",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "settlement_ref",
+          "FriendlyName": "Settlement Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        }
+      ]
+    }
+  ],
+  "Relationships": [
+    {
+      "From": "claims.review",
+      "To": "claims.settlement"
+    }
+  ],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "claims.policy",
+        "BusinessName": "Policy",
+        "Role": "Dimension",
+        "Grain": "one row per policy",
+        "Description": "Reference-style policy lookup with one profiled row and a single class code.",
+        "Confidence": 0.97,
+        "Reasoning": "The object is tiny, has no duplicate rows, and its only non-identifier column is a code-like attribute. That profile fits a dimension far better than a fact table."
+      },
+      {
+        "Object": "claims.settlement",
+        "BusinessName": "Settlement",
+        "Role": "Fact",
+        "Grain": "one row per settlement revision",
+        "Description": "Transaction fact capturing settlement amounts by policy and revision.",
+        "Confidence": 0.96,
+        "Reasoning": "The table has a surrogate identifier, a policy reference, a revision number, and a numeric cents field that varies across rows. That combination is characteristic of an atomic fact table with a measurable amount."
+      },
+      {
+        "Object": "claims.review",
+        "BusinessName": "Review",
+        "Role": "Fact",
+        "Grain": "one row per review sequence",
+        "Description": "Event fact for review records that point to settlements.",
+        "Confidence": 0.91,
+        "Reasoning": "The object contains a unique sequence identifier and a settlement reference, with one row per observed review event. It is transaction-like and should sit on the fact side, even though it is small."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "claims.policy",
+        "Column": "id",
+        "FriendlyName": "Policy ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.99,
+        "Reasoning": "This column is unique, non-null, and flagged as an Identifier. It is the natural key for the policy dimension."
+      },
+      {
+        "Object": "claims.policy",
+        "Column": "class",
+        "FriendlyName": "Policy Class",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "The field is a single distinct string value in the profile and is flagged as Code and Dimension. It reads as a categorical descriptor rather than a measure."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "id",
+        "FriendlyName": "Settlement ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.99,
+        "Reasoning": "This is unique and non-null across all profiled rows and is a primary key candidate. It should identify each settlement row."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "policy_ref",
+        "FriendlyName": "Policy ID",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.98,
+        "Reasoning": "The name indicates a reference to policy, and the measured relationship is consistent with a foreign key pattern. Its values are not unique, which is expected for a many-to-one link."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "revision",
+        "FriendlyName": "Revision",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.88,
+        "Reasoning": "The column is unique within the profiled settlement rows and flagged as an identifier. It likely acts as part of the business grain or a versioning attribute rather than a measure."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "cents",
+        "FriendlyName": "Settlement Amount (Cents)",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.99,
+        "Reasoning": "This is a numeric transactional amount with positive and negative values across rows. It should aggregate by sum for analytics."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "seq",
+        "FriendlyName": "Review Sequence",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.99,
+        "Reasoning": "The column is unique and non-null, making it a strong row identifier. It is the best candidate for the review grain key."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "settlement_ref",
+        "FriendlyName": "Settlement ID",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.98,
+        "Reasoning": "The measured relationship confirms it points to claims.settlement.id with full coverage. It should be modeled as a foreign key to the settlement fact."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "claims.review",
+        "FromColumn": "settlement_ref",
+        "ToObject": "claims.settlement",
+        "ToColumn": "id",
+        "Confidence": 1,
+        "Reasoning": "This relationship was measured deterministically with 100% coverage, ManyToOne cardinality, and a unique target. It is a confirmed foreign key link."
+      },
+      {
+        "FromObject": "claims.settlement",
+        "FromColumn": "policy_ref",
+        "ToObject": "claims.policy",
+        "ToColumn": "id",
+        "Confidence": 0.82,
+        "Reasoning": "The column name strongly indicates a policy reference, and the profile shows repeated values consistent with many settlements per policy. While not directly measured here, it is the most plausible join path using existing columns."
+      }
+    ],
+    "QualityConcerns": [
+      "claims.policy has only 1 profiled row and only 1 distinct class value, so the dimension may be underrepresented in the sample.",
+      "claims.settlement.policy_ref has 2 distinct values but there is no measured relationship provided to confirm referential integrity to claims.policy.id.",
+      "claims.review has only 3 profiled rows, so the grain and key patterns are based on a very small sample."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "The data naturally organizes into transactional facts with referenced dimensions: claims.settlement as the main fact, claims.policy as a dimension, and claims.review as another event fact linked to settlements. A star style best supports analytics here, with straightforward foreign keys and additive measures.",
+    "ValidationNotes": [],
+    "Model": "openai/gpt-5.4-mini",
+    "Seconds": 7.4
+  }
+}

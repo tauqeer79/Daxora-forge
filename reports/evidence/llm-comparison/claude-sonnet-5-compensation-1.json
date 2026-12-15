@@ -1,0 +1,35 @@
+{
+  "model": "anthropic/claude-sonnet-5",
+  "case": "compensation",
+  "repeat": 1,
+  "prompt_sha256": "899e059f5af638a15103464d4f1d99ec13888777d0dbcf088b412965916f62bc",
+  "id": "gen-1797337760-z9V1LzdorQdGIC7Ebecb",
+  "served_model": "anthropic/claude-sonnet-5",
+  "provider": "Claude Platform on AWS",
+  "usage": {
+    "prompt_tokens": 1210,
+    "completion_tokens": 424,
+    "total_tokens": 1634,
+    "cost": 0.00666,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00666,
+      "upstream_inference_prompt_cost": 0.00242,
+      "upstream_inference_completions_cost": 0.00424
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 256,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum each fact independently before joining department totals\",\n  \"clean\": \"drop transactions with any missing attribute\",\n  \"design\": \"separate payroll and benefit facts with a shared department\",\n  \"grain\": \"slip\",\n  \"label\": \"Gross Pay Amount\",\n  \"meaning\": \"gross_amount is pay for one payroll line\",\n  \"parent\": \"department\",\n  \"refresh\": \"advance a watermark before publishing data\",\n  \"role\": \"Fact\",\n  \"shared\": \"department\"\n}",
+  "seconds": 5.078
+}

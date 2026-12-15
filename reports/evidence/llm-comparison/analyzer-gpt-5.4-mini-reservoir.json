@@ -1,0 +1,168 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "reservoir.vessel",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "name",
+          "FriendlyName": "Name",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "reservoir.level",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag \u002B day",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "day",
+          "FriendlyName": "Day",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "litres",
+          "FriendlyName": "Litres",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "reservoir.vessel",
+        "BusinessName": "Reservoir Vessel",
+        "Role": "Dimension",
+        "Grain": "one row per site",
+        "Description": "Lookup table for vessel/site attributes. It appears to identify each site uniquely and carries a constant tag attribute.",
+        "Confidence": 0.95,
+        "Reasoning": "Both site and name are unique with no nulls and the table has only 2 rows, indicating a small master/reference-like entity. Since site is flagged as an identifier and unique, the most natural analytic role is a dimension."
+      },
+      {
+        "Object": "reservoir.level",
+        "BusinessName": "Reservoir Level",
+        "Role": "Fact",
+        "Grain": "one row per site, day, and litres measurement",
+        "Description": "Measurement table storing reservoir level observations by site and day, with litres as the numeric measure.",
+        "Confidence": 0.98,
+        "Reasoning": "The table contains a numeric litres column with distinct values across all rows and contextual fields site, tag, and day, which matches an observation fact. The complete scan and zero duplicate rows support using it as the transactional measurement table."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "reservoir.vessel",
+        "Column": "site",
+        "FriendlyName": "Site",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.98,
+        "Reasoning": "It is null-free, unique, and explicitly flagged as a PrimaryKeyCandidate and Identifier, making it the natural row key."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "tag",
+        "FriendlyName": "Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.86,
+        "Reasoning": "The column is constant across all rows and flagged as Code/Constant, so it behaves like a descriptive code rather than a measure."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "name",
+        "FriendlyName": "Name",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.72,
+        "Reasoning": "It is unique and null-free, so it can identify rows, although the semantic meaning is more descriptive than a conventional business key."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "site",
+        "FriendlyName": "Site",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.96,
+        "Reasoning": "It matches the identifier pattern of reservoir.vessel.site and is the natural link from measurements to the site dimension."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "tag",
+        "FriendlyName": "Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.85,
+        "Reasoning": "The column is constant and flagged as Code/Constant, which indicates a categorical attribute used for filtering or classification."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "day",
+        "FriendlyName": "Day",
+        "Semantic": "Date",
+        "Aggregation": "None",
+        "Confidence": 0.93,
+        "Reasoning": "The column represents the observation date grain and should be modeled as a date-like attribute for time analysis."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "litres",
+        "FriendlyName": "Litres",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.99,
+        "Reasoning": "This is the only numeric measure, with values ranging from 60 to 90 and unique across rows, which makes it the primary additive metric."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "site",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "site",
+        "Confidence": 0.95,
+        "Reasoning": "reservoir.level.site and reservoir.vessel.site share the same name and reservoir.vessel.site is unique, making this the expected many-to-one dimension join."
+      }
+    ],
+    "QualityConcerns": [
+      "reservoir.vessel and reservoir.level both contain a constant tag column, which may indicate a low-value attribute or a placeholder field.",
+      "reservoir.vessel has only 2 profiled rows, so the uniqueness and role assessment is based on a very small dataset.",
+      "reservoir.level.day is stored as String(max) rather than a typed date, so downstream modeling may require parsing or validation."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "reservoir.level functions as the central fact table and reservoir.vessel is a lookup dimension joined on site. The data naturally fits a simple star schema with one fact and one conformed dimension.",
+    "ValidationNotes": [],
+    "Model": "openai/gpt-5.4-mini",
+    "Seconds": 7
+  }
+}

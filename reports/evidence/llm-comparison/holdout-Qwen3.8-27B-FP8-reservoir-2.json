@@ -1,0 +1,33 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "case": "reservoir",
+  "repeat": 2,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "chatcmpl-98c4fc2dab69d51f",
+  "provider": null,
+  "served_model": "Qwen/Qwen3.8-27B-FP8",
+  "usage": {
+    "prompt_tokens": 342,
+    "total_tokens": 1267,
+    "completion_tokens": 925,
+    "prompt_tokens_details": null
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"site\",\"tag\",\"day\"],\"parents\":[\"vessel\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep\",\"refresh\":\"upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Stored Volume (Litres)\",\"sql\":\"SELECT SUM(litres) AS total_stored_volume_litres FROM level WHERE day = '2026-03-02'\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": false,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 6.625
+}

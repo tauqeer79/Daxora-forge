@@ -1,0 +1,35 @@
+{
+  "model": "google/gemini-3.1-pro-preview",
+  "case": "treasury",
+  "repeat": 2,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "id": "gen-1797337929-aFXfy4ErCpQuucY3Drdq",
+  "served_model": "google/gemini-3.1-pro-preview",
+  "provider": "Google",
+  "usage": {
+    "prompt_tokens": 519,
+    "completion_tokens": 1091,
+    "total_tokens": 1610,
+    "cost": 0.01413,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.01413,
+      "upstream_inference_prompt_cost": 0.001038,
+      "upstream_inference_completions_cost": 0.013092
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 985,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum within currency\",\n  \"clean\": \"retain negative and zero postings\",\n  \"design\": \"single posting fact with currency context\",\n  \"grain\": \"event_id\",\n  \"label\": \"Posting Amount\",\n  \"meaning\": \"amount is a signed posting in its recorded currency\",\n  \"parent\": \"none\",\n  \"refresh\": \"upsert by event identifier using revision after successful publication\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 10.984
+}

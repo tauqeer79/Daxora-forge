@@ -1,0 +1,50 @@
+{
+  "model": "openai/gpt-5.5",
+  "case": "fleet",
+  "repeat": 2,
+  "prompt_sha256": "6b9f30980b18860047e762c02ae5ddad5d1fb15f486e548a5f906f9ee346bb54",
+  "id": "gen-1797337953-sOAmxV6N92blQ1bTU6pO",
+  "provider": "OpenAI",
+  "served_model": "openai/gpt-5.5",
+  "usage": {
+    "prompt_tokens": 288,
+    "completion_tokens": 610,
+    "total_tokens": 898,
+    "cost": 0.01974,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.01974,
+      "upstream_inference_prompt_cost": 0.00144,
+      "upstream_inference_completions_cost": 0.0183
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 516,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"capacity.code\",\"capacity.day\"],\"parents\":[\"route\",\"day\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep repeated numeric observations\",\"refresh\":\"upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Total offered seat capacity\",\"sql\":\"SELECT SUM(c.seats) AS total_offered_seat_capacity FROM capacity AS c WHERE c.day = '2026-03-02'\"}",
+  "checks": {
+    "role": true,
+    "parents": false,
+    "style": true,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": false,
+    "aggregation": false,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    220,
+    270
+  ],
+  "seconds": 9.672
+}

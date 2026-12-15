@@ -1,0 +1,50 @@
+{
+  "model": "openai/gpt-5.5",
+  "case": "freight",
+  "repeat": 1,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "gen-1797337947-tBTIzDqd4S8aqhn4ndHF",
+  "provider": "OpenAI",
+  "served_model": "openai/gpt-5.5",
+  "usage": {
+    "prompt_tokens": 320,
+    "completion_tokens": 611,
+    "total_tokens": 931,
+    "cost": 0.01993,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.01993,
+      "upstream_inference_prompt_cost": 0.0016,
+      "upstream_inference_completions_cost": 0.01833
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 516,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"charge.line\"],\"parents\":[\"depot\"],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep repeated numeric observations\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Extended freight charge in cents\",\"sql\":\"SELECT SUM(units * rate_cents) AS extended_freight_charge_cents FROM charge WHERE units IS NOT NULL AND rate_cents IS NOT NULL\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    310,
+    450
+  ],
+  "seconds": 8.422
+}

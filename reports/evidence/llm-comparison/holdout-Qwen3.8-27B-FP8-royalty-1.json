@@ -1,0 +1,33 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "case": "royalty",
+  "repeat": 1,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "chatcmpl-8c640e9ce2097a1e",
+  "provider": null,
+  "served_model": "Qwen/Qwen3.8-27B-FP8",
+  "usage": {
+    "prompt_tokens": 357,
+    "total_tokens": 2369,
+    "completion_tokens": 2012,
+    "prompt_tokens_details": null
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[],\"style\":\"snapshot\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Recognized Royalties (cents)\",\"sql\":\"SELECT SUM(cents) AS recognized_royalties_cents FROM statement WHERE month = '2026-03'\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1800,
+    1700
+  ],
+  "seconds": 12.953
+}

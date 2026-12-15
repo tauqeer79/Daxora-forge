@@ -1,0 +1,214 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "claims.policy",
+      "Role": "Reference",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "class",
+          "FriendlyName": "Class",
+          "Semantic": "Code",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.settlement",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "policy_ref",
+          "FriendlyName": "Policy Ref",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "revision",
+          "FriendlyName": "Revision",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.review",
+      "Role": "Reference",
+      "Grain": "one row per seq",
+      "Columns": [
+        {
+          "SourceName": "seq",
+          "FriendlyName": "Seq",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "settlement_ref",
+          "FriendlyName": "Settlement Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        }
+      ]
+    }
+  ],
+  "Relationships": [
+    {
+      "From": "claims.review",
+      "To": "claims.settlement"
+    }
+  ],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "claims.policy",
+        "BusinessName": "Policy",
+        "Role": "Dimension",
+        "Grain": "one row per policy",
+        "Description": "Policy master dimension holding the policy identifier and class code.",
+        "Confidence": 0.8,
+        "Reasoning": "Only one row with a unique id and a single class code, which is characteristic of a small reference/dimension table rather than a transactional fact."
+      },
+      {
+        "Object": "claims.settlement",
+        "BusinessName": "Claim Settlement",
+        "Role": "Fact",
+        "Grain": "one row per settlement revision",
+        "Description": "Settlement transactions with a monetary amount in cents, linked to a policy and versioned by revision.",
+        "Confidence": 0.85,
+        "Reasoning": "Contains a unique id, a foreign-key-like policy_ref, a revision counter, and a numeric cents amount that is additive, which is the signature of a fact table."
+      },
+      {
+        "Object": "claims.review",
+        "BusinessName": "Claim Review",
+        "Role": "Fact",
+        "Grain": "one row per review event",
+        "Description": "Factless review events that reference a settlement via settlement_ref.",
+        "Confidence": 0.7,
+        "Reasoning": "Has a unique sequence key and a many-to-one reference to settlement with no descriptive attributes, so it behaves as a factless fact/event table rather than a dimension."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "claims.policy",
+        "Column": "id",
+        "FriendlyName": "Policy ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "Unique, non-null integer with distinct equal to row count, clearly the policy primary key."
+      },
+      {
+        "Object": "claims.policy",
+        "Column": "class",
+        "FriendlyName": "Policy Class",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.8,
+        "Reasoning": "A single distinct string code describing the policy category, suitable as a dimension attribute."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "id",
+        "FriendlyName": "Settlement ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "Unique, non-null integer flagged as a primary key candidate, identifying each settlement row."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "policy_ref",
+        "FriendlyName": "Policy Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.7,
+        "Reasoning": "Non-unique integer referencing policy.id, but the observed value 999 does not match the single policy id of 1, so referential integrity is uncertain."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "revision",
+        "FriendlyName": "Settlement Revision",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.65,
+        "Reasoning": "A small integer version counter (1-3) that is unique only because of the tiny sample; it is a version attribute rather than a business key."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "cents",
+        "FriendlyName": "Settlement Amount (Cents)",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.9,
+        "Reasoning": "Additive integer monetary amount in cents, including negative values, which is the primary measure of the settlement fact."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "seq",
+        "FriendlyName": "Review Sequence",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Unique, non-null integer flagged as a primary key candidate, identifying each review event."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "settlement_ref",
+        "FriendlyName": "Settlement Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Non-unique integer that maps many-to-one to claims.settlement.id with full coverage, clearly a foreign key."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "claims.review",
+        "FromColumn": "settlement_ref",
+        "ToObject": "claims.settlement",
+        "ToColumn": "id",
+        "Confidence": 0.95,
+        "Reasoning": "Measured many-to-one relationship with 100% coverage and a unique target, confirming review events attach to settlements."
+      },
+      {
+        "FromObject": "claims.settlement",
+        "FromColumn": "policy_ref",
+        "ToObject": "claims.policy",
+        "ToColumn": "id",
+        "Confidence": 0.6,
+        "Reasoning": "policy_ref is named and shaped as a policy key, but the observed value 999 has no matching policy id, so the relationship is intended but not fully enforced."
+      }
+    ],
+    "QualityConcerns": [
+      "All three objects have very small row counts (1, 3, 3), so distinctness, uniqueness, and distribution statistics are not reliable for modeling decisions.",
+      "claims.settlement.policy_ref contains a value (999) that does not match any claims.policy.id (only id=1 exists), indicating a potential orphan foreign key.",
+      "claims.settlement.cents includes negative values (-300), so consumers must decide whether negatives are valid adjustments or data errors.",
+      "claims.settlement.revision appears unique only because of the tiny sample; it should not be treated as a primary key without larger-volume validation.",
+      "No date or timestamp columns exist in any object, so the model cannot support time-based analysis or slowly changing dimension tracking."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "A central settlement fact can join directly to a policy dimension and a factless review fact, with only two simple many-to-one relationships and no need for snowflaking or aggregate layers.",
+    "ValidationNotes": [],
+    "Model": "deepseek/deepseek-v4.1-flash-1214",
+    "Seconds": 9.2
+  }
+}

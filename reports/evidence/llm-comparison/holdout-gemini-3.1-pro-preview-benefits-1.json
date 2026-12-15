@@ -1,0 +1,50 @@
+{
+  "model": "google/gemini-3.1-pro-preview",
+  "case": "benefits",
+  "repeat": 1,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "gen-1797337964-pdYG92q0jnRIcQPaK7gG",
+  "provider": "Google",
+  "served_model": "google/gemini-3.1-pro-preview",
+  "usage": {
+    "prompt_tokens": 347,
+    "completion_tokens": 728,
+    "total_tokens": 1075,
+    "cost": 0.00943,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00943,
+      "upstream_inference_prompt_cost": 0.000694,
+      "upstream_inference_completions_cost": 0.008736
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 624,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\n    \"id\"\n  ],\n  \"parents\": [\n    \"program\"\n  ],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Total Entitlement Cents\",\n  \"sql\": \"SELECT cents FROM entitlement\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 7.922
+}

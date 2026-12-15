@@ -1,0 +1,8 @@
+{
+  "model": "qwen/qwen4-max",
+  "case": "purchasing",
+  "repeat": 1,
+  "prompt_sha256": "ede03f01375a25af422887d9b897098445e0fc6dff9175383aa6481633e2aa0e",
+  "error": "The read operation timed out",
+  "seconds": 120.359
+}

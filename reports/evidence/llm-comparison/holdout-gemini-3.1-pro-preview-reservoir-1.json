@@ -1,0 +1,50 @@
+{
+  "model": "google/gemini-3.1-pro-preview",
+  "case": "reservoir",
+  "repeat": 1,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "gen-1797337957-rq5SUc9VgxdjMGqiHMTj",
+  "provider": "Google",
+  "served_model": "google/gemini-3.1-pro-preview",
+  "usage": {
+    "prompt_tokens": 350,
+    "completion_tokens": 524,
+    "total_tokens": 874,
+    "cost": 0.006988,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.006988,
+      "upstream_inference_prompt_cost": 0.0007,
+      "upstream_inference_completions_cost": 0.006288
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 409,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\n    \"site\",\n    \"tag\",\n    \"day\"\n  ],\n  \"parents\": [\n    \"vessel\"\n  ],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"keep\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"as_of\",\n  \"friendly_name\": \"Litres\",\n  \"sql\": \"SELECT litres FROM level\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 7.031
+}

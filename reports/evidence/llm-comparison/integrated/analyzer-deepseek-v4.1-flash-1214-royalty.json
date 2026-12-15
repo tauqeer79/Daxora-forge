@@ -1,0 +1,238 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "royalty.work",
+      "Role": "Dimension",
+      "Grain": "one row per code",
+      "Columns": [
+        {
+          "SourceName": "code",
+          "FriendlyName": "Code",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "title",
+          "FriendlyName": "Title",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "royalty.statement",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "month",
+          "FriendlyName": "Month",
+          "Semantic": "Code",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "royalty.allocation",
+      "Role": "Bridge",
+      "Grain": "one row per seq",
+      "Columns": [
+        {
+          "SourceName": "seq",
+          "FriendlyName": "Seq",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "statement_ref",
+          "FriendlyName": "Statement Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "work_ref",
+          "FriendlyName": "Work Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [
+    {
+      "From": "royalty.allocation",
+      "To": "royalty.statement"
+    },
+    {
+      "From": "royalty.allocation",
+      "To": "royalty.work"
+    },
+    {
+      "From": "royalty.statement",
+      "To": "royalty.allocation"
+    }
+  ],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "royalty.work",
+        "BusinessName": "Royalty Work",
+        "Role": "Dimension",
+        "Grain": "one row per work code",
+        "Description": "Work reference dimension containing the work code and title used by royalty allocations.",
+        "Confidence": 0.96,
+        "Reasoning": "The declared primary key is code, code is unique and non-null, and allocation.work_ref maps to work.code with full coverage."
+      },
+      {
+        "Object": "royalty.statement",
+        "BusinessName": "Royalty Statement",
+        "Role": "Fact",
+        "Grain": "one row per statement id",
+        "Description": "Signed recognized royalty statement header at statement grain, with statement month and statement-level cents.",
+        "Confidence": 0.93,
+        "Reasoning": "id is a unique non-null primary key and cents is a numeric financial measure; this is a separate header grain from allocation detail."
+      },
+      {
+        "Object": "royalty.allocation",
+        "BusinessName": "Royalty Allocation",
+        "Role": "Fact",
+        "Grain": "one row per allocation seq",
+        "Description": "Royalty allocation detail at allocation grain, linking each allocation to a statement and a work with allocation-level cents.",
+        "Confidence": 0.94,
+        "Reasoning": "seq is a unique non-null primary key, statement_ref and work_ref are foreign keys with full coverage, and cents is a numeric financial measure."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "royalty.work",
+        "Column": "code",
+        "FriendlyName": "Work Code",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.98,
+        "Reasoning": "Declared primary key, unique and non-null, and referenced by allocation.work_ref."
+      },
+      {
+        "Object": "royalty.work",
+        "Column": "title",
+        "FriendlyName": "Work Title",
+        "Semantic": "Attribute",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Descriptive text attribute for the work; unique in the small sample but not the declared key."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "id",
+        "FriendlyName": "Statement ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.98,
+        "Reasoning": "Declared primary key, unique and non-null, and referenced by allocation.statement_ref."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "month",
+        "FriendlyName": "Statement Month",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.82,
+        "Reasoning": "String month code used for grouping statements; it is not a full date and should not be aggregated."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "cents",
+        "FriendlyName": "Statement Cents",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.9,
+        "Reasoning": "Numeric financial amount at statement grain; summing across statements is meaningful, but it should not be combined with allocation cents in the same aggregate."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "seq",
+        "FriendlyName": "Allocation Sequence",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.98,
+        "Reasoning": "Declared primary key and unique non-null allocation identifier."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "statement_ref",
+        "FriendlyName": "Statement Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.98,
+        "Reasoning": "Maps to royalty.statement.id with full coverage and many-to-one cardinality."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "work_ref",
+        "FriendlyName": "Work Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.98,
+        "Reasoning": "Maps to royalty.work.code with full coverage and many-to-one cardinality."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "cents",
+        "FriendlyName": "Allocation Cents",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.9,
+        "Reasoning": "Numeric financial amount at allocation grain; summing across allocations is meaningful, but uniqueness in the tiny sample is coincidental and does not make it an identifier."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "royalty.allocation",
+        "FromColumn": "statement_ref",
+        "ToObject": "royalty.statement",
+        "ToColumn": "id",
+        "Confidence": 0.99,
+        "Reasoning": "Measured many-to-one relationship with full coverage and a unique target key; this is the correct header-to-detail link."
+      },
+      {
+        "FromObject": "royalty.allocation",
+        "FromColumn": "work_ref",
+        "ToObject": "royalty.work",
+        "ToColumn": "code",
+        "Confidence": 0.99,
+        "Reasoning": "Measured many-to-one relationship with full coverage and a unique target key; this links allocation detail to the work dimension."
+      }
+    ],
+    "QualityConcerns": [
+      "The measured relationship royalty.statement.cents -\u003E royalty.allocation.cents is not a valid semantic relationship: both columns are financial measures at different grains, and the apparent full coverage is likely coincidental in this very small dataset.",
+      "royalty.allocation.cents is flagged as a PrimaryKeyCandidate/Identifier because it is unique in four rows, but it is a measure and should not be used as a key.",
+      "royalty.statement.cents is flagged as Dimension, but it is a financial measure and should be aggregated as a measure at statement grain.",
+      "Statement cents and allocation cents are at different grains; summing both in the same query would double-count and should be avoided unless reconciled.",
+      "The month column is a string month code rather than a date, so time-based analysis may require a derived date or period dimension.",
+      "Profiled row counts are very small, so uniqueness and coverage statistics may not generalize."
+    ],
+    "ModelStyle": "Hybrid",
+    "ModelStyleReasoning": "The model keeps the royalty statement header and allocation detail as separate fact grains, with allocation referencing the statement header and work as a shared dimension. This is a star-like hybrid because it preserves two financial fact grains rather than collapsing header and detail into one table.",
+    "ValidationNotes": [],
+    "Model": "deepseek/deepseek-v4.1-flash-1214",
+    "Seconds": 13.8
+  }
+}

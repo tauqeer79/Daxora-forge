@@ -1,0 +1,50 @@
+{
+  "model": "openai/gpt-5.5",
+  "case": "reservoir",
+  "repeat": 2,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "gen-1797337940-Dpfafpvb8ZCJbx3oTWnS",
+  "provider": "OpenAI",
+  "served_model": "openai/gpt-5.5",
+  "usage": {
+    "prompt_tokens": 335,
+    "completion_tokens": 615,
+    "total_tokens": 950,
+    "cost": 0.020125,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.020125,
+      "upstream_inference_prompt_cost": 0.001675,
+      "upstream_inference_completions_cost": 0.01845
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 516,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"level.site\",\"level.tag\",\"level.day\"],\"parents\":[\"vessel\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep\",\"refresh\":\"upsert\",\"aggregation\":\"as_of\",\"friendly_name\":\"Total stored volume at close of day\",\"sql\":\"SELECT SUM(l.litres) AS total_stored_volume_litres FROM level AS l WHERE l.day = '2026-03-02';\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 9.203
+}

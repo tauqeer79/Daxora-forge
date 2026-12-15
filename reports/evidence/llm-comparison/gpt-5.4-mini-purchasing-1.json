@@ -1,0 +1,35 @@
+{
+  "model": "openai/gpt-5.4-mini",
+  "case": "purchasing",
+  "repeat": 1,
+  "prompt_sha256": "ede03f01375a25af422887d9b897098445e0fc6dff9175383aa6481633e2aa0e",
+  "id": "gen-1797337569-wsLWj13vbn1fpbuMztVX",
+  "served_model": "openai/gpt-5.4-mini",
+  "provider": "OpenAI",
+  "usage": {
+    "prompt_tokens": 784,
+    "completion_tokens": 90,
+    "total_tokens": 874,
+    "cost": 0.000993,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.000993,
+      "upstream_inference_prompt_cost": 0.000588,
+      "upstream_inference_completions_cost": 0.000405
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\":\"sum at receipt grain before any one-to-many expansion\",\"clean\":\"retain receipts missing optional dimension values\",\"design\":\"a receipt star referencing supplier, depot and article\",\"grain\":\"event_id\",\"label\":\"Receipt Amount\",\"meaning\":\"amount is the signed value of a receipt\",\"parent\":\"none\",\"refresh\":\"upsert by event identifier using revision after successful publication\",\"role\":\"Fact\"}",
+  "seconds": 1.516
+}

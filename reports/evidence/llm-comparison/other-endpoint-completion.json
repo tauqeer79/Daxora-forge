@@ -1,0 +1,7 @@
+{
+  "endpoint": "http://instruct.dgxdubai.ae/v1/chat/completions",
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "http": 200,
+  "credentialSent": false,
+  "id": "chatcmpl-bd7e4395445fd8a6"
+}

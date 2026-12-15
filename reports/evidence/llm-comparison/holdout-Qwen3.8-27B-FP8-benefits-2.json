@@ -1,0 +1,33 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "case": "benefits",
+  "repeat": 2,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "chatcmpl-a866064a06cce5a7",
+  "provider": null,
+  "served_model": "Qwen/Qwen3.8-27B-FP8",
+  "usage": {
+    "prompt_tokens": 339,
+    "total_tokens": 1314,
+    "completion_tokens": 975,
+    "prompt_tokens_details": null
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[\"program\"],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Total Signed Benefit Entitlement (Cents)\",\"sql\":\"SELECT SUM(cents) AS total_signed_benefit_entitlement_cents FROM entitlement\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1300,
+    2000
+  ],
+  "seconds": 6.453
+}

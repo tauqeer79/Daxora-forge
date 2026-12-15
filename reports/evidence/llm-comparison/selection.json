@@ -1,0 +1,12 @@
+{
+  "applicationSourceCommit": "81653281b911167f1b682474e20485ce0bd19dc5",
+  "benchmarkDate": "2026-12-15",
+  "primaryForApprovedOpenRouterData": "anthropic/claude-sonnet-5.5",
+  "primaryWasRunThroughAdminSelectedProfile": true,
+  "automaticWarehouseLlmFallback": null,
+  "onUnavailableModel": "Stop AI recommendation; retain deterministic evidence, prior approved design and human review.",
+  "qualifiedForGuidedIntentCasesOnly": "deepseek/deepseek-v4.1-flash-1214",
+  "productionEnterpriseDefault": "qwen3-235b-fp16",
+  "productionSwitch": "Pending confirmation that OpenRouter is an authorized destination for enterprise profiles.",
+  "automaticCrossProviderTransfer": false
+}

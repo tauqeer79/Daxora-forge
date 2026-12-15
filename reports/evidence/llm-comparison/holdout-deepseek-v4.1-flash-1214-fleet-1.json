@@ -1,0 +1,50 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "case": "fleet",
+  "repeat": 1,
+  "prompt_sha256": "6b9f30980b18860047e762c02ae5ddad5d1fb15f486e548a5f906f9ee346bb54",
+  "id": "gen-1797337774-WGD1ZXX7On2BCoP8lv45",
+  "provider": "DeepInfra",
+  "served_model": "deepseek/deepseek-v4.1-flash-1214",
+  "usage": {
+    "prompt_tokens": 323,
+    "completion_tokens": 1011,
+    "total_tokens": 1334,
+    "cost": 0.000328888,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.000328888,
+      "upstream_inference_prompt_cost": 3.1654e-05,
+      "upstream_inference_completions_cost": 0.000297234
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 890,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"code\", \"day\"],\n  \"parents\": [\"route\"],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"keep\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Daily Route Offered Seat Capacity\",\n  \"sql\": \"SELECT COALESCE(SUM(seats), 0) AS total_offered_seat_capacity FROM capacity WHERE day = '2026-03-02';\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": false,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    220,
+    270
+  ],
+  "seconds": 11.937
+}

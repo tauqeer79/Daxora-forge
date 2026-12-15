@@ -21,6 +21,8 @@ from benchmark_warehouse_llms import ROOT, EV, OUT, MODELS, read
 reports = ROOT / "reports"
 scores = read(OUT / "scores.json")
 catalog = {m["id"]: m for m in read(OUT / "catalog.json")}
+for entry in read(OUT / "dgx-catalog.json"):
+    catalog[entry["id"]] = dict(entry, context_length=entry["max_model_len"], canonical_slug="unreported")
 winner = "anthropic/claude-sonnet-5.5"
 styles = getSampleStyleSheet()
 styles.add(
@@ -142,7 +144,7 @@ p(
     f"Recommend {winner} for warehouse interpretation on an authorized OpenRouter connection. It scored {pct(ph(winner,'holdout')['weighted'])}% on the first three free-response databases and {pct(ph(winner,'expansion')['weighted'])}% on three additional databases. All 24 quantitative comparisons matched (12 expected totals, each tested twice). Both groups met the 90% target."
 )
 p(
-    f"{len(MODELS)} model IDs completed live comparisons. The scoring harness made {n} requests across a five-dataset screen and two free-response rounds. The gateway reported USD {totalcost:.4f} for these requests. The application tests are separate and overlap the same models."
+    f"{len(MODELS)} model IDs completed live comparisons. The scoring harness made {n} requests across a five-dataset screen and two free-response rounds. OpenRouter reported USD {totalcost:.4f} for 186 requests. DGX returned no price for its 22 requests. The application tests are separate and overlap the same models."
 )
 p(
     "The application supports an administrator-selected warehouse connection. The verified primary was configured and run against isolated synthetic databases through the actual application. The installed enterprise default uses GovAI. Its authenticated catalog and completion probes returned HTTP 401. Approval for enterprise data on the other endpoint is outstanding."
@@ -171,7 +173,7 @@ tb(
 page()
 h("Discovery and exact model identities")
 p(
-    "The authenticated OpenRouter user catalog provided model identifiers, canonical revision slugs, advertised context and provider capabilities. Successful completion receipts prove inference access for these nine model IDs. Individual server builds and immutable weights were not disclosed."
+    "The authenticated OpenRouter user catalog provided model identifiers, canonical revision slugs, advertised context and provider capabilities. Successful completion receipts prove inference access for nine OpenRouter candidates and one DGX candidate. Individual server builds and immutable weights were not disclosed."
 )
 tb(
     [
@@ -201,7 +203,7 @@ p(
     "Synchronous OpenAI-compatible chat was used with temperature 0 and JSON object mode. Reasoning effort was left at each provider’s default. Reasoning token counts are present when reported. No low, medium or high effort mode was separately verified. The catalog and endpoint-capabilities files retain full canonical slugs, provider-specific limits and pricing."
 )
 p(
-    "Daxora’s saved model is qwen3-235b-fp16 at https://llmapi.govai.ae/chat/completions. The saved Daxora credential was used only on its configured HTTPS host. Model discovery and a harmless authenticated completion both returned HTTP 401. An HTTP endpoint configured for another application was excluded. Only synthetic or public schema evidence was used for the external benchmark."
+    "Daxora’s saved model is qwen3-235b-fp16 at https://llmapi.govai.ae/chat/completions. The saved Daxora credential was used only on its configured HTTPS host. Model discovery and a harmless authenticated completion both returned HTTP 401. DGX served Qwen/Qwen3.8-27B-FP8 anonymously over HTTP. Its HTTPS probe failed. No credentials or enterprise records were sent to DGX. Only synthetic or public schema evidence was used for the external benchmark."
 )
 page()
 h("Design and scoring protocol")
@@ -218,7 +220,7 @@ tb(
         ],
         [
             "Expansion - three databases",
-            "Freight line charges, benefit entitlements and fleet capacity. Seven candidates received both expansion repetitions. These cases remain separate from initial selection.",
+            "Freight line charges, benefit entitlements and fleet capacity. Eight candidates received both expansion repetitions. These cases remain separate from initial selection.",
         ],
         [
             "Native application",
@@ -353,7 +355,7 @@ tb(rows, [52, 41, 40, 41])
 base = sum(r[1] == "Fact" for r in rows[1:])
 chosen = sum(r[3] == "Fact" for r in rows[1:])
 p(
-    f"On these three labeled facts, classification improved from {base}/3 to {chosen}/3 ({(chosen-base)/3*100:.1f} percentage points). The deterministic engine also produced physical keys and grain. It does not emit all nine benchmark response fields, so a nine-model-style weighted baseline or an overall percentage-point improvement cannot be inferred."
+    f"On these three labeled facts, classification improved from {base}/3 to {chosen}/3 ({(chosen-base)/3*100:.1f} percentage points). The deterministic engine also produced physical keys and grain. It does not emit all nine benchmark response fields, so a comparable weighted baseline or an overall percentage-point improvement cannot be inferred."
 )
 p(
     "The integrated package now carries the user’s business objective, declared primary keys and ordered relationship members. Sensitive columns omit numeric means along with sample and range values. Recommendations go through Daxora’s existing validated model catalog. Scoped or missing aggregate applicability is withheld from new measure defaults. Existing protected identifiers and non-additive measures are preserved when applying suggestions."
@@ -402,7 +404,7 @@ for m in MODELS:
             f"{statistics.median(r['seconds'] for r in rr):.2f}",
             f"{sum(x.get('prompt_tokens',0) for x in u):,}",
             f"{sum(x.get('completion_tokens',0) for x in u):,}",
-            f"{sum(x.get('cost') or 0 for x in u):.4f}",
+            f"{sum(x.get('cost') or 0 for x in u):.4f}" if any(x.get("cost") is not None for x in u) else "Unreported",
         ]
     )
 tb(rows, [56, 15, 23, 29, 29, 22])

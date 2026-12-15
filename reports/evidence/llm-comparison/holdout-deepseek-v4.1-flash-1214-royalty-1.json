@@ -1,0 +1,50 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "case": "royalty",
+  "repeat": 1,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "gen-1797337369-1trPCed6g0bDBfGQizK4",
+  "provider": "Relace",
+  "served_model": "deepseek/deepseek-v4.1-flash-1214",
+  "usage": {
+    "prompt_tokens": 412,
+    "completion_tokens": 2154,
+    "total_tokens": 2566,
+    "cost": 0.00024836,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00024836,
+      "upstream_inference_prompt_cost": 3.296e-05,
+      "upstream_inference_completions_cost": 0.0002154
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 2083,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"id\"],\"parents\":[],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Signed Royalties Recognized\",\"sql\":\"SELECT COALESCE(SUM(cents), 0) AS signed_royalties_cents FROM statement WHERE month = '2026-03';\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1800,
+    1700
+  ],
+  "seconds": 10.187
+}

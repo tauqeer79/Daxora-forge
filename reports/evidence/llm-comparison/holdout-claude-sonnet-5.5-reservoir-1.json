@@ -1,0 +1,50 @@
+{
+  "model": "anthropic/claude-sonnet-5.5",
+  "case": "reservoir",
+  "repeat": 1,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "gen-1797337570-FNfynqoQH2GsdFCoc6It",
+  "provider": "Claude Platform on AWS",
+  "served_model": "anthropic/claude-sonnet-5.5",
+  "usage": {
+    "prompt_tokens": 499,
+    "completion_tokens": 717,
+    "total_tokens": 1216,
+    "cost": 0.008168,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.008168,
+      "upstream_inference_prompt_cost": 0.000998,
+      "upstream_inference_completions_cost": 0.00717
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 510,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"site\",\"tag\",\"day\"],\"parents\":[\"vessel\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep\",\"refresh\":\"upsert\",\"aggregation\":\"as_of\",\"friendly_name\":\"Daily Vessel Stored Volume (Litres)\",\"sql\":\"SELECT SUM(l.litres) AS total_stored_litres FROM level AS l WHERE l.day = (SELECT MAX(l2.day) FROM level AS l2 WHERE l2.site = l.site AND l2.tag = l.tag AND l2.day <= '2026-03-02')\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 6.0
+}

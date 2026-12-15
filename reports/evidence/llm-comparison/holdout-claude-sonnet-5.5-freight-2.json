@@ -1,0 +1,50 @@
+{
+  "model": "anthropic/claude-sonnet-5.5",
+  "case": "freight",
+  "repeat": 2,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "gen-1797337786-R6coP1WTJ4BEbMqjItYT",
+  "provider": "Claude Platform on AWS",
+  "served_model": "anthropic/claude-sonnet-5.5",
+  "usage": {
+    "prompt_tokens": 496,
+    "completion_tokens": 462,
+    "total_tokens": 958,
+    "cost": 0.005612,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.005612,
+      "upstream_inference_prompt_cost": 0.000992,
+      "upstream_inference_completions_cost": 0.00462
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 329,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"line\"],\"parents\":[\"depot\"],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Extended Freight Charge (cents)\",\"sql\":\"SELECT SUM(units * rate_cents) AS total_extended_freight_charge_cents FROM charge\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    310,
+    450
+  ],
+  "seconds": 4.735
+}

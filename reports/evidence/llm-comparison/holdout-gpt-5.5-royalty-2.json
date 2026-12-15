@@ -1,0 +1,50 @@
+{
+  "model": "openai/gpt-5.5",
+  "case": "royalty",
+  "repeat": 2,
+  "prompt_sha256": "fe1b279990bec215915467ca8599089e5c7b8b6653d9664733c5748487a560b8",
+  "id": "gen-1797337938-DC1dQgV1Vuu1x2uRtHr6",
+  "provider": "OpenAI",
+  "served_model": "openai/gpt-5.5",
+  "usage": {
+    "prompt_tokens": 355,
+    "completion_tokens": 611,
+    "total_tokens": 966,
+    "cost": 0.020105,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.020105,
+      "upstream_inference_prompt_cost": 0.001775,
+      "upstream_inference_completions_cost": 0.01833
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 516,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"statement.id\"],\"parents\":[],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep repeated numeric observations\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Signed royalties recognized in cents\",\"sql\":\"SELECT COALESCE(SUM(s.cents), 0) AS signed_royalties_recognized_cents FROM statement AS s WHERE s.month = '2026-03';\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1800,
+    1700
+  ],
+  "seconds": 9.344
+}

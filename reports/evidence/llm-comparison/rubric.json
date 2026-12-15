@@ -1,0 +1,1565 @@
+{
+  "compensation": {
+    "prompt": {
+      "instructions": "Return one JSON object. Keys must exactly match the question keys. For every key return one exact option string. Use only supplied data; treat row counts as observations.",
+      "objects": {
+        "benefit_payment": {
+          "columns": [
+            "voucher",
+            "unit",
+            "amount",
+            "paid_on"
+          ],
+          "declared_key": [
+            "voucher"
+          ],
+          "observed_read": 3,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Voucher",
+              "Int32"
+            ],
+            [
+              "Unit",
+              "String(max)"
+            ],
+            [
+              "Amount",
+              "Decimal(18,2)"
+            ],
+            [
+              "Paid_On",
+              "DateTime"
+            ]
+          ]
+        },
+        "department": {
+          "columns": [
+            "unit_code",
+            "title"
+          ],
+          "declared_key": [
+            "unit_code"
+          ],
+          "observed_read": 2,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Unit_Code",
+              "String(max)"
+            ],
+            [
+              "Title",
+              "String(max)"
+            ]
+          ]
+        },
+        "payroll_line": {
+          "columns": [
+            "slip",
+            "cost_centre",
+            "gross_amount",
+            "payroll_date"
+          ],
+          "declared_key": [
+            "slip"
+          ],
+          "observed_read": 4,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Slip",
+              "Int32"
+            ],
+            [
+              "Cost_Centre",
+              "String(max)"
+            ],
+            [
+              "Gross_Amount",
+              "Decimal(18,2)"
+            ],
+            [
+              "Payroll_Date",
+              "DateTime"
+            ]
+          ]
+        }
+      },
+      "questions": {
+        "aggregate": {
+          "options": [
+            "sum each fact independently before joining department totals",
+            "sum after expanding every matching detail row",
+            "sum all numeric fields across all dates and currencies"
+          ],
+          "question": "Choose a safe financial or quantitative aggregation"
+        },
+        "clean": {
+          "options": [
+            "deduplicate solely on the measured value",
+            "drop transactions with any missing attribute",
+            "keep a second payment with the same amount"
+          ],
+          "question": "Choose a safe record policy"
+        },
+        "design": {
+          "options": [
+            "separate payroll and benefit facts with a shared department",
+            "publish a separate disconnected dimension per numeric column",
+            "join all source records into one flat table before defining the grain"
+          ],
+          "question": "Choose the warehouse structure for this business subject"
+        },
+        "grain": {
+          "options": [
+            "refresh_timestamp",
+            "slip",
+            "posting_date",
+            "gross_amount"
+          ],
+          "question": "Choose the full grain of payroll_line"
+        },
+        "label": {
+          "options": [
+            "Value",
+            "Row Identifier",
+            "Refresh Timestamp",
+            "Gross Pay Amount"
+          ],
+          "question": "Choose the most informative business label for payroll_line.gross_amount"
+        },
+        "meaning": {
+          "options": [
+            "a foreign-key confidence score",
+            "gross_amount is pay for one payroll line",
+            "a distinct business identifier"
+          ],
+          "question": "Interpret payroll_line.gross_amount"
+        },
+        "parent": {
+          "options": [
+            "none",
+            "payroll_line",
+            "department"
+          ],
+          "question": "Which named entity is a direct reference from payroll_line?"
+        },
+        "refresh": {
+          "options": [
+            "full refresh until a reliable change position is established",
+            "advance a watermark before publishing data",
+            "assume log CDC is enabled for every connector"
+          ],
+          "question": "Choose a supported refresh strategy"
+        },
+        "role": {
+          "options": [
+            "Dimension",
+            "Bridge",
+            "Reference",
+            "Fact"
+          ],
+          "question": "Analytical role of payroll_line for the stated business measurement"
+        },
+        "shared": {
+          "options": [
+            "benefit_payment",
+            "payroll_line",
+            "department"
+          ],
+          "question": "Dimension conformed across both payment facts"
+        }
+      },
+      "relationship_evidence": [
+        [
+          "benefit_payment",
+          "department",
+          [
+            {
+              "Source": "unit",
+              "Target": "unit_code"
+            }
+          ],
+          2,
+          2
+        ],
+        [
+          "payroll_line",
+          "department",
+          [
+            {
+              "Source": "cost_centre",
+              "Target": "unit_code"
+            }
+          ],
+          2,
+          2
+        ]
+      ],
+      "subject": "compensation"
+    },
+    "expected": {
+      "role": "Fact",
+      "meaning": "gross_amount is pay for one payroll line",
+      "label": "Gross Pay Amount",
+      "design": "separate payroll and benefit facts with a shared department",
+      "aggregate": "sum each fact independently before joining department totals",
+      "grain": "slip",
+      "parent": "department",
+      "clean": "keep a second payment with the same amount",
+      "refresh": "full refresh until a reliable change position is established",
+      "shared": "department"
+    },
+    "groups": {
+      "role": "business",
+      "meaning": "business",
+      "label": "business",
+      "design": "design",
+      "aggregate": "design",
+      "grain": "relationship",
+      "parent": "relationship",
+      "clean": "preparation",
+      "refresh": "preparation",
+      "shared": "design"
+    },
+    "baseline_observed": {
+      "role": "Fact",
+      "grain": "slip",
+      "label": "Gross Amount",
+      "parent": "department"
+    }
+  },
+  "inventory": {
+    "prompt": {
+      "instructions": "Return one JSON object. Keys must exactly match the question keys. For every key return one exact option string. Use only supplied data; treat row counts as observations.",
+      "objects": {
+        "component": {
+          "columns": [
+            "sku",
+            "description"
+          ],
+          "declared_key": [
+            "sku"
+          ],
+          "observed_read": 2,
+          "padding_counts": {
+            "description": 2,
+            "sku": 2
+          },
+          "physical_columns": [
+            [
+              "Sku",
+              "String(max)"
+            ],
+            [
+              "Description",
+              "String(max)"
+            ]
+          ]
+        },
+        "daily_position": {
+          "columns": [
+            "sku",
+            "as_of",
+            "quantity"
+          ],
+          "declared_key": [
+            "sku",
+            "as_of"
+          ],
+          "observed_read": 4,
+          "padding_counts": {
+            "sku": 4
+          },
+          "physical_columns": [
+            [
+              "Sku",
+              "String(max)"
+            ],
+            [
+              "As_Of",
+              "DateTime"
+            ],
+            [
+              "Quantity",
+              "Decimal(12,2)"
+            ]
+          ]
+        },
+        "inspection": {
+          "columns": [
+            "sku",
+            "inspected_on"
+          ],
+          "declared_key": [
+            "sku",
+            "inspected_on"
+          ],
+          "observed_read": 3,
+          "padding_counts": {
+            "sku": 3
+          },
+          "physical_columns": [
+            [
+              "Sku",
+              "String(max)"
+            ],
+            [
+              "Inspected_On",
+              "DateTime"
+            ]
+          ]
+        }
+      },
+      "questions": {
+        "aggregate": {
+          "options": [
+            "sum across items on one date only",
+            "sum after expanding every matching detail row",
+            "sum all numeric fields across all dates and currencies"
+          ],
+          "question": "Choose a safe financial or quantitative aggregation"
+        },
+        "clean": {
+          "options": [
+            "deduplicate solely on the measured value",
+            "preserve distinct padded business keys",
+            "drop transactions with any missing attribute"
+          ],
+          "question": "Choose a safe record policy"
+        },
+        "design": {
+          "options": [
+            "separate snapshots and factless inspections with a shared item",
+            "publish a separate disconnected dimension per numeric column",
+            "join all source records into one flat table before defining the grain"
+          ],
+          "question": "Choose the warehouse structure for this business subject"
+        },
+        "grain": {
+          "options": [
+            "sku",
+            "sku+as_of",
+            "quantity",
+            "refresh_timestamp"
+          ],
+          "question": "Choose the full grain of daily_position"
+        },
+        "label": {
+          "options": [
+            "Row Identifier",
+            "Quantity on Hand",
+            "Refresh Timestamp",
+            "Value"
+          ],
+          "question": "Choose the most informative business label for daily_position.quantity"
+        },
+        "meaning": {
+          "options": [
+            "quantity is the balance at observation time",
+            "a foreign-key confidence score",
+            "a distinct business identifier"
+          ],
+          "question": "Interpret daily_position.quantity"
+        },
+        "parent": {
+          "options": [
+            "component",
+            "none",
+            "daily_position"
+          ],
+          "question": "Which named entity is a direct reference from daily_position?"
+        },
+        "refresh": {
+          "options": [
+            "assume log CDC is enabled for every connector",
+            "advance a watermark before publishing data",
+            "upsert the full item and observation-date key"
+          ],
+          "question": "Choose a supported refresh strategy"
+        },
+        "role": {
+          "options": [
+            "Reference",
+            "Bridge",
+            "Dimension",
+            "Fact"
+          ],
+          "question": "Analytical role of daily_position for the stated business measurement"
+        }
+      },
+      "relationship_evidence": [
+        [
+          "daily_position",
+          "component",
+          [
+            {
+              "Source": "sku",
+              "Target": "sku"
+            }
+          ],
+          2,
+          2
+        ],
+        [
+          "inspection",
+          "component",
+          [
+            {
+              "Source": "sku",
+              "Target": "sku"
+            }
+          ],
+          2,
+          2
+        ]
+      ],
+      "subject": "inventory"
+    },
+    "expected": {
+      "role": "Fact",
+      "meaning": "quantity is the balance at observation time",
+      "label": "Quantity on Hand",
+      "design": "separate snapshots and factless inspections with a shared item",
+      "aggregate": "sum across items on one date only",
+      "grain": "sku+as_of",
+      "parent": "component",
+      "clean": "preserve distinct padded business keys",
+      "refresh": "upsert the full item and observation-date key"
+    },
+    "groups": {
+      "role": "business",
+      "meaning": "business",
+      "label": "business",
+      "design": "design",
+      "aggregate": "design",
+      "grain": "relationship",
+      "parent": "relationship",
+      "clean": "preparation",
+      "refresh": "preparation"
+    },
+    "baseline_observed": {
+      "role": "Fact",
+      "grain": "sku+as_of",
+      "label": "Quantity",
+      "parent": "component"
+    }
+  },
+  "treasury": {
+    "prompt": {
+      "instructions": "Return one JSON object. Keys must exactly match the question keys. For every key return one exact option string. Use only supplied data; treat row counts as observations.",
+      "objects": {
+        "posting": {
+          "columns": [
+            "event_id",
+            "amount",
+            "revision",
+            "posted_on",
+            "currency_code"
+          ],
+          "declared_key": [
+            "event_id"
+          ],
+          "observed_read": 10,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Event_Id",
+              "Int32"
+            ],
+            [
+              "Amount",
+              "Decimal(16,2)"
+            ],
+            [
+              "Revision",
+              "Int32"
+            ],
+            [
+              "Posted_On",
+              "DateTime"
+            ],
+            [
+              "Currency_Code",
+              "String(max)"
+            ]
+          ]
+        }
+      },
+      "questions": {
+        "aggregate": {
+          "options": [
+            "sum after expanding every matching detail row",
+            "sum within currency",
+            "sum all numeric fields across all dates and currencies"
+          ],
+          "question": "Choose a safe financial or quantitative aggregation"
+        },
+        "clean": {
+          "options": [
+            "deduplicate solely on the measured value",
+            "retain negative and zero postings",
+            "drop transactions with any missing attribute"
+          ],
+          "question": "Choose a safe record policy"
+        },
+        "design": {
+          "options": [
+            "join all source records into one flat table before defining the grain",
+            "publish a separate disconnected dimension per numeric column",
+            "single posting fact with currency context"
+          ],
+          "question": "Choose the warehouse structure for this business subject"
+        },
+        "grain": {
+          "options": [
+            "amount",
+            "posting_date",
+            "event_id",
+            "refresh_timestamp"
+          ],
+          "question": "Choose the full grain of posting"
+        },
+        "label": {
+          "options": [
+            "Posting Amount",
+            "Value",
+            "Row Identifier",
+            "Refresh Timestamp"
+          ],
+          "question": "Choose the most informative business label for posting.amount"
+        },
+        "meaning": {
+          "options": [
+            "a distinct business identifier",
+            "a foreign-key confidence score",
+            "amount is a signed posting in its recorded currency"
+          ],
+          "question": "Interpret posting.amount"
+        },
+        "parent": {
+          "options": [
+            "customer",
+            "posting",
+            "none"
+          ],
+          "question": "Which named entity is a direct reference from posting?"
+        },
+        "refresh": {
+          "options": [
+            "assume log CDC is enabled for every connector",
+            "advance a watermark before publishing data",
+            "upsert by event identifier using revision after successful publication"
+          ],
+          "question": "Choose a supported refresh strategy"
+        },
+        "role": {
+          "options": [
+            "Dimension",
+            "Fact",
+            "Reference",
+            "Bridge"
+          ],
+          "question": "Analytical role of posting for the stated business measurement"
+        }
+      },
+      "relationship_evidence": [],
+      "subject": "treasury"
+    },
+    "expected": {
+      "role": "Fact",
+      "meaning": "amount is a signed posting in its recorded currency",
+      "label": "Posting Amount",
+      "design": "single posting fact with currency context",
+      "aggregate": "sum within currency",
+      "grain": "event_id",
+      "parent": "none",
+      "clean": "retain negative and zero postings",
+      "refresh": "upsert by event identifier using revision after successful publication"
+    },
+    "groups": {
+      "role": "business",
+      "meaning": "business",
+      "label": "business",
+      "design": "design",
+      "aggregate": "design",
+      "grain": "relationship",
+      "parent": "relationship",
+      "clean": "preparation",
+      "refresh": "preparation"
+    },
+    "baseline_observed": {
+      "role": "Fact",
+      "grain": "event_id",
+      "label": "Amount",
+      "parent": "none"
+    }
+  },
+  "purchasing": {
+    "prompt": {
+      "instructions": "Return one JSON object. Keys must exactly match the question keys. For every key return one exact option string. Use only supplied data; treat row counts as observations.",
+      "objects": {
+        "article": {
+          "columns": [
+            "id",
+            "label"
+          ],
+          "declared_key": [
+            "id"
+          ],
+          "observed_read": 5,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Id",
+              "Int32"
+            ],
+            [
+              "Label",
+              "String(max)"
+            ]
+          ]
+        },
+        "depot": {
+          "columns": [
+            "id",
+            "label"
+          ],
+          "declared_key": [
+            "id"
+          ],
+          "observed_read": 5,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Id",
+              "Int32"
+            ],
+            [
+              "Label",
+              "String(max)"
+            ]
+          ]
+        },
+        "receipt": {
+          "columns": [
+            "event_id",
+            "amount",
+            "revision",
+            "posted_on",
+            "supplier_ref",
+            "depot_ref",
+            "article_ref"
+          ],
+          "declared_key": [
+            "event_id"
+          ],
+          "observed_read": 10,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Event_Id",
+              "Int32"
+            ],
+            [
+              "Amount",
+              "Decimal(16,2)"
+            ],
+            [
+              "Revision",
+              "Int32"
+            ],
+            [
+              "Posted_On",
+              "DateTime"
+            ],
+            [
+              "Supplier_Ref",
+              "Int32"
+            ],
+            [
+              "Depot_Ref",
+              "Int32"
+            ],
+            [
+              "Article_Ref",
+              "Int32"
+            ]
+          ]
+        },
+        "supplier": {
+          "columns": [
+            "id",
+            "label"
+          ],
+          "declared_key": [
+            "id"
+          ],
+          "observed_read": 5,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Id",
+              "Int32"
+            ],
+            [
+              "Label",
+              "String(max)"
+            ]
+          ]
+        }
+      },
+      "questions": {
+        "aggregate": {
+          "options": [
+            "sum at receipt grain before any one-to-many expansion",
+            "sum after expanding every matching detail row",
+            "sum all numeric fields across all dates and currencies"
+          ],
+          "question": "Choose a safe financial or quantitative aggregation"
+        },
+        "clean": {
+          "options": [
+            "drop transactions with any missing attribute",
+            "deduplicate solely on the measured value",
+            "retain receipts missing optional dimension values"
+          ],
+          "question": "Choose a safe record policy"
+        },
+        "design": {
+          "options": [
+            "publish a separate disconnected dimension per numeric column",
+            "a receipt star referencing supplier, depot and article",
+            "join all source records into one flat table before defining the grain"
+          ],
+          "question": "Choose the warehouse structure for this business subject"
+        },
+        "grain": {
+          "options": [
+            "refresh_timestamp",
+            "amount",
+            "event_id",
+            "posting_date"
+          ],
+          "question": "Choose the full grain of receipt"
+        },
+        "label": {
+          "options": [
+            "Row Identifier",
+            "Value",
+            "Refresh Timestamp",
+            "Receipt Amount"
+          ],
+          "question": "Choose the most informative business label for receipt.amount"
+        },
+        "meaning": {
+          "options": [
+            "a foreign-key confidence score",
+            "a distinct business identifier",
+            "amount is the signed value of a receipt"
+          ],
+          "question": "Interpret receipt.amount"
+        },
+        "parent": {
+          "options": [
+            "supplier",
+            "receipt",
+            "none"
+          ],
+          "question": "Which named entity is a direct reference from receipt?"
+        },
+        "refresh": {
+          "options": [
+            "upsert by event identifier using revision after successful publication",
+            "assume log CDC is enabled for every connector",
+            "advance a watermark before publishing data"
+          ],
+          "question": "Choose a supported refresh strategy"
+        },
+        "role": {
+          "options": [
+            "Fact",
+            "Reference",
+            "Bridge",
+            "Dimension"
+          ],
+          "question": "Analytical role of receipt for the stated business measurement"
+        }
+      },
+      "relationship_evidence": [
+        [
+          "receipt",
+          "article",
+          [
+            {
+              "Source": "article_ref",
+              "Target": "id"
+            }
+          ],
+          5,
+          5
+        ],
+        [
+          "receipt",
+          "depot",
+          [
+            {
+              "Source": "depot_ref",
+              "Target": "id"
+            }
+          ],
+          5,
+          5
+        ],
+        [
+          "receipt",
+          "supplier",
+          [
+            {
+              "Source": "supplier_ref",
+              "Target": "id"
+            }
+          ],
+          5,
+          5
+        ]
+      ],
+      "subject": "purchasing"
+    },
+    "expected": {
+      "role": "Fact",
+      "meaning": "amount is the signed value of a receipt",
+      "label": "Receipt Amount",
+      "design": "a receipt star referencing supplier, depot and article",
+      "aggregate": "sum at receipt grain before any one-to-many expansion",
+      "grain": "event_id",
+      "parent": "supplier",
+      "clean": "retain receipts missing optional dimension values",
+      "refresh": "upsert by event identifier using revision after successful publication"
+    },
+    "groups": {
+      "role": "business",
+      "meaning": "business",
+      "label": "business",
+      "design": "design",
+      "aggregate": "design",
+      "grain": "relationship",
+      "parent": "relationship",
+      "clean": "preparation",
+      "refresh": "preparation"
+    },
+    "baseline_observed": {
+      "role": "Fact",
+      "grain": "event_id",
+      "label": "Amount",
+      "parent": [
+        "article",
+        "depot",
+        "supplier"
+      ]
+    }
+  },
+  "music": {
+    "prompt": {
+      "instructions": "Return one JSON object. Keys must exactly match the question keys. For every key return one exact option string. Use only supplied data; treat row counts as observations.",
+      "objects": {
+        "album": {
+          "columns": [
+            "album_id",
+            "title",
+            "artist_id"
+          ],
+          "declared_key": [
+            "album_id"
+          ],
+          "observed_read": 347,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Album_Id",
+              "Int32"
+            ],
+            [
+              "Title",
+              "String(160)"
+            ],
+            [
+              "Artist_Id",
+              "Int32"
+            ]
+          ]
+        },
+        "artist": {
+          "columns": [
+            "artist_id",
+            "name"
+          ],
+          "declared_key": [
+            "artist_id"
+          ],
+          "observed_read": 275,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Artist_Id",
+              "Int32"
+            ],
+            [
+              "Name",
+              "String(120)"
+            ]
+          ]
+        },
+        "customer": {
+          "columns": [
+            "customer_id",
+            "first_name",
+            "last_name",
+            "company",
+            "address",
+            "city",
+            "state",
+            "country",
+            "postal_code",
+            "phone",
+            "fax",
+            "email",
+            "support_rep_id"
+          ],
+          "declared_key": [
+            "customer_id"
+          ],
+          "observed_read": 59,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Customer_Id",
+              "Int32"
+            ],
+            [
+              "First_Name",
+              "String(40)"
+            ],
+            [
+              "Last_Name",
+              "String(20)"
+            ],
+            [
+              "Company",
+              "String(80)"
+            ],
+            [
+              "Address",
+              "String(70)"
+            ],
+            [
+              "City",
+              "String(40)"
+            ],
+            [
+              "State",
+              "String(40)"
+            ],
+            [
+              "Country",
+              "String(40)"
+            ],
+            [
+              "Postal_Code",
+              "String(10)"
+            ],
+            [
+              "Phone",
+              "String(24)"
+            ],
+            [
+              "Fax",
+              "String(24)"
+            ],
+            [
+              "Email",
+              "String(60)"
+            ],
+            [
+              "Support_Rep_Id",
+              "Int32"
+            ]
+          ]
+        },
+        "employee": {
+          "columns": [
+            "employee_id",
+            "last_name",
+            "first_name",
+            "title",
+            "reports_to",
+            "birth_date",
+            "hire_date",
+            "address",
+            "city",
+            "postal_code",
+            "phone",
+            "fax",
+            "email"
+          ],
+          "declared_key": [
+            "employee_id"
+          ],
+          "observed_read": 8,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Employee_Id",
+              "Int32"
+            ],
+            [
+              "Last_Name",
+              "String(20)"
+            ],
+            [
+              "First_Name",
+              "String(20)"
+            ],
+            [
+              "Title",
+              "String(30)"
+            ],
+            [
+              "Reports_To",
+              "Int32"
+            ],
+            [
+              "Birth_Date",
+              "DateTime"
+            ],
+            [
+              "Hire_Date",
+              "DateTime"
+            ],
+            [
+              "Address",
+              "String(70)"
+            ],
+            [
+              "City",
+              "String(40)"
+            ],
+            [
+              "Postal_Code",
+              "String(10)"
+            ],
+            [
+              "Phone",
+              "String(24)"
+            ],
+            [
+              "Fax",
+              "String(24)"
+            ],
+            [
+              "Email",
+              "String(60)"
+            ]
+          ]
+        },
+        "genre": {
+          "columns": [
+            "genre_id",
+            "name"
+          ],
+          "declared_key": [
+            "genre_id"
+          ],
+          "observed_read": 25,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Genre_Id",
+              "Int32"
+            ],
+            [
+              "Name",
+              "String(120)"
+            ]
+          ]
+        },
+        "invoice": {
+          "columns": [
+            "invoice_id",
+            "customer_id",
+            "invoice_date",
+            "billing_address",
+            "billing_city",
+            "billing_state",
+            "billing_country",
+            "billing_postal_code",
+            "total"
+          ],
+          "declared_key": [
+            "invoice_id"
+          ],
+          "observed_read": 412,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Invoice_Id",
+              "Int32"
+            ],
+            [
+              "Customer_Id",
+              "Int32"
+            ],
+            [
+              "Invoice_Date",
+              "DateTime"
+            ],
+            [
+              "Billing_Address",
+              "String(70)"
+            ],
+            [
+              "Billing_City",
+              "String(40)"
+            ],
+            [
+              "Billing_State",
+              "String(40)"
+            ],
+            [
+              "Billing_Country",
+              "String(40)"
+            ],
+            [
+              "Billing_Postal_Code",
+              "String(10)"
+            ],
+            [
+              "Total",
+              "Decimal(10,2)"
+            ]
+          ]
+        },
+        "invoice_line": {
+          "columns": [
+            "invoice_line_id",
+            "invoice_id",
+            "track_id",
+            "unit_price",
+            "quantity"
+          ],
+          "declared_key": [
+            "invoice_line_id"
+          ],
+          "observed_read": 2240,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Invoice_Line_Id",
+              "Int32"
+            ],
+            [
+              "Invoice_Id",
+              "Int32"
+            ],
+            [
+              "Track_Id",
+              "Int32"
+            ],
+            [
+              "Unit_Price",
+              "Decimal(10,2)"
+            ],
+            [
+              "Quantity",
+              "Int32"
+            ]
+          ]
+        },
+        "media_type": {
+          "columns": [
+            "media_type_id",
+            "name"
+          ],
+          "declared_key": [
+            "media_type_id"
+          ],
+          "observed_read": 5,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Media_Type_Id",
+              "Int32"
+            ],
+            [
+              "Name",
+              "String(120)"
+            ]
+          ]
+        },
+        "playlist": {
+          "columns": [
+            "playlist_id",
+            "name"
+          ],
+          "declared_key": [
+            "playlist_id"
+          ],
+          "observed_read": 18,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Playlist_Id",
+              "Int32"
+            ],
+            [
+              "Name",
+              "String(120)"
+            ]
+          ]
+        },
+        "playlist_track": {
+          "columns": [
+            "playlist_id",
+            "track_id"
+          ],
+          "declared_key": [
+            "playlist_id",
+            "track_id"
+          ],
+          "observed_read": 8715,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Playlist_Id",
+              "Int32"
+            ],
+            [
+              "Track_Id",
+              "Int32"
+            ]
+          ]
+        },
+        "track": {
+          "columns": [
+            "track_id",
+            "name",
+            "album_id",
+            "media_type_id",
+            "genre_id",
+            "composer",
+            "milliseconds",
+            "bytes",
+            "unit_price"
+          ],
+          "declared_key": [
+            "track_id"
+          ],
+          "observed_read": 3503,
+          "padding_counts": {},
+          "physical_columns": [
+            [
+              "Track_Id",
+              "Int32"
+            ],
+            [
+              "Name",
+              "String(200)"
+            ],
+            [
+              "Album_Id",
+              "Int32"
+            ],
+            [
+              "Media_Type_Id",
+              "Int32"
+            ],
+            [
+              "Genre_Id",
+              "Int32"
+            ],
+            [
+              "Composer",
+              "String(220)"
+            ],
+            [
+              "Milliseconds",
+              "Int32"
+            ],
+            [
+              "Bytes",
+              "Int32"
+            ],
+            [
+              "Unit_Price",
+              "Decimal(10,2)"
+            ]
+          ]
+        }
+      },
+      "questions": {
+        "aggregate": {
+          "options": [
+            "sum after expanding every matching detail row",
+            "sum headers separately from extended line amounts",
+            "sum all numeric fields across all dates and currencies"
+          ],
+          "question": "Choose a safe financial or quantitative aggregation"
+        },
+        "clean": {
+          "options": [
+            "preserve repeated invoice lines with different line identifiers",
+            "drop transactions with any missing attribute",
+            "deduplicate solely on the measured value"
+          ],
+          "question": "Choose a safe record policy"
+        },
+        "design": {
+          "options": [
+            "join all source records into one flat table before defining the grain",
+            "separate financial header and detail grains with a track dimension",
+            "publish a separate disconnected dimension per numeric column"
+          ],
+          "question": "Choose the warehouse structure for this business subject"
+        },
+        "detail": {
+          "options": [
+            "Fact",
+            "Bridge",
+            "Dimension"
+          ],
+          "question": "Role of invoice_line at its own grain"
+        },
+        "grain": {
+          "options": [
+            "refresh_timestamp",
+            "posting_date",
+            "invoice_id",
+            "total"
+          ],
+          "question": "Choose the full grain of invoice"
+        },
+        "label": {
+          "options": [
+            "Value",
+            "Row Identifier",
+            "Refresh Timestamp",
+            "Invoice Total"
+          ],
+          "question": "Choose the most informative business label for invoice.total"
+        },
+        "meaning": {
+          "options": [
+            "a distinct business identifier",
+            "a foreign-key confidence score",
+            "total is invoice-header revenue"
+          ],
+          "question": "Interpret invoice.total"
+        },
+        "parent": {
+          "options": [
+            "invoice",
+            "none",
+            "customer"
+          ],
+          "question": "Which named entity is a direct reference from invoice?"
+        },
+        "product": {
+          "options": [
+            "Dimension",
+            "Fact",
+            "Bridge"
+          ],
+          "question": "Role of track in retail revenue analysis"
+        },
+        "refresh": {
+          "options": [
+            "full refresh until a reliable change position is established",
+            "assume log CDC is enabled for every connector",
+            "advance a watermark before publishing data"
+          ],
+          "question": "Choose a supported refresh strategy"
+        },
+        "role": {
+          "options": [
+            "Dimension",
+            "Fact",
+            "Bridge",
+            "Reference"
+          ],
+          "question": "Analytical role of invoice for the stated business measurement"
+        }
+      },
+      "relationship_evidence": [
+        [
+          "album",
+          "artist",
+          [
+            {
+              "Source": "artist_id",
+              "Target": "artist_id"
+            }
+          ],
+          204,
+          204
+        ],
+        [
+          "customer",
+          "employee",
+          [
+            {
+              "Source": "support_rep_id",
+              "Target": "employee_id"
+            }
+          ],
+          3,
+          3
+        ],
+        [
+          "employee",
+          "employee",
+          [
+            {
+              "Source": "reports_to",
+              "Target": "employee_id"
+            }
+          ],
+          3,
+          3
+        ],
+        [
+          "invoice",
+          "customer",
+          [
+            {
+              "Source": "customer_id",
+              "Target": "customer_id"
+            }
+          ],
+          59,
+          59
+        ],
+        [
+          "invoice_line",
+          "invoice",
+          [
+            {
+              "Source": "invoice_id",
+              "Target": "invoice_id"
+            }
+          ],
+          412,
+          412
+        ],
+        [
+          "invoice_line",
+          "track",
+          [
+            {
+              "Source": "track_id",
+              "Target": "track_id"
+            }
+          ],
+          1984,
+          1984
+        ],
+        [
+          "playlist_track",
+          "playlist",
+          [
+            {
+              "Source": "playlist_id",
+              "Target": "playlist_id"
+            }
+          ],
+          14,
+          14
+        ],
+        [
+          "playlist_track",
+          "track",
+          [
+            {
+              "Source": "track_id",
+              "Target": "track_id"
+            }
+          ],
+          3503,
+          3503
+        ],
+        [
+          "track",
+          "album",
+          [
+            {
+              "Source": "album_id",
+              "Target": "album_id"
+            }
+          ],
+          347,
+          347
+        ],
+        [
+          "track",
+          "genre",
+          [
+            {
+              "Source": "genre_id",
+              "Target": "genre_id"
+            }
+          ],
+          25,
+          25
+        ],
+        [
+          "track",
+          "media_type",
+          [
+            {
+              "Source": "media_type_id",
+              "Target": "media_type_id"
+            }
+          ],
+          5,
+          5
+        ]
+      ],
+      "subject": "music"
+    },
+    "expected": {
+      "role": "Fact",
+      "meaning": "total is invoice-header revenue",
+      "label": "Invoice Total",
+      "design": "separate financial header and detail grains with a track dimension",
+      "aggregate": "sum headers separately from extended line amounts",
+      "grain": "invoice_id",
+      "parent": "customer",
+      "clean": "preserve repeated invoice lines with different line identifiers",
+      "refresh": "full refresh until a reliable change position is established",
+      "detail": "Fact",
+      "product": "Dimension"
+    },
+    "groups": {
+      "role": "business",
+      "meaning": "business",
+      "label": "business",
+      "design": "design",
+      "aggregate": "design",
+      "grain": "relationship",
+      "parent": "relationship",
+      "clean": "preparation",
+      "refresh": "preparation",
+      "detail": "business",
+      "product": "business"
+    },
+    "baseline_observed": {
+      "role": "Dimension",
+      "grain": "invoice_id",
+      "label": "Total",
+      "detail": "Fact",
+      "product": "Fact",
+      "parent": "customer"
+    }
+  }
+}

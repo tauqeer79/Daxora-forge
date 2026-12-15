@@ -1,0 +1,50 @@
+{
+  "model": "anthropic/claude-sonnet-5",
+  "case": "claims",
+  "repeat": 1,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "gen-1797337765-IhiCYfaIg2mYumb1GKaY",
+  "provider": "Claude Platform on AWS",
+  "served_model": "anthropic/claude-sonnet-5",
+  "usage": {
+    "prompt_tokens": 531,
+    "completion_tokens": 2600,
+    "total_tokens": 3131,
+    "cost": 0.027062,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.027062,
+      "upstream_inference_prompt_cost": 0.001062,
+      "upstream_inference_completions_cost": 0.026
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 2543,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"policy_ref\",\"revision\"],\"parents\":[\"policy\"],\"style\":\"snapshot\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": false,
+    "policy": false,
+    "refresh": false,
+    "grain": false,
+    "aggregation": false,
+    "financial": false,
+    "structure": false
+  },
+  "actual": [
+    null,
+    null
+  ],
+  "seconds": 31.547
+}

@@ -1,0 +1,171 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "reservoir.vessel",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "name",
+          "FriendlyName": "Name",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "reservoir.level",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag \u002B day",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "day",
+          "FriendlyName": "Day",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "litres",
+          "FriendlyName": "Litres",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "reservoir.vessel",
+        "BusinessName": "Vessel",
+        "Role": "Dimension",
+        "Grain": "one row per vessel (site)",
+        "Description": "Descriptive list of reservoir vessels, identified by site and name. It is a very small lookup of 2 rows.",
+        "Confidence": 0.6,
+        "Reasoning": "Only 2 rows, with site and name each unique and no numeric measures. It looks like a descriptive lookup. The tiny sample limits confidence."
+      },
+      {
+        "Object": "reservoir.level",
+        "BusinessName": "Reservoir Level Reading",
+        "Role": "Fact",
+        "Grain": "one row per site per day (reading of litres)",
+        "Description": "Daily level readings in litres per site. Each of the 4 rows is one measurement.",
+        "Confidence": 0.6,
+        "Reasoning": "It has a numeric measure (litres, 60-90) plus site and day dimension-like columns, and 4 rows across 2 sites and 2 days, which fits a site-by-day grain. The tiny sample makes this tentative."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "reservoir.vessel",
+        "Column": "site",
+        "FriendlyName": "Site",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.7,
+        "Reasoning": "Unique across 2 rows with no nulls, so it is a key candidate. It matches the site column in reservoir.level."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "tag",
+        "FriendlyName": "Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.6,
+        "Reasoning": "Constant value (1 distinct) so it carries no discriminating information in this sample. It is likely a measurement or category tag."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "name",
+        "FriendlyName": "Vessel Name",
+        "Semantic": "Attribute",
+        "Aggregation": "None",
+        "Confidence": 0.6,
+        "Reasoning": "Unique per row, so it is an alternative key or descriptive name for the vessel."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "site",
+        "FriendlyName": "Site",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.6,
+        "Reasoning": "2 distinct values repeated across 4 rows, and the name matches reservoir.vessel.site. It is probably a reference to the vessel."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "tag",
+        "FriendlyName": "Tag",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.6,
+        "Reasoning": "Constant single value, a categorical code. It mirrors the tag in reservoir.vessel."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "day",
+        "FriendlyName": "Reading Day",
+        "Semantic": "Date",
+        "Aggregation": "None",
+        "Confidence": 0.6,
+        "Reasoning": "Stored as a string with 2 distinct values, so it behaves as a date or day label. It should be converted to a proper date type."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "litres",
+        "FriendlyName": "Level (Litres)",
+        "Semantic": "Measure",
+        "Aggregation": "Avg",
+        "Confidence": 0.7,
+        "Reasoning": "Numeric Int32 ranging from 60 to 90 with a mean of 75. Its uniqueness is coincidental at 4 rows, so it is not an identifier. Averaging or taking min/max suits a level reading better than summing it over time."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "site",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "site",
+        "Confidence": 0.55,
+        "Reasoning": "No relationship was measured, but both columns are named site and have 2 distinct values. vessel.site is unique, so it is a plausible many-to-one link. Value overlap should be verified."
+      }
+    ],
+    "QualityConcerns": [
+      "The profiles are extremely small (2 and 4 rows), so uniqueness and key flags are unreliable.",
+      "litres was flagged as a PrimaryKeyCandidate and Identifier only because its 4 values are distinct. It is a measure.",
+      "tag is constant in both objects and adds no analytical value.",
+      "day is stored as a string and should be cast to a date type.",
+      "No measured relationships were found, so the site link between level and vessel is inferred from names only.",
+      "The grain of reservoir.level (site by day) has not been confirmed. If tag varies in real data, it may be part of the grain."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "There is one fact table with a measure (litres) and one descriptive dimension (vessel) joined on site, which is a minimal star. A date dimension could be added later.",
+    "ValidationNotes": [],
+    "Model": "anthropic/claude-sonnet-5.5",
+    "Seconds": 10.4
+  }
+}

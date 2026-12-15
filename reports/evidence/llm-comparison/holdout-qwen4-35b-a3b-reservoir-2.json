@@ -1,0 +1,50 @@
+{
+  "model": "qwen/qwen4-35b-a3b",
+  "case": "reservoir",
+  "repeat": 2,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "gen-1797337376-Re80tC9434gCWY1NTdVW",
+  "provider": "NextBit",
+  "served_model": "qwen/qwen4-35b-a3b",
+  "usage": {
+    "prompt_tokens": 354,
+    "completion_tokens": 973,
+    "total_tokens": 1327,
+    "cost": 0.00036179,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00036179,
+      "upstream_inference_prompt_cost": 2.124e-05,
+      "upstream_inference_completions_cost": 0.00034055
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 823,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"site\", \"tag\", \"day\"],\n  \"parents\": [\"vessel\"],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"drop\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"as_of\",\n  \"friendly_name\": \"Stored volume level (litres) per vessel per day\",\n  \"sql\": \"SELECT SUM(l.litres) AS total_litres FROM level l JOIN vessel v ON v.site = l.site AND v.tag = l.tag WHERE l.day = '2026-03-02'\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 7.062
+}

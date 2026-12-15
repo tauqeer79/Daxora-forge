@@ -1,0 +1,35 @@
+{
+  "model": "anthropic/claude-sonnet-5",
+  "case": "inventory",
+  "repeat": 2,
+  "prompt_sha256": "6126825dcc77a84bd7c0810549c02bc83cbeb30eb85da0909b713b3c6033d553",
+  "id": "gen-1797337760-RH0MB6jwe4eBv7ZlAEG2",
+  "served_model": "anthropic/claude-sonnet-5",
+  "provider": "Claude Platform on AWS",
+  "usage": {
+    "prompt_tokens": 1085,
+    "completion_tokens": 425,
+    "total_tokens": 1510,
+    "cost": 0.00642,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00642,
+      "upstream_inference_prompt_cost": 0.00217,
+      "upstream_inference_completions_cost": 0.00425
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 270,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum across items on one date only\",\n  \"clean\": \"preserve distinct padded business keys\",\n  \"design\": \"separate snapshots and factless inspections with a shared item\",\n  \"grain\": \"sku+as_of\",\n  \"label\": \"Quantity on Hand\",\n  \"meaning\": \"quantity is the balance at observation time\",\n  \"parent\": \"component\",\n  \"refresh\": \"upsert the full item and observation-date key\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 5.344
+}

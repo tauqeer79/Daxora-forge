@@ -1,0 +1,50 @@
+{
+  "model": "anthropic/claude-opus-5.5",
+  "case": "claims",
+  "repeat": 2,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "gen-1797337857-UYGjJDakEWbgF3i6DO6A",
+  "provider": "Claude Platform on AWS",
+  "served_model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "prompt_tokens": 533,
+    "completion_tokens": 452,
+    "total_tokens": 985,
+    "cost": 0.011172,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.011172,
+      "upstream_inference_prompt_cost": 0.002132,
+      "upstream_inference_completions_cost": 0.00904
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 298,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\": \"Fact\", \"grain\": [\"id\"], \"parents\": [\"policy\"], \"style\": \"transaction\", \"kind\": \"money\", \"policy\": \"keep\", \"refresh\": \"watermark_upsert\", \"aggregation\": \"sum\", \"friendly_name\": \"Total Signed Settlement Amount (Cents)\", \"sql\": \"SELECT COALESCE(SUM(s.cents), 0) AS total_signed_settlement_cents FROM settlement AS s\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    2200,
+    3450
+  ],
+  "seconds": 5.859
+}

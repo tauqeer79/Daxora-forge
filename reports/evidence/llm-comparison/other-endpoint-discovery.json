@@ -1,0 +1,16 @@
+[
+  {
+    "endpoint": "https://instruct.dgxdubai.ae/v1/models",
+    "http": null,
+    "error": "HttpRequestException",
+    "credentialSent": false
+  },
+  {
+    "endpoint": "http://instruct.dgxdubai.ae/v1/models",
+    "http": 200,
+    "models": [
+      "Qwen/Qwen3.8-27B-FP8"
+    ],
+    "credentialSent": false
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "model": "qwen/qwen4-max",
+  "case": "benefits",
+  "repeat": 2,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "gen-1797337781-3aK1DeH2fjS7pwXl5q1p",
+  "provider": "Alibaba",
+  "served_model": "qwen/qwen4-max",
+  "usage": {
+    "prompt_tokens": 351,
+    "completion_tokens": 380,
+    "total_tokens": 731,
+    "cost": 0.002124675,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.002124675,
+      "upstream_inference_prompt_cost": 0.000500175,
+      "upstream_inference_completions_cost": 0.0016245
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 269,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"entitlement.id\"],\n  \"parents\": [\"program\"],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"full\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Signed Benefit Entitlement Amount (cents)\",\n  \"sql\": \"SELECT SUM(e.cents) AS total_entitlement_cents FROM entitlement AS e\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1300,
+    2000
+  ],
+  "seconds": 6.484
+}

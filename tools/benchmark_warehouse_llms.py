@@ -16,6 +16,7 @@ MODELS = [
     "anthropic/claude-opus-5.5",
     "openai/gpt-5.5",
     "google/gemini-3.1-pro-preview",
+    "Qwen/Qwen3.8-27B-FP8",
 ]
 # Business definitions were fixed before requesting any model output.
 CASES = [
@@ -113,6 +114,14 @@ def post(url, body=None, key=None):
     )
     with urllib.request.urlopen(req, timeout=120) as r:
         return json.load(r)
+
+
+def completion(model, payload):
+    if model == "Qwen/Qwen3.8-27B-FP8":
+        # This endpoint accepts anonymous synthetic fixtures. Do not pass any account credential.
+        body = {k:v for k,v in payload.items() if k != "provider"}
+        return post("http://instruct.dgxdubai.ae/v1/chat/completions", body)
+    return post("https://openrouter.ai/api/v1/chat/completions", payload, os.environ["OPENROUTER_API_KEY"])
 
 
 def make(case):
@@ -315,7 +324,7 @@ def make(case):
 
 def run(job):
     model, name, repeat, prompt = job
-    key = os.environ["OPENROUTER_API_KEY"]
+
     t = time.monotonic()
     payload = {
         "model": model,
@@ -332,7 +341,7 @@ def run(job):
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
     }
     try:
-        reply = post("https://openrouter.ai/api/v1/chat/completions", payload, key)
+        reply = completion(model, payload)
         choice = reply["choices"][0]
         entry.update(
             id=reply.get("id"),

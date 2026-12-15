@@ -1,0 +1,35 @@
+{
+  "model": "google/gemini-3.1-pro-preview",
+  "case": "purchasing",
+  "repeat": 2,
+  "prompt_sha256": "ede03f01375a25af422887d9b897098445e0fc6dff9175383aa6481633e2aa0e",
+  "id": "gen-1797337932-xCRJotB12Be5cDt1U7l6",
+  "served_model": "google/gemini-3.1-pro-preview",
+  "provider": "Google",
+  "usage": {
+    "prompt_tokens": 820,
+    "completion_tokens": 842,
+    "total_tokens": 1662,
+    "cost": 0.011744,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.011744,
+      "upstream_inference_prompt_cost": 0.00164,
+      "upstream_inference_completions_cost": 0.010104
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 724,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum at receipt grain before any one-to-many expansion\",\n  \"clean\": \"retain receipts missing optional dimension values\",\n  \"design\": \"a receipt star referencing supplier, depot and article\",\n  \"grain\": \"event_id\",\n  \"label\": \"Receipt Amount\",\n  \"meaning\": \"amount is the signed value of a receipt\",\n  \"parent\": \"supplier\",\n  \"refresh\": \"upsert by event identifier using revision after successful publication\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 7.64
+}

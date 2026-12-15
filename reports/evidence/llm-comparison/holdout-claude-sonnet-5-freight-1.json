@@ -1,0 +1,35 @@
+{
+  "model": "anthropic/claude-sonnet-5",
+  "case": "freight",
+  "repeat": 1,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "gen-1797337792-7zotuFkgTweNa0QYhebY",
+  "provider": "Claude Platform on AWS",
+  "served_model": "anthropic/claude-sonnet-5",
+  "usage": {
+    "prompt_tokens": 494,
+    "completion_tokens": 2600,
+    "total_tokens": 3094,
+    "cost": 0.026988,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.026988,
+      "upstream_inference_prompt_cost": 0.000988,
+      "upstream_inference_completions_cost": 0.026
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 2598,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": null,
+  "error": "the JSON object must be str, bytes or bytearray, not NoneType",
+  "seconds": 29.5
+}

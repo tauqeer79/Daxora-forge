@@ -1,0 +1,50 @@
+{
+  "model": "qwen/qwen4-max",
+  "case": "fleet",
+  "repeat": 2,
+  "prompt_sha256": "6b9f30980b18860047e762c02ae5ddad5d1fb15f486e548a5f906f9ee346bb54",
+  "id": "gen-1797337784-4GHDEZr4ynDZ4OvOozYS",
+  "provider": "Alibaba",
+  "served_model": "qwen/qwen4-max",
+  "usage": {
+    "prompt_tokens": 306,
+    "completion_tokens": 1058,
+    "total_tokens": 1364,
+    "cost": 0.004959,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.004959,
+      "upstream_inference_prompt_cost": 0.00043605,
+      "upstream_inference_completions_cost": 0.00452295
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 925,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"code\", \"day\"],\n  \"parents\": [\"route\"],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"drop\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Offered Seat Capacity\",\n  \"sql\": \"SELECT SUM(c.seats) AS offered_seat_capacity FROM capacity AS c JOIN route AS r ON r.code = c.code WHERE c.day = '2026-03-02'\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": true,
+    "aggregation": false,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    220,
+    270
+  ],
+  "seconds": 16.203
+}

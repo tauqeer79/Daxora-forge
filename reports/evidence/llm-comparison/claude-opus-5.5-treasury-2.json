@@ -1,0 +1,35 @@
+{
+  "model": "anthropic/claude-opus-5.5",
+  "case": "treasury",
+  "repeat": 2,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "id": "gen-1797337849-iebYqkvbxdmh3laI3RwE",
+  "served_model": "anthropic/claude-opus-5.5",
+  "provider": "Claude Platform on AWS",
+  "usage": {
+    "prompt_tokens": 822,
+    "completion_tokens": 277,
+    "total_tokens": 1099,
+    "cost": 0.008828,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.008828,
+      "upstream_inference_prompt_cost": 0.003288,
+      "upstream_inference_completions_cost": 0.00554
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 146,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\":\"sum within currency\",\"clean\":\"retain negative and zero postings\",\"design\":\"single posting fact with currency context\",\"grain\":\"event_id\",\"label\":\"Posting Amount\",\"meaning\":\"amount is a signed posting in its recorded currency\",\"parent\":\"none\",\"refresh\":\"upsert by event identifier using revision after successful publication\",\"role\":\"Fact\"}",
+  "seconds": 3.641
+}

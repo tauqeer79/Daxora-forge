@@ -1,7 +1,7 @@
 """Held-out, free-response tests with a read-only SQLite financial reconciliation."""
 
 import concurrent.futures, hashlib, json, os, sqlite3, time, urllib.error
-from benchmark_warehouse_llms import MODELS, OUT, post
+from benchmark_warehouse_llms import MODELS, OUT, completion
 
 # Definitions and counterfactual results are independent of model answers.
 SPECS = [
@@ -272,8 +272,8 @@ def run(job):
         "prompt_sha256": hashlib.sha256(p.encode()).hexdigest(),
     }
     try:
-        raw = post(
-            "https://openrouter.ai/api/v1/chat/completions",
+        raw = completion(
+            m,
             {
                 "model": m,
                 "messages": [{"role": "user", "content": p}],
@@ -281,7 +281,6 @@ def run(job):
                 "max_tokens": 2600,
                 "response_format": {"type": "json_object"},
             },
-            os.environ["OPENROUTER_API_KEY"],
         )
         r.update(
             id=raw.get("id"),

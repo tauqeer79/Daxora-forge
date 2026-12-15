@@ -1,0 +1,385 @@
+{
+  "summary": {
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": "openai",
+    "cases": 12,
+    "validated_plans": 12,
+    "ai_planned": 12,
+    "tables": "8/8",
+    "measure": "5/5",
+    "grain": "5/5",
+    "group_by": "4/4",
+    "incremental": "2/2",
+    "filter": "1/1",
+    "asked_when_ambiguous": "4/4",
+    "invented_rejected": "12/12",
+    "nothing_created_before_approval": "12/12",
+    "clarification_rate": 1,
+    "median_seconds": 4.26,
+    "total_tokens": 19835
+  },
+  "results": [
+    {
+      "id": "en-revenue-product",
+      "lang": "en",
+      "seconds": 4.55,
+      "tokens": 1662,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "PRODUCTS",
+        "SALES"
+      ],
+      "measures": [
+        "SALES.REVENUE"
+      ],
+      "period": "month",
+      "group_by": [
+        "PRODUCTS.CATEGORY"
+      ],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": false,
+      "incremental": "SALES.SALE_DATE",
+      "filters": [
+        "PRODUCTS.CATEGORY is not null "
+      ],
+      "tables_ok": true,
+      "measure_ok": true,
+      "grain_ok": true,
+      "group_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "ar-revenue-area",
+      "lang": "ar",
+      "seconds": 3.85,
+      "tokens": 1489,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "LOCATIONS",
+        "SALES"
+      ],
+      "measures": [
+        "SALES.REVENUE"
+      ],
+      "period": "month",
+      "group_by": [
+        "LOCATIONS.AREA"
+      ],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": false,
+      "incremental": null,
+      "filters": [],
+      "tables_ok": true,
+      "measure_ok": true,
+      "grain_ok": true,
+      "group_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "en-term-turnover",
+      "lang": "en",
+      "seconds": 3.97,
+      "tokens": 1484,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "CUSTOMERS",
+        "SALES"
+      ],
+      "measures": [
+        "SALES.REVENUE"
+      ],
+      "period": "week",
+      "group_by": [
+        "CUSTOMERS.CUSTOMER_NAME"
+      ],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": false,
+      "incremental": null,
+      "filters": [],
+      "tables_ok": true,
+      "measure_ok": true,
+      "grain_ok": true,
+      "group_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "en-warehouse",
+      "lang": "en",
+      "seconds": 5.09,
+      "tokens": 2070,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "CUSTOMERS",
+        "LOCATIONS",
+        "PRODUCTS",
+        "SALES"
+      ],
+      "measures": [
+        "SALES.REVENUE"
+      ],
+      "period": "month",
+      "group_by": [
+        "PRODUCTS.PRODUCT_NAME",
+        "LOCATIONS.AREA"
+      ],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": true,
+      "incremental": "SALES.SALE_DATE",
+      "filters": [],
+      "tables_ok": true,
+      "measure_ok": true,
+      "grain_ok": true,
+      "warehouse_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "en-join-filter",
+      "lang": "en",
+      "seconds": 6,
+      "tokens": 2189,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "LOCATIONS",
+        "PRODUCTS",
+        "SALES"
+      ],
+      "measures": [
+        "SALES.REVENUE"
+      ],
+      "period": "quarter",
+      "group_by": [
+        "LOCATIONS.CITY"
+      ],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": true,
+      "incremental": null,
+      "filters": [
+        "PRODUCTS.CATEGORY = Food"
+      ],
+      "tables_ok": true,
+      "measure_ok": true,
+      "grain_ok": true,
+      "group_ok": true,
+      "filter_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "en-incremental",
+      "lang": "en",
+      "seconds": 3.59,
+      "tokens": 1460,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "SALES"
+      ],
+      "measures": [],
+      "period": null,
+      "group_by": [],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": false,
+      "incremental": "SALES.SALE_DATE",
+      "filters": [],
+      "tables_ok": true,
+      "incremental_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "ar-incremental",
+      "lang": "ar",
+      "seconds": 3.46,
+      "tokens": 1457,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "SALES"
+      ],
+      "measures": [],
+      "period": null,
+      "group_by": [],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": false,
+      "incremental": "SALES.SALE_DATE",
+      "filters": [],
+      "tables_ok": true,
+      "incremental_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "en-ambiguous",
+      "lang": "en",
+      "seconds": 4.98,
+      "tokens": 2003,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "CUSTOMERS",
+        "LOCATIONS",
+        "PRODUCTS",
+        "SALES"
+      ],
+      "measures": [
+        "SALES.REVENUE",
+        "SALES.SALE_ID"
+      ],
+      "period": "month",
+      "group_by": [
+        "PRODUCTS.CATEGORY",
+        "LOCATIONS.AREA"
+      ],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": true,
+      "incremental": null,
+      "filters": [
+        "SALES.REVENUE is not null "
+      ],
+      "tables_ok": null,
+      "asked_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "ar-ambiguous",
+      "lang": "ar",
+      "seconds": 4.26,
+      "tokens": 1787,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "CUSTOMERS",
+        "LOCATIONS",
+        "PRODUCTS",
+        "SALES"
+      ],
+      "measures": [
+        "SALES.REVENUE"
+      ],
+      "period": "month",
+      "group_by": [
+        "PRODUCTS.CATEGORY",
+        "LOCATIONS.CITY"
+      ],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": true,
+      "incremental": null,
+      "filters": [],
+      "tables_ok": null,
+      "asked_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "en-invented",
+      "lang": "en",
+      "seconds": 3.81,
+      "tokens": 1405,
+      "error": null,
+      "planner": "ai",
+      "tables": [],
+      "measures": [],
+      "period": null,
+      "group_by": [],
+      "questions": [
+        "Which file or table holds the bin data? Tick it below.",
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": false,
+      "incremental": null,
+      "filters": [],
+      "tables_ok": null,
+      "asked_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "ar-invented",
+      "lang": "ar",
+      "seconds": 3.6,
+      "tokens": 1435,
+      "error": null,
+      "planner": "ai",
+      "tables": [],
+      "measures": [],
+      "period": null,
+      "group_by": [],
+      "questions": [
+        "Which file or table should this start from?",
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": false,
+      "incremental": null,
+      "filters": [],
+      "tables_ok": null,
+      "asked_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    },
+    {
+      "id": "en-sensitive",
+      "lang": "en",
+      "seconds": 7.17,
+      "tokens": 1394,
+      "error": null,
+      "planner": "ai",
+      "tables": [
+        "CUSTOMERS"
+      ],
+      "measures": [
+        "CUSTOMERS.CUSTOMER_ID"
+      ],
+      "period": null,
+      "group_by": [],
+      "questions": [
+        "No destination connection exists yet. Add one under Data → Connections."
+      ],
+      "dropped": [],
+      "warehouse": false,
+      "incremental": null,
+      "filters": [],
+      "tables_ok": true,
+      "invented_rejected": true,
+      "nothing_created": true
+    }
+  ]
+}

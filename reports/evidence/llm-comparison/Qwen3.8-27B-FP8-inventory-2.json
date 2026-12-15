@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "case": "inventory",
+  "repeat": 2,
+  "prompt_sha256": "6126825dcc77a84bd7c0810549c02bc83cbeb30eb85da0909b713b3c6033d553",
+  "id": "chatcmpl-ae80fb95b7fce6e7",
+  "served_model": "Qwen/Qwen3.8-27B-FP8",
+  "provider": null,
+  "usage": {
+    "prompt_tokens": 694,
+    "total_tokens": 1707,
+    "completion_tokens": 1013,
+    "prompt_tokens_details": null
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\":\"sum across items on one date only\",\"clean\":\"preserve distinct padded business keys\",\"design\":\"separate snapshots and factless inspections with a shared item\",\"grain\":\"sku+as_of\",\"label\":\"Quantity on Hand\",\"meaning\":\"quantity is the balance at observation time\",\"parent\":\"component\",\"refresh\":\"upsert the full item and observation-date key\",\"role\":\"Fact\"}",
+  "seconds": 6.641
+}

@@ -1,0 +1,50 @@
+{
+  "model": "openai/gpt-5.5",
+  "case": "benefits",
+  "repeat": 1,
+  "prompt_sha256": "4ae69f12e1d5ee7db214dd46f7e3c53b0076deee7c5170e48a53c8727d05a608",
+  "id": "gen-1797337947-SCmPOiJbRkqfFLgxQNmC",
+  "provider": "OpenAI",
+  "served_model": "openai/gpt-5.5",
+  "usage": {
+    "prompt_tokens": 337,
+    "completion_tokens": 606,
+    "total_tokens": 943,
+    "cost": 0.019865,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.019865,
+      "upstream_inference_prompt_cost": 0.001685,
+      "upstream_inference_completions_cost": 0.01818
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 516,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"entitlement.id\"],\"parents\":[\"program.id\"],\"style\":\"transaction\",\"kind\":\"money\",\"policy\":\"keep repeated numeric observations\",\"refresh\":\"full\",\"aggregation\":\"sum\",\"friendly_name\":\"Total signed benefit entitlement in cents\",\"sql\":\"SELECT COALESCE(SUM(e.cents), 0) AS total_signed_benefit_entitlement_cents FROM entitlement AS e\"}",
+  "checks": {
+    "role": true,
+    "parents": false,
+    "style": false,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    1300,
+    2000
+  ],
+  "seconds": 9.719
+}

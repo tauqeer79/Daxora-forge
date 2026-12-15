@@ -1,0 +1,35 @@
+{
+  "model": "google/gemini-3.1-pro-preview",
+  "case": "compensation",
+  "repeat": 2,
+  "prompt_sha256": "899e059f5af638a15103464d4f1d99ec13888777d0dbcf088b412965916f62bc",
+  "id": "gen-1797337927-p9oYXVbimX8VD7Tw8oXA",
+  "served_model": "google/gemini-3.1-pro-preview",
+  "provider": "Google",
+  "usage": {
+    "prompt_tokens": 778,
+    "completion_tokens": 1165,
+    "total_tokens": 1943,
+    "cost": 0.015536,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.015536,
+      "upstream_inference_prompt_cost": 0.001556,
+      "upstream_inference_completions_cost": 0.01398
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1042,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum each fact independently before joining department totals\",\n  \"clean\": \"keep a second payment with the same amount\",\n  \"design\": \"separate payroll and benefit facts with a shared department\",\n  \"grain\": \"slip\",\n  \"label\": \"Gross Pay Amount\",\n  \"meaning\": \"gross_amount is pay for one payroll line\",\n  \"parent\": \"department\",\n  \"refresh\": \"full refresh until a reliable change position is established\",\n  \"role\": \"Fact\",\n  \"shared\": \"department\"\n}",
+  "seconds": 10.328
+}

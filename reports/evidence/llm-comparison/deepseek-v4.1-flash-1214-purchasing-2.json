@@ -1,0 +1,35 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "case": "purchasing",
+  "repeat": 2,
+  "prompt_sha256": "ede03f01375a25af422887d9b897098445e0fc6dff9175383aa6481633e2aa0e",
+  "id": "gen-1797337259-ODOCWrXR4CGPdyIU3c75",
+  "served_model": "deepseek/deepseek-v4.1-flash-1214",
+  "provider": "Relace",
+  "usage": {
+    "prompt_tokens": 863,
+    "completion_tokens": 275,
+    "total_tokens": 1138,
+    "cost": 9.654e-05,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 9.654e-05,
+      "upstream_inference_prompt_cost": 6.904e-05,
+      "upstream_inference_completions_cost": 2.75e-05
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 272,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\":\"sum at receipt grain before any one-to-many expansion\",\"clean\":\"retain receipts missing optional dimension values\",\"design\":\"a receipt star referencing supplier, depot and article\",\"grain\":\"event_id\",\"label\":\"Receipt Amount\",\"meaning\":\"amount is the signed value of a receipt\",\"parent\":\"supplier\",\"refresh\":\"upsert by event identifier using revision after successful publication\",\"role\":\"Fact\"}",
+  "seconds": 1.859
+}

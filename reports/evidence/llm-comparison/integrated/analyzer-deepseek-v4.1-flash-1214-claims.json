@@ -1,0 +1,214 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "claims.policy",
+      "Role": "Reference",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "class",
+          "FriendlyName": "Class",
+          "Semantic": "Code",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.settlement",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "policy_ref",
+          "FriendlyName": "Policy Ref",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "revision",
+          "FriendlyName": "Revision",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.review",
+      "Role": "Reference",
+      "Grain": "one row per seq",
+      "Columns": [
+        {
+          "SourceName": "seq",
+          "FriendlyName": "Seq",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "settlement_ref",
+          "FriendlyName": "Settlement Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        }
+      ]
+    }
+  ],
+  "Relationships": [
+    {
+      "From": "claims.review",
+      "To": "claims.settlement"
+    }
+  ],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "claims.policy",
+        "BusinessName": "Policy",
+        "Role": "Dimension",
+        "Grain": "one row per policy id",
+        "Description": "Policy reference dimension used to classify settlements by policy class.",
+        "Confidence": 0.9,
+        "Reasoning": "Declared primary key id is unique and non-null, and class is a single code attribute. Only one policy row is profiled, so the dimension is very small."
+      },
+      {
+        "Object": "claims.settlement",
+        "BusinessName": "Signed Settlement",
+        "Role": "Fact",
+        "Grain": "one row per settlement id",
+        "Description": "Financial settlement fact containing signed amount in cents and a policy reference, including unresolved policy references.",
+        "Confidence": 0.9,
+        "Reasoning": "id is unique and non-null, cents is a signed financial measure, and policy_ref behaves like a foreign key. revision is unique but the declared primary key is id, so the grain follows id unless revision is confirmed as a version key."
+      },
+      {
+        "Object": "claims.review",
+        "BusinessName": "Settlement Review",
+        "Role": "Reference",
+        "Grain": "one row per review seq",
+        "Description": "Non-financial review records linked to settlements; reviews are not financial events.",
+        "Confidence": 0.8,
+        "Reasoning": "seq is unique and non-null, and settlement_ref is a measured ManyToOne to settlement.id with full coverage. Keep review rows separate from settlement financial aggregation because reviews are not financial events."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "claims.policy",
+        "Column": "id",
+        "FriendlyName": "Policy ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "Declared primary key, unique and non-null with one profiled value."
+      },
+      {
+        "Object": "claims.policy",
+        "Column": "class",
+        "FriendlyName": "Policy Class",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Flagged as Code and Dimension with one distinct non-null value; it is a descriptive policy classification."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "id",
+        "FriendlyName": "Settlement ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "Declared primary key, unique and non-null across profiled settlement rows."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "policy_ref",
+        "FriendlyName": "Policy Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.85,
+        "Reasoning": "References policy.id, but values include 999 while policy.id only contains 1, so unresolved policy references must be preserved."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "revision",
+        "FriendlyName": "Settlement Revision",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.8,
+        "Reasoning": "Flagged as PrimaryKeyCandidate and Identifier and is unique in the profile. Confirm whether it is a version key before using it in aggregation grain."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "cents",
+        "FriendlyName": "Settlement Amount (Cents)",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.9,
+        "Reasoning": "Signed financial amount in cents with values including negative and positive amounts. Sum is appropriate at the settlement grain, but avoid summing multiple revisions if revision is later confirmed as a version key."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "seq",
+        "FriendlyName": "Review Sequence",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Declared primary key, unique and non-null across profiled review rows."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "settlement_ref",
+        "FriendlyName": "Settlement Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Measured ManyToOne to settlement.id with full coverage and target uniqueness."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "claims.review",
+        "FromColumn": "settlement_ref",
+        "ToObject": "claims.settlement",
+        "ToColumn": "id",
+        "Confidence": 0.95,
+        "Reasoning": "Measured ManyToOne relationship with coverage 1 and targetUnique true; every profiled review settlement_ref resolves to a settlement id."
+      },
+      {
+        "FromObject": "claims.settlement",
+        "FromColumn": "policy_ref",
+        "ToObject": "claims.policy",
+        "ToColumn": "id",
+        "Confidence": 0.75,
+        "Reasoning": "policy_ref is a foreign-key-like reference to policy.id, but value 999 is unresolved because policy.id only contains 1. Use a left join and flag unresolved policy references."
+      }
+    ],
+    "QualityConcerns": [
+      "claims.settlement.policy_ref contains value 999 that does not resolve to claims.policy.id, so settlement reporting must preserve unresolved policy references via left join or explicit exception handling.",
+      "claims.settlement.revision is unique and flagged as a PrimaryKeyCandidate alongside id; clarify whether revision is a version key or part of a physical compound key to avoid double-counting settlement amounts.",
+      "claims.review is not a financial event and should not be aggregated into settlement financial measures.",
+      "Profiled row counts are very small (1 policy, 3 settlements, 3 reviews), limiting statistical confidence in cardinality and distribution assumptions.",
+      "claims.settlement.cents includes negative values, so sign semantics should be confirmed before reporting signed settlement totals."
+    ],
+    "ModelStyle": "Hybrid",
+    "ModelStyleReasoning": "Use a star-like financial model centered on claims.settlement with claims.policy as a dimension, while keeping claims.review as a separate non-financial reference/child table. This supports signed settlement reporting and unresolved policy references without mixing review rows into financial measures.",
+    "ValidationNotes": [],
+    "Model": "deepseek/deepseek-v4.1-flash-1214",
+    "Seconds": 21.1
+  }
+}

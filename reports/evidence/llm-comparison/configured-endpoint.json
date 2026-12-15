@@ -1,0 +1,1 @@
+{"endpoint": "https://llmapi.govai.ae/chat/completions", "configured_model": "qwen3-235b-fp16", "authenticated_catalog_http": [401, 401], "completion": {"http": 401}}

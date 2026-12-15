@@ -1,0 +1,216 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "claims.policy",
+      "Role": "Reference",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "class",
+          "FriendlyName": "Class",
+          "Semantic": "Code",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.settlement",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "policy_ref",
+          "FriendlyName": "Policy Ref",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "revision",
+          "FriendlyName": "Revision",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.review",
+      "Role": "Reference",
+      "Grain": "one row per seq",
+      "Columns": [
+        {
+          "SourceName": "seq",
+          "FriendlyName": "Seq",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "settlement_ref",
+          "FriendlyName": "Settlement Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        }
+      ]
+    }
+  ],
+  "Relationships": [
+    {
+      "From": "claims.review",
+      "To": "claims.settlement"
+    }
+  ],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "claims.settlement",
+        "BusinessName": "Settlements",
+        "Role": "Fact",
+        "Grain": "one row per settlement (id)",
+        "Description": "Signed settlement amounts in cents, linked to a policy by policy_ref. Negative values are reversals or adjustments. Some policy references do not resolve to a policy.",
+        "Confidence": 0.8,
+        "Reasoning": "id is unique across 3 complete-scan rows and is the declared primary key. cents holds both positive and negative values, so this is the financial fact table."
+      },
+      {
+        "Object": "claims.policy",
+        "BusinessName": "Policy",
+        "Role": "Dimension",
+        "Grain": "one row per policy (id)",
+        "Description": "Policy descriptor with a class code. It is the lookup for settlement.policy_ref.",
+        "Confidence": 0.75,
+        "Reasoning": "id is the declared unique primary key and class is a categorical code. Only one row was profiled, so it is clearly a small lookup."
+      },
+      {
+        "Object": "claims.review",
+        "BusinessName": "Settlement Reviews",
+        "Role": "Fact",
+        "Grain": "one row per review (seq)",
+        "Description": "Review activity against settlements. It is non-financial and should only be counted, never summed as money.",
+        "Confidence": 0.6,
+        "Reasoning": "seq is a unique key and settlement_ref fully resolves to claims.settlement.id. It has no measures, and the purpose states reviews are not financial events, so keep it as a separate activity table."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "claims.policy",
+        "Column": "id",
+        "FriendlyName": "Policy ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Declared primary key, unique and non-null."
+      },
+      {
+        "Object": "claims.policy",
+        "Column": "class",
+        "FriendlyName": "Policy Class",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.8,
+        "Reasoning": "A string code with no nulls, used for grouping and slicing settlements."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "id",
+        "FriendlyName": "Settlement ID",
+        "Semantic": "Identifier",
+        "Aggregation": "Count",
+        "Confidence": 0.85,
+        "Reasoning": "Unique, non-null declared primary key. It is only useful for counting settlements."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "policy_ref",
+        "FriendlyName": "Policy Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.75,
+        "Reasoning": "Values are 1 and 999 and the policy table only has id 1, so 999 is an unresolved reference. Keep these rows by joining from the fact side."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "revision",
+        "FriendlyName": "Revision Number",
+        "Semantic": "Attribute",
+        "Aggregation": "None",
+        "Confidence": 0.6,
+        "Reasoning": "Values 1 to 3 are unique, so it looks like a version counter. Summing or averaging it is meaningless. It is not part of the declared key because id is already unique."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "cents",
+        "FriendlyName": "Settlement Amount (cents)",
+        "Semantic": "Measure",
+        "Aggregation": "None",
+        "Confidence": 0.7,
+        "Reasoning": "Signed integer amounts from -300 to 1250, so negatives are meaningful and must be kept. There is no currency or date column, so summation should be scoped to a single currency and to non-superseded revisions."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "seq",
+        "FriendlyName": "Review Sequence",
+        "Semantic": "Identifier",
+        "Aggregation": "Count",
+        "Confidence": 0.85,
+        "Reasoning": "Declared primary key, unique and non-null. Counting it gives the number of reviews."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "settlement_ref",
+        "FriendlyName": "Settlement Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "It has 100% coverage against the unique claims.settlement.id, so it is a many-to-one foreign key."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "claims.review",
+        "FromColumn": "settlement_ref",
+        "ToObject": "claims.settlement",
+        "ToColumn": "id",
+        "Confidence": 0.95,
+        "Reasoning": "Measured many-to-one with full coverage and a unique target. Join reviews to settlements, never the reverse, to avoid fan-out of cents."
+      },
+      {
+        "FromObject": "claims.settlement",
+        "FromColumn": "policy_ref",
+        "ToObject": "claims.policy",
+        "ToColumn": "id",
+        "Confidence": 0.65,
+        "Reasoning": "Name and type fit, and value 1 matches the only policy id. Value 999 has no match, so coverage is partial and a left join is needed to retain unresolved settlements."
+      }
+    ],
+    "QualityConcerns": [
+      "claims.settlement.policy_ref has value 999, which has no matching claims.policy.id. One of three settlements has an unresolved policy reference and must be kept via a left join, with an \u0027Unknown policy\u0027 member.",
+      "claims.settlement.cents has no currency column, so summing across currencies is unsafe if multiple currencies exist.",
+      "claims.settlement.revision is unique across rows while id is also unique. It is unclear whether revisions are versions of the same settlement or independent rows, and summing superseded revisions could double count.",
+      "claims.review rows must not be joined to settlements before summing cents, because this would multiply amounts. Aggregate reviews separately.",
+      "Profiles are tiny (1 to 3 rows), so the cardinality and uniqueness statistics are weak evidence."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "Settlement is the central financial fact with a policy dimension, and reviews are a separate non-financial activity table linked to the settlement. A star with a left join to policy keeps unresolved references and keeps review counts at their own grain.",
+    "ValidationNotes": [
+      "Withheld Sum as a default for claims.settlement.cents: the model did not establish an unrestricted aggregation."
+    ],
+    "Model": "anthropic/claude-sonnet-5.5",
+    "Seconds": 21.2
+  }
+}

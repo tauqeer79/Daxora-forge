@@ -1,0 +1,217 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "claims.policy",
+      "Role": "Reference",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "class",
+          "FriendlyName": "Class",
+          "Semantic": "Code",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.settlement",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "policy_ref",
+          "FriendlyName": "Policy Ref",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "revision",
+          "FriendlyName": "Revision",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "Attribute",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "claims.review",
+      "Role": "Reference",
+      "Grain": "one row per seq",
+      "Columns": [
+        {
+          "SourceName": "seq",
+          "FriendlyName": "Seq",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "settlement_ref",
+          "FriendlyName": "Settlement Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        }
+      ]
+    }
+  ],
+  "Relationships": [
+    {
+      "From": "claims.review",
+      "To": "claims.settlement"
+    }
+  ],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "claims.policy",
+        "BusinessName": "Policy",
+        "Role": "Dimension",
+        "Grain": "one row per insurance policy (id)",
+        "Description": "Policy master record holding the policy classification code; serves as the conformed dimension for settlement activity.",
+        "Confidence": 0.82,
+        "Reasoning": "id is 100% non-null and unique (1 distinct value over 1 row) and the only other column is a low-cardinality String flagged Code/Dimension, which is the classic shape of a small lookup dimension referenced by claims.settlement.policy_ref."
+      },
+      {
+        "Object": "claims.settlement",
+        "BusinessName": "Settlement Transaction",
+        "Role": "Fact",
+        "Grain": "one row per settlement revision (id; candidate natural key policy_ref \u002B revision)",
+        "Description": "Transactional settlement amounts in cents per policy revision, including negative adjustments; the primary numeric fact for financial analysis.",
+        "Confidence": 0.85,
+        "Reasoning": "id is unique and non-null across all 3 rows while cents is a signed numeric measure (-300 to 1250) and policy_ref repeats (2 distinct over 3 rows), indicating multiple settlement rows per policy at revision grain."
+      },
+      {
+        "Object": "claims.review",
+        "BusinessName": "Settlement Review Event",
+        "Role": "Fact",
+        "Grain": "one row per review event (seq) for a settlement",
+        "Description": "Factless event/child table recording that a settlement was reviewed; used for review counts and coverage ratios against settlements.",
+        "Confidence": 0.72,
+        "Reasoning": "seq is unique and non-null (3 of 3) and the only other column is settlement_ref, a measured ManyToOne foreign key to claims.settlement.id with 100% coverage \u2014 an event registry with no measures rather than a dimension."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "claims.policy",
+        "Column": "id",
+        "FriendlyName": "Policy ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "Int32, 0% nulls, unique with min=max=1 and flagged Identifier; it is the dimension\u0027s primary key and the target of settlement policy references."
+      },
+      {
+        "Object": "claims.policy",
+        "Column": "class",
+        "FriendlyName": "Policy Class Code",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.7,
+        "Reasoning": "String(max) flagged Code/Dimension with a single distinct value; the unique=true flag is an artifact of only one row being profiled, so treat it as a grouping attribute, not a key."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "id",
+        "FriendlyName": "Settlement ID",
+        "Semantic": "Identifier",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.9,
+        "Reasoning": "Flagged PrimaryKeyCandidate/Identifier, 0% nulls and 3 distinct values over 3 rows (7\u20139); it is the confirmed unique target of claims.review.settlement_ref and useful for counting settlements."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "policy_ref",
+        "FriendlyName": "Policy ID (FK)",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.75,
+        "Reasoning": "Int32 with 2 distinct values over 3 rows and 0% nulls, matching claims.policy.id in name and type; one value (999) has no matching policy, so the link is probable but not fully covered."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "revision",
+        "FriendlyName": "Settlement Revision Number",
+        "Semantic": "Identifier",
+        "Aggregation": "Max",
+        "Confidence": 0.65,
+        "Reasoning": "Sequential Int32 1\u20133 flagged PrimaryKeyCandidate and unique in this sample; it reads as a version counter within a policy, so Max identifies the latest revision rather than being summed."
+      },
+      {
+        "Object": "claims.settlement",
+        "Column": "cents",
+        "FriendlyName": "Settlement Amount (Cents)",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.88,
+        "Reasoning": "Signed Int32 ranging -300 to 1250 with a mean of 733.33 and only 2 distinct values, i.e. an additive monetary amount in minor units (divide by 100 for currency display) that includes reversals."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "seq",
+        "FriendlyName": "Review Sequence ID",
+        "Semantic": "Identifier",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.85,
+        "Reasoning": "Int32 1\u20133, 0% nulls, unique and flagged PrimaryKeyCandidate; it is the event\u0027s surrogate key and counting it yields review volume."
+      },
+      {
+        "Object": "claims.review",
+        "Column": "settlement_ref",
+        "FriendlyName": "Settlement ID (FK)",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "Measured ManyToOne to claims.settlement.id with coverage 1.0 and a unique target; values 7\u20138 (2 distinct over 3 rows) sit inside the settlement id range 7\u20139."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "claims.review",
+        "FromColumn": "settlement_ref",
+        "ToObject": "claims.settlement",
+        "ToColumn": "id",
+        "Confidence": 0.95,
+        "Reasoning": "Deterministically measured: ManyToOne with 100% coverage and a unique target (3 distinct ids over 3 rows), so each review maps to exactly one settlement while settlements can have several reviews."
+      },
+      {
+        "FromObject": "claims.settlement",
+        "FromColumn": "policy_ref",
+        "ToObject": "claims.policy",
+        "ToColumn": "id",
+        "Confidence": 0.6,
+        "Reasoning": "Name, Int32 type and repeating values (2 distinct over 3 rows) point to a ManyToOne lookup into the unique policy key, but only the value 1 matches claims.policy.id while 999 is unmatched, so enforce it as an optional/late-arriving dimension link."
+      }
+    ],
+    "QualityConcerns": [
+      "Orphan foreign key: claims.settlement.policy_ref contains 999, which does not exist in claims.policy.id (only value 1); roughly 1 of 3 settlement rows (33%) would drop out of an inner join \u2014 route to an \u0027Unknown Policy\u0027 dimension member and investigate whether 999 is a sentinel/test value.",
+      "Extremely small profiles (1 row in claims.policy, 3 rows in claims.settlement and claims.review) make uniqueness, cardinality and min/max statistics unreliable; re-profile at volume before locking keys.",
+      "claims.policy.class shows unique=true and distinct=1 purely because only one row exists \u2014 do not promote it to a key or assume it is a stable low-cardinality code list.",
+      "claims.settlement.revision is globally unique in this sample, so the intended natural key (policy_ref, revision) cannot be verified; confirm whether revision restarts per policy before deduplicating or selecting the latest revision.",
+      "Negative cents value (-300) indicates adjustments/reversals; confirm sign conventions so SUM is not misread as gross paid amount, and document the cents-to-currency scale factor of 100.",
+      "No date/timestamp column exists in any object, so there is no time dimension and no period-over-period or as-of revision analysis is possible without adding source dates.",
+      "Referential coverage is asymmetric: claims.settlement.id 9 has no matching claims.review.settlement_ref (values only 7\u20138), so review-based metrics must use outer joins to avoid silently losing settlements.",
+      "claims.review carries no measures; counts must be derived from seq, and joining it to claims.settlement will fan out and double-count cents unless aggregated before the join."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "The data forms one numeric fact (claims.settlement at revision grain) hanging off a single small conformed dimension (claims.policy), with claims.review as a factless child event fact joined through the settlement key \u2014 a compact star with a drill-across/aggregate layer for review counts. No hierarchies or shared lookup tables justify snowflaking, and denormalizing policy.class into the fact would hide the orphan policy_ref problem instead of surfacing it.",
+    "ValidationNotes": [],
+    "Model": "qwen/qwen4-max",
+    "Seconds": 38.4
+  }
+}

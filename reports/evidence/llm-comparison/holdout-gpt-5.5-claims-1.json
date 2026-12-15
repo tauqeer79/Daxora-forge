@@ -1,0 +1,50 @@
+{
+  "model": "openai/gpt-5.5",
+  "case": "claims",
+  "repeat": 1,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "gen-1797337940-Q0yhAfzRjHFMTuWr6vxA",
+  "provider": "OpenAI",
+  "served_model": "openai/gpt-5.5",
+  "usage": {
+    "prompt_tokens": 342,
+    "completion_tokens": 1663,
+    "total_tokens": 2005,
+    "cost": 0.0516,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0516,
+      "upstream_inference_prompt_cost": 0.00171,
+      "upstream_inference_completions_cost": 0.04989
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1552,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"settlement.policy_ref\"],\"parents\":[\"policy\"],\"style\":\"snapshot\",\"kind\":\"money\",\"policy\":\"drop repeated numeric observations\",\"refresh\":\"watermark_upsert\",\"aggregation\":\"sum\",\"friendly_name\":\"Total signed settlements in cents\",\"sql\":\"SELECT SUM(s.cents) AS total_signed_settlements_cents FROM settlement AS s WHERE s.revision = (SELECT MAX(s2.revision) FROM settlement AS s2 WHERE s2.policy_ref IS s.policy_ref)\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    950,
+    2200
+  ],
+  "seconds": 26.75
+}

@@ -1,0 +1,247 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "royalty.work",
+      "Role": "Dimension",
+      "Grain": "one row per code",
+      "Columns": [
+        {
+          "SourceName": "code",
+          "FriendlyName": "Code",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "title",
+          "FriendlyName": "Title",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "royalty.statement",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "month",
+          "FriendlyName": "Month",
+          "Semantic": "Code",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "royalty.allocation",
+      "Role": "Bridge",
+      "Grain": "one row per seq",
+      "Columns": [
+        {
+          "SourceName": "seq",
+          "FriendlyName": "Seq",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "statement_ref",
+          "FriendlyName": "Statement Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "work_ref",
+          "FriendlyName": "Work Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [
+    {
+      "From": "royalty.allocation",
+      "To": "royalty.statement"
+    },
+    {
+      "From": "royalty.allocation",
+      "To": "royalty.work"
+    },
+    {
+      "From": "royalty.statement",
+      "To": "royalty.allocation"
+    }
+  ],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "royalty.work",
+        "BusinessName": "Work Catalogue",
+        "Role": "Dimension",
+        "Grain": "one row per distinct work (code)",
+        "Description": "Two-row lookup of royalty-bearing works: \u0027code\u0027 is a unique, fully populated business key and \u0027title\u0027 is a one-to-one unique descriptor, the classic shape of a conformed dimension used to label royalty events.",
+        "Confidence": 0.93,
+        "Reasoning": "code has distinct=2 with unique=true and nullPct=0 (PrimaryKeyCandidate), and title is also unique, so each code maps to exactly one title \u2014 a pure attribute dimension."
+      },
+      {
+        "Object": "royalty.statement",
+        "BusinessName": "Royalty Statement Header",
+        "Role": "Fact",
+        "Grain": "one row per statement (id) issued for a given month",
+        "Description": "Statement-level header holding the settlement period (\u0027month\u0027) and a statement-level amount (\u0027cents\u0027). It behaves as a periodic summary fact: 3 statements carry only 2 distinct months, so the period is a shared, repeatable attribute rather than a key.",
+        "Confidence": 0.8,
+        "Reasoning": "id is unique (distinct=3, nullPct=0) giving a clean header grain, while \u0027month\u0027 is non-unique (distinct=2 over 3 rows) and \u0027cents\u0027 is numeric with min/max/mean, the profile of a header fact rather than a dimension."
+      },
+      {
+        "Object": "royalty.allocation",
+        "BusinessName": "Royalty Allocation Lines",
+        "Role": "Fact",
+        "Grain": "one row per allocation line (seq) of a statement, for one work",
+        "Description": "Transaction-level fact that splits a statement\u0027s amount across works: \u0027seq\u0027 identifies the line, \u0027statement_ref\u0027 and \u0027work_ref\u0027 point to the statement header and work dimension, and \u0027cents\u0027 is the allocated amount.",
+        "Confidence": 0.92,
+        "Reasoning": "seq is unique and fully populated (4 distinct, min 1 to max 4), and both reference columns are non-unique with 100% measured coverage into unique targets \u2014 the signature of a many-to-one detail fact."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "royalty.work",
+        "Column": "code",
+        "FriendlyName": "Work Code",
+        "Semantic": "Identifier",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.94,
+        "Reasoning": "distinct=2, unique=true, nullPct=0 and flagged PrimaryKeyCandidate, and it is the measured target of royalty.allocation.work_ref, so it is the conformed business key of the work dimension."
+      },
+      {
+        "Object": "royalty.work",
+        "Column": "title",
+        "FriendlyName": "Work Title",
+        "Semantic": "Attribute",
+        "Aggregation": "None",
+        "Confidence": 0.9,
+        "Reasoning": "String(max), 2 distinct values matching the 2 codes with unique=true, so it is a 1:1 descriptive attribute rather than a measure or key."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "id",
+        "FriendlyName": "Statement ID",
+        "Semantic": "Identifier",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.93,
+        "Reasoning": "Int32 with distinct=3, unique=true, nullPct=0 and min 1 / max 3, and it is the measured unique target of royalty.allocation.statement_ref."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "month",
+        "FriendlyName": "Statement Month",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.72,
+        "Reasoning": "Stored as String(max) with 2 distinct values across 3 rows, so it reads as a period code; with no sample values it should be parsed and cast to a real date/period key before use in time intelligence."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "cents",
+        "FriendlyName": "Statement Amount (cents)",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.78,
+        "Reasoning": "Int32 with min 500, max 900 and mean ~766.7 and only 2 distinct values over 3 rows, consistent with a monetary statement total; it is reported as a Dimension flag but numerically it is additive."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "seq",
+        "FriendlyName": "Allocation Sequence Number",
+        "Semantic": "Identifier",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.88,
+        "Reasoning": "Int32, unique=true, nullPct=0, min 1 / max 4 \u2014 a synthetic line identifier, but it carries no business meaning so it should not be exposed as a reporting key."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "statement_ref",
+        "FriendlyName": "Statement Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "Measured relationship to royalty.statement.id has coverage 1, cardinality ManyToOne and targetUnique true, confirming a clean referential link with no orphans."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "work_ref",
+        "FriendlyName": "Work Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.95,
+        "Reasoning": "Measured relationship to royalty.work.code has coverage 1, cardinality ManyToOne and targetUnique true, so every allocation line resolves to exactly one work."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "cents",
+        "FriendlyName": "Allocated Amount (cents)",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.9,
+        "Reasoning": "Int32 with 4 distinct values across 4 rows, min 300 / max 900 / mean 575 \u2014 a fully varying additive amount, the natural additive fact measure even though the profiler flagged it as a key candidate."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "royalty.allocation",
+        "FromColumn": "statement_ref",
+        "ToObject": "royalty.statement",
+        "ToColumn": "id",
+        "Confidence": 0.95,
+        "Reasoning": "Measured coverage 1 with ManyToOne cardinality into a unique target: every allocation line points to exactly one statement, giving a valid many-to-one star join."
+      },
+      {
+        "FromObject": "royalty.allocation",
+        "FromColumn": "work_ref",
+        "ToObject": "royalty.work",
+        "ToColumn": "code",
+        "Confidence": 0.95,
+        "Reasoning": "Measured coverage 1 with ManyToOne cardinality into a unique target (royalty.work.code), so the work code is a safe conformed dimension key."
+      },
+      {
+        "FromObject": "royalty.statement",
+        "FromColumn": "cents",
+        "ToObject": "royalty.allocation",
+        "ToColumn": "cents",
+        "Confidence": 0.12,
+        "Reasoning": "This measured link joins two unrelated monetary columns and only appears to match because both carry small, repeated cent values; it should be rejected as a join key and replaced by an aggregate consistency check (SUM(royalty.allocation.cents) grouped by statement_ref against royalty.statement.cents)."
+      }
+    ],
+    "QualityConcerns": [
+      "Very small sample: 2, 3 and 4 rows profiled respectively, so cardinality, uniqueness and coverage statistics are not yet statistically stable and may change as volume grows.",
+      "The measured relationship royalty.statement.cents -\u003E royalty.allocation.cents is almost certainly spurious: joining on amount values with only 2-4 distinct cent values will produce coincidental matches, not a real key.",
+      "royalty.allocation.cents is flagged as a PrimaryKeyCandidate/Identifier but is a measure (min 300, max 900, mean 575, additive); it must be typed as a Measure and excluded from key selection.",
+      "royalty.statement.cents appears to be a pre-computed statement total that duplicates information available from the allocation lines; validate SUM(allocation.cents) per statement_ref equals statement.cents and prefer deriving it in the model.",
+      "royalty.statement.month is a String(max) with only 2 distinct values over 3 rows, so the same month repeats and it cannot uniquely identify a statement; parse it to a real date/period type and add a proper date dimension.",
+      "royalty.work.code is a String(max) surrogate key joined by royalty.allocation.work_ref; confirm consistent casing/trimming and length limits before creating the enforced foreign key.",
+      "No sample values were included, so the month format, code padding and title formatting could not be verified for standardization rules."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "There is one transactional detail table (royalty.allocation) with two clean many-to-one references into unique, fully populated keys (royalty.work.code and royalty.statement.id) plus a period column, which is the textbook shape of a star: an additive allocation fact keyed by a work dimension and a statement/period dimension, with royalty.statement.cents either derived from the fact or kept as a header-level control total.",
+    "ValidationNotes": [],
+    "Model": "qwen/qwen4-35b-a3b",
+    "Seconds": 16.7
+  }
+}

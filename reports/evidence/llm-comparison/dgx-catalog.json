@@ -1,0 +1,11 @@
+[
+  {
+    "id": "Qwen/Qwen3.8-27B-FP8",
+    "root": "Qwen/Qwen3.8-27B-FP8",
+    "created": 1797338953,
+    "owned_by": "vllm",
+    "max_model_len": 262144,
+    "context_length": null,
+    "version": null
+  }
+]

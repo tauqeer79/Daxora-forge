@@ -1,0 +1,181 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "reservoir.vessel",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "name",
+          "FriendlyName": "Name",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "reservoir.level",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag \u002B day",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "day",
+          "FriendlyName": "Day",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "litres",
+          "FriendlyName": "Litres",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "reservoir.vessel",
+        "BusinessName": "Vessel",
+        "Role": "Dimension",
+        "Grain": "one row per site and tag (vessel)",
+        "Description": "Vessel master data identifying each vessel by its site and tag, with a descriptive name.",
+        "Confidence": 0.85,
+        "Reasoning": "The declared primary key is (site, tag) with 2 rows, and name is unique and descriptive. Tag is constant in this sample, so site alone looks unique here, but the physical key needs both columns."
+      },
+      {
+        "Object": "reservoir.level",
+        "BusinessName": "Vessel Level Observation",
+        "Role": "Fact",
+        "Grain": "one row per site, tag and day observation",
+        "Description": "Daily level observation in litres for each vessel. A revision replaces the existing observation for the same site, tag and day.",
+        "Confidence": 0.88,
+        "Reasoning": "The declared primary key is (site, tag, day) and the table holds a numeric litres measure. 4 rows across 2 sites and 2 days fits one observation per vessel per day."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "reservoir.vessel",
+        "Column": "site",
+        "FriendlyName": "Site",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.85,
+        "Reasoning": "Part of the declared compound key (site, tag). It is unique in this sample only because tag is constant, so it must not be treated as a standalone key."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "tag",
+        "FriendlyName": "Vessel Tag",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.85,
+        "Reasoning": "Part of the declared compound key (site, tag). It has one distinct value in the sample, which is a sample artifact, and it must be preserved in joins."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "name",
+        "FriendlyName": "Vessel Name",
+        "Semantic": "Attribute",
+        "Aggregation": "None",
+        "Confidence": 0.75,
+        "Reasoning": "It is unique and non-null, so it is a descriptive label. It is not part of the declared key, and uniqueness in 2 rows is weak evidence."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "site",
+        "FriendlyName": "Site",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.88,
+        "Reasoning": "It is a member of the compound key (site, tag, day) and references the vessel key. It has 2 distinct values over 4 rows."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "tag",
+        "FriendlyName": "Vessel Tag",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.88,
+        "Reasoning": "It is a member of the compound key and of the vessel reference. It is constant in the sample but must be kept."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "day",
+        "FriendlyName": "Observation Day",
+        "Semantic": "Date",
+        "Aggregation": "None",
+        "Confidence": 0.85,
+        "Reasoning": "It is a key member with 2 distinct values, stored as a string. Reports must filter it to a single observation date, and it should be converted to a date type."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "litres",
+        "FriendlyName": "Level (Litres)",
+        "Semantic": "Measure",
+        "Aggregation": "None",
+        "Confidence": 0.8,
+        "Reasoning": "It is a numeric volume (60-90, mean 75). Summing across vessels is valid for one observation date, but summing across days would add up snapshot balances, so a day filter is required. The profiler flagged it as a key candidate only because its 4 values are distinct."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "site",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "site",
+        "Confidence": 0.8,
+        "Reasoning": "The compound key (site, tag) of the vessel table is mirrored in the level table. No relationship was measured, but the names and the declared keys match. This column pair must be joined together with tag."
+      },
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "tag",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "tag",
+        "Confidence": 0.8,
+        "Reasoning": "This is the second member of the compound vessel key. Joining on site alone would be unsafe once more than one tag exists."
+      }
+    ],
+    "QualityConcerns": [
+      "No relationships were measured, so the level-to-vessel link is inferred from names and declared keys. Referential integrity is unverified.",
+      "The sample is tiny (2 and 4 rows), and tag is constant. Key uniqueness and cardinality are weakly evidenced.",
+      "day is stored as a String rather than a date type, so date filtering and ordering are fragile.",
+      "litres is a snapshot level. Summing it across days is invalid, and the report must filter to one observation date.",
+      "litres is flagged as a key candidate only because its values are distinct. It is a measure, not an identifier.",
+      "Revisions replace the (site, tag, day) observation, so loads should upsert on the full compound key to avoid double counting."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "A single fact table of daily vessel levels joins to a vessel dimension through the compound key (site, tag). The report is a total of litres filtered to one day.",
+    "ValidationNotes": [
+      "Withheld Sum as a default for reservoir.level.litres: the model did not establish an unrestricted aggregation."
+    ],
+    "Model": "anthropic/claude-sonnet-5.5",
+    "Seconds": 13
+  }
+}

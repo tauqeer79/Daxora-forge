@@ -1,0 +1,50 @@
+{
+  "model": "qwen/qwen4-max",
+  "case": "freight",
+  "repeat": 1,
+  "prompt_sha256": "a8829042b22dd3d5a30bec832ad0fb5f5f546a181e70e4bdda5b6c4fcc6ad04f",
+  "id": "gen-1797337777-l1XiMD58tDx2ztUrjqQy",
+  "provider": "Alibaba",
+  "served_model": "qwen/qwen4-max",
+  "usage": {
+    "prompt_tokens": 335,
+    "completion_tokens": 981,
+    "total_tokens": 1316,
+    "cost": 0.00467115,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00467115,
+      "upstream_inference_prompt_cost": 0.000477375,
+      "upstream_inference_completions_cost": 0.004193775
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 864,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"line\"],\n  \"parents\": [\"depot\"],\n  \"style\": \"transaction\",\n  \"kind\": \"money\",\n  \"policy\": \"keep\",\n  \"refresh\": \"watermark_upsert\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Extended Freight Charge (Cents)\",\n  \"sql\": \"SELECT SUM(c.units * c.rate_cents) AS extended_freight_charge_cents FROM charge AS c\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    310,
+    450
+  ],
+  "seconds": 14.625
+}

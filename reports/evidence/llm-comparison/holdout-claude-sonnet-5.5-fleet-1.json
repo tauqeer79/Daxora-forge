@@ -1,0 +1,50 @@
+{
+  "model": "anthropic/claude-sonnet-5.5",
+  "case": "fleet",
+  "repeat": 1,
+  "prompt_sha256": "6b9f30980b18860047e762c02ae5ddad5d1fb15f486e548a5f906f9ee346bb54",
+  "id": "gen-1797337790-C9Qqug6n6rqhJbfImWsU",
+  "provider": "Claude Platform on AWS",
+  "served_model": "anthropic/claude-sonnet-5.5",
+  "usage": {
+    "prompt_tokens": 437,
+    "completion_tokens": 627,
+    "total_tokens": 1064,
+    "cost": 0.007144,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.007144,
+      "upstream_inference_prompt_cost": 0.000874,
+      "upstream_inference_completions_cost": 0.00627
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 474,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\"role\":\"Fact\",\"grain\":[\"code\",\"day\"],\"parents\":[\"route\"],\"style\":\"snapshot\",\"kind\":\"balance\",\"policy\":\"keep\",\"refresh\":\"upsert\",\"aggregation\":\"as_of\",\"friendly_name\":\"Daily Offered Seat Capacity by Route\",\"sql\":\"SELECT COALESCE(SUM(seats), 0) AS total_offered_seat_capacity FROM capacity WHERE day = '2026-03-02'\"}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    220,
+    270
+  ],
+  "seconds": 5.687
+}

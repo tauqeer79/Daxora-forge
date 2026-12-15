@@ -1,0 +1,50 @@
+{
+  "model": "qwen/qwen4-max",
+  "case": "claims",
+  "repeat": 1,
+  "prompt_sha256": "89b282b637c37c5816af5807da6b850bfb9cb52bddd2bf399c2035bc4ca78f22",
+  "id": "gen-1797337383-XoXWp8GbMV5ycVZ3sSJ9",
+  "provider": "Alibaba",
+  "served_model": "qwen/qwen4-max",
+  "usage": {
+    "prompt_tokens": 355,
+    "completion_tokens": 747,
+    "total_tokens": 1102,
+    "cost": 0.0036993,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.0036993,
+      "upstream_inference_prompt_cost": 0.000505875,
+      "upstream_inference_completions_cost": 0.003193425
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 603,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"policy_ref\", \"revision\"],\n  \"parents\": [\"policy\"],\n  \"style\": \"snapshot\",\n  \"kind\": \"money\",\n  \"policy\": \"drop\",\n  \"refresh\": \"watermark_upsert\",\n  \"aggregation\": \"sum\",\n  \"friendly_name\": \"Total Current Settlement Amount (Cents)\",\n  \"sql\": \"SELECT SUM(s.cents) AS total_current_settlement_cents FROM settlement AS s WHERE NOT EXISTS (SELECT 1 FROM settlement AS newer WHERE newer.policy_ref IS s.policy_ref AND newer.revision > s.revision)\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": false,
+    "kind": true,
+    "policy": false,
+    "refresh": true,
+    "grain": false,
+    "aggregation": true,
+    "financial": false,
+    "structure": true
+  },
+  "actual": [
+    950,
+    2200
+  ],
+  "seconds": 10.047
+}

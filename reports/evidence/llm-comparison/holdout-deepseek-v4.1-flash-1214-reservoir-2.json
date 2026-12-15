@@ -1,0 +1,50 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "case": "reservoir",
+  "repeat": 2,
+  "prompt_sha256": "b1dbde3bf7febaf77a11b3c1aeeef821b4dac5d4dfdb974aef3d165fbfb11e19",
+  "id": "gen-1797337369-865N8WGtJfLo631xGd7y",
+  "provider": "Inferact vLLM",
+  "served_model": "deepseek/deepseek-v4.1-flash-1214",
+  "usage": {
+    "prompt_tokens": 377,
+    "completion_tokens": 2133,
+    "total_tokens": 2510,
+    "cost": 0.000817326,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.000817326,
+      "upstream_inference_prompt_cost": 6.786e-06,
+      "upstream_inference_completions_cost": 0.00081054
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 1974,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "content": "{\n  \"role\": \"Fact\",\n  \"grain\": [\"site\", \"tag\", \"day\"],\n  \"parents\": [\"vessel\"],\n  \"style\": \"snapshot\",\n  \"kind\": \"balance\",\n  \"policy\": \"keep\",\n  \"refresh\": \"upsert\",\n  \"aggregation\": \"as_of\",\n  \"friendly_name\": \"Total Stored Volume at Close\",\n  \"sql\": \"SELECT COALESCE(SUM(l.litres), 0) AS total_stored_volume FROM level AS l WHERE l.day = (SELECT MAX(l2.day) FROM level AS l2 WHERE l2.site = l.site AND l2.tag = l.tag AND l2.day <= '2026-03-02');\"\n}",
+  "checks": {
+    "role": true,
+    "parents": true,
+    "style": true,
+    "kind": true,
+    "policy": true,
+    "refresh": true,
+    "grain": true,
+    "aggregation": true,
+    "financial": true,
+    "structure": true
+  },
+  "actual": [
+    150,
+    170
+  ],
+  "seconds": 9.765
+}

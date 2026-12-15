@@ -1,0 +1,35 @@
+{
+  "model": "anthropic/claude-sonnet-5.5",
+  "case": "treasury",
+  "repeat": 2,
+  "prompt_sha256": "44e0a2f76d4b039a59b2d08bb68b2699167f99472714730db0d45ff8a499f405",
+  "id": "gen-1797337566-WZ8GmzMlmUg1BUruHFgm",
+  "served_model": "anthropic/claude-sonnet-5.5",
+  "provider": "Claude Platform on AWS",
+  "usage": {
+    "prompt_tokens": 822,
+    "completion_tokens": 126,
+    "total_tokens": 948,
+    "cost": 0.002904,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.002904,
+      "upstream_inference_prompt_cost": 0.001644,
+      "upstream_inference_completions_cost": 0.00126
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\": \"sum within currency\", \"clean\": \"retain negative and zero postings\", \"design\": \"single posting fact with currency context\", \"grain\": \"event_id\", \"label\": \"Posting Amount\", \"meaning\": \"amount is a signed posting in its recorded currency\", \"parent\": \"none\", \"refresh\": \"upsert by event identifier using revision after successful publication\", \"role\": \"Fact\"}",
+  "seconds": 1.844
+}

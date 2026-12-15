@@ -1,0 +1,172 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "reservoir.vessel",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "name",
+          "FriendlyName": "Name",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "reservoir.level",
+      "Role": "Dimension",
+      "Grain": "one row per site \u002B tag \u002B day",
+      "Columns": [
+        {
+          "SourceName": "site",
+          "FriendlyName": "Site",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "tag",
+          "FriendlyName": "Tag",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "day",
+          "FriendlyName": "Day",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "litres",
+          "FriendlyName": "Litres",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "reservoir.vessel",
+        "BusinessName": "Vessel Register",
+        "Role": "Dimension",
+        "Grain": "one row per vessel (one row per site/name combination)",
+        "Description": "Tiny, fully-scanned register of the two vessels tracked in the reservoir domain. Provides the descriptive attributes (name) and the site code that the level readings are reported against.",
+        "Confidence": 0.8,
+        "Reasoning": "Only 2 rows with 0% duplicate rows and both site and name flagged PrimaryKeyCandidate/Identifier with unique=true, which is the signature of an entity/dimension table rather than a transaction table."
+      },
+      {
+        "Object": "reservoir.level",
+        "BusinessName": "Reservoir Level Readings",
+        "Role": "Fact",
+        "Grain": "one row per site per day per tag",
+        "Description": "Fact table of volume readings: each row records litres observed for a site on a given day under a single tag. Litres (60-90, mean 75) is the only numeric column and is the fact measure.",
+        "Confidence": 0.78,
+        "Reasoning": "It has repeated keys (site distinct=2 on 4 rows) plus descriptive slices (day, tag) and one numeric measure with a wide min/mean/max spread, which matches a periodic measurement fact rather than a dimension."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "reservoir.vessel",
+        "Column": "site",
+        "FriendlyName": "Site Code",
+        "Semantic": "Identifier",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.85,
+        "Reasoning": "nullPct=0, distinct=2 and unique=true on a 2-row table make it the natural primary key of the vessel dimension; it is also the join column that reservoir.level.site most likely points to."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "tag",
+        "FriendlyName": "Reading Tag",
+        "Semantic": "Code",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.6,
+        "Reasoning": "Distinct=1 over 2 rows with the Constant flag means the column carries no discriminating information today; keep it only as a source-system tag/filter until more values appear."
+      },
+      {
+        "Object": "reservoir.vessel",
+        "Column": "name",
+        "FriendlyName": "Vessel Name",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.6,
+        "Reasoning": "nullPct=0 and distinct=2 with unique=true means it can act as a natural business key, but its purpose is most likely the human-readable display label for the site/vessel row."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "site",
+        "FriendlyName": "Site Code",
+        "Semantic": "ForeignKey",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.7,
+        "Reasoning": "It repeats (distinct=2 across 4 rows) while reservoir.vessel.site is unique with the same distinct count, the classic fact-to-dimension key pattern; confidence is held back because no relationship was measured."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "tag",
+        "FriendlyName": "Reading Tag",
+        "Semantic": "Code",
+        "Aggregation": "CountDistinct",
+        "Confidence": 0.6,
+        "Reasoning": "Distinct=1 with the Constant flag on a 4-row sample: a single-valued slicer that is not yet useful for analysis and duplicates the constant tag in reservoir.vessel."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "day",
+        "FriendlyName": "Reading Day",
+        "Semantic": "Date",
+        "Aggregation": "None",
+        "Confidence": 0.55,
+        "Reasoning": "The name and its role as a repeated non-key slice strongly suggest a daily reading date, but it is stored as String(max) with only 2 distinct values, so the date semantics must be confirmed and cast before time intelligence is built."
+      },
+      {
+        "Object": "reservoir.level",
+        "Column": "litres",
+        "FriendlyName": "Volume (Litres)",
+        "Semantic": "Measure",
+        "Aggregation": "Avg",
+        "Confidence": 0.85,
+        "Reasoning": "It is the only Int32 column with a real numeric spread (min 60, max 90, mean 75) and 4 distinct values on 4 rows, i.e. a point-in-time volume reading; Avg gives meaningful levels while Sum is only valid for cumulative totals across days."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "reservoir.level",
+        "FromColumn": "site",
+        "ToObject": "reservoir.vessel",
+        "ToColumn": "site",
+        "Confidence": 0.65,
+        "Reasoning": "Same column name, no nulls, and both sides hold exactly 2 distinct values with the vessel side unique (many-to-one shape). No relationship was measured, so validate the value overlap before enforcing the join."
+      }
+    ],
+    "QualityConcerns": [
+      "No relationships were measured between reservoir.level and reservoir.vessel; the site key linkage is inferred from naming and distinct counts and must be validated with a referential-integrity check before it is enforced.",
+      "reservoir.level.day is typed String(max) with only 2 distinct values, so no date parsing, date dimension conformance or time-based aggregations are possible until the format is confirmed and cast to a date type.",
+      "reservoir.level.litres is auto-flagged PrimaryKeyCandidate/Identifier purely because its 4 values are unique on 4 rows, yet its min/mean/max profile shows it is a measure; it must be blocked from key usage in the model.",
+      "reservoir.level.tag and reservoir.vessel.tag both have distinct=1 (Constant), so they cannot discriminate rows and cannot be used as join keys or slicers in their current state.",
+      "Extremely small profiles (2 and 4 rows, completeScan=true) mean distributions and join coverage are statistically thin; re-profile after further loads before freezing the model.",
+      "reservoir.vessel has no surrogate key and uses site as both the business key and the join column, which will break if a site is ever renamed or re-coded.",
+      "litres is Int32 with no documented unit, scale or measurement timestamp, so readings cannot be reconciled against a daily total or verified for unit consistency."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "There is exactly one measurement table with a single numeric column plus one small attribute table, joined on one key (site), which is a minimal star: reservoir.level as the fact and reservoir.vessel as the conformed vessel/site dimension, with a proper date dimension added once day can be cast from string. Because the row counts are tiny, publish the result through curated views and re-evaluate for materialization or an aggregate layer once volume grows.",
+    "ValidationNotes": [],
+    "Model": "qwen/qwen4-35b-a3b",
+    "Seconds": 18
+  }
+}

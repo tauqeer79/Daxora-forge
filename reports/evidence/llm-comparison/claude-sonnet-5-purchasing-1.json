@@ -1,0 +1,35 @@
+{
+  "model": "anthropic/claude-sonnet-5",
+  "case": "purchasing",
+  "repeat": 1,
+  "prompt_sha256": "ede03f01375a25af422887d9b897098445e0fc6dff9175383aa6481633e2aa0e",
+  "id": "gen-1797337760-s9yNIGYHoIsRPFvJMFxg",
+  "served_model": "anthropic/claude-sonnet-5",
+  "provider": "Claude Platform on AWS",
+  "usage": {
+    "prompt_tokens": 1251,
+    "completion_tokens": 324,
+    "total_tokens": 1575,
+    "cost": 0.005742,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.005742,
+      "upstream_inference_prompt_cost": 0.002502,
+      "upstream_inference_completions_cost": 0.00324
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 155,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\n  \"aggregate\": \"sum at receipt grain before any one-to-many expansion\",\n  \"clean\": \"retain receipts missing optional dimension values\",\n  \"design\": \"a receipt star referencing supplier, depot and article\",\n  \"grain\": \"event_id\",\n  \"label\": \"Receipt Amount\",\n  \"meaning\": \"amount is the signed value of a receipt\",\n  \"parent\": \"supplier\",\n  \"refresh\": \"upsert by event identifier using revision after successful publication\",\n  \"role\": \"Fact\"\n}",
+  "seconds": 4.016
+}

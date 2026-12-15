@@ -1,0 +1,35 @@
+{
+  "model": "qwen/qwen4-max",
+  "case": "music",
+  "repeat": 1,
+  "prompt_sha256": "4b035d6ddfa26ffa635bfe063b3c25ab725d40ab23547ae542d9e14aa4d564d4",
+  "id": "gen-1797337270-Nk9fUcnCqzVfvbe87kRn",
+  "served_model": "qwen/qwen4-max",
+  "provider": "Alibaba",
+  "usage": {
+    "prompt_tokens": 2064,
+    "completion_tokens": 426,
+    "total_tokens": 2490,
+    "cost": 0.00476235,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00476235,
+      "upstream_inference_prompt_cost": 0.0029412,
+      "upstream_inference_completions_cost": 0.00182115
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 320,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\": \"sum headers separately from extended line amounts\", \"clean\": \"preserve repeated invoice lines with different line identifiers\", \"design\": \"separate financial header and detail grains with a track dimension\", \"detail\": \"Fact\", \"grain\": \"invoice_id\", \"label\": \"Invoice Total\", \"meaning\": \"total is invoice-header revenue\", \"parent\": \"customer\", \"product\": \"Dimension\", \"refresh\": \"full refresh until a reliable change position is established\", \"role\": \"Fact\"}",
+  "seconds": 7.86
+}

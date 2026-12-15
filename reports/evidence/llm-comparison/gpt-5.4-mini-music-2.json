@@ -1,0 +1,35 @@
+{
+  "model": "openai/gpt-5.4-mini",
+  "case": "music",
+  "repeat": 2,
+  "prompt_sha256": "4b035d6ddfa26ffa635bfe063b3c25ab725d40ab23547ae542d9e14aa4d564d4",
+  "id": "gen-1797337569-XcTo9aULUdjy072TwRJB",
+  "served_model": "openai/gpt-5.4-mini",
+  "provider": "OpenAI",
+  "usage": {
+    "prompt_tokens": 1945,
+    "completion_tokens": 90,
+    "total_tokens": 2035,
+    "cost": 0.00065415,
+    "is_byok": false,
+    "prompt_tokens_details": {
+      "cached_tokens": 1792,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0,
+      "video_tokens": 0
+    },
+    "cost_details": {
+      "upstream_inference_cost": 0.00065415,
+      "upstream_inference_prompt_cost": 0.00024915,
+      "upstream_inference_completions_cost": 0.000405
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "image_tokens": 0,
+      "audio_tokens": 0
+    }
+  },
+  "finish": "stop",
+  "content": "{\"aggregate\":\"sum headers separately from extended line amounts\",\"clean\":\"preserve repeated invoice lines with different line identifiers\",\"design\":\"separate financial header and detail grains with a track dimension\",\"detail\":\"Fact\",\"grain\":\"invoice_id\",\"label\":\"Invoice Total\",\"meaning\":\"total is invoice-header revenue\",\"parent\":\"customer\",\"product\":\"Dimension\",\"refresh\":\"full refresh until a reliable change position is established\",\"role\":\"Fact\"}",
+  "seconds": 1.531
+}

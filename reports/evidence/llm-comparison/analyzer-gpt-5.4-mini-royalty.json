@@ -1,0 +1,243 @@
+{
+  "Baseline": [
+    {
+      "ObjectPath": "royalty.work",
+      "Role": "Dimension",
+      "Grain": "one row per code",
+      "Columns": [
+        {
+          "SourceName": "code",
+          "FriendlyName": "Code",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "title",
+          "FriendlyName": "Title",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "royalty.statement",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "Columns": [
+        {
+          "SourceName": "id",
+          "FriendlyName": "Id",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "month",
+          "FriendlyName": "Month",
+          "Semantic": "Code",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        }
+      ]
+    },
+    {
+      "ObjectPath": "royalty.allocation",
+      "Role": "Bridge",
+      "Grain": "one row per seq",
+      "Columns": [
+        {
+          "SourceName": "seq",
+          "FriendlyName": "Seq",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        },
+        {
+          "SourceName": "statement_ref",
+          "FriendlyName": "Statement Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "work_ref",
+          "FriendlyName": "Work Ref",
+          "Semantic": "ForeignKey",
+          "Aggregation": "None"
+        },
+        {
+          "SourceName": "cents",
+          "FriendlyName": "Cents",
+          "Semantic": "Identifier",
+          "Aggregation": "CountDistinct"
+        }
+      ]
+    }
+  ],
+  "Relationships": [
+    {
+      "From": "royalty.allocation",
+      "To": "royalty.statement"
+    },
+    {
+      "From": "royalty.allocation",
+      "To": "royalty.work"
+    },
+    {
+      "From": "royalty.statement",
+      "To": "royalty.allocation"
+    }
+  ],
+  "Analysis": {
+    "Tables": [
+      {
+        "Object": "royalty.work",
+        "BusinessName": "Work",
+        "Role": "Dimension",
+        "Grain": "one row per work",
+        "Description": "Master list of works with their code and title.",
+        "Confidence": 0.99,
+        "Reasoning": "The table has no duplicates, both columns are unique and non-null, and it represents descriptive master data. Its shape is a classic lookup dimension."
+      },
+      {
+        "Object": "royalty.statement",
+        "BusinessName": "Statement",
+        "Role": "Fact",
+        "Grain": "one row per statement",
+        "Description": "Royalty statement records identified by id, with statement month and cents amount.",
+        "Confidence": 0.92,
+        "Reasoning": "The table is uniquely identified by id and contains a numeric cents field plus a month attribute. It looks like a transactional fact at statement grain, though it is small and the month is stored as text."
+      },
+      {
+        "Object": "royalty.allocation",
+        "BusinessName": "Allocation",
+        "Role": "Fact",
+        "Grain": "one row per allocation",
+        "Description": "Allocates statement amounts to works using statement and work references, with allocation cents as the numeric measure.",
+        "Confidence": 0.98,
+        "Reasoning": "This table contains foreign-key-like references to statement and work plus a cents measure, and every row is unique by seq. That is strongly indicative of a line-level fact table."
+      }
+    ],
+    "Columns": [
+      {
+        "Object": "royalty.work",
+        "Column": "code",
+        "FriendlyName": "Work Code",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.99,
+        "Reasoning": "Unique, non-null, and flagged as a primary key candidate and identifier."
+      },
+      {
+        "Object": "royalty.work",
+        "Column": "title",
+        "FriendlyName": "Work Title",
+        "Semantic": "Attribute",
+        "Aggregation": "None",
+        "Confidence": 0.97,
+        "Reasoning": "Descriptive text attribute with uniqueness in the small profile and no numeric behavior."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "id",
+        "FriendlyName": "Statement ID",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.99,
+        "Reasoning": "Unique, non-null integer and primary key candidate."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "month",
+        "FriendlyName": "Statement Month",
+        "Semantic": "Code",
+        "Aggregation": "None",
+        "Confidence": 0.84,
+        "Reasoning": "Categorical month value stored as text with only two distinct values in the profile. It should be modeled as a period code or potentially a date dimension key if standardized later."
+      },
+      {
+        "Object": "royalty.statement",
+        "Column": "cents",
+        "FriendlyName": "Statement Cents",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.9,
+        "Reasoning": "Numeric amount field on the statement table. It is appropriate to aggregate by sum across statements if needed, though the measured relationship suggests careful interpretation versus allocation cents."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "seq",
+        "FriendlyName": "Allocation Sequence",
+        "Semantic": "Identifier",
+        "Aggregation": "None",
+        "Confidence": 0.99,
+        "Reasoning": "Unique, non-null integer primary key candidate for the allocation row."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "statement_ref",
+        "FriendlyName": "Statement Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.99,
+        "Reasoning": "Deterministically matches royalty.statement.id with full coverage and many-to-one cardinality."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "work_ref",
+        "FriendlyName": "Work Reference",
+        "Semantic": "ForeignKey",
+        "Aggregation": "None",
+        "Confidence": 0.99,
+        "Reasoning": "Deterministically matches royalty.work.code with full coverage and many-to-one cardinality."
+      },
+      {
+        "Object": "royalty.allocation",
+        "Column": "cents",
+        "FriendlyName": "Allocation Cents",
+        "Semantic": "Measure",
+        "Aggregation": "Sum",
+        "Confidence": 0.99,
+        "Reasoning": "Numeric amount at the allocation line grain, unique across the profile and suitable for additive aggregation."
+      }
+    ],
+    "Relationships": [
+      {
+        "FromObject": "royalty.allocation",
+        "FromColumn": "statement_ref",
+        "ToObject": "royalty.statement",
+        "ToColumn": "id",
+        "Confidence": 1,
+        "Reasoning": "Measured relationship shows full coverage, many-to-one cardinality, and unique target keys."
+      },
+      {
+        "FromObject": "royalty.allocation",
+        "FromColumn": "work_ref",
+        "ToObject": "royalty.work",
+        "ToColumn": "code",
+        "Confidence": 1,
+        "Reasoning": "Measured relationship shows full coverage, many-to-one cardinality, and unique target keys."
+      },
+      {
+        "FromObject": "royalty.statement",
+        "FromColumn": "cents",
+        "ToObject": "royalty.allocation",
+        "ToColumn": "cents",
+        "Confidence": 0.72,
+        "Reasoning": "This measured relationship is deterministic, but it is unusual because it links two measures rather than a business key. It may indicate a value-level association in the sample rather than a stable modeling relationship, so it should be used cautiously."
+      }
+    ],
+    "QualityConcerns": [
+      "royalty.statement.month is stored as text rather than a standardized date or period key, which may limit calendar analysis.",
+      "The measured relationship between royalty.statement.cents and royalty.allocation.cents is atypical for dimensional modeling and may not represent a durable business relationship.",
+      "royalty.statement has only 3 profiled rows and royalty.work only 2 profiled rows, so the model should be validated against a larger extract before production use."
+    ],
+    "ModelStyle": "Star",
+    "ModelStyleReasoning": "royalty.allocation is the natural transactional fact table and royalty.work is a clean dimension; royalty.statement can also act as a fact/related reference around the allocation fact. The measured foreign keys support a star schema centered on allocation, with a minor snowflaked reference to statement.",
+    "ValidationNotes": [],
+    "Model": "openai/gpt-5.4-mini",
+    "Seconds": 7.4
+  }
+}

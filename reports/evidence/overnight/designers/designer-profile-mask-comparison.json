@@ -1,0 +1,20 @@
+{
+  "checks": [
+    "Profile counts agree with independent four-row fixture",
+    "Administrator profile includes seeded email for this authorised disposable fixture",
+    "Classic administrator shows independently labelled 50% null and 25% duplicates",
+    "Classic administrator enforces sensitive data display policy",
+    "React administrator shows independently labelled 50% null and 25% duplicates",
+    "React administrator enforces sensitive data display policy",
+    "Classic viewer shows independently labelled 50% null and 25% duplicates",
+    "Classic viewer enforces sensitive data display policy",
+    "React viewer shows independently labelled 50% null and 25% duplicates",
+    "React viewer enforces sensitive data display policy",
+    "Viewer REST profile omits all raw sensitive values"
+  ],
+  "run": "212556",
+  "status": "passed",
+  "profile": "93fa01e7-9dd1-41b6-b14f-3f19d67311eb",
+  "job": "69ab172b-ee61-423d-b18b-325c164a365e",
+  "schema": "designer_profile_212556"
+}

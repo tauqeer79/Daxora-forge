@@ -67,12 +67,13 @@
     "remaining": "Profile creation, actual running-job cancellation, durable cancelled state after reload, and two unchanged source rows verified. Complete original profile-list fields and role controls still need comparison."
   },
   "/profiling/:id": {
-    "status": "User operations verified",
+    "status": "Full functional parity verified",
     "evidence": [
       "reports/evidence/overnight/designers/designer-catalog-browser.json",
-      "reports/evidence/overnight/designers/designer-profile-forms-groups.json"
+      "reports/evidence/overnight/designers/designer-profile-forms-groups.json",
+      "reports/evidence/overnight/designers/designer-profile-mask-comparison.json"
     ],
-    "remaining": "Profile-specific creation goal and all four original navigation destinations compared directly. Representative measured data and types verified. Full sensitivity masking across roles and percent rendering should be verified before full parity."
+    "remaining": "Verified all four classic navigation targets and canonical goal, physical and inferred type evidence, numeric profiling and duplicate percentages, and sensitive-value visibility in both roles. Fresh independent four-row sample produced 50% null categories and 25% duplicate rows."
   },
   "/transformations": {
     "status": "Full functional parity verified",

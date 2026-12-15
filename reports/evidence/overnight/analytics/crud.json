@@ -1,0 +1,34 @@
+{
+  "source": "PostgreSQL facility charges",
+  "sourceRows": 4,
+  "expectedUsd": {
+    "Ward": "36.00",
+    "Surgery": "70.00"
+  },
+  "actual": [
+    [
+      "Surgery",
+      "70"
+    ],
+    [
+      "Ward",
+      "36"
+    ]
+  ],
+  "chartId": "849f7aee-2c63-4353-b504-29ce0c1dbbb1",
+  "dashboardId": "0a784271-0fbe-4faa-bfc6-0d03f51b275f",
+  "operations": [
+    "create chart",
+    "render grouped table",
+    "render bar canvas",
+    "pin to newly created dashboard",
+    "rename dashboard",
+    "resize tile",
+    "add and apply a dashboard filter",
+    "load saved dashboard",
+    "preview dashboard email without sending",
+    "delete dashboard",
+    "delete chart"
+  ],
+  "blazorScripts": 0
+}

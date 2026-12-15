@@ -153,18 +153,7 @@
 
 @code {
     /// <summary>Map charts: pick longitude / latitude columns from their names, and plot every point (no aggregation).</summary>
-    void GuessMap()
-    {
-        var autoName = chart.Measures.Count == 0 ? "" : $"{ChartEngine.MeasureLabel(chart.Measures[0])}{(chart.X is null ? "" : $" by {chart.X}")}";
-        if (chart.Name.Length == 0 || chart.Name == autoName) chart.Name = $"Map of {chart.ObjectPath}";
-        string? Find(string[] hints) => cols.Where(c => c.Kind == ColumnKind.Number).Select(c => c.Name)
-            .FirstOrDefault(n => hints.Any(h => n.Equals(h, StringComparison.OrdinalIgnoreCase))) ?? cols.Where(c => c.Kind == ColumnKind.Number).Select(c => c.Name)
-            .FirstOrDefault(n => hints.Any(h => n.Contains(h, StringComparison.OrdinalIgnoreCase)));
-        if (Find(["longitude", "lon", "lng", "long"]) is { } lon) chart.X = lon;
-        var lat = Find(["latitude", "lat"]);
-        chart.Measures = [new ChartMeasure { Agg = ChartAgg.Sum, Column = lat ?? chart.Measures.FirstOrDefault()?.Column }];
-        chart.Grain = ChartGrain.None;
-    }
+    void GuessMap() => ChartEngine.SuggestMap(chart,cols);
 
     const string BigTableHelp = "For large tables, chart a rolling aggregate (daily, weekly or monthly totals) instead of sampling.";
     [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
@@ -241,14 +230,7 @@
         cols = c;
         rowsInfo = rows.Count >= ChartService.MaxRows ? $"first {rows.Count:N0} rows" : $"{rows.Count:N0} rows";
         if (!suggest) return;
-        // Smart start: a date by month if there is one, otherwise the most useful text column; sum of the first measure-like number.
-        var date = cols.FirstOrDefault(x => x.Kind == ColumnKind.Date);
-        var cat = cols.Where(x => x.Kind == ColumnKind.Text && x.Distinct is > 1 and <= 50).OrderBy(x => x.Distinct).FirstOrDefault();
-        var num = cols.FirstOrDefault(x => x.Kind == ColumnKind.Number && !System.Text.RegularExpressions.Regex.IsMatch(x.Name, "(^id$|_id$|Id$|year|code)", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
-        if (cat is not null) { chart.Type = ChartType.Bar; chart.X = cat.Name; chart.SortByValue = true; }
-        else if (date is not null) { chart.Type = ChartType.Line; chart.X = date.Name; chart.Grain = ChartGrain.Month; chart.Descending = false; }
-        chart.Measures = [num is null ? new ChartMeasure { Agg = ChartAgg.Count } : new ChartMeasure { Agg = ChartAgg.Sum, Column = num.Name }];
-        if (chart.Name.Length == 0) chart.Name = $"{ChartEngine.MeasureLabel(chart.Measures[0])}{(chart.X is null ? "" : $" by {chart.X}")}";
+        ChartEngine.Suggest(chart, cols);
     }
 
     void AutoGrain() { if (Kind(chart.X) == ColumnKind.Date && chart.Grain == ChartGrain.None) chart.Grain = ChartGrain.Month; }

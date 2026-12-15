@@ -90,6 +90,32 @@ public static class ChartEngine
         };
     }
 
+    public static void SuggestMap(ChartDefinition chart, IReadOnlyList<ChartColumn> cols)
+    {
+        var autoName = chart.Measures.Count == 0 ? "" : $"{ChartEngine.MeasureLabel(chart.Measures[0])}{(chart.X is null ? "" : $" by {chart.X}")}";
+        if (chart.Name.Length == 0 || chart.Name == autoName) chart.Name = $"Map of {chart.ObjectPath}";
+        string? Find(string[] hints) => cols.Where(c => c.Kind == ColumnKind.Number).Select(c => c.Name)
+            .FirstOrDefault(n => hints.Any(h => n.Equals(h, StringComparison.OrdinalIgnoreCase))) ?? cols.Where(c => c.Kind == ColumnKind.Number).Select(c => c.Name)
+            .FirstOrDefault(n => hints.Any(h => n.Contains(h, StringComparison.OrdinalIgnoreCase)));
+        if (Find(["longitude", "lon", "lng", "long"]) is { } lon) chart.X = lon;
+        var lat = Find(["latitude", "lat"]);
+        chart.Measures = [new ChartMeasure { Agg = ChartAgg.Sum, Column = lat ?? chart.Measures.FirstOrDefault()?.Column }];
+        chart.Grain = ChartGrain.None;
+    }
+
+
+    public static void Suggest(ChartDefinition chart, IReadOnlyList<ChartColumn> cols)
+    {
+        // Smart start: a date by month if there is one, otherwise the most useful text column; sum of the first measure-like number.
+        var date = cols.FirstOrDefault(x => x.Kind == ColumnKind.Date);
+        var cat = cols.Where(x => x.Kind == ColumnKind.Text && x.Distinct is > 1 and <= 50).OrderBy(x => x.Distinct).FirstOrDefault();
+        var num = cols.FirstOrDefault(x => x.Kind == ColumnKind.Number && !System.Text.RegularExpressions.Regex.IsMatch(x.Name, "(^id$|_id$|Id$|year|code)", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        if (cat is not null) { chart.Type = ChartType.Bar; chart.X = cat.Name; chart.SortByValue = true; }
+        else if (date is not null) { chart.Type = ChartType.Line; chart.X = date.Name; chart.Grain = ChartGrain.Month; chart.Descending = false; }
+        chart.Measures = [num is null ? new ChartMeasure { Agg = ChartAgg.Count } : new ChartMeasure { Agg = ChartAgg.Sum, Column = num.Name }];
+        if (chart.Name.Length == 0) chart.Name = $"{ChartEngine.MeasureLabel(chart.Measures[0])}{(chart.X is null ? "" : $" by {chart.X}")}";
+    }
+
     public static string MeasureLabel(ChartMeasure m) => !string.IsNullOrWhiteSpace(m.Label) ? m.Label!
         : m.Agg == ChartAgg.Count && string.IsNullOrEmpty(m.Column) ? "Rows" : $"{m.Agg switch { ChartAgg.CountDistinct => "Distinct", ChartAgg.Avg => "Average", var a => a.ToString() }} of {m.Column}";
 
@@ -327,6 +353,12 @@ public sealed class ChartService(IChartRepository charts, IDashboardRepository d
     public async Task<(IReadOnlyList<string> Names, IReadOnlyList<object?[]> Rows, List<ChartColumn> Cols)> DataAsync(Guid connectionId, string objectPath, bool refresh = false, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
+        // A cached table still belongs to its connection's project. Recheck access on every read
+        // so removing membership or disabling the connection takes effect immediately.
+        var connection = await connections.GetAsync(connectionId, ct) ?? throw new NotFoundException("The chart connection is unavailable.");
+        var scope = await projectService.ScopeAsync(ct);
+        if (!scope.CanView(connection.ProjectId) || connection.IsDisabled)
+            throw new NotFoundException("The chart connection is unavailable.");
         var key = $"{TenantContext.Current}|{connectionId:N}|{objectPath}";
         IReadOnlyList<string> names; IReadOnlyList<object?[]> rows; List<ChartColumn> cols;
         if (!refresh && Cache.TryGetValue(key, out var hit) && DateTime.UtcNow - hit.At < TimeSpan.FromMinutes(2)) (names, rows, cols) = (hit.Names, hit.Rows, hit.Cols);

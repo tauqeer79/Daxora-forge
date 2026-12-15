@@ -1,5 +1,7 @@
 using DataEngineering.Application;
 using DataEngineering.Application.Modeling;
+using DataEngineering.Application.Connections;
+using DataEngineering.Application.Pipelines;
 using DataEngineering.Domain;
 using Microsoft.AspNetCore.Antiforgery;
 
@@ -33,6 +35,23 @@ public static class WarehouseWorkflowEndpoints
             var tokens = csrf.GetAndStoreTokens(http);
             return Results.Ok(new { tokens.HeaderName, tokens.RequestToken });
         });
+        api.MapGet("/connections", async (ConnectionAppService connections, CancellationToken ct) =>
+            Results.Ok((await connections.ListAsync(false, ct)).Select(Connection)));
+        api.MapGet("/connections/{id:guid}/objects", async (Guid id, ConnectionAppService connections, CancellationToken ct) =>
+            Results.Ok(await connections.DiscoverAsync(id, ct)));
+        api.MapPost("/connections", async (ConnectionInput input, ConnectionAppService connections, CancellationToken ct) =>
+            Results.Ok(Connection(await connections.SaveAsync(input, ct))));
+        api.MapPost("/connections/{id:guid}/test", async (Guid id, ConnectionAppService connections, CancellationToken ct) =>
+            Results.Ok(await connections.TestAsync(id, ct)));
+        api.MapGet("/pipelines/{id:guid}", async (Guid id, PipelineAppService pipelines, CancellationToken ct) =>
+            Results.Ok(await pipelines.GetAsync(id, ct)));
+        api.MapPut("/pipelines/{id:guid}", async (Guid id, PipelineDefinition definition, PipelineAppService pipelines, CancellationToken ct) =>
+        {
+            if (id != definition.Id) return Results.BadRequest("Pipeline identifier mismatch.");
+            await pipelines.GetAsync(id, ct);
+            var saved = await pipelines.SaveAsync(definition, ct);
+            return Results.Ok(new { id, saved.Version, saved.NewVersion });
+        });
         api.MapGet("/jobs", async (ProfileJobs jobs, CancellationToken ct) =>
             Results.Ok((await jobs.MineAsync(ct)).Select(Status)));
         api.MapPost("/discovery", async (Discovery input, ProfileJobs jobs, CancellationToken ct) =>
@@ -54,6 +73,9 @@ public static class WarehouseWorkflowEndpoints
             return Results.NoContent();
         });
     }
+
+    private static object Connection(ConnectionView c) => new { c.Id, c.Name, c.ConnectorKey,
+        c.CanRead, c.CanWrite, c.CanEdit, c.LastTestSucceeded };
 
     private static object Status(ProfileJob job) => new { job.Id, job.ModelId, job.ModelName,
         Status = job.Status.ToString(), job.Progress, job.Error, job.Submitted, job.GeneratedPipelines, job.ScenarioId };

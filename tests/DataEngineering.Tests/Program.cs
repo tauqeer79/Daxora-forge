@@ -153,6 +153,7 @@ Test("PostgreSQL warehouse activation rolls back both views on second-table inco
         Assert.Equal(40,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
         await app.ActivateAsync(context,service,next,default);
         Assert.Equal(2,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1"));
+        Assert.Equal(1,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1 WHERE is_active AND publication_id='{next.PublicationId}'"));
     }
     finally { foreach (var schema in fixtures) await Exec($"DROP SCHEMA IF EXISTS {schema} CASCADE"); }
 });
@@ -188,6 +189,7 @@ Test("SQL Server warehouse activation rolls back both views on a conflicting unm
         var first = await Stage(15,false);
         await app.ActivateAsync(context,service,first,default);
         await Exec($"CREATE TABLE {service}.z (original int)");
+        await Assert.Throws<Microsoft.Data.SqlClient.SqlException>(() => Exec($"UPDATE {service}.a SET amount=0"));
         var incompatible = await Stage(99,true);
         await Assert.Throws<Microsoft.Data.SqlClient.SqlException>(() => app.ActivateAsync(context,service,incompatible,default));
         Assert.Equal(30,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
@@ -201,6 +203,7 @@ Test("SQL Server warehouse activation rolls back both views on a conflicting unm
         Assert.Equal(40,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
         await app.ActivateAsync(context,service,next,default);
         Assert.Equal(2,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1"));
+        Assert.Equal(1,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1 WHERE is_active=1 AND publication_id='{next.PublicationId}'"));
     }
     finally
     {

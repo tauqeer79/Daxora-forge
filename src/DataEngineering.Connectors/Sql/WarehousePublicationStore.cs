@@ -50,6 +50,17 @@ internal static class WarehousePublicationStore
             : $"IF OBJECT_ID(@objectName, 'U') IS NULL CREATE TABLE {table} (publication_id uniqueidentifier PRIMARY KEY, model_id uniqueidentifier NOT NULL, validated_at datetimeoffset NOT NULL, manifest nvarchar(max) NOT NULL)";
         await cmd.ExecuteNonQueryAsync(ct);
         cmd.Parameters.Clear();
+        if (servingSchema is not null)
+        {
+            // One historical receipt is current. Upgrade catalogs written by earlier versions under
+            // the same publish lock. Existing unmanaged tables are never converted to serving views.
+            if (!postgres) Parameter("objectName", table);
+            cmd.CommandText = postgres
+                ? $"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT false"
+                : $"IF COL_LENGTH(@objectName, 'is_active') IS NULL ALTER TABLE {table} ADD is_active bit NOT NULL DEFAULT 0 WITH VALUES";
+            await cmd.ExecuteNonQueryAsync(ct);
+            cmd.Parameters.Clear();
+        }
         Parameter("id", publication.PublicationId);
         cmd.CommandText = $"SELECT {(postgres ? "manifest::text" : "manifest")} FROM {table} WHERE publication_id=@id";
         if (await cmd.ExecuteScalarAsync(ct) is string saved)
@@ -67,8 +78,8 @@ internal static class WarehousePublicationStore
             var release = "dx_release_" + publication.PublicationId.ToString("N");
             if (publication.Tables.Count == 0 || publication.Tables.Any(t => t.DestinationSchema != stage))
                 throw new InvalidOperationException("Only isolated, verified staging tables can be activated.");
-            cmd.CommandText = postgres ? $"SELECT manifest::text FROM {table} ORDER BY validated_at DESC LIMIT 1"
-                : $"SELECT TOP (1) manifest FROM {table} ORDER BY validated_at DESC";
+            cmd.CommandText = postgres ? $"SELECT manifest::text FROM {table} ORDER BY is_active DESC, validated_at DESC LIMIT 1"
+                : $"SELECT TOP (1) manifest FROM {table} ORDER BY is_active DESC, validated_at DESC";
             var prior = await cmd.ExecuteScalarAsync(ct) as string;
             var previous = prior is null ? null : JsonSerializer.Deserialize<PublishedWarehouse>(prior, Json);
             if (publication.PreviousPublicationId.HasValue && publication.PreviousPublicationId != previous?.PublicationId)
@@ -125,6 +136,9 @@ internal static class WarehousePublicationStore
                 }
                 var action = replace ? (postgres ? "CREATE OR REPLACE" : "ALTER") : "CREATE";
                 cmd.CommandText = $"{action} VIEW {quote(servingSchema)}.{name} AS SELECT * FROM {quote(release)}.{name}";
+                // SQL Server simple views permit write-through. A UNION projection is read-only
+                // and preserves every snapshot row, including legitimate identical transactions.
+                if (!postgres) cmd.CommandText += $" UNION ALL SELECT * FROM {quote(release)}.{name} WHERE 1=0";
                 await cmd.ExecuteNonQueryAsync(ct);
             }
             string PathAt(string path) => path.StartsWith(stage + ".", StringComparison.Ordinal) ? servingSchema + path[stage.Length..] : path;
@@ -143,7 +157,15 @@ internal static class WarehousePublicationStore
         Parameter("model", publication.ModelId);
         Parameter("at", publication.ValidatedAt.ToUniversalTime());
         Parameter("manifest", JsonSerializer.Serialize(publication, Json));
-        cmd.CommandText = $"INSERT INTO {table} (publication_id, model_id, validated_at, manifest) VALUES (@id,@model,@at,{(postgres ? "CAST(@manifest AS jsonb)" : "@manifest")})";
+        var activeColumn = ""; var activeValue = "";
+        if (servingSchema is not null)
+        {
+            cmd.CommandText = $"UPDATE {table} SET is_active={(postgres ? "false" : "0")} WHERE is_active={(postgres ? "true" : "1")}";
+            await cmd.ExecuteNonQueryAsync(ct);
+            activeColumn = ", is_active";
+            activeValue = postgres ? ", true" : ", 1";
+        }
+        cmd.CommandText = $"INSERT INTO {table} (publication_id, model_id, validated_at, manifest{activeColumn}) VALUES (@id,@model,@at,{(postgres ? "CAST(@manifest AS jsonb)" : "@manifest")}{activeValue})";
         await cmd.ExecuteNonQueryAsync(ct);
         await tx.CommitAsync(ct);
         return publication;
@@ -159,4 +181,3 @@ internal static class WarehousePublicationStore
     }
 
 }
-

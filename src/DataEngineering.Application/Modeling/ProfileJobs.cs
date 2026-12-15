@@ -291,11 +291,15 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             using var actor = ActingUser.Use(job.OwnerId, false);
             if (job.GenerationModelId is Guid generationId)
             {
+                if (job.PublishApproved && job.StagingSchema is null && job.Drafts is { Count: > 1 })
+                    throw new ValidationException("This legacy multi-table load requires a new versioned publication approval.");
                 if (job.Drafts is null)
                 {
                     if ((await models.GetAsync(generationId,work.Token)).UpdatedAt != job.DesignRevision)
                         throw new ValidationException("The model changed since generation was requested. Review the new design.");
                     var composed=await models.ComposePipelinesAsync(generationId,job.TargetConnectionId,job.StagingSchema ?? job.TargetSchema,job.IncludeAggregates,null,work.Token);
+                    if (job.PublishApproved && job.StagingSchema is null && composed.Count > 1)
+                        throw new ValidationException("This destination cannot atomically activate the generated tables.");
                     if ((await models.GetAsync(generationId,work.Token)).UpdatedAt != job.DesignRevision)
                         throw new ValidationException("The model changed while drafting pipelines. Review the new design.");
                     await Update(j=> { j.Drafts=composed.Select(d=>d.Design).ToList(); j.Status=RunStatus.Queued; j.LeaseUntil=null; j.Attempts=0; },ct);

@@ -22,6 +22,7 @@ public sealed class ProjectScope
     private readonly bool _all;
     private readonly IReadOnlyDictionary<Guid, ProjectRole> _roles;
     public Guid? Focus { get; }
+    public bool CanSeeUnattributedHistory => _all && Focus is null;
 
     public ProjectScope(bool all, IReadOnlyDictionary<Guid, ProjectRole> roles, Guid? focus) { _all = all; _roles = roles; Focus = focus; }
 
@@ -78,21 +79,12 @@ public sealed class ProjectService(IProjectRepository projects, IUserRepository 
         return _scope = new ProjectScope(isAdmin, roles, focus);
     }
 
-    /// <summary>For lists keyed by pipeline id (runs, schedules…): visible pipelines; a deleted pipeline's history shows only without a focus.</summary>
-    private Dictionary<Guid, Guid?>? _pipelineProjects;
-    private DateTime _pipelineProjectsAt;
-
+    /// <summary>Resolves current pipeline ownership before filtering project-scoped history.</summary>
     public async Task<Func<Guid, bool>> PipelineFilterAsync(CancellationToken ct = default)
     {
         var s = await ScopeAsync(ct);
-        // Pages with timers ask every few seconds: the pipeline → project map is kept for 5 seconds per circuit.
-        if (_pipelineProjects is null || DateTime.UtcNow - _pipelineProjectsAt > TimeSpan.FromSeconds(5))
-        {
-            _pipelineProjects = (await pipelines.ListAsync(ct)).ToDictionary(p => p.Id, p => p.ProjectId);
-            _pipelineProjectsAt = DateTime.UtcNow;
-        }
-        var all = _pipelineProjects;
-        return id => all.TryGetValue(id, out var pid) ? s.Sees(pid) : s.Focus is null;
+        var all = (await pipelines.ListAsync(ct)).ToDictionary(p => p.Id, p => p.ProjectId);
+        return id => all.TryGetValue(id, out var pid) ? s.Sees(pid) : s.CanSeeUnattributedHistory;
     }
 
     /// <summary>Throws unless the user may change items of the project (and, when moving, of the destination too).</summary>
@@ -103,6 +95,19 @@ public sealed class ProjectService(IProjectRepository projects, IUserRepository 
         if (!s.CanEdit(projectId)) throw new AccessDeniedException("Changing this project's items needs the Editor role; ask the project's owner.");
     }
 
+    /// <summary>Runs can outlive their design. An orphaned private run can only be identified safely by a site administrator.</summary>
+    public async Task RequirePipelineHistoryAsync(Guid pipelineId, bool forExecution, CancellationToken ct = default)
+    {
+        var scope = await ScopeAsync(ct);
+        var pipeline = await pipelines.GetAsync(pipelineId, ct);
+        if (pipeline is null)
+        {
+            if (!scope.CanSeeUnattributedHistory) throw new NotFoundException("The pipeline history is unavailable.");
+            return;
+        }
+        if (forExecution) await RequireRunAsync(pipeline.ProjectId, ct);
+        else await RequireOpenAsync(pipeline.ProjectId, ct);
+    }
     /// <summary>Throws (as not found) unless the user may open the project's items.</summary>
     public async Task RequireOpenAsync(Guid? projectId, CancellationToken ct = default)
     {

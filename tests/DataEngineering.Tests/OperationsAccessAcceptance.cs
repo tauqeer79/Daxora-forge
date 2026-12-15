@@ -36,6 +36,27 @@ internal static class OperationsAccessAcceptance
         Assert.Equal(0, (await service.HistoryPageAsync(hidden.Id, null, null, 0, 5)).Total);
     }
 
+    public static async Task OrphanHistory()
+    {
+        using var h = await Harness.CreateAsync();
+        var (visible, _) = await ProjectPipelines(h);
+        var record = new RunRecord { PipelineId = visible.Id, Status = RunStatus.Queued };
+        await h.Get<IRunRepository>().SaveAsync(record);
+        var service = h.Get<RunAppService>();
+        Assert.Equal(record.Id, (await service.GetAsync(record.Id)).Run.Id);
+        var scope = h.Get<DataEngineering.Application.Platform.ProjectService>();
+        Assert.True((await scope.PipelineFilterAsync())(visible.Id), "The current member can see the pipeline.");
+        await h.Get<IPipelineRepository>().DeleteAsync(visible.Id);
+        await Assert.Throws<NotFoundException>(() => service.GetAsync(record.Id));
+        Assert.True(!(await scope.PipelineFilterAsync())(visible.Id), "Deleted design metadata must invalidate list visibility immediately.");
+        await h.As(AppRole.Operator);
+        await Assert.Throws<NotFoundException>(() => service.CancelAsync(record.Id));
+        await h.As(AppRole.Administrator);
+        Assert.Equal(record.Id, (await service.GetAsync(record.Id)).Run.Id);
+        await service.CancelAsync(record.Id);
+        Assert.Equal(RunStatus.Cancelled, (await service.GetAsync(record.Id)).Run.Status);
+    }
+
     public static async Task NotificationHistory()
     {
         using var h = await Harness.CreateAsync();

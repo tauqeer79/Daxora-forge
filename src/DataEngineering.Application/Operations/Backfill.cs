@@ -95,7 +95,7 @@ public sealed class BackfillAppService(IBackfillRepository repo, IRunRepository 
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
         var b = await repo.GetAsync(id, ct) ?? throw new NotFoundException("The backfill no longer exists.");
-        if (await pipelines.GetAsync(b.PipelineId, ct) is { } p && !(await projects.ScopeAsync(ct)).CanOpen(p.ProjectId)) throw new NotFoundException("The backfill no longer exists.");
+        await projects.RequirePipelineHistoryAsync(b.PipelineId, false, ct);
         return View(b, await runs.QueryAsync(new RunQuery { BackfillId = b.Id }, ct));
     }
 
@@ -115,7 +115,7 @@ public sealed class BackfillAppService(IBackfillRepository repo, IRunRepository 
     {
         var user = await guard.RequireAsync(Permission.RunPipelines, ct);
         var view = await GetAsync(id, ct);
-        await projects.RequireRunAsync((await pipelines.GetAsync(view.Backfill.PipelineId, ct))?.ProjectId, ct);
+        await projects.RequirePipelineHistoryAsync(view.Backfill.PipelineId, true, ct);
         var n = 0;
         foreach (var r in await runs.QueryAsync(new RunQuery { BackfillId = id, ActiveOnly = true }, ct))
         {
@@ -133,7 +133,7 @@ public sealed class BackfillAppService(IBackfillRepository repo, IRunRepository 
     {
         var user = await guard.RequireAsync(Permission.RunPipelines, ct);
         var view = await GetAsync(id, ct);
-        await projects.RequireRunAsync((await pipelines.GetAsync(view.Backfill.PipelineId, ct))?.ProjectId, ct);
+        await projects.RequirePipelineHistoryAsync(view.Backfill.PipelineId, true, ct);
         if (view.Partitions.Any(x => x.Run is { IsFinished: false })) throw new ValidationException("Some partitions are still queued or running; retry when they finish.");
         var p = await pipelines.GetAsync(view.Backfill.PipelineId, ct) ?? throw new NotFoundException("The pipeline was deleted.");
         if (p.IsDisabled) throw new ValidationException($"'{p.Name}' is disabled.");

@@ -183,8 +183,7 @@ public sealed class RunAppService(
         };
         if (actor.Role != AppRole.Administrator || scope.Focus.HasValue)
         {
-            var filter = await projectScope.PipelineFilterAsync(ct);
-            var visible = (await pipelines.ListAsync(ct)).Select(p => p.Id).Where(filter).ToList();
+            var visible = (await pipelines.ListAsync(ct)).Where(p => scope.Sees(p.ProjectId)).Select(p => p.Id).ToList();
             if (visible.Count == 0 || (pipeline is {} requested && !visible.Contains(requested))) return ([], 0);
             query = query with { PipelineIds = visible };
         }
@@ -195,8 +194,7 @@ public sealed class RunAppService(
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
         var run = await runs.GetAsync(runId, ct) ?? throw new NotFoundException("The run no longer exists.");
-        if (await pipelines.GetAsync(run.PipelineId, ct) is { } owner && !(await projectScope.ScopeAsync(ct)).CanOpen(owner.ProjectId))
-            throw new NotFoundException("The run no longer exists.");
+        await projectScope.RequirePipelineHistoryAsync(run.PipelineId, false, ct);
         return new(run, await logs.ReadAsync(runId, ct));
     }
 
@@ -204,7 +202,7 @@ public sealed class RunAppService(
     {
         var user = await guard.RequireAsync(Permission.RunPipelines, ct);
         var run = await runs.GetAsync(runId, ct) ?? throw new NotFoundException("The run no longer exists.");
-        await projectScope.RequireRunAsync((await pipelines.GetAsync(run.PipelineId, ct))?.ProjectId, ct);
+        await projectScope.RequirePipelineHistoryAsync(run.PipelineId, true, ct);
         if (run.IsFinished) throw new ValidationException("The run has already finished.");
         if (run.Status == RunStatus.Queued)
         {

@@ -1,0 +1,11 @@
+{
+  "sourcePipeline": "Eight independent operating domains: load Adjuster",
+  "registeredKey": "Adjuster_Code",
+  "registeredFeature": "Adjuster_Description",
+  "trainingPipeline": "478b71ad-a3f1-4856-a065-da145eee5f3a",
+  "version": 1,
+  "notes": [
+    "'Maintenance lookup 1585b3' holds current values only, so every row gets today's values, including rows from the past. Prefer a dated feature set for training."
+  ],
+  "deployed": false
+}

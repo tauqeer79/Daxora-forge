@@ -175,6 +175,8 @@ Test("composite grouping keys preserve tuple boundaries and distinguish null", (
 });
 if (Environment.GetEnvironmentVariable("DAXORA_DEEP_DISCOVERY") == "1")
     Test("progressive discovery across 55 objects", WarehouseAcceptance.ProgressiveModel);
+Test("parallel PostgreSQL publication to a missing schema", MusicStoreAcceptance.ConcurrentFirstWrites);
+Test("external digital music store warehouse publication and replay", MusicStoreAcceptance.Publish);
 Test("inventory snapshot grain and factless inspections", WarehouseAcceptance.InventorySnapshots);
 Test("compensation constellation shares a dimension across independently grained facts", WarehouseAcceptance.ConformedDimension);
 Test("warehouse publication currency - treasury", () => WarehouseAcceptance.Publish("treasury","posting",[]));

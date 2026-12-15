@@ -137,6 +137,31 @@ public sealed class AdoTableWriter(DbProviderFactory factory, string connectionS
         if (History && dialect is not PostgresDialect) throw new InvalidOperationException($"History (SCD type 2) is not available for {dialect.Name} destinations.");
 
         var exists = Convert.ToInt64(await ScalarAsync(dialect.ExistsSql, ct, ("s", SchemaName()), ("t", TableName()))) > 0;
+        if (!exists && (spec.CreateIfMissing || spec.WriteMode == WriteMode.Recreate) &&
+            dialect is PostgresDialect && !string.IsNullOrWhiteSpace(spec.Schema))
+        {
+            var hasSchema = await ScalarAsync("SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname = @s)", ct, ("s", spec.Schema));
+            if (hasSchema is false)
+            {
+                // The ledger also lives in this schema. Serialize its initial namespace creation
+                // before the ledger and data transactions so concurrent first loads can proceed.
+                await using var creation = await _db.BeginTransactionAsync(ct);
+                await using var create = _db.CreateCommand();
+                create.Transaction = creation;
+                create.CommandTimeout = spec.CommandTimeoutSeconds;
+                create.CommandText = "SELECT pg_advisory_xact_lock(hashtextextended(@schema, 0))";
+                var name = create.CreateParameter();
+                name.ParameterName = "schema";
+                name.Value = spec.Schema;
+                create.Parameters.Add(name);
+                await create.ExecuteNonQueryAsync(ct);
+                create.Parameters.Clear();
+                create.CommandText = $"CREATE SCHEMA IF NOT EXISTS {dialect.Quote(spec.Schema)}";
+                await create.ExecuteNonQueryAsync(ct);
+                await creation.CommitAsync(ct);
+                notes.Add($"Ensured PostgreSQL destination schema {dialect.Quote(spec.Schema)}.");
+            }
+        }
         if (Fenced)
         {
             await _ledger!.EnsureAsync(_db, spec.CommandTimeoutSeconds, ct);

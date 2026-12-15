@@ -42,7 +42,8 @@ export function StepGroupsTool({
             <option value="">{t("Choose")}</option>
             {q.data?.items.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.name} · v{g.version}
+                {g.name} {t("· v")}
+                {g.version}
               </option>
             ))}
           </select>

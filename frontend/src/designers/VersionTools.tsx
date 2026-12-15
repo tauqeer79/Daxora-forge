@@ -48,7 +48,8 @@ export function VersionTools({
         >
           {ordered.map((v) => (
             <option key={v} value={v}>
-              v{v}
+              {t("v")}
+              {v}
             </option>
           ))}
         </select>
@@ -123,8 +124,14 @@ export function VersionTools({
             <thead>
               <tr>
                 <th>{t("Measure")}</th>
-                <th>v{before}</th>
-                <th>v{after}</th>
+                <th>
+                  {t("v")}
+                  {before}
+                </th>
+                <th>
+                  {t("v")}
+                  {after}
+                </th>
               </tr>
             </thead>
             <tbody>

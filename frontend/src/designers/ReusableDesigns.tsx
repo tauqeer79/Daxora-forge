@@ -282,8 +282,8 @@ export function StepGroups() {
           <ul>
             {usage.data?.map((u) => (
               <li key={u.pipelineId}>
-                <a href={"/pipelines/" + u.pipelineId}>{u.pipelineName}</a> · v
-                {u.usedVersion} ·{" "}
+                <a href={"/pipelines/" + u.pipelineId}>{u.pipelineName}</a>{" "}
+                {t("· v")} {u.usedVersion} ·{" "}
                 {t(u.outdated ? "Update available" : "Current")}
               </li>
             ))}

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Workflow, Sparkles } from "lucide-react";
 import { WarehousePolicies, ColumnPolicies } from "./WarehousePolicies";
 import { useMemo, useState } from "react";
@@ -106,7 +107,7 @@ export function WarehouseDesigner({ id }: { id: string }) {
     refetchOnWindowFocus: false,
   });
   if (q.error) return <p role="alert">{q.error.message}</p>;
-  if (!q.data) return <p role="status">Loading warehouse model…</p>;
+  if (!q.data) return <p role="status">{t("Loading warehouse model…")}</p>;
   return (
     <Warehouse
       key={id}
@@ -285,7 +286,7 @@ function Warehouse({
     });
   }
   return (
-    <>
+    <div className="designer-page">
       <div className="page-head">
         <div className="ph-title">
           <span className="ph-ico">
@@ -294,32 +295,34 @@ function Warehouse({
           <div>
             <h1>{model.name}</h1>
             <p className="muted">
-              {model.entities.length} entities ·{" "}
+              {model.entities.length} {t("entities ·")}{" "}
               {
                 model.relationships.filter(
                   (r) => data.statuses[r.status] === "Accepted",
                 ).length
               }{" "}
-              accepted /{" "}
+              {t("accepted /")}{" "}
               {
                 model.relationships.filter(
                   (r) => data.statuses[r.status] === "Proposed",
                 ).length
               }{" "}
-              proposed relationships · owner {model.ownerName}
+              {t("proposed relationships · owner")} {model.ownerName}
             </p>
             {model.description && <p>{model.description}</p>}
           </div>
         </div>
         {data.canEdit && (
           <div className="page-actions">
-            <button onClick={() => confirmDelete(true)}>Delete model</button>
+            <button onClick={() => confirmDelete(true)}>
+              {t("Delete model")}
+            </button>
           </div>
         )}
       </div>
       {deleteConfirm && (
         <section className="panel">
-          <p>Delete this model definition?</p>
+          <p>{t("Delete this model definition?")}</p>
           <button
             disabled={busy}
             onClick={() =>
@@ -329,9 +332,9 @@ function Warehouse({
               })
             }
           >
-            Confirm model deletion
+            {t("Confirm model deletion")}{" "}
           </button>
-          <button onClick={() => confirmDelete(false)}>Cancel</button>
+          <button onClick={() => confirmDelete(false)}>{t("Cancel")}</button>
         </section>
       )}
       <div className="designer-from-to">
@@ -343,7 +346,7 @@ function Warehouse({
         />
         <section className="panel">
           <h2>
-            <Sparkles size={18} /> AI analysis
+            <Sparkles size={18} /> {t("AI analysis")}{" "}
           </h2>
           {model.aiAnalyzedAt && (
             <p>
@@ -352,12 +355,18 @@ function Warehouse({
           )}
           {model.aiStyle && (
             <p>
-              <b>Suggested {model.aiStyle}</b> · {model.aiStyleReasoning}
+              <b>
+                {t("Suggested")} {model.aiStyle}
+              </b>{" "}
+              · {model.aiStyleReasoning}
             </p>
           )}
           {model.aiNotes.length > 0 && (
             <details>
-              <summary>Validation findings ({model.aiNotes.length})</summary>
+              <summary>
+                {t("Validation findings (")}
+                {model.aiNotes.length})
+              </summary>
               <ul>
                 {model.aiNotes.map((n, i) => (
                   <li key={i}>{n}</li>
@@ -380,7 +389,7 @@ function Warehouse({
                   })
                 }
               >
-                Analyze with AI
+                {t("Analyze with AI")}{" "}
               </button>
               {model.aiAnalyzedAt && (
                 <button
@@ -397,7 +406,7 @@ function Warehouse({
                     })
                   }
                 >
-                  Apply suggestions ≥ 70%
+                  {t("Apply suggestions ≥ 70%")}{" "}
                 </button>
               )}
             </div>
@@ -409,20 +418,20 @@ function Warehouse({
           aria-pressed={view === "source"}
           onClick={() => switchView("source")}
         >
-          Source relationships
+          {t("Source relationships")}{" "}
         </button>
         <button
           aria-pressed={view === "business"}
           onClick={() => switchView("business")}
         >
-          Business model
+          {t("Business model")}{" "}
         </button>
         {review && (
           <button
             aria-pressed={view === "destination"}
             onClick={() => switchView("destination")}
           >
-            Destination design
+            {t("Destination design")}{" "}
           </button>
         )}
       </div>
@@ -444,14 +453,14 @@ function Warehouse({
       />
       {view !== "destination" && (
         <section className="panel">
-          <h2>Relationships</h2>
+          <h2>{t("Relationships")}</h2>
           <div className="toolbar">
             <select
-              aria-label="Select a relationship"
+              aria-label={t("Select a relationship")}
               value={edge}
               onChange={(e) => chooseEdge(e.target.value)}
             >
-              <option value="">Choose a relationship</option>
+              <option value="">{t("Choose a relationship")}</option>
               {graph.links.map((l) => (
                 <option key={l.id} value={l.id}>
                   {from(l.source)?.objectPath} → {from(l.target)?.objectPath} ·{" "}
@@ -468,7 +477,7 @@ function Warehouse({
                   )
                 }
               >
-                Add relationship
+                {t("Add relationship")}{" "}
               </button>
             )}
           </div>
@@ -504,7 +513,7 @@ function Warehouse({
               {data.canEdit && (
                 <>
                   <label>
-                    Review justification
+                    {t("Review justification")}{" "}
                     <input
                       value={reason}
                       onChange={(e) => explain(e.target.value)}
@@ -547,7 +556,7 @@ function Warehouse({
                           })
                         }
                       >
-                        Edit join columns
+                        {t("Edit join columns")}{" "}
                       </button>
                     )}
                   </div>
@@ -580,7 +589,7 @@ function Warehouse({
                   return (
                     <div key={side}>
                       <label>
-                        {side} table
+                        {side} {t("table")}{" "}
                         <select
                           value={newJoin[side]}
                           disabled={side === "source" && !!newJoin.id}
@@ -602,7 +611,7 @@ function Warehouse({
                         </select>
                       </label>
                       <label>
-                        {side} column
+                        {side} {t("column")}{" "}
                         <select
                           required
                           value={newJoin[column]}
@@ -619,9 +628,11 @@ function Warehouse({
                   );
                 })}
               </div>
-              <button disabled={busy}>Save join and measure evidence</button>
+              <button disabled={busy}>
+                {t("Save join and measure evidence")}
+              </button>
               <button type="button" onClick={() => join(undefined)}>
-                Cancel
+                {t("Cancel")}{" "}
               </button>
             </form>
           )}
@@ -658,16 +669,16 @@ function Warehouse({
         <section className="panel">
           <details>
             <summary>
-              Physical schema and key evidence · {entity.objectPath}
+              {t("Physical schema and key evidence ·")} {entity.objectPath}
             </summary>
             {technical.isFetching && (
-              <p role="status">Loading technical evidence…</p>
+              <p role="status">{t("Loading technical evidence…")}</p>
             )}
             {technical.error && <p role="alert">{technical.error.message}</p>}
             {technical.data && (
               <>
                 <p>
-                  {technical.data.rowsScanned} profiled rows ·{" "}
+                  {technical.data.rowsScanned} {t("profiled rows ·")}{" "}
                   {technical.data.isComplete
                     ? "Full profile"
                     : "Sampled profile"}{" "}
@@ -718,7 +729,7 @@ function Warehouse({
       )}
       {model.qualityConcerns.length > 0 && (
         <section className="panel">
-          <h2>Model quality findings</h2>
+          <h2>{t("Model quality findings")}</h2>
           <ul>
             {model.qualityConcerns.map((c, i) => (
               <li key={i}>{c}</li>
@@ -728,10 +739,10 @@ function Warehouse({
       )}
       {data.canEdit && (
         <section className="panel">
-          <h2>Generated destination design</h2>
+          <h2>{t("Generated destination design")}</h2>
           <div className="designer-fields">
             <label>
-              Destination connection
+              {t("Destination connection")}{" "}
               <select
                 value={target}
                 onChange={(e) => {
@@ -740,7 +751,7 @@ function Warehouse({
                   switchView("business");
                 }}
               >
-                <option value="">Select a destination</option>
+                <option value="">{t("Select a destination")}</option>
                 {connections.data
                   ?.filter((c) => c.canWrite)
                   .map((c) => (
@@ -751,7 +762,7 @@ function Warehouse({
               </select>
             </label>
             <label>
-              Destination schema
+              {t("Destination schema")}{" "}
               <input
                 value={schema}
                 onChange={(e) => {
@@ -772,7 +783,7 @@ function Warehouse({
                 switchView("business");
               }}
             />{" "}
-            Include aggregates
+            {t("Include aggregates")}{" "}
           </label>
           <button
             disabled={!target || busy}
@@ -794,7 +805,7 @@ function Warehouse({
               })
             }
           >
-            Generate design preview
+            {t("Generate design preview")}{" "}
           </button>
           {review && data.canEdit && (
             <button
@@ -815,7 +826,7 @@ function Warehouse({
                 })
               }
             >
-              Approve and publish reviewed warehouse
+              {t("Approve and publish reviewed warehouse")}{" "}
             </button>
           )}
           {review && (
@@ -823,11 +834,11 @@ function Warehouse({
               <table className="data">
                 <thead>
                   <tr>
-                    <th>Source</th>
-                    <th>Destination</th>
-                    <th>Role</th>
-                    <th>Grain</th>
-                    <th>Load mode</th>
+                    <th>{t("Source")}</th>
+                    <th>{t("Destination")}</th>
+                    <th>{t("Role")}</th>
+                    <th>{t("Grain")}</th>
+                    <th>{t("Load mode")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -848,7 +859,7 @@ function Warehouse({
           )}
         </section>
       )}
-    </>
+    </div>
   );
 }
 
@@ -886,7 +897,7 @@ function EntityPanel({
       >
         <fieldset disabled={!data.canEdit || busy} className="designer-fields">
           <label>
-            Business name
+            {t("Business name")}{" "}
             <input
               required
               value={fields.name}
@@ -894,7 +905,7 @@ function EntityPanel({
             />
           </label>
           <label>
-            Table role
+            {t("Table role")}{" "}
             <select
               value={fields.role}
               onChange={(ev) =>
@@ -909,14 +920,14 @@ function EntityPanel({
             </select>
           </label>
           <label>
-            Business grain
+            {t("Business grain")}{" "}
             <input
               value={fields.grain}
               onChange={(ev) => update({ ...fields, grain: ev.target.value })}
             />
           </label>
           <label>
-            Description
+            {t("Description")}{" "}
             <textarea
               value={fields.description}
               onChange={(ev) =>
@@ -926,27 +937,30 @@ function EntityPanel({
           </label>
         </fieldset>
         {data.canEdit && (
-          <button disabled={busy}>Save business definition</button>
+          <button disabled={busy}>{t("Save business definition")}</button>
         )}
       </form>
       {e.roleReason && <p>{e.roleReason}</p>}
       {e.aiReasoning && (
         <details>
-          <summary>AI explanation</summary>
+          <summary>{t("AI explanation")}</summary>
           <p>{e.aiReasoning}</p>
         </details>
       )}
       <details>
-        <summary>Columns ({e.columns.length})</summary>
+        <summary>
+          {t("Columns (")}
+          {e.columns.length})
+        </summary>
         <div className="designer-table">
           <table className="data">
             <thead>
               <tr>
-                <th>Original</th>
-                <th>Business name</th>
-                <th>Semantic role</th>
-                <th>Description</th>
-                <th>Measurement context</th>
+                <th>{t("Original")}</th>
+                <th>{t("Business name")}</th>
+                <th>{t("Semantic role")}</th>
+                <th>{t("Description")}</th>
+                <th>{t("Measurement context")}</th>
               </tr>
             </thead>
             <tbody>
@@ -965,7 +979,10 @@ function EntityPanel({
       </details>
       {e.profileFindings.length > 0 && (
         <details>
-          <summary>Quality findings ({e.profileFindings.length})</summary>
+          <summary>
+            {t("Quality findings (")}
+            {e.profileFindings.length})
+          </summary>
           <ul>
             {e.profileFindings.map((f, i) => (
               <li key={i}>

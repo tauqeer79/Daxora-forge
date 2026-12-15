@@ -105,3 +105,20 @@
     height: 400px;
   }
 }
+.designer-from-to fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.designer-page .panel label:has(> input[type="checkbox"]) {
+  flex-direction:row;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: flex-start;
+}
+.designer-page .panel label > input[type="checkbox"] {
+  width: auto;
+  flex: none;
+}

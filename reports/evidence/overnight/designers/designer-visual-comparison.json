@@ -1,0 +1,165 @@
+[
+  {
+    "screen": "warehouse",
+    "implementation": "classic",
+    "layout": "desktop",
+    "image": "warehouse-classic-desktop.png",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "heading": "Phase 5 admissions browser validation",
+    "sections": [
+      " Model style",
+      " AI analysis",
+      " Warehouse publication",
+      " Diagram",
+      " Relationships",
+      "Admissions Reviewed 192847 public.holdout_admission",
+      "Weather Probe Reading public.holdout_probe",
+      "Venue House public.holdout_venue",
+      " Quality concerns"
+    ]
+  },
+  {
+    "screen": "warehouse",
+    "implementation": "react",
+    "layout": "desktop",
+    "image": "warehouse-react-desktop.png",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "heading": "Phase 5 admissions browser validation",
+    "sections": [
+      "Model style",
+      "AI analysis",
+      "Relationships",
+      "public.holdout_admission",
+      "public.holdout_admission",
+      "public.holdout_admission",
+      "Column definitions and refresh",
+      "Model quality findings",
+      "Generated destination design"
+    ]
+  },
+  {
+    "screen": "warehouse",
+    "implementation": "classic",
+    "layout": "mobile",
+    "image": "warehouse-classic-mobile.png",
+    "viewport": 390,
+    "documentWidth": 390,
+    "heading": "Phase 5 admissions browser validation",
+    "sections": [
+      " Model style",
+      " AI analysis",
+      " Warehouse publication",
+      " Diagram",
+      " Relationships",
+      "Admissions Reviewed 192847 public.holdout_admission",
+      "Weather Probe Reading public.holdout_probe",
+      "Venue House public.holdout_venue",
+      " Quality concerns"
+    ]
+  },
+  {
+    "screen": "warehouse",
+    "implementation": "react",
+    "layout": "mobile",
+    "image": "warehouse-react-mobile.png",
+    "viewport": 390,
+    "documentWidth": 390,
+    "heading": "Phase 5 admissions browser validation",
+    "sections": [
+      "Model style",
+      "AI analysis",
+      "Relationships",
+      "public.holdout_admission",
+      "public.holdout_admission",
+      "Column definitions and refresh",
+      "Model quality findings",
+      "Generated destination design"
+    ]
+  },
+  {
+    "screen": "pipeline",
+    "implementation": "classic",
+    "layout": "desktop",
+    "image": "pipeline-classic-desktop.png",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "heading": "Admission and humidity independent holdout: load Ticket Admission",
+    "sections": [
+      " From source",
+      " To destination",
+      "\u2728 Build with AI",
+      " Columns",
+      " Transform steps 0 active",
+      "\ud83d\udcdd Run form (inputs)",
+      " Load policy and alerts",
+      " Plan before you run",
+      " Advisor",
+      " Data contract",
+      " Data quality and schema drift",
+      "Versions",
+      "Recent runs",
+      "Discussion"
+    ]
+  },
+  {
+    "screen": "pipeline",
+    "implementation": "react",
+    "layout": "desktop",
+    "image": "pipeline-react-desktop.png",
+    "viewport": 1440,
+    "documentWidth": 1440,
+    "heading": "Admission and humidity independent holdout: load Ticket Admission",
+    "sections": [
+      "From\nSource",
+      "To\nDestination",
+      "Build with AI",
+      "public.holdout_admission",
+      "Deployment and execution",
+      "Discussion"
+    ]
+  },
+  {
+    "screen": "pipeline",
+    "implementation": "classic",
+    "layout": "mobile",
+    "image": "pipeline-classic-mobile.png",
+    "viewport": 390,
+    "documentWidth": 466,
+    "heading": "Admission and humidity independent holdout: load Ticket Admission",
+    "sections": [
+      " From source",
+      " To destination",
+      "\u2728 Build with AI",
+      " Columns",
+      " Transform steps 0 active",
+      "\ud83d\udcdd Run form (inputs)",
+      " Load policy and alerts",
+      " Plan before you run",
+      " Advisor",
+      " Data contract",
+      " Data quality and schema drift",
+      "Versions",
+      "Recent runs",
+      "Discussion"
+    ]
+  },
+  {
+    "screen": "pipeline",
+    "implementation": "react",
+    "layout": "mobile",
+    "image": "pipeline-react-mobile.png",
+    "viewport": 390,
+    "documentWidth": 390,
+    "heading": "Admission and humidity independent holdout: load Ticket Admission",
+    "sections": [
+      "From\nSource",
+      "To\nDestination",
+      "Build with AI",
+      "public.holdout_admission",
+      "Deployment and execution",
+      "Discussion"
+    ]
+  }
+]

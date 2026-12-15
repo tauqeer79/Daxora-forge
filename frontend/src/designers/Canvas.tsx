@@ -1,3 +1,5 @@
+import "./localization";
+import { t } from "../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dagre from "@dagrejs/dagre";
 import {
@@ -83,7 +85,6 @@ export function Canvas({
       try {
         localStorage.setItem(
           storageKey,
-          onDropStep,
           JSON.stringify(Object.fromEntries(positions.current)),
         );
       } catch {
@@ -199,23 +200,23 @@ export function Canvas({
               expand(!expanded);
             }}
           >
-            {expanded ? "Collapse columns" : "Expand columns"}
+            {t(expanded ? "Collapse columns" : "Expand columns")}
           </button>
         )}
         <input
-          aria-label="Find a diagram node"
+          aria-label={t("Find a diagram node")}
           type="search"
-          placeholder="Find a node"
+          placeholder={t("Find a node")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         {search && (
           <select
-            aria-label="Matching nodes"
+            aria-label={t("Matching nodes")}
             value=""
             onChange={(e) => focus(e.target.value)}
           >
-            <option value="">Choose a match</option>
+            <option value="">{t("Choose a match")}</option>
             {cards
               .filter((c) =>
                 (c.title + " " + c.detail)
@@ -240,7 +241,7 @@ export function Canvas({
             );
           }}
         >
-          Auto layout
+          {t("Auto layout")}{" "}
         </button>
         <button
           onClick={() => {
@@ -248,7 +249,7 @@ export function Canvas({
             else void ref.current?.requestFullscreen();
           }}
         >
-          Full screen
+          {t("Full screen")}{" "}
         </button>
       </div>
       <div

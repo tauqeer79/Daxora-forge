@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { api } from "../api";
+import { t } from "../i18n";
+import { useAction } from "./CatalogShared";
+type Plan = {
+  stages: {
+    name: string;
+    location: string;
+    rowsIn: number | null;
+    rowsOut: number | null;
+    basis: string;
+    heldBytes: number | null;
+  }[];
+  warnings: string[];
+  recommendations: string[];
+  strategies: {
+    title: string;
+    available: boolean;
+    current: boolean;
+    benefit: string;
+    cost: string;
+    blockers: string[];
+  }[];
+};
+type Debug = {
+  sourceRowsRead: number;
+  sourceFailed: boolean;
+  branchesNotTraced: boolean;
+  failure: string | null;
+  steps: {
+    index: number;
+    name: string;
+    status: string;
+    reason: string | null;
+    in: number | null;
+    out: number | null;
+    rejected: number | null;
+    added: string[];
+    removed: string[];
+    changed: string[];
+  }[];
+};
+export function Diagnostics({
+  path,
+  disabled,
+}: {
+  path: string;
+  disabled: boolean;
+}) {
+  const a = useAction(),
+    [plan, show] = useState<Plan>(),
+    [debug, trace] = useState<Debug>();
+  return (
+    <section className="panel">
+      <h2>{t("Execution plan and diagnostics")}</h2>
+      <div className="toolbar">
+        <button
+          disabled={disabled || a.busy}
+          onClick={() =>
+            a.run(async () => show(await api<Plan>(path + "/plan")))
+          }
+        >
+          {t("Estimate execution plan")}
+        </button>
+        <button
+          disabled={disabled || a.busy}
+          onClick={() =>
+            a.run(async () => trace(await api<Debug>(path + "/debug")))
+          }
+        >
+          {t("Trace saved steps")}
+        </button>
+      </div>
+      {a.busy && <p role="status">{t("Reading source evidence…")}</p>}
+      {a.error && <p role="alert">{a.error.message}</p>}
+      {plan && (
+        <>
+          <h3>{t("Estimated stages")}</h3>
+          <div className="designer-table">
+            <table className="data">
+              <thead>
+                <tr>
+                  {[
+                    "Stage",
+                    "Location",
+                    "Rows in",
+                    "Rows out",
+                    "Memory (bytes)",
+                    "Basis",
+                  ].map((v) => (
+                    <th key={v}>{t(v)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {plan.stages.map((s, i) => (
+                  <tr key={i}>
+                    <td>{s.name}</td>
+                    <td>{s.location}</td>
+                    <td>{s.rowsIn ?? "—"}</td>
+                    <td>{s.rowsOut ?? "—"}</td>
+                    <td>{s.heldBytes ?? "—"}</td>
+                    <td>{s.basis}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            {[...plan.warnings, ...plan.recommendations].map((v, i) => (
+              <li key={i}>{v}</li>
+            ))}
+          </ul>
+          {plan.strategies.map((s) => (
+            <details key={s.title}>
+              <summary>
+                {s.title} ·{" "}
+                {t(
+                  s.current
+                    ? "Current"
+                    : s.available
+                      ? "Available"
+                      : "Unavailable",
+                )}
+              </summary>
+              <p>{s.benefit}</p>
+              <p>{s.cost}</p>
+              <ul>
+                {s.blockers.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </>
+      )}
+      {debug && (
+        <>
+          <h3>{t("Step trace")}</h3>
+          <p>
+            {debug.sourceRowsRead} {t("source rows read")}
+          </p>
+          {debug.sourceFailed && (
+            <p role="alert">{debug.failure ?? t("Source read failed.")}</p>
+          )}
+          {debug.branchesNotTraced && (
+            <p>{t("The trace covers the main line.")}</p>
+          )}
+          <div className="designer-table">
+            <table className="data">
+              <thead>
+                <tr>
+                  {[
+                    "Step",
+                    "Status",
+                    "Rows in",
+                    "Rows out",
+                    "Rejected",
+                    "Schema changes",
+                  ].map((v) => (
+                    <th key={v}>{t(v)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {debug.steps.map((s) => (
+                  <tr key={s.index}>
+                    <td>{s.name}</td>
+                    <td>
+                      {s.status} {s.reason}
+                    </td>
+                    <td>{s.in ?? "—"}</td>
+                    <td>{s.out ?? "—"}</td>
+                    <td>{s.rejected ?? "—"}</td>
+                    <td>
+                      {[
+                        ...s.added.map((v) => "+ " + v),
+                        ...s.removed.map((v) => "− " + v),
+                        ...s.changed,
+                      ].join(", ")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

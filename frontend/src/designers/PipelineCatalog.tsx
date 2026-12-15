@@ -217,10 +217,12 @@ export function Pipelines() {
                                     </div>
                                   </td>
                                   <td>
-                                    v{r.currentVersion}
+                                    {t("v")}
+                                    {r.currentVersion}
                                     {r.deployedVersion != null && (
                                       <div className="small muted">
-                                        {t("Deployed")} v{r.deployedVersion}
+                                        {t("Deployed")} {t("v")}
+                                        {r.deployedVersion}
                                       </div>
                                     )}
                                   </td>

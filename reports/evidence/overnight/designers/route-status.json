@@ -1,0 +1,148 @@
+{
+  "/pipelines": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+    ],
+    "remaining": "Enable, disable and delete a disposable pipeline verified in the list. Bulk operations and batch selection need browser comparison."
+  },
+  "/pipelines/new": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+    ],
+    "remaining": "Connector-native create, save, execute and financial reconciliation verified. Every input mode and AI-drafted design variation has not been exercised."
+  },
+  "/pipelines/:id": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-configuration-browser.json",
+      "reports/evidence/overnight/designers/designer-browser.json",
+      "reports/evidence/overnight/designers/pipeline-version-browser.json",
+      "reports/evidence/overnight/designers/designer-visual-comparison.json",
+      "reports/evidence/overnight/designers/designer-diagnostics-browser.json",
+      "reports/evidence/overnight/designers/pipeline-arabic-mobile.png",
+      "reports/evidence/overnight/designers/pipeline-designer-theme.png"
+    ],
+    "remaining": "Branch editing, persisted step controls, project-scoped previews, mapping, compiler, version restoration, stage-level native rows and explicit GovAI drafting verified. Legacy backfill, watermark reset, direct SQL verification, plug-ins, scoring selectors, quick scheduling and package download need action-level comparison."
+  },
+  "/models": {
+    "status": "API integration implemented",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+    ],
+    "remaining": "Model list and navigation verified. Per-job cancel, refresh and publication summaries need browser coverage."
+  },
+  "/models/new": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+    ],
+    "remaining": "Durable creation and discovery verified. Cancellation and cross-connection selection scenarios remain."
+  },
+  "/models/:id": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/warehouse-policy-browser.json",
+      "reports/evidence/overnight/designers/published-warehouse-reconciliation.json",
+      "reports/evidence/overnight/designers/designer-configuration-browser.json",
+      "reports/evidence/overnight/designers/designer-browser.json",
+      "reports/evidence/overnight/designers/designer-visual-comparison.json"
+    ],
+    "remaining": "Approved multi-table publication, column names and metadata, refresh, relationship decisions, actual keys and generated schema verified. Draft-only generation, relationship deletion and full classic validation permutations remain."
+  },
+  "/profiling": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+    ],
+    "remaining": "New live background profile verified. Cancelling an active profile has not been exercised."
+  },
+  "/profiling/:id": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+    ],
+    "remaining": "Profile counts and physical type evidence checked against a two-row PostgreSQL source. Full cardinality distributions and every warning panel need comparison."
+  },
+  "/transformations": {
+    "status": "API integration implemented",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+    ],
+    "remaining": "Rendered with authenticated API. Exact classification and links for all 26 transformation kinds have not been cross-checked."
+  },
+  "/aggregations": {
+    "status": "API integration implemented",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+    ],
+    "remaining": "Rendered with authenticated API. Aggregate/grouper membership and all deep links still need comparison."
+  },
+  "/relationships": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/designer-catalog-browser.json",
+      "reports/evidence/overnight/designers/designer-browser.json"
+    ],
+    "remaining": "Filter and row statuses verified, plus designer acceptance and rejection on measured evidence. A decision from the dedicated relationships page needs independent verification."
+  },
+  "/discovery": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/engineering-screen-browser.json"
+    ],
+    "remaining": "Native browse, object search, selection and live two-row preview verified. Source types beyond PostgreSQL and larger result paging need browser coverage."
+  },
+  "/catalog": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/engineering-screen-browser.json"
+    ],
+    "remaining": "Catalog search and real item navigation verified. Full catalog scan, certification filtering and tag variations remain to exercise."
+  },
+  "/catalog/item": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/engineering-screen-browser.json"
+    ],
+    "remaining": "Owner persisted after reload. Per-column sensitivity, AI description draft approval/discard and refresh have not been exercised in the browser."
+  },
+  "/prepare/:id": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/engineering-screen-browser.json"
+    ],
+    "remaining": "Real prepared rename, undo, versioned save and background load verified. Suggested cleansing, individual-step removal and selected-cell corrections need further comparison."
+  },
+  "/flow": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/engineering-screen-browser.json",
+      "reports/evidence/overnight/designers/project-flow.png"
+    ],
+    "remaining": "Real project graph, details, collapse persistence, presentation and search verified. Keyboard navigation, polling, selected-node Copilot and upstream rebuild operations require direct comparison."
+  },
+  "/step-groups": {
+    "status": "API integration implemented",
+    "evidence": [
+      "reports/evidence/overnight/designers/engineering-screen-browser.json",
+      "reports/evidence/overnight/designers/pipeline-version-browser.json"
+    ],
+    "remaining": "List and real group creation and instantiation through the pipeline designer verified. Dedicated edit/update-all/delete actions remain to exercise."
+  },
+  "/run-forms": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/engineering-screen-browser.json"
+    ],
+    "remaining": "Text input supplied actual runtime parameter to prepared background run. Number, choice, date, invalid input and permission combinations still need browser comparison."
+  },
+  "/library": {
+    "status": "User operations verified",
+    "evidence": [
+      "reports/evidence/overnight/designers/engineering-screen-browser.json"
+    ],
+    "remaining": "SQL create/update/delete verified. Python snippet templates and notebook creation need browser verification."
+  }
+}

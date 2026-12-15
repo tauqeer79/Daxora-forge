@@ -47,12 +47,33 @@ export type Design = {
   steps: Step[];
   branches: Lane[];
   columns: Mapping[];
-  inputs: { name: string; label: string; default?: string }[];
+  inputs: {
+    name: string;
+    label: string;
+    default?: string | null;
+    type?: number;
+    required?: boolean;
+    choices?: string[];
+    help?: string | null;
+  }[];
+  driftPolicy?: number;
+  qualityRules?: QualityRule[];
+};
+export type QualityRule = {
+  id: string;
+  name: string;
+  kind: number;
+  severity: number;
+  enabled: boolean;
+  columns: string[];
+  [key: string]: unknown;
 };
 export type Document = {
   design: Design;
   canEdit: boolean;
   defaults?: Step;
+  canRun?: boolean;
+  canDeploy?: boolean;
   kinds: { value: number; name: string }[];
   options?: Record<string, string[]>;
   loadModes: string[];

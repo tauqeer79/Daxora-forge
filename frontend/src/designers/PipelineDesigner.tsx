@@ -1,3 +1,6 @@
+import { t } from "../i18n";
+import { Diagnostics } from "./Diagnostics";
+import { PipelinePolicies } from "./PipelinePolicies";
 import { Workflow } from "lucide-react";
 import { FromTo } from "./FromTo";
 import { useCopilotPage } from "../CopilotContext";
@@ -58,10 +61,10 @@ function StepOptions({
   }, [step]);
   return (
     <details>
-      <summary>All transformation settings</summary>
+      <summary>{t("All transformation settings")}</summary>
       <textarea
         className="designer-code"
-        aria-label="Transformation settings JSON"
+        aria-label={t("Transformation settings JSON")}
         value={raw}
         readOnly={!editable}
         onChange={(e) => write(e.target.value)}
@@ -86,7 +89,7 @@ function StepOptions({
             }
           }}
         >
-          Apply settings
+          {t("Apply settings")}{" "}
         </button>
       )}
       {problem && <p role="alert">{problem}</p>}
@@ -101,7 +104,7 @@ export function PipelineDesigner({ id }: { id: string }) {
     refetchOnWindowFocus: false,
   });
   if (query.error) return <p role="alert">{query.error.message}</p>;
-  if (!query.data) return <p role="status">Loading pipeline…</p>;
+  if (!query.data) return <p role="status">{t("Loading pipeline…")}</p>;
   return <Editor key={id} doc={query.data} path={path} />;
 }
 export function Editor({
@@ -274,7 +277,7 @@ export function Editor({
       showHistory(undefined);
     });
   return (
-    <>
+    <div className="designer-page">
       <div className="page-head">
         <div className="ph-title">
           <span className="ph-ico">
@@ -283,7 +286,7 @@ export function Editor({
           <div>
             <h1>{design.name}</h1>
             <p className="muted">
-              Pipeline designer · Version {design.currentVersion}
+              {t("Pipeline designer · Version")} {design.currentVersion}
               {dirty ? " · Unsaved changes" : ""}
             </p>
           </div>
@@ -297,7 +300,7 @@ export function Editor({
               future([...redo, design]);
             }}
           >
-            Undo
+            {t("Undo")}{" "}
           </button>
           <button
             disabled={!editable || !redo.length}
@@ -307,7 +310,7 @@ export function Editor({
               past([...undo, design]);
             }}
           >
-            Redo
+            {t("Redo")}{" "}
           </button>
           <button
             disabled={busy}
@@ -323,7 +326,7 @@ export function Editor({
               })
             }
           >
-            Validate
+            {t("Validate")}{" "}
           </button>
           {doc.canEdit && (
             <button
@@ -331,7 +334,7 @@ export function Editor({
               disabled={(!creating && !dirty) || busy}
               onClick={save}
             >
-              Save pipeline
+              {t("Save pipeline")}{" "}
             </button>
           )}
         </div>
@@ -393,7 +396,7 @@ export function Editor({
       {doc.canEdit && (
         <div className="toolbar">
           <label>
-            Transformation toolbox{" "}
+            {t("Transformation toolbox")}{" "}
             <select
               value={kind}
               onChange={(e) => choose(Number(e.target.value))}
@@ -414,7 +417,7 @@ export function Editor({
             }}
             onClick={() => add()}
           >
-            Add transformation
+            {t("Add transformation")}{" "}
           </button>
           <button
             disabled={!editable}
@@ -443,17 +446,17 @@ export function Editor({
               select("lane:" + id);
             }}
           >
-            Add branch here
+            {t("Add branch here")}{" "}
           </button>{" "}
         </div>
       )}
       {!creating && doc.canEdit && (
         <section className="panel">
-          <h2>Build with AI</h2>
+          <h2>{t("Build with AI")}</h2>
           <label>
-            Describe a transformation
+            {t("Describe a transformation")}{" "}
             <textarea
-              aria-label="Describe a transformation"
+              aria-label={t("Describe a transformation")}
               value={instruction}
               onChange={(e) => instruct(e.target.value)}
             />
@@ -466,7 +469,7 @@ export function Editor({
               })
             }
           >
-            Draft steps for review
+            {t("Draft steps for review")}{" "}
           </button>
           {draft && (
             <div role="status">
@@ -499,15 +502,16 @@ export function Editor({
                   propose(undefined);
                 }}
               >
-                Apply reviewed steps
+                {t("Apply reviewed steps")}{" "}
               </button>
               <button onClick={() => propose(undefined)}>
-                Discard suggestion
+                {t("Discard suggestion")}{" "}
               </button>
               {draft.origin !== design && (
                 <p>
-                  The pipeline changed. Request a new draft against the current
-                  design.
+                  {t(
+                    "The pipeline changed. Request a new draft against the current design.",
+                  )}{" "}
                 </p>
               )}
             </div>
@@ -538,7 +542,7 @@ export function Editor({
         {lane && selected === "lane:" + lane.id && (
           <div className="designer-fields">
             <label>
-              Branch name
+              {t("Branch name")}{" "}
               <input
                 disabled={!editable}
                 value={lane.name}
@@ -551,7 +555,7 @@ export function Editor({
               />
             </label>
             <label>
-              Enable branch
+              {t("Enable branch")}{" "}
               <input
                 type="checkbox"
                 disabled={!editable}
@@ -565,7 +569,7 @@ export function Editor({
               />
             </label>
             <button onClick={() => select(outputId(lane.id))}>
-              Configure branch destination
+              {t("Configure branch destination")}{" "}
             </button>
             {editable && (
               <button
@@ -590,7 +594,7 @@ export function Editor({
                   select("source");
                 }}
               >
-                Remove branch
+                {t("Remove branch")}{" "}
               </button>
             )}
           </div>
@@ -599,7 +603,7 @@ export function Editor({
           <>
             <div className="designer-fields">
               <label>
-                Load mode
+                {t("Load mode")}{" "}
                 <select
                   value={design.loadMode}
                   disabled={!editable}
@@ -617,7 +621,7 @@ export function Editor({
                 </select>
               </label>
               <label>
-                Watermark column
+                {t("Watermark column")}{" "}
                 <input
                   value={design.watermarkColumn ?? ""}
                   disabled={!editable}
@@ -633,11 +637,11 @@ export function Editor({
               <table className="data">
                 <thead>
                   <tr>
-                    <th>Source</th>
-                    <th>Physical type</th>
-                    <th>Destination</th>
-                    <th>Include</th>
-                    <th>Key</th>
+                    <th>{t("Source")}</th>
+                    <th>{t("Physical type")}</th>
+                    <th>{t("Destination")}</th>
+                    <th>{t("Include")}</th>
+                    <th>{t("Key")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -683,7 +687,7 @@ export function Editor({
           <>
             <div className="designer-fields">
               <label>
-                Step name
+                {t("Step name")}{" "}
                 <input
                   value={step.name}
                   disabled={!editable}
@@ -695,7 +699,7 @@ export function Editor({
                 />
               </label>
               <label>
-                Enabled
+                {t("Enabled")}{" "}
                 <input
                   type="checkbox"
                   checked={step.enabled}
@@ -746,7 +750,7 @@ export function Editor({
                   disabled={stepInfo?.index === 0}
                   onClick={() => move(-1)}
                 >
-                  Move earlier
+                  {t("Move earlier")}{" "}
                 </button>
                 <button
                   disabled={
@@ -754,7 +758,7 @@ export function Editor({
                   }
                   onClick={() => move(1)}
                 >
-                  Move later
+                  {t("Move later")}{" "}
                 </button>
                 <button
                   onClick={() => {
@@ -771,7 +775,7 @@ export function Editor({
                     select("source");
                   }}
                 >
-                  Remove transformation
+                  {t("Remove transformation")}{" "}
                 </button>
               </div>
             )}
@@ -781,7 +785,7 @@ export function Editor({
           <div className="designer-fields">
             {(["schema", "table"] as const).map((field) => (
               <label key={field}>
-                Destination {field}
+                {t("Destination")} {field}
                 <input
                   value={target[field]}
                   disabled={!editable}
@@ -797,7 +801,7 @@ export function Editor({
               </label>
             ))}
             <label>
-              Write mode
+              {t("Write mode")}{" "}
               <select
                 disabled={!editable}
                 value={target.writeMode}
@@ -832,13 +836,14 @@ export function Editor({
             })
           }
         >
-          Preview saved output
+          {t("Preview saved output")}{" "}
         </button>
         {preview && (
           <>
             <p>
-              {preview.rows.length} preview rows · {preview.rejected} rejection
-              messages · {preview.sourceRowsRead} source rows read
+              {preview.rows.length} {t("preview rows ·")} {preview.rejected}{" "}
+              {t("rejection messages ·")} {preview.sourceRowsRead}{" "}
+              {t("source rows read")}{" "}
             </p>
             <div className="designer-table">
               <table className="data">
@@ -863,8 +868,15 @@ export function Editor({
           </>
         )}
       </section>
+      <PipelinePolicies
+        design={design}
+        edit={edit}
+        editable={editable}
+        doc={doc}
+      />
+      {!creating && <Diagnostics path={path} disabled={savedOnly} />}
       <section className="panel">
-        <h2>Deployment and execution</h2>
+        <h2>{t("Deployment and execution")}</h2>
         {design.inputs.map((input) => (
           <label key={input.name}>
             {input.label || input.name}
@@ -878,7 +890,7 @@ export function Editor({
         ))}
         <div className="toolbar">
           <button
-            disabled={savedOnly}
+            disabled={savedOnly || !doc.canDeploy}
             onClick={() =>
               action(async () => {
                 const result = await api<{
@@ -895,10 +907,10 @@ export function Editor({
               })
             }
           >
-            Request deployment
+            {t("Request deployment")}{" "}
           </button>
           <button
-            disabled={savedOnly}
+            disabled={savedOnly || !doc.canRun}
             onClick={() =>
               action(async () => {
                 const r = await api<{ id: string; warning: string }>(
@@ -911,7 +923,7 @@ export function Editor({
               })
             }
           >
-            Run deployed version
+            {t("Run deployed version")}{" "}
           </button>
           <button
             disabled={busy}
@@ -921,17 +933,19 @@ export function Editor({
               )
             }
           >
-            Version and run history
+            {t("Version and run history")}{" "}
           </button>
         </div>
         {history && (
           <>
-            <h3>Versions</h3>
+            <h3>{t("Versions")}</h3>
             <ul>
               {history.versions.map((v) => (
                 <li key={v.version}>
-                  v{v.version} · {v.createdBy} ·{" "}
-                  {new Date(v.createdAt).toLocaleString()} · {v.sizeBytes} bytes
+                  {t("v")}
+                  {v.version} · {v.createdBy} ·{" "}
+                  {new Date(v.createdAt).toLocaleString()} · {v.sizeBytes}{" "}
+                  {t("bytes")}{" "}
                 </li>
               ))}
             </ul>
@@ -941,11 +955,12 @@ export function Editor({
               revision={base.updatedAt}
               editable={editable && !dirty}
             />
-            <h3>Runs</h3>
+            <h3>{t("Runs")}</h3>
             <ul>
               {history.runs.map((r) => (
                 <li key={r.id}>
-                  v{r.version} · {r.status} · {r.rowsWritten} rows ·{" "}
+                  {t("v")}
+                  {r.version} · {r.status} · {r.rowsWritten} {t("rows ·")}{" "}
                   {new Date(r.queuedAt).toLocaleString()}
                 </li>
               ))}
@@ -953,6 +968,6 @@ export function Editor({
           </>
         )}
       </section>
-    </>
+    </div>
   );
 }

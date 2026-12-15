@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "Drag creates a real native Limit of one",
+    "Quality rule, date run input and reconciliation policy persisted",
+    "Native planner returned real execution stages",
+    "Streaming limit stops the read at one input and one output",
+    "Arabic labels and right-to-left document"
+  ],
+  "run": "203904",
+  "pipeline": "64d0e23b-2f50-45ef-a284-b31bc8b0d9f9",
+  "status": "passed"
+}

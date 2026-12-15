@@ -11,12 +11,14 @@ function Option({
   value,
   change,
   optional = false,
+  names = {},
 }: {
   label: string;
   values: string[];
   value: number | null;
   change: (n: number | null) => void;
   optional?: boolean;
+  names?: Record<string, string>;
 }) {
   return (
     <label>
@@ -31,7 +33,7 @@ function Option({
         {optional && <option value="">{t("Use recommendation")}</option>}
         {values.map((s, i) => (
           <option key={s} value={i}>
-            {t(s)}
+            {t(names[s] ?? s)}
           </option>
         ))}
       </select>
@@ -63,6 +65,12 @@ export function WarehousePolicies({ data, path, saved }: Props) {
           <Option
             label="Orphan records"
             values={data.orphans}
+            names={{
+              Defer: "Keep rows and report unresolved keys",
+              Quarantine: "Quarantine rows with unresolved keys",
+              UnknownMember: "Resolve to a shared unknown dimension member",
+              Strict: "Reject the load on an unresolved key",
+            }}
             value={orphans}
             change={orphan}
             optional
@@ -70,6 +78,10 @@ export function WarehousePolicies({ data, path, saved }: Props) {
           <Option
             label="Text handling"
             values={data.textPolicies}
+            names={{
+              Preserve: "Preserve source text",
+              TrimDescriptiveText: "Trim measured padding on descriptive text",
+            }}
             value={textPolicy}
             change={text}
             optional

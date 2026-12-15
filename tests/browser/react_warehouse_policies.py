@@ -48,7 +48,7 @@ try:
   if current['friendlyName']==name:break
   time.sleep(.2)
  ok('Reviewed semantic column name and description retained',current['nameReviewed'] and current['descriptionSource']=='User' and current['sourceName']==col['sourceName'] and current['friendlyName']==name)
- p.get_by_label('Orphan records',exact=True).select_option(label='Defer');p.get_by_label('Text handling',exact=True).select_option(label='Preserve');click('Save warehouse policies')
+ p.get_by_label('Orphan records',exact=True).select_option('0');p.get_by_label('Text handling',exact=True).select_option('0');click('Save warehouse policies')
  deadline=time.monotonic()+20
  while time.monotonic()<deadline:
   after=get(path)['model']

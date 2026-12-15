@@ -23,8 +23,8 @@ public static class DesignerEndpoints
     public sealed record JoinEdit(DateTimeOffset Revision, Guid Source, string SourceColumn, Guid Target, string TargetColumn);
     public sealed record Decision(DateTimeOffset Revision, bool Accept, string? Reason);
 
-    internal static object Document(PipelineDefinition design, bool canEdit) => new {
-        design, canEdit, defaults = new StepDefinition(), loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
+    internal static object Document(PipelineDefinition design, bool canEdit, bool canRun = false, bool canDeploy = false) => new {
+        design, canEdit, canRun, canDeploy, defaults = new StepDefinition(), loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
         options = new Dictionary<string,string[]> {
             ["canonical"]=Enum.GetNames<CanonicalType>(), ["aggregate"]=Enum.GetNames<AggregateFunction>(),
             ["window"]=Enum.GetNames<WindowFunction>(), ["textCase"]=Enum.GetNames<TextCase>(),
@@ -41,10 +41,13 @@ public static class DesignerEndpoints
     {
         api.MapDesignCatalog();
         api.MapEngineeringScreens();
-        api.MapGet("/designer/pipelines/{id:guid}", async (Guid id, PipelineAppService pipelines, CancellationToken ct) =>
+        api.MapGet("/designer/pipelines/{id:guid}", async (Guid id, PipelineAppService pipelines, DataEngineering.Application.Platform.ProjectService projects, ISettingsStore settings, HttpContext http, CancellationToken ct) =>
         {
             var design = await pipelines.GetAsync(id, ct);
-            return Results.Ok(Document(design, await pipelines.CanEditAsync(id, ct)));
+            var project = await projects.ScopeAsync(ct);
+            var environment = (await settings.GetAsync(ct)).Application.EnvironmentName;
+            var deployPermission = string.Equals(environment,"Development",StringComparison.OrdinalIgnoreCase)?Permission.ManagePipelines:Permission.DeployPipelines;
+            return Results.Ok(Document(design, await pipelines.CanEditAsync(id, ct), http.User.Can(Permission.RunPipelines) && project.CanRun(design.ProjectId), http.User.Can(deployPermission) && project.CanEdit(design.ProjectId)));
         });
         api.MapPost("/designer/pipelines/{id:guid}/validate", async (Guid id, PipelineDefinition draft, PipelineAppService pipelines, CancellationToken ct) =>
         {
@@ -74,6 +77,16 @@ public static class DesignerEndpoints
             var (result, masked) = await sensitive.ApplyAsync(design, preview, ct);
             return Results.Ok(new { columns = result.Columns.Select(c => c.Name), result.Rows, result.SourceRowsRead,
                 rejected = result.Rejections.Count, masked });
+        });
+        api.MapGet("/designer/pipelines/{id:guid}/plan", async (Guid id, PipelineAppService pipelines, ExecutionPlanner planner, CancellationToken ct) =>
+            Results.Ok(await planner.PlanAsync(await pipelines.GetAsync(id,ct),ct)));
+        api.MapGet("/designer/pipelines/{id:guid}/debug", async (Guid id, PipelineAppService pipelines, PipelineDebugger debugger, SensitiveDataService masking, CancellationToken ct) =>
+        {
+            var result = await debugger.TraceAsync(await pipelines.GetAsync(id,ct),200,ct);
+            var reveal = await masking.CanSeeAsync(ct);
+            return Results.Ok(new {result.SourceRowsRead,result.SampleRows,result.SourceFailed,result.FirstProblem,result.BranchesNotTraced,
+                failure=reveal?result.Failure:null,
+                steps=result.Steps.Select(s=>new {s.Index,s.Name,status=s.Status.ToString(),reason=reveal?s.Reason:null,s.In,s.Out,s.Rejected,s.Added,s.Removed,s.Changed})});
         });
         api.MapGet("/designer/pipelines/{id:guid}/history", async (Guid id, PipelineAppService pipelines, IRunRepository runs, CancellationToken ct) =>
         {

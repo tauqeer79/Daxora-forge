@@ -113,3 +113,17 @@ Structured findings preserve the sample size, null count, conversion failures an
 Database-side scalar verification now covers declared parent keys above the 200,000-value profiler cap. A 200,005-member parent matched 25 of 26 distinct child keys, with two orphan rows and one null. The incomplete relationship remained a proposal. A changed candidate algorithm invalidates the cursor of an older checkpoint and remeasures that connection. Alternate declared composite UNIQUE keys are eligible beside the surrogate primary key.
 
 Generated warehouse aggregate, lookup, surrogate and reference-quality steps preserve literal text keys. The designer can change the comparison for a step. Existing saved pipelines retain their previous comparison behavior by default. The application reuses one key encoder for these comparisons. The semantic manifest includes mapped physical column pairs and distinguishes logical joins from visible warehouse foreign-key constraints.
+## Overnight React migration
+
+The React client uses the existing ASP.NET Core authentication cookie, antiforgery tokens, project permissions and platform services. The browser receives connector field descriptions and writes new secrets through authenticated mutation endpoints. The application bundles its JavaScript and styles for offline deployment. NxtBI remains an independent application.
+
+| Capability | Selection and rationale | Verification or limitation |
+| --- | --- | --- |
+| Components and routing | React 18 and React Router preserve the established NxtBI stack. Existing Daxora CSS, fonts and icon assets preserve the Blazor visual language. | Signed-in Chrome loaded the standalone workspace with only theme.js and the Vite bundle. |
+| API state | TanStack Query coordinates reads, mutations, errors and targeted invalidation. The existing application services and durable workers handle writes and execution. | A two-row CSV completed discovery and publication after its browser tabs closed. |
+| Visual design | XYFlow provides canvas interaction and Dagre computes graph layouts. Node and edge metadata comes from saved application models. | Authenticated designer tests cover persisted edits, version conflicts and measured preview values. |
+| Locale | i18next, react-i18next and the ASP.NET interface-label catalog support English and Arabic. | i18next upgraded to 26.3.4 after the initial audit. npm reported zero known advisories for the resulting dependency tree. RTL was checked with authenticated Chrome. |
+| Charts | The existing locally hosted ECharts distribution supports charts and dashboard tiles. | An isolated browser test matched surgery and ward measures against SQL and verified chart and dashboard CRUD. |
+| Forms and controls | Native HTML field types and controls preserve keyboard behavior, browser credential management and existing CSS. Connector forms consume the existing provider descriptors. | Password change, login after session invalidation, draft connection testing and CSV upload were exercised. Advanced grid and calendar library selection remains under review. |
+
+React, React Router, TanStack Query, XYFlow, Dagre, i18next, react-i18next and Vite use MIT licenses. ECharts uses Apache-2.0. The base assets ship locally. Component-level accessibility and Linux deployment require separate acceptance evidence.

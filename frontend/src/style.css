@@ -1,14 +1,99 @@
-engineering-workspace{display:block;min-width:0}
-engineering-workspace .workspace-cards,engineering-workspace .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
-engineering-workspace .scroll,engineering-workspace .objects{overflow:auto}
-engineering-workspace .objects{max-height:350px}
-engineering-workspace .objects label,engineering-workspace .check,engineering-workspace .search,engineering-workspace .links{display:flex;align-items:center;gap:8px}
-engineering-workspace .links{flex-wrap:wrap}
-engineering-workspace .diagram{height:390px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)}
-engineering-workspace .react-flow__node-default{width:190px;background:var(--card);color:var(--ink);border-color:var(--line);text-align:start}
-engineering-workspace .react-flow__node-default.fact{border-color:var(--brand)}
-engineering-workspace .react-flow__node small{display:block;color:var(--ink-2)}
-engineering-workspace .error{background:var(--bad-soft);color:var(--bad);padding:12px}
-engineering-workspace .tabs{flex-wrap:wrap}
-engineering-workspace .tabs a{padding:8px;color:var(--ink-2)}
-engineering-workspace .tabs a.on{color:var(--brand);border-bottom:2px solid var(--brand)}
+:is(engineering-workspace, .workspace-content) {
+  display: block;
+  min-width: 0;
+}
+:is(engineering-workspace, .workspace-content) .workspace-cards,
+:is(engineering-workspace, .workspace-content) .grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+:is(engineering-workspace, .workspace-content) .scroll,
+:is(engineering-workspace, .workspace-content) .objects {
+  overflow: auto;
+}
+:is(engineering-workspace, .workspace-content) .objects {
+  max-height: 350px;
+}
+:is(engineering-workspace, .workspace-content) .objects label,
+:is(engineering-workspace, .workspace-content) .check,
+:is(engineering-workspace, .workspace-content) .search,
+:is(engineering-workspace, .workspace-content) .links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:is(engineering-workspace, .workspace-content) .links {
+  flex-wrap: wrap;
+}
+:is(engineering-workspace, .workspace-content) .diagram {
+  height: 390px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+:is(engineering-workspace, .workspace-content) .react-flow__node-default {
+  width: 190px;
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+  text-align: start;
+}
+:is(engineering-workspace, .workspace-content) .react-flow__node-default.fact {
+  border-color: var(--brand);
+}
+:is(engineering-workspace, .workspace-content) .react-flow__node small {
+  display: block;
+  color: var(--ink-2);
+}
+:is(engineering-workspace, .workspace-content) .error {
+  background: var(--bad-soft);
+  color: var(--bad);
+  padding: 12px;
+}
+:is(engineering-workspace, .workspace-content) .tabs {
+  flex-wrap: wrap;
+}
+:is(engineering-workspace, .workspace-content) .tabs a {
+  padding: 8px;
+  color: var(--ink-2);
+}
+:is(engineering-workspace, .workspace-content) .tabs a.on {
+  color: var(--brand);
+  border-bottom: 2px solid var(--brand);
+}
+.standalone-shell.sidebar-closed .sidebar {
+  display: none;
+}
+.standalone-shell.sidebar-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.standalone-shell .side-nav details summary {
+  padding: 7px 9px;
+  cursor: pointer;
+  color: var(--nav-ink);
+}
+.standalone-shell .side-nav details a {
+  padding-inline-start: 24px;
+}
+.standalone-shell .app-main {
+  min-width: 0;
+}
+.standalone-shell .app-top {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 48px;
+}
+@media (max-width: 700px) {
+  .standalone-shell .app-top select {
+    max-width: 10rem;
+  }
+  .standalone-shell .sidebar {
+    max-width: 80vw;
+  }
+  .standalone-shell .app-top {
+    gap: 4px;
+  }
+}
+.home-trend{height:100px;display:flex;align-items:flex-end;gap:4px}
+.home-trend>div{flex:1;display:flex;flex-direction:column-reverse;min-height:1px;background:var(--line-2)}

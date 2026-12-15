@@ -1,16 +1,102 @@
-import {useQuery} from "@tanstack/react-query";
-const base="/api/warehouse/v1";
-export type Connection={id:string;name:string;connectorKey:string;canRead:boolean;canWrite:boolean};
-export type Job={id:string;modelId:string|null;modelName:string;status:string;progress:string;error:string;submitted:string;generatedPipelines:string[];scenarioId:string|null;targetConnectionId:string;targetSchema:string};
-export type Load={source:string;schema:string;table:string;role:string;grain:string;loadMode:string;writeMode:string;columns:{source:string;target:string;type:string;key:boolean;trim:boolean}[];relationships:{targetSource:string;cardinality:string;members:{source:string;target:string}[]}[];operationalAdvice?:{refreshReason:string;preparation:string;aggregation:string}};
-export type Review={modelId:string;revision:string;style:string;loads:Load[]};
-export async function api<T>(path:string, method="GET", body?:unknown):Promise<T>{
- const headers:Record<string,string>={Accept:"application/json"};
- if(method!=="GET"){const session=await api<{headerName:string;requestToken:string}>("/session");headers[session.headerName]=session.requestToken;headers["Content-Type"]="application/json"}
- const r=await fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:"same-origin"});
- if(r.redirected||r.status===401||r.headers.get("content-type")?.includes("text/html"))throw Error("Sign in to Daxora ETL to continue.");
- if(!r.ok)throw Error((await r.text()).slice(0,400)||String(r.status));return r.status===204?undefined as T:await r.json();
+import { useQuery } from "@tanstack/react-query";
+const base = "/api/warehouse/v1";
+export type Connection = {
+  id: string;
+  name: string;
+  connectorKey: string;
+  canRead: boolean;
+  canWrite: boolean;
+};
+export type Job = {
+  id: string;
+  modelId: string | null;
+  modelName: string;
+  status: string;
+  progress: string;
+  error: string;
+  submitted: string;
+  generatedPipelines: string[];
+  scenarioId: string | null;
+  targetConnectionId: string;
+  targetSchema: string;
+};
+export type Load = {
+  source: string;
+  schema: string;
+  table: string;
+  role: string;
+  grain: string;
+  loadMode: string;
+  writeMode: string;
+  columns: {
+    source: string;
+    target: string;
+    type: string;
+    key: boolean;
+    trim: boolean;
+  }[];
+  relationships: {
+    targetSource: string;
+    cardinality: string;
+    members: { source: string; target: string }[];
+  }[];
+  operationalAdvice?: {
+    refreshReason: string;
+    preparation: string;
+    aggregation: string;
+  };
+};
+export type Review = {
+  modelId: string;
+  revision: string;
+  style: string;
+  loads: Load[];
+};
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (method !== "GET") {
+    const session = await api<{ headerName: string; requestToken: string }>(
+      "/session",
+    );
+    headers[session.headerName] = session.requestToken;
+    if (!(body instanceof FormData))
+      headers["Content-Type"] = "application/json";
+  }
+  const r = await fetch(base + path, {
+    method,
+    headers,
+    body:
+      body instanceof FormData
+        ? body
+        : body === undefined
+          ? undefined
+          : JSON.stringify(body),
+    credentials: "same-origin",
+  });
+  if (
+    r.redirected ||
+    r.status === 401 ||
+    r.headers.get("content-type")?.includes("text/html")
+  )
+    throw Error("Sign in to Daxora ETL to continue.");
+  if (!r.ok) throw Error((await r.text()).slice(0, 400) || String(r.status));
+  return r.status === 204 ? (undefined as T) : await r.json();
 }
-export const useJobs=()=>useQuery({queryKey:["jobs"],queryFn:()=>api<Job[]>("/jobs"),refetchInterval:q=>q.state.data?.some(j=>["Queued","Running"].includes(j.status))?2500:15000});
-export const useConnections=()=>useQuery({queryKey:["connections"],queryFn:()=>api<Connection[]>("/connections")});
-
+export const useJobs = () =>
+  useQuery({
+    queryKey: ["jobs"],
+    queryFn: () => api<Job[]>("/jobs"),
+    refetchInterval: (q) =>
+      q.state.data?.some((j) => ["Queued", "Running"].includes(j.status))
+        ? 2500
+        : 15000,
+  });
+export const useConnections = () =>
+  useQuery({
+    queryKey: ["connections"],
+    queryFn: () => api<Connection[]>("/connections"),
+  });

@@ -2756,6 +2756,11 @@ public static class UiText
     public static string T(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, T(key), args);
 
     /// <summary>A label written in English, in the current language when a translation exists.</summary>
+    public static IReadOnlyDictionary<string,string> CurrentLabels =>
+        Labels.TryGetValue(Lang, out var labels) ? labels : EmptyLabels;
+
+    private static readonly Dictionary<string,string> EmptyLabels = new();
+
     public static string Tr(string? english) =>
         english is { Length: > 0 } && Labels.TryGetValue(Lang, out var t) && t.TryGetValue(english, out var v) ? v : english ?? "";
 
@@ -2804,3 +2809,4 @@ public static class UiText
     /// <summary>For tests: the share of English labels that have a translation in a language.</summary>
     public static IReadOnlyCollection<string> TranslatedLabels(string lang) => Labels.TryGetValue(lang, out var t) ? t.Keys : Array.Empty<string>();
 }
+

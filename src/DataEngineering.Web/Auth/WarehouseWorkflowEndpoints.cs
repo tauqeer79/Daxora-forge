@@ -31,11 +31,27 @@ public static class WarehouseWorkflowEndpoints
             catch (ValidationException ex) { return Results.BadRequest(ex.Message); }
         });
         api.MapApplicationScreens();
+        api.MapReactApplication();
+        api.MapHomeScreens();
+        api.MapConnectionScreens();
+        api.MapProjectScreens();
+        api.MapProjectDetails();
+        api.MapProjectGit();
+        api.MapIntelligenceScreens();
+        api.MapNotebookScreens();
+        api.MapKnowledgeScreens();
+        api.MapPromptScreens();
+        api.MapGovAiScreens();
+        api.MapUserScreens();
+        api.MapOperationsScreens();
+        api.MapDesignerEndpoints();
+        api.MapWarehouseVersions();
+        api.MapAnalyticsScreens();
         api.MapGet("/session", (IAntiforgery csrf, HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
             var tokens = csrf.GetAndStoreTokens(http);
-            return Results.Ok(new { tokens.HeaderName, tokens.RequestToken });
+            return Results.Ok(new { tokens.HeaderName, tokens.FormFieldName, tokens.RequestToken });
         });
         api.MapGet("/account", (HttpContext http) =>
         {
@@ -96,6 +112,23 @@ public static class WarehouseWorkflowEndpoints
     private static object Status(ProfileJob job) => new { job.Id, job.ModelId, job.ModelName,
         Status = job.Status.ToString(), job.Progress, job.Error, job.Submitted, job.GeneratedPipelines, job.ScenarioId, job.TargetConnectionId, job.TargetSchema };
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

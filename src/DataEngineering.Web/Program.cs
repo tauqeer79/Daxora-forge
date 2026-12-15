@@ -233,8 +233,10 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
+app.UseReactApplication();
 
 app.MapAuthEndpoints();
+app.MapPublicScreens();
 // One-click agent installer: a single-use link created on Admin › Runtime Settings for the administrator who created it.
 app.MapGet("/admin/agent-package/{id}", async (string id, HttpContext ctx, DataEngineering.Web.Auth.AgentPackageService packages, DataEngineering.Application.AuditWriter audit) =>
 {

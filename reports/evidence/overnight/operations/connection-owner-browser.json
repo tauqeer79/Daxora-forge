@@ -1,0 +1,8 @@
+{
+  "authenticatedAdminTransferVerified": true,
+  "targetRole": "Data Engineer",
+  "disablePersisted": true,
+  "reenablePersisted": true,
+  "originalOwnerRestored": true,
+  "scope": "disposable local metadata store"
+}

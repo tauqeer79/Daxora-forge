@@ -45,9 +45,9 @@
     "remaining": "Large WAL retention warning and reconciliation after prolonged source outage remain unverified."
   },
   "/admin/backup": {
-    "status": "API integration implemented",
-    "evidence": "Authenticated backup options loaded. governance-browser.json",
-    "remaining": "Sensitive archive download and restore were not verified through React."
+    "status": "User operations verified",
+    "evidence": "Downloaded actual backup from isolated QA via React, checked ZIP integrity, recovered metadata in a fresh directory, and matched its digest. Native upgrade/rollback and restore regression passed independently. backup-download-browser.json",
+    "remaining": "Scheduled backup destination, upload-inclusive archives, SQL metadata backup, and multi-node restoration still need integration coverage."
   },
   "/admin/compliance": {
     "status": "User operations verified",
@@ -95,9 +95,9 @@
     "remaining": "Enterprise collector authentication and production-scale exports still require representative deployment tests."
   },
   "/admin/connections": {
-    "status": "API integration implemented",
-    "evidence": "Authenticated ownership administration loaded. execution-lineage-plugins.json",
-    "remaining": "Owner transfer and disabled-owner discovery need browser evidence."
+    "status": "User operations verified",
+    "evidence": "Authenticated UI transferred an isolated database connection to a Data Engineer, disabled and re-enabled it, restored original owner, and verified persisted state. connection-owner-browser.json",
+    "remaining": "Bulk transfer and disabled-owner inventory remain unverified."
   },
   "/admin/plugins": {
     "status": "User operations verified",

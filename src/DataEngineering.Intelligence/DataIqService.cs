@@ -490,7 +490,9 @@ public sealed class DataIqService(
         var from = UsedVersion(old[0], m.Name);
         if (from == m.Version) throw new ValidationException($"{p.Name} already uses {m.Name} v{m.Version}.");
         var formula = old[0].Kind == StepKind.Derive;
-        var output = formula ? FormulaPrefix(old[0].OutputColumn) : old[0].OutputColumn;
+        var previousOutput = old[0].OutputColumn;
+        if (string.IsNullOrWhiteSpace(previousOutput)) throw new ValidationException("The saved scoring step has no output column.");
+        var output = formula ? FormulaPrefix(previousOutput) : previousOutput;
         if (formula && m.Algorithm != Algorithms.Linear)
             throw new ValidationException($"{p.Name} scores {m.Name} with formulas, which only linear models can produce; v{m.Version} is {Algorithms.Label(m.Algorithm)}. Add it with a Score step instead.");
         var steps = await ScoringStepsAsync(modelId, output, formula ? ScoreMode.Formula : ScoreMode.ScoreStep, ct);

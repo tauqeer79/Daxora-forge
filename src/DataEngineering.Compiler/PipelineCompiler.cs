@@ -295,7 +295,7 @@ public static class PipelineCompiler
             var ops = new List<string>();
             if (!string.Equals(c.SourceName, c.TargetName.Trim(), StringComparison.Ordinal)) ops.Add($"rename {c.SourceName} -> {c.TargetName.Trim()}");
             ops.Add($"convert {(string.IsNullOrEmpty(c.SourceType) ? "source" : c.SourceType)} -> {c.TargetType}{(string.IsNullOrWhiteSpace(c.Format) ? "" : $" using {c.Format}")}");
-            if (c.Trim) ops.Add("trim");
+            if (c.Trim && (c.SourceCanonical is null or CanonicalType.String || c.TargetType.Type == CanonicalType.String)) ops.Add("trim");
             return new FlowColumn(c.TargetName.Trim(), c.TargetType, c.Nullable, [$"{sourcePrefix}.{c.SourceName}"], ops);
         }).ToList();
         if (d.LoadMode == LoadMode.ChangeTracking && d.KeepChangeHistory)

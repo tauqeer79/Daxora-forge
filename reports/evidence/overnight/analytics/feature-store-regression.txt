@@ -1,0 +1,3 @@
+        (skipped: PG_TEST_PORT not set)
+  SKIP  live feature store: point-in-time lookups never use later values, feature sets over pipeline outputs, generated training set run end to end
+0 passed, 0 failed, 1 skipped, 0 partial

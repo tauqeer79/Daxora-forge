@@ -1,0 +1,2 @@
+  PASS  experiment tracking and model serving: data fingerprint, structured settings, side-by-side runs, keyed REST scoring equal to pipelines, shadow version logged only
+1 passed, 0 failed, 0 skipped, 0 partial

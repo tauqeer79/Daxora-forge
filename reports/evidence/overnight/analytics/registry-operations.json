@@ -1,0 +1,13 @@
+{
+  "scoredRowExplanation": "SHAP",
+  "featuresExplained": 3,
+  "savedPipelineVersion": 2,
+  "pipeline": "478b71ad-a3f1-4856-a065-da145eee5f3a",
+  "policySaved": true,
+  "automaticRetraining": false,
+  "monitorEndpointVerified": true,
+  "ephemeralKeyReturnedOnce": true,
+  "cacheControl": "no-store",
+  "historyExposedSecret": false,
+  "revocationVerified": true
+}

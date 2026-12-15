@@ -1,0 +1,3 @@
+  PASS  Model operations: AutoML in the background queue, retraining compared on the same rows, timetable and permissions
+  PASS  Model operations: training runs on a Runtime agent that can train, and falls back to the web server
+2 passed, 0 failed, 0 skipped, 0 partial

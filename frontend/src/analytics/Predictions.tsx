@@ -1,3 +1,4 @@
+import { RegistryOperations } from "./RegistryOperations";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "../api";
@@ -225,9 +226,13 @@ function Registry() {
   const registry = useQuery({
       queryKey: ["prediction-registry"],
       queryFn: () =>
-        api<{ models: Model[]; stages: string[]; canDeploy: boolean }>(
-          modelsUrl,
-        ),
+        api<{
+          models: Model[];
+          stages: string[];
+          canDeploy: boolean;
+          canEdit: boolean;
+          scoreModes: string[];
+        }>(modelsUrl),
     }),
     [id, change] = useState(
       new URLSearchParams(location.search).get("model") ?? "",
@@ -247,6 +252,14 @@ function Registry() {
           ))}
         </select>
       </label>
+      {model && (
+        <RegistryOperations
+          model={model}
+          canEdit={registry.data!.canEdit}
+          canDeploy={registry.data!.canDeploy}
+          modes={registry.data!.scoreModes}
+        />
+      )}
       {model && (
         <Score
           key={model.id}
@@ -275,6 +288,20 @@ function Score({
       path: model.trainedOn.objectPath,
     }),
     [stage, setStage] = useState(model.stage);
+  const [row, setRow] = useState(1);
+  const explanation = useMutation({
+    mutationFn: () =>
+      api<{
+        prediction: number;
+        typical: number;
+        label: string;
+        method: string;
+        contributions: { column: string; value: string; effect: number }[];
+      }>(modelsUrl + "/" + model.id + "/explain-row", "POST", {
+        ...data,
+        row: row - 1,
+      }),
+  });
   const score = useMutation({
       mutationFn: () =>
         api<{
@@ -326,6 +353,8 @@ function Score({
         onSelect={(d) => {
           select(d);
           score.reset();
+          explanation.reset();
+          setRow(1);
         }}
       />
       <button
@@ -342,6 +371,43 @@ function Score({
             {score.data.scored} / {score.data.rows} · {score.data.note}
           </p>
           <DataTable columns={score.data.columns} rows={score.data.preview} />
+          <form
+            className="inline-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              explanation.mutate();
+            }}
+          >
+            <label>
+              {t("Row number")}
+              <input
+                type="number"
+                min="1"
+                max={score.data.rows}
+                value={row}
+                onChange={(e) => setRow(+e.target.value)}
+              />
+            </label>
+            <button className="btn" disabled={explanation.isPending}>
+              {t("Explain prediction")}
+            </button>
+          </form>
+          {explanation.error && <p role="alert">{explanation.error.message}</p>}
+          {explanation.data && (
+            <>
+              <p>
+                {explanation.data.method} · {explanation.data.prediction}
+              </p>
+              <DataTable
+                columns={["Feature", "Value", "Contribution"]}
+                rows={explanation.data.contributions.map((c) => [
+                  c.column,
+                  c.value,
+                  c.effect,
+                ])}
+              />
+            </>
+          )}
           <button
             className="btn"
             onClick={() => download("model-scores.csv", score.data!.csv)}

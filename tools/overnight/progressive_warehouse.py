@@ -17,6 +17,9 @@ DOMAINS = {
                   ["booking_charge", "handling_charge"]),
 }
 
+LARGE_DOMAINS = {'marine_premium': ['port_authority', 'underwriter', 'vessel_class', 'policy_term'], 'clinic_invoice': ['specialty', 'care_team', 'facility', 'payer'], 'mineral_sale': ['quarry', 'grade', 'assayer', 'offtaker'], 'tuition_payment': ['campus', 'course', 'cohort', 'scholarship'], 'venue_royalty': ['performer', 'venue', 'distributor', 'album'], 'lab_fee': ['analyte', 'instrument', 'lab_unit', 'assay'], 'power_rebate': ['utility', 'meter_class', 'tariff', 'service_zone'], 'courier_charge': ['carrier', 'delivery_hub', 'parcel_type', 'service_level'], 'harvest_payment': ['crop', 'farm', 'cooperative', 'quality_grade'], 'rail_booking': ['rail_line', 'station', 'fare_class', 'contract']}
+DOMAINS["mixed50"] = ([d for children in LARGE_DOMAINS.values() for d in children],list(LARGE_DOMAINS))
+
 def quote(s):
     return '"' + s.replace('"', '""') + '"'
 
@@ -36,10 +39,11 @@ class Workflow:
         cookies=json.loads(state.read_text(encoding="utf-8-sig"))["cookies"]
         self.headers["Cookie"]="; ".join(c["name"]+"="+c["value"] for c in cookies if c["domain"].lstrip(".")==address.hostname)
         token=self.call("/session"); self.headers[token["headerName"]]=token["requestToken"]
-    def call(self,path,data=None):
-        req=request.Request(self.base+path, data=None if data is None else json.dumps(data).encode(),headers=self.headers)
+    def call(self,path,data=None,method=None):
+        req=request.Request(self.base+path, data=None if data is None else json.dumps(data).encode(),headers=self.headers,method=method)
         try:
-            with request.urlopen(req,timeout=180) as resp: return json.load(resp)
+            with request.urlopen(req,timeout=180) as resp:
+                payload=resp.read();return json.loads(payload) if payload else None
         except error.HTTPError as e: raise RuntimeError(f"{path}: HTTP {e.code} {e.read(400).decode()}") from None
     def finish(self, job):
         deadline=time.monotonic()+1200
@@ -50,15 +54,16 @@ class Workflow:
             time.sleep(1)
         raise TimeoutError("Durable job exceeded the fixture deadline")
 
-def prepare(db, dims, facts):
+def prepare(db, dims, facts, references, adjustments):
     for d in dims:
         db.sql(f"CREATE TABLE public.{quote(d)}(code integer PRIMARY KEY, description text NOT NULL); INSERT INTO public.{quote(d)} VALUES(11,'North'),(17,'South');")
     for f in facts:
-        foreign=", ".join(f"{quote(d+'_ref')} integer NOT NULL REFERENCES public.{quote(d)}(code)" for d in dims)
-        refs=",".join("11" for d in dims)
-        db.sql(f"CREATE TABLE public.{quote(f)}(event_id integer PRIMARY KEY, {foreign}, settled_amount_usd numeric(16,2) NOT NULL); INSERT INTO public.{quote(f)} VALUES (100,{refs},19.25),(101,{refs},19.25),(102,{refs},-3.50);")
+        foreign=", ".join(f"{quote(d+'_ref')} integer NOT NULL REFERENCES public.{quote(d)}(code)" for d in references[f])
+        refs=",".join("11" for d in references[f])
+        posting=Decimal("19.25")+adjustments[f]
+        db.sql(f"CREATE TABLE public.{quote(f)}(event_id integer PRIMARY KEY, {foreign}, settled_amount_usd numeric(16,2) NOT NULL); INSERT INTO public.{quote(f)} VALUES (100,{refs},{posting}),(101,{refs},{posting}),(102,{refs},-3.50);")
 
-def reconcile(db, receipt, dims, facts, changed):
+def reconcile(db, receipt, dims, facts, references, adjustments, changed):
     out=[]
     for table in receipt["tables"]:
         s=table["sourceObject"].split(".")[-1]; cols=table["outputColumns"]
@@ -70,7 +75,7 @@ def reconcile(db, receipt, dims, facts, changed):
             mapped[name]=quote(c["name"]);expr=quote(name)
             if c["canonicalType"].startswith("String") and any("trim" in x.lower() for x in c["operations"]):expr="btrim("+expr+")"
             selected.append(expr)
-        expected_columns=({"event_id","settled_amount_usd"}|{d+"_ref" for d in dims}) if s in facts else {"code","description"}
+        expected_columns=({"event_id","settled_amount_usd"}|{d+"_ref" for d in references[s]}) if s in facts else {"code","description"}
         assert set(mapped)==expected_columns,(s,expected_columns-set(mapped),set(mapped)-expected_columns)
         a="SELECT "+",".join(selected)+" FROM "+source
         b="SELECT "+",".join(quote(c["name"]) for c in cols)+" FROM "+dest
@@ -79,7 +84,7 @@ def reconcile(db, receipt, dims, facts, changed):
         count=int(db.sql("SELECT count(*) FROM "+dest))
         row={"source":s,"warehouse":table["destinationTable"],"rows":count,"missing":missing,"extra":extra,"role":table["semantics"]["role"],"mode":table["loadMode"]}
         if s in facts:
-            expected=Decimal("42.00") if changed else Decimal("35.00")
+            expected=(Decimal("42.00") if changed else Decimal("35.00"))+2*adjustments[s]
             total,keys=db.sql(f"SELECT sum({mapped['settled_amount_usd']}),count(DISTINCT {mapped['event_id']}) FROM {dest}").split("|")
             assert Decimal(total)==expected and int(keys)==count==3,(s,total,keys,count)
             row.update(expectedTotal=str(expected),actualTotal=total,distinctBusinessKeys=int(keys))
@@ -92,11 +97,14 @@ def run(args):
     db=Database(args.psql); api=Workflow(args.url,args.state)
     dims,facts=DOMAINS[args.domain];token="v"+uuid.uuid4().hex[:7]+"_"
     dims=[token+d for d in dims];facts=[token+f for f in facts]; names=dims+facts
+    references={f:([token+d for d in LARGE_DOMAINS[f[len(token):]]] if args.domain=="mixed50" else dims) for f in facts}
+    adjustments={f:(Decimal(i) if args.domain=="mixed50" else Decimal(0)) for i,f in enumerate(facts)}
     namespace="wh_"+token.rstrip("_")
-    evidence={"domain":args.domain,"testId":token,"sourceTables":names,"expectedEdges":len(dims)*len(facts),"initialFactTotal":"35.00","changedFactTotal":"42.00","expectedDimensionRows":2,"expectedFactRows":3,"stages":[]}
+    evidence={"domain":args.domain,"testId":token,"sourceTables":names,"expectedEdges":sum(len(v) for v in references.values()),"initialFactTotal":"35.00","changedFactTotal":"42.00","expectedDimensionRows":2,"expectedFactRows":3,"stages":[]}
     args.output.mkdir(parents=True,exist_ok=True)
     def record(): (args.output/(args.domain+".json")).write_text(json.dumps(evidence,indent=2))
-    record();prepare(db,dims,facts);started=time.monotonic()
+    evidence["factExpected"]={f:{"initial":str(Decimal("35.00")+2*adjustments[f]),"changed":str(Decimal("42.00")+2*adjustments[f])} for f in facts}
+    record();prepare(db,dims,facts,references,adjustments);started=time.monotonic()
     conn=next(c for c in api.call("/connections") if c["id"]==args.connection)
     objects=[dict(connectionId=conn["id"],connectionName=conn["name"],path="public."+n) for n in names]
     j=api.finish(api.call("/discovery",dict(name=args.domain+" validation "+token,description="Financial settlements in USD. Preserve separately identified repeated postings and corrections.",objects=objects,reprofile=True,analyze=True,destination=args.connection,schema=namespace)))
@@ -109,12 +117,13 @@ def run(args):
         if step=="changed":
             for f in facts:
                 # Same row count after a correction, deletion of the negative posting, and insertion.
-                refs=",".join("17" for d in dims)
-                db.sql(f"BEGIN;UPDATE public.{quote(f)} SET settled_amount_usd=22.25 WHERE event_id=100;DELETE FROM public.{quote(f)} WHERE event_id=102;INSERT INTO public.{quote(f)} VALUES(104,{refs},0.50);COMMIT;")
+                refs=",".join("17" for d in references[f])
+                corrected=Decimal("22.25")+adjustments[f]
+                db.sql(f"BEGIN;UPDATE public.{quote(f)} SET settled_amount_usd={corrected} WHERE event_id=100;DELETE FROM public.{quote(f)} WHERE event_id=102;INSERT INTO public.{quote(f)} VALUES(104,{refs},0.50);COMMIT;")
         if step!="initial":job=api.call("/publications/"+job["id"]+"/refresh",{})
         complete=api.finish(job);receipt=api.call("/publications/"+complete["id"])
         (args.output/(args.domain+"-"+step+"-manifest.json")).write_text(json.dumps(receipt,indent=2))
-        expected_edges={(f,d,d+"_ref","code") for f in facts for d in dims}
+        expected_edges={(f,d,d+"_ref","code") for f in facts for d in references[f]}
         actual_edges={(t["sourceObject"].split(".")[-1],r["targetSource"].split(".")[-1],c["source"],c["target"])
                       for t in receipt["tables"] for r in t["semantics"]["relationships"] for c in r["members"]}
         truth=len(expected_edges & actual_edges)
@@ -122,7 +131,7 @@ def run(args):
             "incorrect":sorted(actual_edges-expected_edges),"precision":truth/max(1,len(actual_edges)),
             "recall":truth/len(expected_edges)}
         record()
-        actual=reconcile(db,receipt,dims,facts,step!="initial")
+        actual=reconcile(db,receipt,dims,facts,references,adjustments,step!="initial")
         evidence["stages"].append(dict(stage=step,publication=complete["id"],destinationSchema=namespace,seconds=round(time.monotonic()-started,3),tables=actual));record()
     print(args.domain, len(names), "tables, all three publications reconciled")
 

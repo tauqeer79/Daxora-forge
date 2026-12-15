@@ -1,0 +1,10 @@
+  PASS  Data IQ: typing, statistics, correlation and time series
+  PASS  Data IQ: sampling methods are reproducible and do what they say
+  PASS  Data IQ: anomalies in values, series, volume and categories
+  PASS  Data IQ: k-means finds well-separated segments and forecasting picks the right method
+      AR(1) → Gradient boosting on lags (6 lags, 9 rounds); weekly → ARIMA(1,0,2)(0,1,0)7
+  PASS  Data IQ: forecasting adds damped trend, automatic ARIMA and gradient boosting on lags
+  PASS  Data IQ: regression and classification are accurate and export to pipeline expressions
+  PASS  Data IQ service: experiments, registry stages, scoring, explanations and permissions
+  PASS  AutoML in Data IQ: leaderboard runs, register with baseline, explain a row, Score step in pipelines, drift monitoring
+8 passed, 0 failed, 0 skipped, 0 partial

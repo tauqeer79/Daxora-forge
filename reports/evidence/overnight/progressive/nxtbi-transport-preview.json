@@ -1,0 +1,82 @@
+{
+  "component": "Analytics.Generation, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "readOnly": true,
+  "schema": "wh_vb2375ce",
+  "metadataObjects": [
+    "daxora_warehouse_publications_v1"
+  ],
+  "tableCount": 10,
+  "comparison": "Independent source oracle after insert, correction, deletion and repeat publication",
+  "tables": [
+    {
+      "table": "Dim_Carrier",
+      "columns": 2,
+      "rows": 2,
+      "fact": false,
+      "amountUSD": null
+    },
+    {
+      "table": "Dim_Operator",
+      "columns": 2,
+      "rows": 2,
+      "fact": false,
+      "amountUSD": null
+    },
+    {
+      "table": "Dim_Port",
+      "columns": 2,
+      "rows": 2,
+      "fact": false,
+      "amountUSD": null
+    },
+    {
+      "table": "Dim_Region",
+      "columns": 2,
+      "rows": 2,
+      "fact": false,
+      "amountUSD": null
+    },
+    {
+      "table": "Dim_Tariff",
+      "columns": 2,
+      "rows": 2,
+      "fact": false,
+      "amountUSD": null
+    },
+    {
+      "table": "Dim_Terminal",
+      "columns": 2,
+      "rows": 2,
+      "fact": false,
+      "amountUSD": null
+    },
+    {
+      "table": "Dim_Vessel",
+      "columns": 2,
+      "rows": 2,
+      "fact": false,
+      "amountUSD": null
+    },
+    {
+      "table": "Dim_Voyage",
+      "columns": 2,
+      "rows": 2,
+      "fact": false,
+      "amountUSD": null
+    },
+    {
+      "table": "Fact_BookingCharge",
+      "columns": 10,
+      "rows": 3,
+      "fact": true,
+      "amountUSD": 42.00
+    },
+    {
+      "table": "Fact_HandlingCharge",
+      "columns": 10,
+      "rows": 3,
+      "fact": true,
+      "amountUSD": 42.00
+    }
+  ]
+}

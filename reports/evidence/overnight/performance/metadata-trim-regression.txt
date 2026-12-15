@@ -1,0 +1,2 @@
+  PASS  Published column lineage records trimming only for applicable mappings
+1 passed, 0 failed, 0 skipped, 0 partial

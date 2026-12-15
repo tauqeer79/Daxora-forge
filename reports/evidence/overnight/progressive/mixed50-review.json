@@ -1,0 +1,3290 @@
+{
+  "contractVersion": 1,
+  "modelId": "37c853b1-c897-48f8-9d20-2b5fff8fb073",
+  "revision": "2026-12-15T20:31:56.9762573+00:00",
+  "model": "deepseek-v4.1-flash",
+  "style": "Hybrid",
+  "loads": [
+    {
+      "source": "public.ve76264e_album",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Album",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Album_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Album_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_analyte",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Analyte",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Analyte_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Analyte_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_assay",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Assay",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Assay_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Assay_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_assayer",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Assayer",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Assayer_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Assayer_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_campus",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Campus",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Campus_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Campus_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_care_team",
+      "schema": "wh_ve76264e",
+      "table": "Dim_CareTeam",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Care_Team_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Care_Team_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_carrier",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Carrier",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Carrier_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Carrier_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_cohort",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Cohort",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Cohort_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Cohort_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_contract",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Contract",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Contract_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Contract_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_cooperative",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Cooperative",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Cooperative_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Cooperative_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_course",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Course",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Course_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Course_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_crop",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Crop",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Crop_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Crop_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_delivery_hub",
+      "schema": "wh_ve76264e",
+      "table": "Dim_DeliveryHub",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Delivery_Hub_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Delivery_Hub_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_distributor",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Distributor",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Distributor_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Distributor_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_facility",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Facility",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Facility_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Facility_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_fare_class",
+      "schema": "wh_ve76264e",
+      "table": "Dim_FareClass",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Fare_Class_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Fare_Class_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_farm",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Farm",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Farm_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Farm_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_grade",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Grade",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Grade_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Grade_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_instrument",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Instrument",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Instrument_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Instrument_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_lab_unit",
+      "schema": "wh_ve76264e",
+      "table": "Dim_LabUnit",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Lab_Unit_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Lab_Unit_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_meter_class",
+      "schema": "wh_ve76264e",
+      "table": "Dim_MeterClass",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Meter_Class_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Meter_Class_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_offtaker",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Offtaker",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Offtaker_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Offtaker_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_parcel_type",
+      "schema": "wh_ve76264e",
+      "table": "Dim_ParcelType",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Parcel_Type_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Parcel_Type_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_payer",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Payer",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Payer_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Payer_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_performer",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Performer",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Performer_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Performer_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_policy_term",
+      "schema": "wh_ve76264e",
+      "table": "Dim_PolicyTerm",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Policy_Term_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Policy_Term_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_port_authority",
+      "schema": "wh_ve76264e",
+      "table": "Dim_PortAuthority",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Port_Authority_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Port_Authority_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_quality_grade",
+      "schema": "wh_ve76264e",
+      "table": "Dim_QualityGrade",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Quality_Grade_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Quality_Grade_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_quarry",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Quarry",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Quarry_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Quarry_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_rail_line",
+      "schema": "wh_ve76264e",
+      "table": "Dim_RailLine",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Rail_Line_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Rail_Line_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_scholarship",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Scholarship",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Scholarship_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Scholarship_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_service_level",
+      "schema": "wh_ve76264e",
+      "table": "Dim_ServiceLevel",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Service_Level_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Service_Level_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_service_zone",
+      "schema": "wh_ve76264e",
+      "table": "Dim_ServiceZone",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Service_Zone_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Service_Zone_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_specialty",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Specialty",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Specialty_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Specialty_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_station",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Station",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Station_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Station_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_tariff",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Tariff",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Tariff_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Tariff_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_underwriter",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Underwriter",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Underwriter_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Underwriter_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_utility",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Utility",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Utility_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Utility_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_venue",
+      "schema": "wh_ve76264e",
+      "table": "Dim_Venue",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Venue_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Venue_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_vessel_class",
+      "schema": "wh_ve76264e",
+      "table": "Dim_VesselClass",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Vessel_Class_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Vessel_Class_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep description as attribute.",
+        "aggregation": "None; used for lookup."
+      }
+    },
+    {
+      "source": "public.ve76264e_clinic_invoice",
+      "schema": "wh_ve76264e",
+      "table": "Fact_ClinicInvoiceSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_specialty_ref",
+          "target": "Specialty_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_care_team_ref",
+          "target": "Care_Team_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_facility_ref",
+          "target": "Facility_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_payer_ref",
+          "target": "Payer_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Care Team",
+        "Reference to Facility",
+        "Reference to Payer",
+        "Reference to Specialty"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_care_team",
+          "members": [
+            {
+              "source": "ve76264e_care_team_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Care_Team_Reference",
+              "target": "Care_Team_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_CareTeam",
+          "publishedForeignKey": "Care_Team_Reference",
+          "publishedTargetKey": "Care_Team_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_facility",
+          "members": [
+            {
+              "source": "ve76264e_facility_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Facility_Reference",
+              "target": "Facility_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Facility",
+          "publishedForeignKey": "Facility_Reference",
+          "publishedTargetKey": "Facility_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_payer",
+          "members": [
+            {
+              "source": "ve76264e_payer_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Payer_Reference",
+              "target": "Payer_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Payer",
+          "publishedForeignKey": "Payer_Reference",
+          "publishedTargetKey": "Payer_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_specialty",
+          "members": [
+            {
+              "source": "ve76264e_specialty_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Specialty_Reference",
+              "target": "Specialty_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Specialty",
+          "publishedForeignKey": "Specialty_Reference",
+          "publishedTargetKey": "Specialty_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_courier_charge",
+      "schema": "wh_ve76264e",
+      "table": "Fact_CourierChargeSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_carrier_ref",
+          "target": "Carrier_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_delivery_hub_ref",
+          "target": "Delivery_Hub_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_parcel_type_ref",
+          "target": "Parcel_Type_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_service_level_ref",
+          "target": "Service_Level_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Carrier",
+        "Reference to Delivery Hub",
+        "Reference to Parcel Type",
+        "Reference to Service Level"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_carrier",
+          "members": [
+            {
+              "source": "ve76264e_carrier_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Carrier_Reference",
+              "target": "Carrier_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Carrier",
+          "publishedForeignKey": "Carrier_Reference",
+          "publishedTargetKey": "Carrier_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_delivery_hub",
+          "members": [
+            {
+              "source": "ve76264e_delivery_hub_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Delivery_Hub_Reference",
+              "target": "Delivery_Hub_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_DeliveryHub",
+          "publishedForeignKey": "Delivery_Hub_Reference",
+          "publishedTargetKey": "Delivery_Hub_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_parcel_type",
+          "members": [
+            {
+              "source": "ve76264e_parcel_type_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Parcel_Type_Reference",
+              "target": "Parcel_Type_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_ParcelType",
+          "publishedForeignKey": "Parcel_Type_Reference",
+          "publishedTargetKey": "Parcel_Type_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_service_level",
+          "members": [
+            {
+              "source": "ve76264e_service_level_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Service_Level_Reference",
+              "target": "Service_Level_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_ServiceLevel",
+          "publishedForeignKey": "Service_Level_Reference",
+          "publishedTargetKey": "Service_Level_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_harvest_payment",
+      "schema": "wh_ve76264e",
+      "table": "Fact_HarvestPaymentSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_crop_ref",
+          "target": "Crop_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_farm_ref",
+          "target": "Farm_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_cooperative_ref",
+          "target": "Cooperative_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_quality_grade_ref",
+          "target": "Quality_Grade_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Cooperative",
+        "Reference to Crop",
+        "Reference to Farm",
+        "Reference to Quality Grade"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_cooperative",
+          "members": [
+            {
+              "source": "ve76264e_cooperative_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Cooperative_Reference",
+              "target": "Cooperative_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Cooperative",
+          "publishedForeignKey": "Cooperative_Reference",
+          "publishedTargetKey": "Cooperative_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_crop",
+          "members": [
+            {
+              "source": "ve76264e_crop_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Crop_Reference",
+              "target": "Crop_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Crop",
+          "publishedForeignKey": "Crop_Reference",
+          "publishedTargetKey": "Crop_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_farm",
+          "members": [
+            {
+              "source": "ve76264e_farm_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Farm_Reference",
+              "target": "Farm_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Farm",
+          "publishedForeignKey": "Farm_Reference",
+          "publishedTargetKey": "Farm_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_quality_grade",
+          "members": [
+            {
+              "source": "ve76264e_quality_grade_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Quality_Grade_Reference",
+              "target": "Quality_Grade_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_QualityGrade",
+          "publishedForeignKey": "Quality_Grade_Reference",
+          "publishedTargetKey": "Quality_Grade_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_lab_fee",
+      "schema": "wh_ve76264e",
+      "table": "Fact_LabFeeSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_analyte_ref",
+          "target": "Analyte_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_instrument_ref",
+          "target": "Instrument_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_lab_unit_ref",
+          "target": "Lab_Unit_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_assay_ref",
+          "target": "Assay_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Analyte",
+        "Reference to Assay",
+        "Reference to Instrument",
+        "Reference to Lab Unit"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_analyte",
+          "members": [
+            {
+              "source": "ve76264e_analyte_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Analyte_Reference",
+              "target": "Analyte_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Analyte",
+          "publishedForeignKey": "Analyte_Reference",
+          "publishedTargetKey": "Analyte_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_assay",
+          "members": [
+            {
+              "source": "ve76264e_assay_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Assay_Reference",
+              "target": "Assay_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Assay",
+          "publishedForeignKey": "Assay_Reference",
+          "publishedTargetKey": "Assay_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_instrument",
+          "members": [
+            {
+              "source": "ve76264e_instrument_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Instrument_Reference",
+              "target": "Instrument_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Instrument",
+          "publishedForeignKey": "Instrument_Reference",
+          "publishedTargetKey": "Instrument_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_lab_unit",
+          "members": [
+            {
+              "source": "ve76264e_lab_unit_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Lab_Unit_Reference",
+              "target": "Lab_Unit_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_LabUnit",
+          "publishedForeignKey": "Lab_Unit_Reference",
+          "publishedTargetKey": "Lab_Unit_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_marine_premium",
+      "schema": "wh_ve76264e",
+      "table": "Fact_MarinePremiumSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_port_authority_ref",
+          "target": "Port_Authority_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_underwriter_ref",
+          "target": "Underwriter_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_vessel_class_ref",
+          "target": "Vessel_Class_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_policy_term_ref",
+          "target": "Policy_Term_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Policy Term",
+        "Reference to Port Authority",
+        "Reference to Underwriter",
+        "Reference to Vessel Class"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_policy_term",
+          "members": [
+            {
+              "source": "ve76264e_policy_term_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Policy_Term_Reference",
+              "target": "Policy_Term_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_PolicyTerm",
+          "publishedForeignKey": "Policy_Term_Reference",
+          "publishedTargetKey": "Policy_Term_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_port_authority",
+          "members": [
+            {
+              "source": "ve76264e_port_authority_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Port_Authority_Reference",
+              "target": "Port_Authority_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_PortAuthority",
+          "publishedForeignKey": "Port_Authority_Reference",
+          "publishedTargetKey": "Port_Authority_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_underwriter",
+          "members": [
+            {
+              "source": "ve76264e_underwriter_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Underwriter_Reference",
+              "target": "Underwriter_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Underwriter",
+          "publishedForeignKey": "Underwriter_Reference",
+          "publishedTargetKey": "Underwriter_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_vessel_class",
+          "members": [
+            {
+              "source": "ve76264e_vessel_class_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Vessel_Class_Reference",
+              "target": "Vessel_Class_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_VesselClass",
+          "publishedForeignKey": "Vessel_Class_Reference",
+          "publishedTargetKey": "Vessel_Class_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_mineral_sale",
+      "schema": "wh_ve76264e",
+      "table": "Fact_MineralSaleSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_quarry_ref",
+          "target": "Quarry_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_grade_ref",
+          "target": "Grade_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_assayer_ref",
+          "target": "Assayer_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_offtaker_ref",
+          "target": "Offtaker_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Assayer",
+        "Reference to Grade",
+        "Reference to Offtaker",
+        "Reference to Quarry"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_assayer",
+          "members": [
+            {
+              "source": "ve76264e_assayer_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Assayer_Reference",
+              "target": "Assayer_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Assayer",
+          "publishedForeignKey": "Assayer_Reference",
+          "publishedTargetKey": "Assayer_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_grade",
+          "members": [
+            {
+              "source": "ve76264e_grade_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Grade_Reference",
+              "target": "Grade_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Grade",
+          "publishedForeignKey": "Grade_Reference",
+          "publishedTargetKey": "Grade_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_offtaker",
+          "members": [
+            {
+              "source": "ve76264e_offtaker_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Offtaker_Reference",
+              "target": "Offtaker_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Offtaker",
+          "publishedForeignKey": "Offtaker_Reference",
+          "publishedTargetKey": "Offtaker_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_quarry",
+          "members": [
+            {
+              "source": "ve76264e_quarry_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Quarry_Reference",
+              "target": "Quarry_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Quarry",
+          "publishedForeignKey": "Quarry_Reference",
+          "publishedTargetKey": "Quarry_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_power_rebate",
+      "schema": "wh_ve76264e",
+      "table": "Fact_PowerRebateSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_utility_ref",
+          "target": "Utility_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_meter_class_ref",
+          "target": "Meter_Class_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_tariff_ref",
+          "target": "Tariff_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_service_zone_ref",
+          "target": "Service_Zone_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Meter Class",
+        "Reference to Service Zone",
+        "Reference to Tariff",
+        "Reference to Utility"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_meter_class",
+          "members": [
+            {
+              "source": "ve76264e_meter_class_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Meter_Class_Reference",
+              "target": "Meter_Class_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_MeterClass",
+          "publishedForeignKey": "Meter_Class_Reference",
+          "publishedTargetKey": "Meter_Class_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_service_zone",
+          "members": [
+            {
+              "source": "ve76264e_service_zone_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Service_Zone_Reference",
+              "target": "Service_Zone_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_ServiceZone",
+          "publishedForeignKey": "Service_Zone_Reference",
+          "publishedTargetKey": "Service_Zone_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_tariff",
+          "members": [
+            {
+              "source": "ve76264e_tariff_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Tariff_Reference",
+              "target": "Tariff_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Tariff",
+          "publishedForeignKey": "Tariff_Reference",
+          "publishedTargetKey": "Tariff_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_utility",
+          "members": [
+            {
+              "source": "ve76264e_utility_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Utility_Reference",
+              "target": "Utility_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Utility",
+          "publishedForeignKey": "Utility_Reference",
+          "publishedTargetKey": "Utility_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_rail_booking",
+      "schema": "wh_ve76264e",
+      "table": "Fact_RailBookingSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_rail_line_ref",
+          "target": "Rail_Line_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_station_ref",
+          "target": "Station_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_fare_class_ref",
+          "target": "Fare_Class_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_contract_ref",
+          "target": "Contract_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Contract",
+        "Reference to Fare Class",
+        "Reference to Rail Line",
+        "Reference to Station"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_contract",
+          "members": [
+            {
+              "source": "ve76264e_contract_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Contract_Reference",
+              "target": "Contract_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Contract",
+          "publishedForeignKey": "Contract_Reference",
+          "publishedTargetKey": "Contract_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_fare_class",
+          "members": [
+            {
+              "source": "ve76264e_fare_class_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Fare_Class_Reference",
+              "target": "Fare_Class_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_FareClass",
+          "publishedForeignKey": "Fare_Class_Reference",
+          "publishedTargetKey": "Fare_Class_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_rail_line",
+          "members": [
+            {
+              "source": "ve76264e_rail_line_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Rail_Line_Reference",
+              "target": "Rail_Line_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_RailLine",
+          "publishedForeignKey": "Rail_Line_Reference",
+          "publishedTargetKey": "Rail_Line_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_station",
+          "members": [
+            {
+              "source": "ve76264e_station_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Station_Reference",
+              "target": "Station_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Station",
+          "publishedForeignKey": "Station_Reference",
+          "publishedTargetKey": "Station_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_tuition_payment",
+      "schema": "wh_ve76264e",
+      "table": "Fact_TuitionPaymentSettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_campus_ref",
+          "target": "Campus_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_course_ref",
+          "target": "Course_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_cohort_ref",
+          "target": "Cohort_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_scholarship_ref",
+          "target": "Scholarship_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Campus",
+        "Reference to Cohort",
+        "Reference to Course",
+        "Reference to Scholarship"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_campus",
+          "members": [
+            {
+              "source": "ve76264e_campus_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Campus_Reference",
+              "target": "Campus_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Campus",
+          "publishedForeignKey": "Campus_Reference",
+          "publishedTargetKey": "Campus_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_cohort",
+          "members": [
+            {
+              "source": "ve76264e_cohort_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Cohort_Reference",
+              "target": "Cohort_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Cohort",
+          "publishedForeignKey": "Cohort_Reference",
+          "publishedTargetKey": "Cohort_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_course",
+          "members": [
+            {
+              "source": "ve76264e_course_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Course_Reference",
+              "target": "Course_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Course",
+          "publishedForeignKey": "Course_Reference",
+          "publishedTargetKey": "Course_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_scholarship",
+          "members": [
+            {
+              "source": "ve76264e_scholarship_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Scholarship_Reference",
+              "target": "Scholarship_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Scholarship",
+          "publishedForeignKey": "Scholarship_Reference",
+          "publishedTargetKey": "Scholarship_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    },
+    {
+      "source": "public.ve76264e_venue_royalty",
+      "schema": "wh_ve76264e",
+      "table": "Fact_VenueRoyaltySettlement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Settlement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_performer_ref",
+          "target": "Performer_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_venue_ref",
+          "target": "Venue_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_distributor_ref",
+          "target": "Distributor_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "ve76264e_album_ref",
+          "target": "Album_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Album",
+        "Reference to Distributor",
+        "Reference to Performer",
+        "Reference to Venue"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.ve76264e_album",
+          "members": [
+            {
+              "source": "ve76264e_album_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Album_Reference",
+              "target": "Album_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Album",
+          "publishedForeignKey": "Album_Reference",
+          "publishedTargetKey": "Album_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_distributor",
+          "members": [
+            {
+              "source": "ve76264e_distributor_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Distributor_Reference",
+              "target": "Distributor_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Distributor",
+          "publishedForeignKey": "Distributor_Reference",
+          "publishedTargetKey": "Distributor_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_performer",
+          "members": [
+            {
+              "source": "ve76264e_performer_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Performer_Reference",
+              "target": "Performer_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Performer",
+          "publishedForeignKey": "Performer_Reference",
+          "publishedTargetKey": "Performer_Code"
+        },
+        {
+          "targetSource": "public.ve76264e_venue",
+          "members": [
+            {
+              "source": "ve76264e_venue_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Venue_Reference",
+              "target": "Venue_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_ve76264e.Dim_Venue",
+          "publishedForeignKey": "Venue_Reference",
+          "publishedTargetKey": "Venue_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No change marker measured; full read is safe for a small fact table.",
+        "preparation": "Keep all rows; do not deduplicate on amount. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd by event or dimension; amounts are in USD and can be summed across rows."
+      }
+    }
+  ],
+  "dependencies": [
+    "mixed50 validation ve76264e_: load Clinic Invoice Settlement runs after mixed50 validation ve76264e_: load Care Team, mixed50 validation ve76264e_: load Facility, mixed50 validation ve76264e_: load Payer, mixed50 validation ve76264e_: load Specialty (it reads their tables).",
+    "mixed50 validation ve76264e_: load Courier Charge Settlement runs after mixed50 validation ve76264e_: load Carrier, mixed50 validation ve76264e_: load Delivery Hub, mixed50 validation ve76264e_: load Parcel Type, mixed50 validation ve76264e_: load Service Level (it reads their tables).",
+    "mixed50 validation ve76264e_: load Harvest Payment Settlement runs after mixed50 validation ve76264e_: load Cooperative, mixed50 validation ve76264e_: load Crop, mixed50 validation ve76264e_: load Farm, mixed50 validation ve76264e_: load Quality Grade (it reads their tables).",
+    "mixed50 validation ve76264e_: load Lab Fee Settlement runs after mixed50 validation ve76264e_: load Analyte, mixed50 validation ve76264e_: load Assay, mixed50 validation ve76264e_: load Instrument, mixed50 validation ve76264e_: load Lab Unit (it reads their tables).",
+    "mixed50 validation ve76264e_: load Marine Premium Settlement runs after mixed50 validation ve76264e_: load Policy Term, mixed50 validation ve76264e_: load Port Authority, mixed50 validation ve76264e_: load Underwriter, mixed50 validation ve76264e_: load Vessel Class (it reads their tables).",
+    "mixed50 validation ve76264e_: load Mineral Sale Settlement runs after mixed50 validation ve76264e_: load Assayer, mixed50 validation ve76264e_: load Grade, mixed50 validation ve76264e_: load Offtaker, mixed50 validation ve76264e_: load Quarry (it reads their tables).",
+    "mixed50 validation ve76264e_: load Power Rebate Settlement runs after mixed50 validation ve76264e_: load Meter Class, mixed50 validation ve76264e_: load Service Zone, mixed50 validation ve76264e_: load Tariff, mixed50 validation ve76264e_: load Utility (it reads their tables).",
+    "mixed50 validation ve76264e_: load Rail Booking Settlement runs after mixed50 validation ve76264e_: load Contract, mixed50 validation ve76264e_: load Fare Class, mixed50 validation ve76264e_: load Rail Line, mixed50 validation ve76264e_: load Station (it reads their tables).",
+    "mixed50 validation ve76264e_: load Tuition Payment Settlement runs after mixed50 validation ve76264e_: load Campus, mixed50 validation ve76264e_: load Cohort, mixed50 validation ve76264e_: load Course, mixed50 validation ve76264e_: load Scholarship (it reads their tables).",
+    "mixed50 validation ve76264e_: load Venue Royalty Settlement runs after mixed50 validation ve76264e_: load Album, mixed50 validation ve76264e_: load Distributor, mixed50 validation ve76264e_: load Performer, mixed50 validation ve76264e_: load Venue (it reads their tables)."
+  ],
+  "qualityConcerns": [
+    "AI: All dimension tables have only 2 rows each, which may be insufficient for meaningful analysis.",
+    "AI: Fact tables have only 3 rows each, limiting statistical significance.",
+    "AI: Foreign key columns in fact tables are constant (value 11) in the sample, indicating no variation; relationships may not be exercised.",
+    "AI: No change markers measured; full reads are recommended but may not scale.",
+    "AI: Negative settled amounts indicate corrections; ensure they are preserved and not treated as errors.",
+    "AI: The measured relationships between dimension tables (e.g., one-to-one on code and description) are likely artifacts of small sample size and should not be modeled as real relationships.",
+    "AI: The measured relationships between fact tables on event_id are likely artifacts of small sample size and should not be modeled as real relationships."
+  ]
+}

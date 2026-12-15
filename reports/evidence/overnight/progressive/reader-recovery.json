@@ -1,0 +1,70 @@
+{
+  "existingActive": "7edb2f3e-3b57-402e-aa97-a6c40143dc06",
+  "readerInitial": "42.00|3",
+  "operations": [
+    {
+      "case": "cancelled",
+      "job": "9a3d0b3d-ef20-4776-b3fb-c796a2ec5e7d",
+      "state": "Cancelled",
+      "pipelineCountAtCancellation": 1,
+      "active": "7edb2f3e-3b57-402e-aa97-a6c40143dc06",
+      "freshReader": "42.00|3",
+      "seconds": 5.187
+    },
+    {
+      "case": "failed",
+      "job": "6e7ba3a3-2882-408f-a4bf-af16f09a74ba",
+      "state": "Failed",
+      "failure": "Could not read the source columns: 42P01: relation \"public.vb2375ce_booking_charge\" does not exist\r\n\r\nPOSITION: 15",
+      "active": "7edb2f3e-3b57-402e-aa97-a6c40143dc06",
+      "freshReader": "42.00|3",
+      "seconds": 7.531
+    }
+  ],
+  "readerAfterFailures": "42.00|3",
+  "retry": {
+    "job": "242530db-3c09-4232-9f1c-7513f7456db2",
+    "state": "Succeeded",
+    "seconds": 25.609,
+    "active": "242530db-3c09-4232-9f1c-7513f7456db2",
+    "freshReader": "42.00|3"
+  },
+  "retainedVersions": [
+    {
+      "id": "242530db-3c09-4232-9f1c-7513f7456db2",
+      "validatedAt": "2026-12-15T20:36:15.053259+00:00",
+      "active": true,
+      "rows": 22,
+      "tables": 10,
+      "storageBytes": 229376,
+      "retained": true
+    },
+    {
+      "id": "7edb2f3e-3b57-402e-aa97-a6c40143dc06",
+      "validatedAt": "2026-12-15T20:22:24.881154+00:00",
+      "active": false,
+      "rows": 22,
+      "tables": 10,
+      "storageBytes": 229376,
+      "retained": true
+    },
+    {
+      "id": "ac661044-a564-4d51-8b26-5fd4df973bcd",
+      "validatedAt": "2026-12-15T20:21:49.78739+00:00",
+      "active": false,
+      "rows": 22,
+      "tables": 10,
+      "storageBytes": 229376,
+      "retained": true
+    },
+    {
+      "id": "dac67f9a-cb6b-455f-b33c-28f4b06d323e",
+      "validatedAt": "2026-12-15T20:21:22.387116+00:00",
+      "active": false,
+      "rows": 22,
+      "tables": 10,
+      "storageBytes": 229376,
+      "retained": true
+    }
+  ]
+}

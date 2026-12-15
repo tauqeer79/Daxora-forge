@@ -1,0 +1,26 @@
+{
+  "browserPageClosedAfterQueue": true,
+  "worker": "local runtime",
+  "status": "Succeeded",
+  "outcome": "Trained 3 model(s). Best: Linear (ridge / logistic) with R\u00b2 0.974 (run 2).",
+  "runningAt": "2026-12-15T20:26:30.9534094+00:00",
+  "completedAt": "2026-12-15T20:26:31.314705+00:00",
+  "runCount": 3,
+  "newRuns": [
+    {
+      "algorithm": "Linear",
+      "holdoutRows": 13,
+      "score": 0.974475650026855
+    },
+    {
+      "algorithm": "RandomForest",
+      "holdoutRows": 13,
+      "score": -2107.4279002706016
+    },
+    {
+      "algorithm": "GradientBoosting",
+      "holdoutRows": 13,
+      "score": 0.9687873035624943
+    }
+  ]
+}

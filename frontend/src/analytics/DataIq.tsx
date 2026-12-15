@@ -1,3 +1,4 @@
+import { ComputedPlot } from "./ChartView";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "../api";
@@ -426,6 +427,26 @@ function Analysis({ dataset }: { dataset: Dataset }) {
             </div>
             {series.data && (
               <>
+                <ComputedPlot
+                  label={t("Time series")}
+                  option={{
+                    tooltip: { trigger: "axis" },
+                    xAxis: {
+                      type: "category",
+                      data: series.data.points.map((p) =>
+                        p.period.slice(0, 10),
+                      ),
+                    },
+                    yAxis: { type: "value", scale: true },
+                    series: [
+                      {
+                        type: "line",
+                        name: measure || t("Rows"),
+                        data: series.data.points.map((p) => p.value),
+                      },
+                    ],
+                  }}
+                />
                 <p>
                   {t("Trend")}: {series.data.trend.direction} · R²{" "}
                   {number(series.data.trend.r2)} ·{" "}

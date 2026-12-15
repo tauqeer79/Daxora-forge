@@ -1,0 +1,1577 @@
+{
+  "domain": "mixed50",
+  "testId": "ve76264e_",
+  "sourceTables": [
+    "ve76264e_port_authority",
+    "ve76264e_underwriter",
+    "ve76264e_vessel_class",
+    "ve76264e_policy_term",
+    "ve76264e_specialty",
+    "ve76264e_care_team",
+    "ve76264e_facility",
+    "ve76264e_payer",
+    "ve76264e_quarry",
+    "ve76264e_grade",
+    "ve76264e_assayer",
+    "ve76264e_offtaker",
+    "ve76264e_campus",
+    "ve76264e_course",
+    "ve76264e_cohort",
+    "ve76264e_scholarship",
+    "ve76264e_performer",
+    "ve76264e_venue",
+    "ve76264e_distributor",
+    "ve76264e_album",
+    "ve76264e_analyte",
+    "ve76264e_instrument",
+    "ve76264e_lab_unit",
+    "ve76264e_assay",
+    "ve76264e_utility",
+    "ve76264e_meter_class",
+    "ve76264e_tariff",
+    "ve76264e_service_zone",
+    "ve76264e_carrier",
+    "ve76264e_delivery_hub",
+    "ve76264e_parcel_type",
+    "ve76264e_service_level",
+    "ve76264e_crop",
+    "ve76264e_farm",
+    "ve76264e_cooperative",
+    "ve76264e_quality_grade",
+    "ve76264e_rail_line",
+    "ve76264e_station",
+    "ve76264e_fare_class",
+    "ve76264e_contract",
+    "ve76264e_marine_premium",
+    "ve76264e_clinic_invoice",
+    "ve76264e_mineral_sale",
+    "ve76264e_tuition_payment",
+    "ve76264e_venue_royalty",
+    "ve76264e_lab_fee",
+    "ve76264e_power_rebate",
+    "ve76264e_courier_charge",
+    "ve76264e_harvest_payment",
+    "ve76264e_rail_booking"
+  ],
+  "expectedEdges": 40,
+  "initialFactTotal": "35.00",
+  "changedFactTotal": "42.00",
+  "expectedDimensionRows": 2,
+  "expectedFactRows": 3,
+  "stages": [
+    {
+      "stage": "initial",
+      "publication": "546aa23c-ba55-49f8-8bd8-df2e454993fa",
+      "destinationSchema": "wh_ve76264e",
+      "seconds": 49.718,
+      "tables": [
+        {
+          "source": "ve76264e_album",
+          "warehouse": "Dim_Album",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_analyte",
+          "warehouse": "Dim_Analyte",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_assay",
+          "warehouse": "Dim_Assay",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_assayer",
+          "warehouse": "Dim_Assayer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_campus",
+          "warehouse": "Dim_Campus",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_care_team",
+          "warehouse": "Dim_CareTeam",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_carrier",
+          "warehouse": "Dim_Carrier",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_cohort",
+          "warehouse": "Dim_Cohort",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_contract",
+          "warehouse": "Dim_Contract",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_cooperative",
+          "warehouse": "Dim_Cooperative",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_course",
+          "warehouse": "Dim_Course",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_crop",
+          "warehouse": "Dim_Crop",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_delivery_hub",
+          "warehouse": "Dim_DeliveryHub",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_distributor",
+          "warehouse": "Dim_Distributor",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_facility",
+          "warehouse": "Dim_Facility",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_fare_class",
+          "warehouse": "Dim_FareClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_farm",
+          "warehouse": "Dim_Farm",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_grade",
+          "warehouse": "Dim_Grade",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_instrument",
+          "warehouse": "Dim_Instrument",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_lab_unit",
+          "warehouse": "Dim_LabUnit",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_meter_class",
+          "warehouse": "Dim_MeterClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_offtaker",
+          "warehouse": "Dim_Offtaker",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_parcel_type",
+          "warehouse": "Dim_ParcelType",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_payer",
+          "warehouse": "Dim_Payer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_performer",
+          "warehouse": "Dim_Performer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_policy_term",
+          "warehouse": "Dim_PolicyTerm",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_port_authority",
+          "warehouse": "Dim_PortAuthority",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_quality_grade",
+          "warehouse": "Dim_QualityGrade",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_quarry",
+          "warehouse": "Dim_Quarry",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_rail_line",
+          "warehouse": "Dim_RailLine",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_scholarship",
+          "warehouse": "Dim_Scholarship",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_service_level",
+          "warehouse": "Dim_ServiceLevel",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_service_zone",
+          "warehouse": "Dim_ServiceZone",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_specialty",
+          "warehouse": "Dim_Specialty",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_station",
+          "warehouse": "Dim_Station",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_tariff",
+          "warehouse": "Dim_Tariff",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_underwriter",
+          "warehouse": "Dim_Underwriter",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_utility",
+          "warehouse": "Dim_Utility",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_venue",
+          "warehouse": "Dim_Venue",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_vessel_class",
+          "warehouse": "Dim_VesselClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_clinic_invoice",
+          "warehouse": "Fact_ClinicInvoiceSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "37.00",
+          "actualTotal": "37.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_courier_charge",
+          "warehouse": "Fact_CourierChargeSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "49.00",
+          "actualTotal": "49.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_harvest_payment",
+          "warehouse": "Fact_HarvestPaymentSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "51.00",
+          "actualTotal": "51.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_lab_fee",
+          "warehouse": "Fact_LabFeeSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "45.00",
+          "actualTotal": "45.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_marine_premium",
+          "warehouse": "Fact_MarinePremiumSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "35.00",
+          "actualTotal": "35.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_mineral_sale",
+          "warehouse": "Fact_MineralSaleSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "39.00",
+          "actualTotal": "39.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_power_rebate",
+          "warehouse": "Fact_PowerRebateSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "47.00",
+          "actualTotal": "47.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_rail_booking",
+          "warehouse": "Fact_RailBookingSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "53.00",
+          "actualTotal": "53.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_tuition_payment",
+          "warehouse": "Fact_TuitionPaymentSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "41.00",
+          "actualTotal": "41.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_venue_royalty",
+          "warehouse": "Fact_VenueRoyaltySettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "43.00",
+          "actualTotal": "43.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    },
+    {
+      "stage": "changed",
+      "publication": "3c00c787-0cdd-44bf-b67d-5201d0741689",
+      "destinationSchema": "wh_ve76264e",
+      "seconds": 53.562,
+      "tables": [
+        {
+          "source": "ve76264e_album",
+          "warehouse": "Dim_Album",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_analyte",
+          "warehouse": "Dim_Analyte",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_assay",
+          "warehouse": "Dim_Assay",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_assayer",
+          "warehouse": "Dim_Assayer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_campus",
+          "warehouse": "Dim_Campus",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_care_team",
+          "warehouse": "Dim_CareTeam",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_carrier",
+          "warehouse": "Dim_Carrier",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_cohort",
+          "warehouse": "Dim_Cohort",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_contract",
+          "warehouse": "Dim_Contract",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_cooperative",
+          "warehouse": "Dim_Cooperative",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_course",
+          "warehouse": "Dim_Course",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_crop",
+          "warehouse": "Dim_Crop",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_delivery_hub",
+          "warehouse": "Dim_DeliveryHub",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_distributor",
+          "warehouse": "Dim_Distributor",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_facility",
+          "warehouse": "Dim_Facility",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_fare_class",
+          "warehouse": "Dim_FareClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_farm",
+          "warehouse": "Dim_Farm",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_grade",
+          "warehouse": "Dim_Grade",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_instrument",
+          "warehouse": "Dim_Instrument",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_lab_unit",
+          "warehouse": "Dim_LabUnit",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_meter_class",
+          "warehouse": "Dim_MeterClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_offtaker",
+          "warehouse": "Dim_Offtaker",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_parcel_type",
+          "warehouse": "Dim_ParcelType",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_payer",
+          "warehouse": "Dim_Payer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_performer",
+          "warehouse": "Dim_Performer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_policy_term",
+          "warehouse": "Dim_PolicyTerm",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_port_authority",
+          "warehouse": "Dim_PortAuthority",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_quality_grade",
+          "warehouse": "Dim_QualityGrade",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_quarry",
+          "warehouse": "Dim_Quarry",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_rail_line",
+          "warehouse": "Dim_RailLine",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_scholarship",
+          "warehouse": "Dim_Scholarship",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_service_level",
+          "warehouse": "Dim_ServiceLevel",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_service_zone",
+          "warehouse": "Dim_ServiceZone",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_specialty",
+          "warehouse": "Dim_Specialty",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_station",
+          "warehouse": "Dim_Station",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_tariff",
+          "warehouse": "Dim_Tariff",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_underwriter",
+          "warehouse": "Dim_Underwriter",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_utility",
+          "warehouse": "Dim_Utility",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_venue",
+          "warehouse": "Dim_Venue",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_vessel_class",
+          "warehouse": "Dim_VesselClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_clinic_invoice",
+          "warehouse": "Fact_ClinicInvoiceSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "44.00",
+          "actualTotal": "44.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_courier_charge",
+          "warehouse": "Fact_CourierChargeSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "56.00",
+          "actualTotal": "56.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_harvest_payment",
+          "warehouse": "Fact_HarvestPaymentSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "58.00",
+          "actualTotal": "58.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_lab_fee",
+          "warehouse": "Fact_LabFeeSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "52.00",
+          "actualTotal": "52.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_marine_premium",
+          "warehouse": "Fact_MarinePremiumSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_mineral_sale",
+          "warehouse": "Fact_MineralSaleSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "46.00",
+          "actualTotal": "46.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_power_rebate",
+          "warehouse": "Fact_PowerRebateSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "54.00",
+          "actualTotal": "54.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_rail_booking",
+          "warehouse": "Fact_RailBookingSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "60.00",
+          "actualTotal": "60.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_tuition_payment",
+          "warehouse": "Fact_TuitionPaymentSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "48.00",
+          "actualTotal": "48.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_venue_royalty",
+          "warehouse": "Fact_VenueRoyaltySettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "50.00",
+          "actualTotal": "50.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    },
+    {
+      "stage": "repeat",
+      "publication": "538a6d43-918d-43ee-8795-b47724fe614d",
+      "destinationSchema": "wh_ve76264e",
+      "seconds": 71.453,
+      "tables": [
+        {
+          "source": "ve76264e_album",
+          "warehouse": "Dim_Album",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_analyte",
+          "warehouse": "Dim_Analyte",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_assay",
+          "warehouse": "Dim_Assay",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_assayer",
+          "warehouse": "Dim_Assayer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_campus",
+          "warehouse": "Dim_Campus",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_care_team",
+          "warehouse": "Dim_CareTeam",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_carrier",
+          "warehouse": "Dim_Carrier",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_cohort",
+          "warehouse": "Dim_Cohort",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_contract",
+          "warehouse": "Dim_Contract",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_cooperative",
+          "warehouse": "Dim_Cooperative",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_course",
+          "warehouse": "Dim_Course",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_crop",
+          "warehouse": "Dim_Crop",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_delivery_hub",
+          "warehouse": "Dim_DeliveryHub",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_distributor",
+          "warehouse": "Dim_Distributor",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_facility",
+          "warehouse": "Dim_Facility",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_fare_class",
+          "warehouse": "Dim_FareClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_farm",
+          "warehouse": "Dim_Farm",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_grade",
+          "warehouse": "Dim_Grade",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_instrument",
+          "warehouse": "Dim_Instrument",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_lab_unit",
+          "warehouse": "Dim_LabUnit",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_meter_class",
+          "warehouse": "Dim_MeterClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_offtaker",
+          "warehouse": "Dim_Offtaker",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_parcel_type",
+          "warehouse": "Dim_ParcelType",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_payer",
+          "warehouse": "Dim_Payer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_performer",
+          "warehouse": "Dim_Performer",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_policy_term",
+          "warehouse": "Dim_PolicyTerm",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_port_authority",
+          "warehouse": "Dim_PortAuthority",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_quality_grade",
+          "warehouse": "Dim_QualityGrade",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_quarry",
+          "warehouse": "Dim_Quarry",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_rail_line",
+          "warehouse": "Dim_RailLine",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_scholarship",
+          "warehouse": "Dim_Scholarship",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_service_level",
+          "warehouse": "Dim_ServiceLevel",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_service_zone",
+          "warehouse": "Dim_ServiceZone",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_specialty",
+          "warehouse": "Dim_Specialty",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_station",
+          "warehouse": "Dim_Station",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_tariff",
+          "warehouse": "Dim_Tariff",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_underwriter",
+          "warehouse": "Dim_Underwriter",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_utility",
+          "warehouse": "Dim_Utility",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_venue",
+          "warehouse": "Dim_Venue",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_vessel_class",
+          "warehouse": "Dim_VesselClass",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "ve76264e_clinic_invoice",
+          "warehouse": "Fact_ClinicInvoiceSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "44.00",
+          "actualTotal": "44.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_courier_charge",
+          "warehouse": "Fact_CourierChargeSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "56.00",
+          "actualTotal": "56.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_harvest_payment",
+          "warehouse": "Fact_HarvestPaymentSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "58.00",
+          "actualTotal": "58.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_lab_fee",
+          "warehouse": "Fact_LabFeeSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "52.00",
+          "actualTotal": "52.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_marine_premium",
+          "warehouse": "Fact_MarinePremiumSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_mineral_sale",
+          "warehouse": "Fact_MineralSaleSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "46.00",
+          "actualTotal": "46.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_power_rebate",
+          "warehouse": "Fact_PowerRebateSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "54.00",
+          "actualTotal": "54.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_rail_booking",
+          "warehouse": "Fact_RailBookingSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "60.00",
+          "actualTotal": "60.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_tuition_payment",
+          "warehouse": "Fact_TuitionPaymentSettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "48.00",
+          "actualTotal": "48.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "ve76264e_venue_royalty",
+          "warehouse": "Fact_VenueRoyaltySettlement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "50.00",
+          "actualTotal": "50.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    }
+  ],
+  "factExpected": {
+    "ve76264e_marine_premium": {
+      "initial": "35.00",
+      "changed": "42.00"
+    },
+    "ve76264e_clinic_invoice": {
+      "initial": "37.00",
+      "changed": "44.00"
+    },
+    "ve76264e_mineral_sale": {
+      "initial": "39.00",
+      "changed": "46.00"
+    },
+    "ve76264e_tuition_payment": {
+      "initial": "41.00",
+      "changed": "48.00"
+    },
+    "ve76264e_venue_royalty": {
+      "initial": "43.00",
+      "changed": "50.00"
+    },
+    "ve76264e_lab_fee": {
+      "initial": "45.00",
+      "changed": "52.00"
+    },
+    "ve76264e_power_rebate": {
+      "initial": "47.00",
+      "changed": "54.00"
+    },
+    "ve76264e_courier_charge": {
+      "initial": "49.00",
+      "changed": "56.00"
+    },
+    "ve76264e_harvest_payment": {
+      "initial": "51.00",
+      "changed": "58.00"
+    },
+    "ve76264e_rail_booking": {
+      "initial": "53.00",
+      "changed": "60.00"
+    }
+  },
+  "discoverySeconds": 67.516,
+  "relationships": {
+    "correct": 40,
+    "missing": [],
+    "incorrect": [],
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

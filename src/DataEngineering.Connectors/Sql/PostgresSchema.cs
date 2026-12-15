@@ -33,6 +33,7 @@ public sealed partial class PostgresConnector : ICompositeEvidenceSource
                     LEFT JOIN pg_attribute att ON att.attrelid=t.oid AND att.attnum=k.num)) ORDER BY idx.relname)::text
                  FROM pg_index i JOIN pg_class idx ON idx.oid=i.indexrelid WHERE i.indrelid=t.oid),
               (SELECT json_agg(json_build_object('Name',f.conname,'TargetSchema',ns.nspname,'TargetTable',rt.relname,
+                 'Disabled',NOT COALESCE((to_jsonb(f)->>'conenforced')::boolean,true),
                  'Untrusted',NOT f.convalidated,'Columns',(SELECT json_agg(json_build_object('Source',sa.attname,'Target',ta.attname) ORDER BY k.pos)
                     FROM unnest(f.conkey,f.confkey) WITH ORDINALITY k(snum,tnum,pos)
                     JOIN pg_attribute sa ON sa.attrelid=t.oid AND sa.attnum=k.snum
@@ -53,8 +54,8 @@ public sealed partial class PostgresConnector : ICompositeEvidenceSource
         if (!await reader.ReadAsync(ct)) return null;
         List<T> Read<T>(int i) => reader.IsDBNull(i) ? [] : JsonSerializer.Deserialize<List<T>>(reader.GetString(i)) ?? [];
         return new(Read<DeclaredColumn>(1), Read<CatalogIndex>(2), Read<PostgresReference>(3).Select(f =>
-            new CatalogForeignKey(f.Name, ConnectorExtensions.JoinObjectPath(f.TargetSchema,f.TargetTable),false,f.Untrusted,f.Columns)).ToList())
+            new CatalogForeignKey(f.Name, ConnectorExtensions.JoinObjectPath(f.TargetSchema,f.TargetTable),f.Disabled,f.Untrusted,f.Columns)).ToList())
             { Description = reader.IsDBNull(0) ? null : reader.GetString(0) };
     }
-    private sealed record PostgresReference(string Name, string TargetSchema, string TargetTable, bool Untrusted, List<ForeignKeyMember> Columns);
+    private sealed record PostgresReference(string Name, string TargetSchema, string TargetTable, bool Disabled, bool Untrusted, List<ForeignKeyMember> Columns);
 }

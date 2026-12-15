@@ -47,6 +47,29 @@ internal static class PostgresDiscoveryTests
             Assert.Equal(1L,evidence.MatchedTuples);
             Assert.False(evidence.SourceUnique,"repeated transactions");
             Assert.False(edge.Untrusted,"validated foreign key");
+
+            if (db.PostgreSqlVersion.Major >= 18)
+            {
+                cmd.CommandText = $"CREATE TABLE {schema}.pending (r int, l int, c int, FOREIGN KEY (c,r,l) REFERENCES {schema}.account(code,region,ledger) NOT ENFORCED)";
+                await cmd.ExecuteNonQueryAsync();
+                var pending = await connector.ReadDeclaredSchemaAsync(context, schema+".pending", default);
+                var inactive = pending!.ForeignKeys.Single();
+                Assert.True(inactive.Disabled, "unenforced foreign key must be identified");
+                Assert.True(await connector.MeasureAsync(context, schema+".pending", inactive, default) is null,
+                    "unenforced declaration cannot establish a relationship");
+            }
+
+            // Compare reflection against the same independently declared keys as the native adapter.
+            using var comparisonDb = new NpgsqlConnection(settings.ConnectionString);
+            using var reflection = new DatabaseSchemaReader.DatabaseReader(comparisonDb,
+                DatabaseSchemaReader.DataSchema.SqlType.PostgreSql) { Owner = schema, CommandTimeout = 30 };
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var reflectedParent = reflection.Table("account", default);
+            var reflectedChild = reflection.Table("entry", default);
+            Console.WriteLine($"        DatabaseSchemaReader two-table reflection: {timer.ElapsedMilliseconds} ms");
+            Assert.Equal("code,region,ledger", string.Join(",", reflectedParent.PrimaryKey.Columns));
+            Assert.Equal("c,r,l", string.Join(",", reflectedChild.ForeignKeys.Single().Columns));
+            Assert.Equal("account", reflectedChild.ForeignKeys.Single().RefersToTable);
         }
         finally
         {

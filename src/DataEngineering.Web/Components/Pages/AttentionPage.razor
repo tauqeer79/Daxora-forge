@@ -1,0 +1,42 @@
+@page "/attention"
+@inherits AppPage
+@inject AttentionService Attention
+@inject DisplayClock Clock
+
+<PageTitle>Needs attention · Daxora ETL</PageTitle>
+<PageHeader Title="Needs attention" Subtitle="Everything that needs a person, in one list, each with where to act. The same list goes out in the daily summary email.">
+    <button class="btn" disabled="@Busy" @onclick="Load">↻ @UiText.Tr("Refresh")</button>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<RecommendationsPanel />
+
+@if (items is not null)
+{
+    @if (items.Count == 0)
+    {
+        <EmptyState Icon="check" Title="All good" Text="No failed runs, stale tables, waiting approvals or unreviewed drift." />
+    }
+    else
+    {
+        @foreach (var g in items.GroupBy(i => i.Level))
+        {
+            <section class="panel">
+                <h2>@(g.Key switch { AttentionLevel.Problem => "🔴 " + UiText.Tr("Needs fixing"), AttentionLevel.Waiting => "🟡 " + UiText.Tr("Waiting for someone"), _ => "ℹ " + UiText.Tr("For information") }) <small class="muted">@g.Count()</small></h2>
+                @foreach (var i in g)
+                {
+                    <div class="fix-row">
+                        <div><span class="chip">@UiText.Tr(i.Area)</span> <b>@UiText.Tr(i.Title)</b>@if (i.At is { } at) { <span class="muted small"> · @Clock.Format(at)</span> }<div class="small">@(i.DetailFormat is { } df ? UiText.Sentence(df, i.DetailArgs) : i.Detail)</div></div>
+                        <a class="btn small @(i.Action == "Fix it" ? "primary" : "")" href="@i.Link">@UiText.Tr(i.Action)</a>
+                    </div>
+                }
+            </section>
+        }
+    }
+}
+
+@code {
+    List<AttentionItem>? items;
+    protected override async Task OnInitializedAsync() { await Clock.InitAsync(); await Load(); }
+    async Task Load() => await Run(async () => items = (await Attention.ListAsync()).ToList());
+}

@@ -1,0 +1,64 @@
+@inject DataIqService Iq
+@* Chooses a dataset: curated pipeline outputs first, any catalogued object, or any object of a source connection. *@
+<div class="inline-form ds-picker">
+    <span class="small"><b>Dataset</b></span>
+    @if (!other)
+    {
+        <select aria-label="@UiText.Tr("Current")" value="@Current" @onchange="Pick" style="min-width:320px">
+            <option value="">@(loading ? "Loading datasets…" : "Choose a dataset")</option>
+            @if (options.Any(o => o.Curated)) { <optgroup label="Curated (pipeline outputs, certified)">@foreach (var o in options.Where(o => o.Curated)) { <option value="@Key(o.ConnectionId, o.ObjectPath)">@o.ConnectionName · @o.ObjectPath@(o.ProducedBy.Length > 0 ? $" ← {o.ProducedBy}" : "")</option> }</optgroup> }
+            @if (options.Any(o => !o.Curated)) { <optgroup label="Other catalogued objects">@foreach (var o in options.Where(o => !o.Curated)) { <option value="@Key(o.ConnectionId, o.ObjectPath)">@o.ConnectionName · @o.ObjectPath</option> }</optgroup> }
+        </select>
+        <button class="btn small ghost" @onclick="() => other = true">Other object…</button>
+    }
+    else
+    {
+        <select aria-label="@UiText.Tr("Other connection")" @bind="otherConn" @bind:after="Discover"><option value="@Guid.Empty">Source connection</option>@foreach (var c in conns) { <option value="@c.Id">@c.Name</option> }</select>
+        <select aria-label="@UiText.Tr("Choice")" disabled="@(objects.Count == 0)" @onchange="PickOther"><option value="">@(discovering ? "Discovering…" : "Object")</option>@foreach (var o in objects) { <option value="@o">@o</option> }</select>
+        <button class="btn small ghost" @onclick="() => other = false">Back to list</button>
+    }
+    @if (Error is not null) { <span class="bad-text small">@Error</span> }
+</div>
+@code {
+    [Parameter] public EventCallback<(Guid Connection, string Path)> OnPicked { get; set; }
+    [Parameter] public string? Current { get; set; }
+    List<DatasetOption> options = [];
+    List<(Guid Id, string Name)> conns = [];
+    List<string> objects = [];
+    bool other, discovering, loading = true;
+    Guid otherConn;
+    string? Error;
+
+    public static string Key(Guid c, string p) => $"{c:N}|{p}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { options = (await Iq.DatasetsAsync()).ToList(); conns = (await Iq.SourceConnectionsAsync()).ToList(); }
+        catch (AppException ex) { Error = ex.Message; }
+        finally { loading = false; }
+    }
+
+    async Task Pick(ChangeEventArgs e)
+    {
+        var v = e.Value?.ToString() ?? string.Empty;
+        if (v.Length == 0) return;
+        var i = v.IndexOf('|');
+        await OnPicked.InvokeAsync((Guid.Parse(v[..i]), v[(i + 1)..]));
+    }
+
+    async Task Discover()
+    {
+        objects = []; Error = null;
+        if (otherConn == Guid.Empty) return;
+        discovering = true;
+        try { objects = (await Iq.ObjectsAsync(otherConn)).ToList(); }
+        catch (AppException ex) { Error = ex.Message; }
+        discovering = false;
+    }
+
+    async Task PickOther(ChangeEventArgs e)
+    {
+        var v = e.Value?.ToString() ?? string.Empty;
+        if (v.Length > 0) await OnPicked.InvokeAsync((otherConn, v));
+    }
+}

@@ -1,0 +1,28 @@
+@* Multi-select of column names that keeps the selection in the order of the available columns. *@
+<div class="col-checks">
+    @foreach (var c in Available)
+    {
+        var name = c;
+        <label class="check"><input type="checkbox" checked="@Selected.Contains(name, StringComparer.OrdinalIgnoreCase)" disabled="@Disabled"
+                                    @onchange="@(e => Toggle(name, (bool)e.Value!))" /> @name</label>
+    }
+    @if (Available.Count == 0) { <span class="muted small">No columns available.</span> }
+</div>
+@code {
+    [Parameter] public IReadOnlyList<string> Available { get; set; } = [];
+    [Parameter] public List<string> Selected { get; set; } = [];
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+
+    async Task Toggle(string name, bool on)
+    {
+        Selected.RemoveAll(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
+        if (on)
+        {
+            var ordered = Available.Where(a => a == name || Selected.Contains(a, StringComparer.OrdinalIgnoreCase)).ToList();
+            Selected.Clear();
+            Selected.AddRange(ordered);
+        }
+        await Changed.InvokeAsync();
+    }
+}

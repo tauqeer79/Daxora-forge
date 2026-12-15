@@ -1,0 +1,114 @@
+@* The landing page's animated data flow: sources → pipelines (run by agents) → warehouse → ML and predictions → destinations,
+   with the AI that assists each stage underneath. Motion is CSS only, so prefers-reduced-motion stops it. *@
+<div class="fd-wrap">
+    <svg class="fd" viewBox="0 0 1240 470" role="img" aria-labelledby="fd-title fd-desc">
+        <title id="fd-title">How data flows through Daxora ETL</title>
+        <desc id="fd-desc">Sources such as databases, files, APIs and change capture feed pipelines that runtime agents run next to the data. Pipelines load a warehouse modelled as a star, snowflake or one wide table, with rolling aggregates. Machine learning trains models, scores predictions and monitors them. Results reach destinations: warehouses, dashboards, Ask your data and exports. AI assists every stage.</desc>
+        <defs>
+            <linearGradient id="fd-ai" x1="0" x2="1">
+                <stop offset="0" stop-color="#29cdf1" /><stop offset=".5" stop-color="#a78bfa" /><stop offset="1" stop-color="#7ef0b0" />
+            </linearGradient>
+        </defs>
+
+        @* Links between neighbouring columns: every node fans into a bus point and out to every node of the next column. *@
+        <g class="fd-links">
+            @for (var c = 0; c < Cols.Length - 1; c++)
+            {
+                var busX = X(c) + W + Gap / 2;
+                for (var n = 0; n < Cols[c].Nodes.Length; n++)
+                {
+                    var y = NodeY(n) + H / 2;
+                    <path class="fd-flow" style="--d:@(c * 400 + n * 120)ms" d="M@(X(c) + W) @y C@(busX - 10) @y @(busX - 20) @BusY @busX @BusY" />
+                }
+                for (var n = 0; n < Cols[c + 1].Nodes.Length; n++)
+                {
+                    var y = NodeY(n) + H / 2;
+                    <path class="fd-flow" style="--d:@(c * 400 + 200 + n * 120)ms" d="M@(busX) @BusY C@(busX + 20) @BusY @(busX + 10) @y @(X(c + 1)) @y" />
+                }
+                <circle class="fd-bus" style="--d:@(c * 400)ms" cx="@busX" cy="@BusY" r="5" />
+            }
+        </g>
+
+        @for (var c = 0; c < Cols.Length; c++)
+        {
+            var col = Cols[c];
+            <g class="fd-col" style="--c:@col.Color">
+                <text class="fd-head" x="@(X(c) + W / 2)" y="44" text-anchor="middle">@col.Title</text>
+                @for (var n = 0; n < col.Nodes.Length; n++)
+                {
+                    var node = col.Nodes[n];
+                    var y = NodeY(n);
+                    <g class="fd-node" style="--d:@(c * 700 + n * 150)ms">
+                        <rect x="@X(c)" y="@y" width="@W" height="@H" rx="12" />
+                        <g transform="translate(@(X(c) + 12) @(y + 15))"><Icon Name="@node.Icon" Size="22" /></g>
+                        <text class="fd-name" x="@(X(c) + 44)" y="@(y + 24)">@node.Name</text>
+                        <text class="fd-sub" x="@(X(c) + 44)" y="@(y + 41)">@node.Sub</text>
+                    </g>
+                }
+                <path class="fd-up" d="M@(X(c) + W / 2) @(AiY - 6) V@(NodeY(col.Nodes.Length - 1) + H + 6)" />
+            </g>
+        }
+
+        @* AI underneath every stage. *@
+        <g class="fd-aiband">
+            <rect x="20" y="@AiY" width="1200" height="96" rx="18" />
+            <g transform="translate(36 @(AiY + 12))"><Icon Name="sparkles" Size="20" /></g>
+            <text class="fd-ai-title" x="62" y="@(AiY + 28)">AI assists every stage · you review and approve</text>
+            @for (var c = 0; c < Cols.Length; c++)
+            {
+                <g class="fd-chip" style="--d:@(c * 700 + 300)ms">
+                    <rect x="@(X(c))" y="@(AiY + 44)" width="@W" height="36" rx="18" />
+                    <text x="@(X(c) + W / 2)" y="@(AiY + 67)" text-anchor="middle">@Cols[c].Ai</text>
+                </g>
+            }
+        </g>
+    </svg>
+</div>
+
+@code {
+    const int W = 200, H = 56, Gap = 50, Top = 66, Step = 66, AiY = 356;
+    const int BusY = Top + (Step * 3 + H) / 2;
+    static int X(int c) => 20 + c * (W + Gap);
+    static int NodeY(int n) => Top + n * Step;
+
+    sealed record Node(string Icon, string Name, string Sub);
+    sealed record Col(string Title, string Color, string Ai, Node[] Nodes);
+    static readonly Col[] Cols =
+    [
+        new("SOURCES", "#29cdf1", "Detects keys and types",
+        [
+            new("database", "Databases", "SQL Server and Oracle"),
+            new("file", "Files", "Excel, CSV, Parquet"),
+            new("plug", "APIs and apps", "REST, OData, Odoo, SAP"),
+            new("refresh", "Change capture", "Only changed rows"),
+        ]),
+        new("PIPELINES", "#8fb4ff", "Drafts steps from words",
+        [
+            new("zap", "Load", "Full or incremental"),
+            new("shuffle", "Transform", "No-code, SQL, Python"),
+            new("shield", "Quality", "Rules and quarantine"),
+            new("cpu", "Runtime agents", "Run next to your data"),
+        ]),
+        new("WAREHOUSE", "#7ef0b0", "Recommends the model",
+        [
+            new("boxes", "Star schema", "Facts and dimensions"),
+            new("lineage", "Snowflake", "Shared parent tables"),
+            new("table", "One wide table", "No joins, ML-ready"),
+            new("sigma", "Rolling aggregates", "Day, week, month, live"),
+        ]),
+        new("ML AND PREDICTIONS", "#c4a7ff", "AutoML and explanations",
+        [
+            new("flask", "Train", "AutoML compares models"),
+            new("trend", "Predict", "Scores inside pipelines"),
+            new("drift", "Monitor", "Input and score drift"),
+            new("activity", "Forecast", "Trends and anomalies"),
+        ]),
+        new("DESTINATIONS", "#ffd36e", "Answers in plain English",
+        [
+            new("database", "Warehouses", "Fabric and Snowflake"),
+            new("bars", "Dashboards", "Charts and e-mail"),
+            new("search", "Ask your data", "Approved queries only"),
+            new("upload", "Exports and APIs", "Files and reverse ETL"),
+        ]),
+    ];
+}

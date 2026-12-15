@@ -1,0 +1,44 @@
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject StreamService Streams
+@inject DisplayClock Clock
+
+<div class="stream-panel">
+    <h3 class="small">@UiText.Tr("Streaming (near real-time)")</h3>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+    @if (view is not null)
+    {
+        @if (view.On)
+        {
+            <p class="small"><StatusPill Kind="@(view.Stalled ? "warn" : "ok")" Text="@(view.Stalled ? "Stalled" : "Streaming")" />
+                @UiText.F("every {0} s", view.Seconds) @if (view.Stats is { } s) { <span class="muted"> · @UiText.F("{0} cycles, {1} rows since {2}", s.Cycles.ToString("N0"), s.RowsWritten.ToString("N0"), Clock.Format(s.Since, "dd MMM HH:mm"))@(s.LastChangeAt is { } lc ? " · " + UiText.F("last change loaded {0}", Clock.Format(lc, "HH:mm:ss")) : "")</span> }</p>
+            @if (CanRun) { <button class="btn small" disabled="@Busy" @onclick="Stop">@UiText.Tr("Stop streaming")</button> }
+        }
+        else
+        {
+            @if (view.PausedReason.Length > 0) { <p class="small bad-text">@UiText.F("Paused after a failed run: {0}", view.PausedReason)</p> }
+            <div class="inline-form">
+                <select aria-label="@UiText.Tr("Interval")" @bind="seconds" disabled="@(!CanRun)">@foreach (var c in StreamService.Choices) { <option value="@c">@UiText.F("every {0} s", c)</option> }</select>
+                <button class="btn small primary" disabled="@(Busy || !CanRun)" @onclick="Start">@UiText.Tr(view.PausedReason.Length > 0 ? "Restart streaming" : "Start streaming")</button>
+            </div>
+        }
+        <p class="muted small">@UiText.Tr("Runs the deployed version again a few seconds after each run, so changes arrive within seconds plus the run time. Each cycle commits on its own; cycles that find nothing are not kept in history. A failure pauses streaming and sends the usual alert.")</p>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid PipelineId { get; set; }
+    [Parameter] public bool CanRun { get; set; }
+    StreamView? view;
+    int seconds = 10;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Clock.InitAsync();
+        await Load();
+    }
+
+    async Task Load() => await Run(async () => { view = await Streams.ViewAsync(PipelineId); if (view.Seconds is { } s) seconds = s; });
+    async Task Start() { if (await Run(() => Streams.StartAsync(PipelineId, seconds), UiText.F("Streaming every {0} s. The first cycle starts now.", seconds))) await Load(); }
+    async Task Stop() { if (await Run(() => Streams.StopAsync(PipelineId), UiText.Tr("Streaming stopped. A cycle already running finishes normally."))) await Load(); }
+}

@@ -1,0 +1,78 @@
+@page "/admin/email"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject SettingsAppService Settings
+
+<PageTitle>@UiText.Tr("Email Settings · Daxora ETL")</PageTitle>
+<PageHeader Title="Email Settings" Subtitle="SMTP server and alert rules. Alerts are sent by the scheduler and runtime from slice 5; the test message works now." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (smtp is not null)
+{
+    <div class="two-col">
+        <section class="panel">
+            <h2>@UiText.Tr("SMTP server")</h2>
+            <div class="form-grid">
+                <label>@UiText.Tr("Host")<input @bind="smtp.Host" placeholder="smtp.corp.local" /></label>
+                <label>@UiText.Tr("Port")<input type="number" @bind="smtp.Port" /><small>@UiText.Tr("587 with STARTTLS is recommended. Port 465 (implicit TLS) is not supported.")</small></label>
+                <label>@UiText.Tr("Username")<input @bind="smtp.UserName" autocomplete="off" /></label>
+                <label>@UiText.Tr("Password")
+                    <input type="password" autocomplete="new-password" @bind="newPassword" placeholder="@(hasPassword ? "Stored securely. Leave blank to keep it." : "Optional")" />
+                    @if (hasPassword) { <label class="check"><input type="checkbox" @bind="clearPassword" /> @UiText.Tr("Remove the stored password")</label> }
+                </label>
+                <label>@UiText.Tr("Sender address")<input type="email" @bind="smtp.FromAddress" /></label>
+                <label>@UiText.Tr("Sender name")<input @bind="smtp.FromName" /></label>
+                <label class="check span-2"><input type="checkbox" @bind="smtp.UseTls" /> @UiText.Tr("Use STARTTLS")</label>
+            </div>
+        </section>
+        <section class="panel">
+            <h2>@UiText.Tr("Alert rules")</h2>
+            <label>@UiText.Tr("Recipients")<textarea rows="2" @bind="smtp.Recipients" placeholder="dataops@corp.local; oncall@corp.local"></textarea></label>
+            <label class="check"><input type="checkbox" @bind="smtp.NotifyOnFailure" /> @UiText.Tr("Pipeline failure")</label>
+            <label>@UiText.Tr("Also alert on a failed attempt after this many retries")<input type="number" min="0" max="20" @bind="smtp.NotifyAfterRetries" /><small>@UiText.Tr("0 = alert once, when the last retry has failed.")</small></label>
+            <label class="check"><input type="checkbox" @bind="smtp.NotifyOnSchemaDrift" /> @UiText.Tr("Schema drift")</label>
+            <label class="check"><input type="checkbox" @bind="smtp.NotifyOnQualityThreshold" /> @UiText.Tr("Data-quality threshold breached")</label>
+            <label class="check"><input type="checkbox" @bind="smtp.NotifyOnRuntimeOffline" /> @UiText.Tr("Runtime agent offline")</label>
+            <label class="check"><input type="checkbox" @bind="smtp.DailySummary" /> @UiText.Tr("Daily summary: what loaded, what failed (with the suggested fix), stale tables and items waiting for approval")</label>
+            @if (smtp.DailySummary) { <label>@UiText.Tr("Send at (hour, display time zone)")<input type="number" min="0" max="23" @bind="smtp.DailySummaryHour" /></label> }
+            <label class="check"><input type="checkbox" @bind="smtp.NotifyOnSuccess" /> @UiText.Tr("Successful runs")</label>
+        </section>
+    </div>
+    <section class="panel">
+        <div class="actions">
+            <button class="btn primary" disabled="@Busy" @onclick="Save">@UiText.Tr("Save")</button>
+            <span class="push"></span>
+            <input type="email" @bind="testTo" placeholder="@UiText.Tr("Send a test message to…")" />
+            <button class="btn" disabled="@Busy" @onclick="SendTest">@UiText.Tr("Send test email")</button>
+        </div>
+        <p class="muted small">@UiText.Tr("The test uses the saved settings. Save first if you changed anything.")</p>
+    </section>
+}
+
+@code {
+    SmtpSettings? smtp;
+    bool hasPassword, clearPassword;
+    string newPassword = "", testTo = "";
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    async Task Load() => await Run(async () => { var v = await Settings.GetAsync(); smtp = v.Settings.Smtp; hasPassword = v.HasSmtpPassword; });
+
+    async Task Save()
+    {
+        if (await Run(() => Settings.SaveSmtpAsync(smtp!, newPassword, clearPassword), "Email settings saved."))
+        {
+            newPassword = ""; clearPassword = false;
+            var msg = Message; await Load(); Ok(msg!);
+        }
+    }
+
+    async Task SendTest()
+    {
+        HealthResult? r = null;
+        if (await Run(async () => r = await Settings.SendTestEmailAsync(testTo)))
+        {
+            if (r!.Success) Ok(r.Message); else Fail(r.Message);
+        }
+    }
+}

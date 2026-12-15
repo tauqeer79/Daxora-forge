@@ -1,0 +1,107 @@
+@page "/data-quality"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@inject QualityAppService QualitySvc
+@inject DisplayClock Clock
+
+<PageTitle>Data Quality · Daxora ETL</PageTitle>
+<PageHeader Title="Data Quality" Subtitle="Rules each pipeline checks on the rows it writes, the score of every run, and what failed. Rules are edited in the pipeline designer (section 5)." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (rows is null && !Ready) { <Loading /> }
+@if (rows is not null)
+{
+    var latest = rows.Where(r => r.LastChecked is not null).ToList();
+    <div class="kpis">
+        <div class="kpi"><span>Pipelines with rules</span><b>@rows.Count(r => r.Rules > 0)</b><small>@rows.Sum(r => r.Rules) active rules</small></div>
+        <div class="kpi"><span>Average latest score</span><b>@(latest.Count == 0 ? "—" : $"{latest.Average(r => r.LastChecked!.QualityScore ?? 0):0}%")</b><small>across @latest.Count pipeline(s)</small></div>
+        <div class="kpi @(latest.Any(r => r.LastChecked!.Quality.Any(q => !q.Passed)) ? "kpi-bad" : "")"><span>Breached now</span><b>@latest.Count(r => r.LastChecked!.Quality.Any(q => !q.Passed))</b><small>pipelines whose latest run broke a rule</small></div>
+        <div class="kpi"><span>Runs with a breach, 30 days</span><b>@rows.Sum(r => r.BreachedRuns30d)</b><small>of @rows.Sum(r => r.CheckedRuns30d) checked runs</small></div>
+    </div>
+
+    <section class="panel">
+        @if (rows.Count == 0)
+        {
+            <p class="muted">No pipeline has quality rules yet. Open a pipeline and add rules in section 5; every run then reports a score here.</p>
+        }
+        else
+        {
+            <div class="toolbar">
+                <input type="search" placeholder="@UiText.Tr("Search pipelines")" @bind="qSearch" @bind:event="oninput" @bind:after="() => qPage = 1" />
+                <select aria-label="@UiText.Tr("Show")" @bind="qFilter" @bind:after="() => qPage = 1">
+                    <option value="">@UiText.Tr("All")</option>
+                    <option value="breach">@UiText.Tr("Latest run broke a rule")</option>
+                    <option value="norules">@UiText.Tr("No rules yet")</option>
+                    <option value="never">@UiText.Tr("Not checked yet")</option>
+                </select>
+                <span class="muted small push">@UiText.F("{0} of {1}", Shown.Count, rows.Count)</span>
+            </div>
+            <table class="data">
+                <thead><tr><th>Pipeline</th><th class="right">Rules</th><th>Latest score</th><th>Trend (last 20 runs)</th><th>Latest breaches</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in Pager.Slice(Shown, Math.Min(qPage, Math.Max(1, (Shown.Count + qSize - 1) / qSize)), qSize))
+                    {
+                        var row = r;
+                        var last = row.LastChecked;
+                        <tr>
+                            <td><a href="/pipelines/@row.Pipeline.Id">@row.Pipeline.Name</a></td>
+                            <td class="right">@row.Rules</td>
+                            <td>@if (last?.QualityScore is { } sc) { <b class="@(sc >= 100 ? "ok-text" : sc >= 80 ? "warn-text" : "bad-text")">@sc.ToString("0")%</b> <span class="muted small">@Clock.Format(last.QueuedAt, "dd MMM HH:mm")</span> } else { <span class="muted">Not run since rules were added</span> }</td>
+                            <td>
+                                <div class="spark" title="Quality score per run, oldest to newest">
+                                    @foreach (var t in row.Trend) { <a href="/runs/@t.RunId" style="height:@(Math.Max(6, t.Score))%" class="@(t.Score >= 100 ? "s-ok" : t.Score >= 80 ? "s-warn" : "s-bad")" title="@Clock.Format(t.At, "dd MMM HH:mm"): @t.Score.ToString("0")%"></a> }
+                                </div>
+                            </td>
+                            <td class="small">@if (last is not null) { foreach (var q in last.Quality.Where(q => !q.Passed)) { <div><span class="@(q.Severity == QualitySeverity.Fail ? "bad-text" : "warn-text")">@q.Name</span> <span class="muted">@q.Detail</span></div> } }</td>
+                            <td class="right"><button class="btn small ghost" @onclick="() => Open(row.Pipeline)">History</button></td>
+                        </tr>
+                        @if (openId == row.Pipeline.Id)
+                        {
+                            <tr class="sub-row"><td colspan="6">
+                                @if (history.Count == 0) { <p class="muted small">No checked runs yet.</p> }
+                                @foreach (var h in history)
+                                {
+                                    <details class="small" open="@(h == history.First())">
+                                        <summary><a href="/runs/@h.Id">@Clock.Format(h.QueuedAt, "yyyy-MM-dd HH:mm")</a> · v@(h.Version) · @h.Status · score <b>@(h.QualityScore?.ToString("0") ?? "—")%</b></summary>
+                                        <QualityResultsTable Results="h.Quality" />
+                                    </details>
+                                }
+                            </td></tr>
+                        }
+                    }
+                </tbody>
+            </table>
+            <Pager Total="Shown.Count" Page="@Math.Min(qPage, Math.Max(1, (Shown.Count + qSize - 1) / qSize))" PageChanged="p => qPage = p" Size="qSize" SizeChanged_="n => qSize = n" />
+        }
+    </section>
+}
+
+@code {
+    List<QualityRow>? rows;
+    string qSearch = "", qFilter = "";
+    int qPage = 1, qSize = 25;
+    List<QualityRow> Shown => (rows ?? []).Where(r =>
+        (qSearch.Trim().Length == 0 || r.Pipeline.Name.Contains(qSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+        && (qFilter switch
+        {
+            "breach" => r.LastChecked?.QualityScore < 100,
+            "norules" => r.Rules == 0,
+            "never" => r.LastChecked is null,
+            _ => true,
+        }))
+        .OrderBy(r => r.LastChecked?.QualityScore ?? 101).ThenBy(r => r.Pipeline.Name).ToList();
+    Guid? openId;
+    List<RunRecord> history = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Run(async () => rows = (await QualitySvc.OverviewAsync()).ToList());
+    }
+
+    async Task Open(PipelineDefinition p)
+    {
+        if (openId == p.Id) { openId = null; return; }
+        await Run(async () => { history = (await QualitySvc.HistoryAsync(p.Id, 20)).ToList(); openId = p.Id; });
+    }
+}

@@ -1,0 +1,46 @@
+@page "/admin/backup"
+@attribute [Authorize(Roles = "Administrator")]
+@inject StorageInfo Storage
+
+<PageTitle>@UiText.Tr("Backup · Daxora ETL")</PageTitle>
+<PageHeader Title="Backup" Subtitle="Download the platform's state. Use it before upgrades and on a schedule of your own." />
+
+<section class="panel">
+    <h2>@UiText.Tr("What is included")</h2>
+    <ul class="tight">
+        <li><b>metadata</b>: connections (secrets encrypted), users, settings, pipelines, versions, schedules, deployments, runs, catalog, quality and drift history, audit trail</li>
+        <li><b>keys</b>: the Data Protection keys that decrypt connection secrets. <span class="warn-text">@UiText.Tr("Without them, restored secrets cannot be read. With them, anyone holding the file can decrypt the secrets, so store it like a password vault export.")</span></li>
+        <li><b>packages</b>, <b>runs</b> (logs), <b>profiles</b> (value hashes), <b>dataiq</b> (experiments and models)</li>
+        <li><b>uploads</b> (uploaded Excel and CSV files) only when you ask for them; they can be large</li>
+    </ul>
+    @if (Storage.Provider == "SQL Server")
+    {
+        <p class="small">@UiText.Tr("SQL Server metadata store: the metadata tables, the audit trail and the encryption keys are exported from the database into the backup, so it restores into either store. Keep normal database backups as well.")</p>
+    }
+    <div class="actions">
+        <a class="btn primary" href="/admin/backup/download" target="_blank">@UiText.Tr("Download backup")</a>
+        <a class="btn" href="/admin/backup/download?uploads=true" target="_blank">@UiText.Tr("Download with uploaded files")</a>
+    </div>
+    <h2 style="margin-top:18px">@UiText.Tr("Automatic backups before upgrades")</h2>
+    @if (Auto.Count == 0) { <p class="muted small">@UiText.Tr("None yet. Each new version writes one on its first start, before it changes anything.")</p> }
+    else
+    {
+        <table class="data compact"><thead><tr><th>@UiText.Tr("File")</th><th>@UiText.Tr("Size")</th><th>@UiText.Tr("Written")</th></tr></thead>
+            <tbody>@foreach (var f in Auto) { <tr><td><code>@f.Name</code></td><td>@($"{f.Length / 1048576.0:N1} MB")</td><td class="small">@f.CreationTimeUtc.ToString("yyyy-MM-dd HH:mm") UTC</td></tr> }</tbody></table>
+        <p class="muted small">@UiText.F("In {0}. The latest five are kept.", Path.Combine(Storage.DataPath, "backups"))</p>
+    }
+    <p class="small">@UiText.Tr("From the server's command line (for scripts and before upgrades):") <code>DataEngineering.Web.exe --backup D:\Backups\dataforge.zip</code>. @UiText.Tr("Step-by-step upgrade and rollback: docs/UPGRADE.md.")</p>
+    <h2 style="margin-top:18px">@UiText.Tr("Restore")</h2>
+    <ol class="tight small">
+        <li>@UiText.Tr("Stop the web server (and Runtime agents, so no run is mid-flight).")</li>
+        <li>@UiText.Tr("Move the current App_Data folder aside.")</li>
+        <li>@UiText.Tr("Unzip the backup into a new App_Data folder at the same path.")</li>
+        <li>@UiText.Tr("Start the web server. Agents reconnect with their existing tokens.")</li>
+    </ol>
+    <p class="muted small">@UiText.Tr("Every download is recorded in the audit trail.")</p>
+</section>
+
+@code {
+    List<FileInfo> Auto => Directory.Exists(Path.Combine(Storage.DataPath, "backups"))
+        ? new DirectoryInfo(Path.Combine(Storage.DataPath, "backups")).GetFiles("*.zip").OrderByDescending(f => f.CreationTimeUtc).Take(20).ToList() : [];
+}

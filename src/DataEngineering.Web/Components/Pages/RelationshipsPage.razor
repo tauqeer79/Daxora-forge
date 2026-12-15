@@ -1,0 +1,60 @@
+@page "/relationships"
+@inherits AppPage
+@using DataEngineering.Application.Modeling
+@inject ModelAppService ModelService
+
+<PageTitle>Relationships · Daxora ETL</PageTitle>
+<PageHeader Title="Relationships" Subtitle="How your tables join, with the evidence behind each join.">
+    <ChildContent><a class="btn" href="/models">@UiText.Tr("Models")</a>
+    <a class="btn primary" href="/models/new">+ @UiText.Tr("Find relationships in a new model")</a></ChildContent>
+    <Help>Each relationship shows how many values match (coverage), whether the target side is unique, and who proposed it (profiling, AI or a person). Accept or reject them inside each model.</Help>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" />
+<section class="panel">
+    <div class="toolbar">
+        <select aria-label="@UiText.Tr("Status")" @bind="status"><option value="">All statuses</option>@foreach (var s in Enum.GetValues<RelationshipStatus>()) { <option value="@s">@s</option> }</select>
+        <select aria-label="@UiText.Tr("Origin")" @bind="origin"><option value="">All origins</option>@foreach (var o in Enum.GetValues<RelationshipOrigin>()) { <option value="@o">@o</option> }</select>
+        <label class="check"><input type="checkbox" @bind="onlyOverrides" /> Accepted by override only</label>
+        <span class="muted small push">@Rows.Count() relationships</span>
+    </div>
+    <table class="data">
+        <thead><tr><th>Model</th><th>From → to</th><th>Origin</th><th>Evidence</th><th>Status</th><th class="right">@UiText.Tr("Actions")</th></tr></thead>
+        <tbody>
+            @foreach (var (m, r) in Rows)
+            {
+                <tr><td><a href="/models/@m.Id">@m.Name</a></td>
+                    <td class="small">@ModelAppService.Describe(m, r)</td>
+                    <td class="small">@r.Origin</td>
+                    <td class="small">@(r.Evidence?.Summary ?? "no measured evidence")@if (r.OverrideReason is not null) { <div class="warn-text">override: @r.OverrideReason</div> }</td>
+                    <td><StatusPill Kind="@(r.Status switch { RelationshipStatus.Accepted => "ok", RelationshipStatus.Rejected => "muted", _ => "warn" })" Text="@r.Status.ToString()" /></td>
+                    <td class="right nowrap">
+                        @{ var mm = m; var rr = r; }
+                        @if (rr.Status != RelationshipStatus.Accepted) { <button class="btn small primary" disabled="@Busy" @onclick="() => Decide(mm, rr, true)">@UiText.Tr("Accept")</button> }
+                        @if (rr.Status != RelationshipStatus.Rejected) { <button class="btn small ghost" disabled="@Busy" @onclick="() => Decide(mm, rr, false)">@UiText.Tr("Reject")</button> }
+                        <a class="btn small ghost" href="/models/@mm.Id">@UiText.Tr("Open model")</a>
+                    </td></tr>
+            }
+        </tbody>
+    </table>
+    @if (models.Count == 0)
+    {
+        <EmptyState Icon="link" Title="No relationships yet" Text="Relationships are found when you build a model: pick several related tables (for example customers, orders and products) and Daxora ETL measures which columns join them. A single flat table has none.">
+            <a class="btn primary" href="/models/new">@UiText.Tr("New model")</a> <a class="btn" href="/quick-load">@UiText.Tr("Quick load")</a>
+        </EmptyState>
+    }
+</section>
+@code {
+    List<DataModel> models = [];
+    string status = "", origin = "";
+    bool onlyOverrides;
+    IEnumerable<(DataModel, ModelRelationship)> Rows => models.SelectMany(m => m.Relationships.Select(r => (m, r)))
+        .Where(x => (status == "" || x.r.Status.ToString() == status) && (origin == "" || x.r.Origin.ToString() == origin) && (!onlyOverrides || x.r.OverrideReason is not null));
+    protected override async Task OnInitializedAsync() => await Run(async () => models = (await ModelService.ListAsync()).ToList());
+
+    async Task Decide(DataModel m, ModelRelationship r, bool accept)
+    {
+        // A weak link (low coverage or a non-unique target) needs a reason; that is asked on the model page.
+        if (await Run(async () => await ModelService.DecideAsync(m.Id, r.Id, accept, null), accept ? UiText.Tr("Accepted.") : UiText.Tr("Rejected.")))
+            models = (await ModelService.ListAsync()).ToList();
+    }
+}

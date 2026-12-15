@@ -1,0 +1,717 @@
+using DataEngineering.Application.Connections;
+using DataEngineering.Connectors.Abstractions;
+using DataEngineering.Domain;
+using DataEngineering.Domain.Ai;
+using DataEngineering.Modeling;
+using DataEngineering.Profiling;
+
+namespace DataEngineering.Application.Modeling;
+
+public sealed class ProfilingAppService(
+    IProfileStore profiles,
+    IConnectionRepository connectionStore,
+    ConnectionAppService connections,
+    IConnectorRegistry registry,
+    AccessGuard guard,
+    AuditWriter audit)
+{
+    public static readonly long?[] SampleSizes = [10_000, 100_000, 1_000_000, null];
+
+    public async Task<IReadOnlyList<ObjectProfile>> ListAsync(CancellationToken ct = default)
+    {
+        await guard.RequireAsync(Permission.ViewPipelines, ct);
+        return (await profiles.ListAsync(ct)).OrderByDescending(p => p.ProfiledAt).ToList();
+    }
+
+    public async Task<ObjectProfile> GetAsync(Guid id, CancellationToken ct = default)
+    {
+        await guard.RequireAsync(Permission.ViewPipelines, ct);
+        return await profiles.GetAsync(id, ct) ?? throw new NotFoundException("The profile no longer exists.");
+    }
+
+    /// <summary>Reads each object through its connector (bounded by maxRows) and stores statistics plus key value sets.</summary>
+    public async Task<IReadOnlyList<ObjectProfile>> ProfileAsync(Guid connectionId, IReadOnlyList<string> objectPaths, long? maxRows, CancellationToken ct = default)
+    {
+        var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
+        if (objectPaths.Count == 0) throw new ValidationException("Choose at least one object to profile.");
+        if (objectPaths.Count > 50) throw new ValidationException("Profile at most 50 objects at a time.");
+        var c = await connectionStore.GetAsync(connectionId, ct) ?? throw new NotFoundException("The connection no longer exists.");
+        if (c.IsDisabled || !c.CanRead) throw new ValidationException($"'{c.Name}' is disabled or not a source.");
+        if (!registry.TryGet(c.ConnectorKey, out var connector) || connector is not ISourceConnector source)
+            throw new ValidationException($"The {c.ConnectorKey} connector cannot read data yet.");
+
+        var result = new List<ObjectProfile>();
+        foreach (var path in objectPaths)
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromMinutes(15));
+            try
+            {
+                var ctx = connections.BuildContext(c, TimeSpan.FromMinutes(15));
+                var declared = connector is IDeclaredSchemaSource metadata
+                    ? await metadata.ReadDeclaredSchemaAsync(ctx, path, cts.Token) : null;
+                await using var reader = await source.OpenReaderAsync(ctx, path, new ReadOptions(maxRows), cts.Token);
+                var (profile, sets) = await ProfileEngine.ProfileAsync(reader, maxRows, cts.Token);
+                profile.DeclaredSchema = declared;
+                profile.ConnectionId = c.Id;
+                profile.ConnectionName = c.Name;
+                profile.ConnectorKey = c.ConnectorKey;
+                profile.ObjectPath = path;
+                profile.ProfiledBy = user.UserName;
+                await profiles.SaveAsync(profile, sets, ct);
+                result.Add(profile);
+                await audit.WriteAsync(user.UserName, "profile.run", $"{c.Name} · {path}",
+                    $"{profile.RowsScanned:N0} rows{(profile.IsComplete ? " (complete)" : " (sample)")}, {profile.Columns.Count} columns, {profile.Seconds:N1} s", ct: ct);
+            }
+            catch (Exception ex) when (ex is not AppException && !ct.IsCancellationRequested)
+            {
+                await audit.WriteAsync(user.UserName, "profile.run", $"{c.Name} · {path}", ex.Message, false, ct);
+                throw new ValidationException($"Profiling {path} failed: {ex.Message}");
+            }
+        }
+        return result;
+    }
+}
+
+public sealed record DecisionResult(bool Accepted, string Message);
+
+public sealed record ObjectRef(Guid ConnectionId, string ConnectionName, string Path);
+
+/// <summary>One pipeline a model would generate, before it is saved: the entity it loads, the design, and whether it is that entity's aggregate.</summary>
+public sealed record GeneratedDesign(ModelEntity Entity, PipelineDefinition Design, bool Aggregate);
+
+public sealed class ModelAppService(
+    IModelRepository models,
+    IProfileStore profiles,
+    ProfilingAppService profiling,
+    ISettingsStore settings,
+    ISecretProtector secrets,
+    ILlmAnalyzer analyzer,
+    IServiceProvider services,
+    AccessGuard guard,
+    AuditWriter audit)
+{
+    public const int MinOverrideReason = 10;
+
+    /// <summary>
+    /// Deterministic pipelines from the model: one load per included entity (friendly column names, dimensions
+    /// upserted on their key, facts replaced) and, optionally, a monthly aggregate per fact built from its
+    /// foreign keys, first date column and measures with their chosen aggregation. All are saved as drafts.
+    /// </summary>
+    /// <summary>
+    /// Which tables a shape loads separately and which it merges in. Star: a dimension's parent dimensions (only referenced
+    /// by dimensions) are merged into it. Denormalized ("one wide table"): every dimension a fact references is merged into the fact.
+    /// Anything else (Snowflake, Normalized…): every table on its own.
+    /// </summary>
+    public static (HashSet<Guid> Absorbed, Dictionary<Guid, List<ModelRelationship>> Merges) ShapePlan(DataModel model, ModelStyle shape)
+    {
+        var rels = model.Relationships.Where(r => r.Status == RelationshipStatus.Accepted && r.FromEntityId != r.ToEntityId).ToList();
+        var byId = model.Entities.ToDictionary(e => e.Id);
+        bool Fact(Guid id) => byId.TryGetValue(id, out var e) && e.Role == EntityRole.Fact;
+        var absorbed = new HashSet<Guid>();
+        var merges = new Dictionary<Guid, List<ModelRelationship>>();
+        if (shape == ModelStyle.Star)
+        {
+            foreach (var parent in model.Entities.Where(e => e.Role != EntityRole.Fact))
+            {
+                var refs = rels.Where(r => r.ToEntityId == parent.Id).ToList();
+                if (refs.Count == 0 || refs.Any(r => Fact(r.FromEntityId))) continue;
+                absorbed.Add(parent.Id);
+                foreach (var r in refs) (merges.TryGetValue(r.FromEntityId, out var l) ? l : merges[r.FromEntityId] = []).Add(r);
+            }
+        }
+        else if (shape == ModelStyle.Denormalized)
+        {
+            // One table per fact: every dimension it reaches (directly or through a parent chain such as
+            // Agent → Team) is merged in, and so is a child table with at most one row per fact row
+            // (e.g. one satisfaction survey per interaction), which can be joined without multiplying rows.
+            foreach (var fact in model.Entities.Where(e => e.Role == EntityRole.Fact))
+            {
+                var list = new List<ModelRelationship>();
+                var reached = new HashSet<Guid> { fact.Id };
+                var queue = new Queue<Guid>([fact.Id]);
+                while (queue.Count > 0)
+                {
+                    var at = queue.Dequeue();
+                    foreach (var r in rels.Where(r => r.FromEntityId == at && !Fact(r.ToEntityId) && !absorbed.Contains(r.ToEntityId) && reached.Add(r.ToEntityId)))
+                    { absorbed.Add(r.ToEntityId); list.Add(r); queue.Enqueue(r.ToEntityId); }
+                }
+                foreach (var r in rels.Where(r => r.ToEntityId == fact.Id && !Fact(r.FromEntityId) && !absorbed.Contains(r.FromEntityId) && r.Evidence?.FromUnique == true && reached.Add(r.FromEntityId)))
+                { absorbed.Add(r.FromEntityId); list.Add(r); }
+                if (list.Count > 0) merges[fact.Id] = list;
+            }
+        }
+        return (absorbed, merges);
+    }
+
+    public async Task<IReadOnlyList<Pipelines.SaveResult>> GeneratePipelinesAsync(Guid modelId, Guid targetConnectionId, string schema,
+        bool includeAggregates, CancellationToken ct = default, ModelStyle? shape = null)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        _ = await ((IConnectionRepository)services.GetService(typeof(IConnectionRepository))!).GetAsync(targetConnectionId, ct)
+            ?? throw new ValidationException("Choose a destination connection.");
+        var pipelinesSvc = (Pipelines.PipelineAppService)services.GetService(typeof(Pipelines.PipelineAppService))!;
+        var results = new List<Pipelines.SaveResult>();
+        foreach (var g in await ComposeAsync(model, targetConnectionId, schema, includeAggregates, shape, ct))
+            results.Add(await pipelinesSvc.SaveAsync(g.Design, ct));
+        await audit.WriteAsync(user.UserName, "model.generate-pipelines", model.Name, $"{results.Count} pipelines: {string.Join(", ", results.Select(r => r.Pipeline.Name))}", ct: ct);
+        return results;
+    }
+
+    /// <summary>
+    /// The pipelines <see cref="GeneratePipelinesAsync"/> would save, unsaved, so a design step (Quick load's "Describe the result")
+    /// can draft against the exact columns a table will have. With no destination the write mode falls back to replace.
+    /// </summary>
+    public async Task<IReadOnlyList<GeneratedDesign>> ComposePipelinesAsync(Guid modelId, Guid targetConnectionId, string schema,
+        bool includeAggregates, ModelStyle? shape, CancellationToken ct = default)
+    {
+        var (_, model) = await LoadForEditAsync(modelId, ct);
+        return await ComposeAsync(model, targetConnectionId, schema, includeAggregates, shape, ct);
+    }
+
+    private async Task<List<GeneratedDesign>> ComposeAsync(DataModel model, Guid targetConnectionId, string schema,
+        bool includeAggregates, ModelStyle? shape, CancellationToken ct)
+    {
+        var (absorbed, merges) = ShapePlan(model, shape ?? ModelStyle.Snowflake);
+        var connRepo = (IConnectionRepository)services.GetService(typeof(IConnectionRepository))!;
+        var pipelinesSvc = (Pipelines.PipelineAppService)services.GetService(typeof(Pipelines.PipelineAppService))!;
+        schema = string.IsNullOrWhiteSpace(schema) ? "dbo" : schema.Trim();
+        var targetConn = targetConnectionId == Guid.Empty ? null : await connRepo.GetAsync(targetConnectionId, ct);
+        var registry = (IConnectorRegistry)services.GetService(typeof(IConnectorRegistry))!;
+        var canUpsert = targetConn is not null && registry.TryGet(targetConn.ConnectorKey, out var tc) && tc.Descriptor.Supports(ConnectorCapabilities.Upsert);
+        var canHistory = targetConn is not null && registry.TryGet(targetConn.ConnectorKey, out var th) && th.Descriptor.Supports(ConnectorCapabilities.History);
+        var existingNames = (await pipelinesSvc.ListAsync(ct)).Select(p => p.Pipeline.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string Unique(string n) { var c = n; for (var i = 2; existingNames.Contains(c); i++) c = $"{n} ({i})"; existingNames.Add(c); return c; }
+        static string Table(string prefix, string friendly) => prefix + string.Concat(friendly.Split(' ', '-', '_', '.').Where(w => w.Length > 0).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+
+        var results = new List<GeneratedDesign>();
+        foreach (var e in model.Entities)
+        {
+            if (absorbed.Contains(e.Id)) continue; // merged into the tables that reference it
+            var suggestions = await pipelinesSvc.SuggestColumnsAsync(e.ConnectionId, e.ObjectPath, ct);
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var columns = new List<ColumnMapping>();
+            var profile = await profiles.GetAsync(e.ProfileId, ct);
+            var primaryColumns = profile?.DeclaredSchema?.PrimaryColumns() ?? [];
+            foreach (var sgg in suggestions)
+            {
+                var mc = e.Columns.FirstOrDefault(c => c.SourceName == sgg.Mapping.SourceName);
+                var m = sgg.Mapping;
+                m.Include = mc?.Include ?? true;
+                m.TargetName = DataEngineering.Transformations.TypeInference.SuggestTargetName(mc?.FriendlyName ?? m.SourceName, used);
+                m.IsKey = e.Role != EntityRole.Fact && (primaryColumns.Count > 0
+                    ? primaryColumns.Contains(m.SourceName)
+                    : mc?.Semantic == ColumnSemantic.Identifier && profile?.Columns.FirstOrDefault(c => c.Name == m.SourceName)?.Is(ColumnFlags.PrimaryKeyCandidate) == true);
+                if (m.IsKey) m.Nullable = false;
+                columns.Add(m);
+            }
+            if (primaryColumns.Count > 0 && !primaryColumns.All(k => columns.Any(c => c.Include && c.SourceName == k)))
+                foreach (var column in columns) column.IsKey = false;
+            // Merge related tables in with lookup steps (Star: parent dimensions; one wide table: the fact's dimensions).
+            var mergeSteps = new List<StepDefinition>();
+            // Where each source column ended up in this table, so a chained merge (Agent → Team) can join on a merged-in column.
+            var placed = columns.Where(c => c.Include).ToDictionary(c => (e.Id, c.SourceName), c => c.TargetName);
+            foreach (var r in merges.GetValueOrDefault(e.Id) ?? [])
+            {
+                // Forward: the table refers to the parent. Reverse: a child table refers to this fact, one row per fact row.
+                var reverse = r.ToEntityId == e.Id && shape == ModelStyle.Denormalized;
+                var parent = model.Entities.FirstOrDefault(x => x.Id == (reverse ? r.FromEntityId : r.ToEntityId));
+                var leftName = placed.GetValueOrDefault(reverse ? (e.Id, r.ToColumn) : (r.FromEntityId, r.FromColumn));
+                var rightKey = reverse ? r.FromColumn : r.ToColumn;
+                if (parent is null || leftName is null) continue;
+                var pconn = await connRepo.GetAsync(parent.ConnectionId, ct);
+                var pcols = (await pipelinesSvc.SuggestColumnsAsync(parent.ConnectionId, parent.ObjectPath, ct)).Select(x => x.Mapping).ToList();
+                var foreign = pcols.Select(x => new ForeignColumn(x.SourceName, x.TargetType)).ToList();
+                var bring = pcols.Where(x => x.SourceName != rightKey && (parent.Columns.FirstOrDefault(mc => mc.SourceName == x.SourceName)?.Include ?? true))
+                    .Select(x => new ForeignColumn(x.SourceName, x.TargetType,
+                        DataEngineering.Transformations.TypeInference.SuggestTargetName($"{parent.FriendlyName} {parent.Columns.FirstOrDefault(mc => mc.SourceName == x.SourceName)?.FriendlyName ?? x.SourceName}", used)))
+                    .ToList();
+                foreach (var b in bring) placed[(parent.Id, b.Name)] = b.Alias ?? b.Name;
+                placed[(parent.Id, rightKey)] = leftName;
+                mergeSteps.Add(new StepDefinition
+                {
+                    Kind = StepKind.Lookup, Name = $"Add {parent.FriendlyName}", JoinType = JoinType.Left,
+                    Other = new OtherSource { ConnectionId = parent.ConnectionId, ConnectionName = pconn?.Name ?? "", ConnectorKey = pconn?.ConnectorKey ?? "", ObjectPath = parent.ObjectPath, Columns = foreign },
+                    Keys = [new KeyPair(leftName, rightKey)], BringColumns = bring,
+                });
+            }
+            var prefix = shape == ModelStyle.Denormalized && e.Role == EntityRole.Fact && mergeSteps.Count > 0 ? "Wide_"
+                : e.Role switch { EntityRole.Fact => "Fact_", EntityRole.Bridge => "Bridge_", EntityRole.Reference => "Ref_", _ => "Dim_" };
+            var hasKey = columns.Any(c => c.Include && c.IsKey);
+            var def = new PipelineDefinition
+            {
+                Name = Unique($"{model.Name}: load {e.FriendlyName}"),
+                Description = $"Generated from model '{model.Name}' ({e.Role}, grain: {e.Grain}).",
+                Source = new() { ConnectionId = e.ConnectionId, ObjectPath = e.ObjectPath },
+                Columns = columns,
+                Steps = mergeSteps,
+                Target = new() { ConnectionId = targetConnectionId, Schema = schema, Table = Table(prefix, e.FriendlyName),
+                                 WriteMode = canHistory && hasKey && e.KeepHistory && e.Role == EntityRole.Dimension ? WriteMode.History
+                                     : canUpsert && hasKey && e.Role != EntityRole.Fact ? WriteMode.Upsert : WriteMode.Replace },
+            };
+            results.Add(new(e, def, false));
+
+            if (includeAggregates && e.Role == EntityRole.Fact)
+            {
+                var included = columns.Where(c => c.Include).ToList();
+                string NameOf(string source) => included.First(c => c.SourceName == source).TargetName;
+                var fks = model.Relationships.Where(r => r.FromEntityId == e.Id && r.Status == RelationshipStatus.Accepted).Select(r => r.FromColumn)
+                    .Where(f => included.Any(c => c.SourceName == f)).Distinct().Select(NameOf).ToList();
+                var date = e.Columns.FirstOrDefault(c => c.Include && c.Semantic == ColumnSemantic.Date && included.Any(i => i.SourceName == c.SourceName));
+                var measures = e.Columns.Where(c => c.Include && c.Semantic == ColumnSemantic.Measure && c.Aggregation != AggregationKind.None && included.Any(i => i.SourceName == c.SourceName)).ToList();
+                if (measures.Count == 0 && fks.Count == 0) continue;
+                var steps = new List<StepDefinition>();
+                var groupBy = new List<string>(fks);
+                if (date is not null)
+                {
+                    steps.Add(new StepDefinition { Kind = StepKind.Derive, Name = "Month", OutputColumn = "Month", Expression = $"DATE_TRUNC('month', [{NameOf(date.SourceName)}])", OutputType = new(CanonicalType.Date) });
+                    groupBy.Add("Month");
+                }
+                var aggs = measures.Select(m => new AggregateSpec($"{m.Aggregation}_{NameOf(m.SourceName)}", m.Aggregation switch
+                {
+                    AggregationKind.Avg => AggregateFunction.Avg, AggregationKind.Min => AggregateFunction.Min, AggregationKind.Max => AggregateFunction.Max,
+                    AggregationKind.Count => AggregateFunction.Count, AggregationKind.CountDistinct => AggregateFunction.CountDistinct, _ => AggregateFunction.Sum
+                }, NameOf(m.SourceName))).ToList();
+                aggs.Add(new AggregateSpec("Row_Count", AggregateFunction.Count, null));
+                steps.Add(new StepDefinition { Kind = StepKind.Aggregate, Name = date is null ? "Aggregate" : "Monthly aggregate", Columns = groupBy, Aggregates = aggs });
+                var agg = new PipelineDefinition
+                {
+                    Name = Unique($"{model.Name}: {e.FriendlyName} monthly aggregate"),
+                    Description = $"Generated aggregate of '{e.FriendlyName}' by {string.Join(", ", groupBy)}.",
+                    Source = new() { ConnectionId = e.ConnectionId, ObjectPath = e.ObjectPath },
+                    Columns = columns.Select(c => new ColumnMapping
+                    {
+                        Include = c.Include, SourceName = c.SourceName, SourceType = c.SourceType, TargetName = c.TargetName, TargetType = c.TargetType,
+                        Nullable = c.Nullable, Format = c.Format, Trim = c.Trim, OnError = c.OnError, SourceCanonical = c.SourceCanonical, SourceNullable = c.SourceNullable, SourceLength = c.SourceLength
+                    }).ToList(),
+                    Steps = steps,
+                    Target = new() { ConnectionId = targetConnectionId, Schema = schema, Table = Table("Agg_", e.FriendlyName + (date is null ? "" : " Monthly")), WriteMode = WriteMode.Replace },
+                };
+                results.Add(new(e, agg, true));
+            }
+        }
+        return results;
+    }
+
+    public async Task<IReadOnlyList<DataModel>> ListAsync(CancellationToken ct = default)
+    {
+        await guard.RequireAsync(Permission.ViewPipelines, ct);
+        return (await models.ListAsync(ct)).OrderBy(m => m.Name).ToList();
+    }
+
+    public async Task<DataModel> GetAsync(Guid id, CancellationToken ct = default)
+    {
+        await guard.RequireAsync(Permission.ViewPipelines, ct);
+        return await models.GetAsync(id, ct) ?? throw new NotFoundException("The model no longer exists.");
+    }
+
+    public async Task<bool> LlmConfiguredAsync(CancellationToken ct = default) => (await settings.GetAsync(ct)).Llm.IsConfigured;
+
+    /// <summary>Profiles the chosen objects (or reuses fresh profiles), finds relationships with evidence, and drafts roles and style.</summary>
+    public async Task<DataModel> CreateAsync(string name, string description, IReadOnlyList<ObjectRef> objects,
+        long? maxRows, bool reprofile, CancellationToken ct = default)
+    {
+        var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
+        name = Text.Clean(name);
+        if (name.Length == 0) throw new ValidationException("Model name is required.");
+        if ((await models.ListAsync(ct)).Any(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
+            throw new ValidationException($"A model named '{name}' already exists.");
+
+        if (objects.Count == 0) throw new ValidationException("Add at least one object to the model.");
+        if (objects.Count > 30) throw new ValidationException("A model can start from at most 30 objects.");
+        if (objects.Select(o => o.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != objects.Count)
+            throw new ValidationException("Two chosen objects have the same name; rename one source so entities stay distinguishable.");
+        var objectProfiles = new List<ObjectProfile>();
+        foreach (var group in objects.GroupBy(o => o.ConnectionId))
+        {
+            var toProfile = new List<string>();
+            foreach (var o in group)
+            {
+                var existing = reprofile ? null : await profiles.FindAsync(o.ConnectionId, o.Path, ct);
+                if (existing is null) toProfile.Add(o.Path); else objectProfiles.Add(existing);
+            }
+            if (toProfile.Count > 0) objectProfiles.AddRange(await profiling.ProfileAsync(group.Key, toProfile, maxRows, ct));
+        }
+
+        var model = new DataModel { Name = name, Description = Text.Clean(description), OwnerId = user.Id, OwnerName = user.UserName };
+        var po = new List<ProfiledObject>();
+        foreach (var p in objectProfiles) po.Add(await ProfiledAsync(p, ct));
+        var byPath = new Dictionary<string, ModelEntity>();
+        foreach (var p in objectProfiles)
+        {
+            var e = new ModelEntity
+            {
+                ConnectionId = p.ConnectionId, ObjectPath = p.ObjectPath, ProfileId = p.Id,
+                FriendlyName = ModelAdvisor.FriendlyName(p.ObjectPath),
+            };
+            byPath[p.ObjectPath] = e;
+            model.Entities.Add(e);
+        }
+
+        model.CompositeCandidates = CompositeRelationships.Find(objectProfiles);
+        foreach (var link in model.CompositeCandidates)
+            model.QualityConcerns.Add($"Review a possible composite relationship from {link.Source} to {link.Target}: {string.Join(", ", link.Columns.Select(c => c.Source + " → " + c.Target))}. {link.MatchedTuples}/{link.DistinctTuples} distinct tuples matched.");
+
+        foreach (var cand in RelationshipFinder.Find(po))
+        {
+            model.Relationships.Add(new ModelRelationship
+            {
+                FromEntityId = byPath[cand.From.Name].Id, FromColumn = cand.FromColumn.Name,
+                ToEntityId = byPath[cand.To.Name].Id, ToColumn = cand.ToColumn.Name,
+                Origin = RelationshipOrigin.Profiling, Evidence = cand.Evidence, Confidence = cand.Confidence,
+            });
+        }
+
+        foreach (var p in objectProfiles)
+        {
+            var e = byPath[p.ObjectPath];
+            var outgoing = model.Relationships.Count(r => r.FromEntityId == e.Id);
+            var incoming = model.Relationships.Count(r => r.ToEntityId == e.Id);
+            (e.Role, e.RoleReason) = ModelAdvisor.SuggestRole(p, outgoing, incoming);
+            var pk = p.Columns.FirstOrDefault(c => c.Is(ColumnFlags.PrimaryKeyCandidate) && c.Is(ColumnFlags.Identifier));
+            e.Grain = pk is not null ? $"one row per {pk.Name}" : p.DuplicatePct > 0 ? "no unique key found (duplicate rows present)" : "no single-column key found";
+            if (p.DeclaredSchema?.PrimaryColumns() is { Count: > 0 } primary)
+                e.Grain = "one row per " + string.Join(" + ", primary);
+            else if (pk is null && p.ObservedCompositeKeys.Count == 1)
+                e.Grain = "observed one row per " + string.Join(" + ", p.ObservedCompositeKeys[0]) + " (validate business grain)";
+            var fks = model.Relationships.Where(r => r.FromEntityId == e.Id).Select(r => r.FromColumn).ToHashSet();
+            foreach (var c in p.Columns)
+            {
+                var sem = ModelAdvisor.Semantic(c, fks.Contains(c.Name));
+                e.Columns.Add(new ModelColumn
+                {
+                    SourceName = c.Name, FriendlyName = ModelAdvisor.FriendlyName(c.Name), Semantic = sem,
+                    Aggregation = ModelAdvisor.DefaultAggregation(c, sem), Include = !c.Is(ColumnFlags.Constant),
+                });
+            }
+            foreach (var c in p.Columns)
+            {
+                if (c.NullPct >= 0.5) model.QualityConcerns.Add($"{p.ObjectPath}.{c.Name}: {c.NullPct:P0} empty.");
+                if (c.Unconvertible > 0) model.QualityConcerns.Add($"{p.ObjectPath}.{c.Name}: {c.Unconvertible:N0} values do not convert to {c.Type}.");
+            }
+            if (p.DuplicateRows > 0) model.QualityConcerns.Add($"{p.ObjectPath}: {p.DuplicateRows:N0} fully duplicated rows ({p.DuplicatePct:P1}).");
+        }
+        foreach (var r in model.Relationships.Where(r => r.Evidence is { Orphans: > 0 } ev && ev.Coverage < 1))
+            model.QualityConcerns.Add($"{Describe(model, r)}: {r.Evidence!.Orphans:N0} values have no match ({r.Evidence.Coverage:P1} integrity).");
+
+        foreach (var p in objectProfiles)
+        {
+            var e = byPath[p.ObjectPath];
+            var facts = model.Relationships.Where(r => r.ToEntityId == e.Id).Select(r => model.Entities.First(x => x.Id == r.FromEntityId))
+                .Where(x => x.Role == EntityRole.Fact).Select(x => x.FriendlyName).Distinct().ToList();
+            e.HistoryReason = ModelAdvisor.SuggestHistory(p, e.Role, facts) ?? "";
+        }
+        (model.Style, model.StyleReason) = ModelAdvisor.SuggestStyle(model.Entities, model.Relationships);
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, "model.create", model.Name,
+            $"{model.Entities.Count} entities, {model.Relationships.Count} measured relationships, style {model.Style}", ct: ct);
+        return model;
+    }
+
+    /// <summary>Saves editable design fields only. Relationship decisions go through Accept/Reject so they are evidence-checked and audited.</summary>
+    public async Task<DataModel> SaveDesignAsync(DataModel input, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(input.Id, ct);
+        var name = Text.Clean(input.Name);
+        if (name.Length == 0) throw new ValidationException("Model name is required.");
+        if ((await models.ListAsync(ct)).Any(m => m.Id != model.Id && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
+            throw new ValidationException($"A model named '{name}' already exists.");
+        model.Name = name;
+        model.Description = Text.Clean(input.Description);
+        model.Style = input.Style;
+        foreach (var e in model.Entities)
+        {
+            var src = input.Entities.FirstOrDefault(x => x.Id == e.Id);
+            if (src is null) continue;
+            e.FriendlyName = Text.Clean(src.FriendlyName) is { Length: > 0 } fn ? fn : e.FriendlyName;
+            e.Role = src.Role;
+            e.KeepHistory = src.KeepHistory && src.Role == EntityRole.Dimension;
+            e.Grain = Text.Clean(src.Grain);
+            e.Description = Text.Clean(src.Description);
+            foreach (var c in e.Columns)
+            {
+                var sc = src.Columns.FirstOrDefault(x => x.SourceName == c.SourceName);
+                if (sc is null) continue;
+                c.FriendlyName = Text.Clean(sc.FriendlyName) is { Length: > 0 } cf ? cf : c.FriendlyName;
+                c.Semantic = sc.Semantic;
+                c.Aggregation = sc.Aggregation;
+                c.Include = sc.Include;
+                c.Description = Text.Clean(sc.Description);
+            }
+        }
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, "model.update", model.Name, "design saved", ct: ct);
+        return model;
+    }
+
+    /// <summary>
+    /// Accept needs sufficient deterministic evidence (compatible types, unique target, ≥90% coverage), or an
+    /// explicit override reason that is recorded. An AI suggestion alone is never enough.
+    /// </summary>
+    public async Task<DecisionResult> DecideAsync(Guid modelId, Guid relationshipId, bool accept, string? overrideReason, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        var r = model.Relationships.FirstOrDefault(x => x.Id == relationshipId) ?? throw new NotFoundException("The relationship no longer exists.");
+        var label = Describe(model, r);
+        if (accept)
+        {
+            if (r.Evidence is null || !r.Evidence.TypeCompatible || r.Evidence.Matched == 0)
+                return new(false, "Approval requires compatible columns and observed matching values. Profile both objects or choose different columns.");
+            var sufficient = r.Evidence.Sufficient;
+            overrideReason = Text.Clean(overrideReason);
+            if (!sufficient && overrideReason.Length < MinOverrideReason)
+                return new(false, $"Evidence is insufficient ({r.Evidence.Summary}). Give an override reason of at least 10 characters to accept anyway.");
+            r.Status = RelationshipStatus.Accepted;
+            r.OverrideReason = sufficient ? null : overrideReason;
+        }
+        else
+        {
+            r.Status = RelationshipStatus.Rejected;
+            r.OverrideReason = null;
+        }
+        r.DecidedBy = user.UserName;
+        r.DecidedAt = DateTimeOffset.UtcNow;
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, accept ? "model.relationship-accept" : "model.relationship-reject", model.Name,
+            $"{label}{(r.OverrideReason is null ? "" : $"; OVERRIDE: {r.OverrideReason}")}{(r.Evidence is null ? "; no evidence" : $"; {r.Evidence.Summary}")}", ct: ct);
+        return new(accept, accept ? $"Accepted {label}{(r.OverrideReason is null ? "" : " (override recorded)")}." : $"Rejected {label}.");
+    }
+
+    public async Task<ModelRelationship> AddRelationshipAsync(Guid modelId, Guid fromEntity, string fromColumn, Guid toEntity, string toColumn, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        var from = model.Entities.FirstOrDefault(e => e.Id == fromEntity) ?? throw new ValidationException("Choose the 'from' object.");
+        var to = model.Entities.FirstOrDefault(e => e.Id == toEntity) ?? throw new ValidationException("Choose the 'to' object.");
+        if (from.Columns.All(c => c.SourceName != fromColumn) || to.Columns.All(c => c.SourceName != toColumn))
+            throw new ValidationException("Choose columns that exist on both objects.");
+        if (from.Id == to.Id && fromColumn == toColumn) throw new ValidationException("A column cannot relate to itself.");
+        if (model.Relationships.Any(r => r.FromEntityId == from.Id && r.FromColumn == fromColumn && r.ToEntityId == to.Id && r.ToColumn == toColumn))
+            throw new ValidationException("That relationship already exists.");
+        var rel = new ModelRelationship { FromEntityId = from.Id, FromColumn = fromColumn, ToEntityId = to.Id, ToColumn = toColumn, Origin = RelationshipOrigin.Manual };
+        await ComputeEvidenceAsync(model, rel, ct);
+        model.Relationships.Add(rel);
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, "model.relationship-add", model.Name, $"{Describe(model, rel)}; {rel.Evidence?.Summary ?? "no evidence"}", ct: ct);
+        return rel;
+    }
+
+    /// <summary>Edits the columns of a relationship; evidence is recomputed and the decision reset to Proposed.</summary>
+    public async Task EditRelationshipAsync(Guid modelId, Guid relationshipId, string fromColumn, Guid toEntity, string toColumn, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        var r = model.Relationships.FirstOrDefault(x => x.Id == relationshipId) ?? throw new NotFoundException("The relationship no longer exists.");
+        var from = model.Entities.First(e => e.Id == r.FromEntityId);
+        var to = model.Entities.FirstOrDefault(e => e.Id == toEntity) ?? throw new ValidationException("Choose the 'to' object.");
+        if (from.Columns.All(c => c.SourceName != fromColumn) || to.Columns.All(c => c.SourceName != toColumn))
+            throw new ValidationException("Choose columns that exist on both objects.");
+        var before = Describe(model, r);
+        r.FromColumn = fromColumn; r.ToEntityId = to.Id; r.ToColumn = toColumn;
+        r.Status = RelationshipStatus.Proposed; r.OverrideReason = null; r.DecidedBy = null; r.DecidedAt = null;
+        await ComputeEvidenceAsync(model, r, ct);
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, "model.relationship-edit", model.Name, $"{before} -> {Describe(model, r)}", ct: ct);
+    }
+
+    public async Task DeleteRelationshipAsync(Guid modelId, Guid relationshipId, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        var r = model.Relationships.FirstOrDefault(x => x.Id == relationshipId) ?? throw new NotFoundException("The relationship no longer exists.");
+        if (r.Origin != RelationshipOrigin.Manual) throw new ValidationException("Only manual relationships can be deleted; reject measured or AI ones instead so the decision is kept.");
+        model.Relationships.Remove(r);
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, "model.relationship-delete", model.Name, Describe(model, r), ct: ct);
+    }
+
+    /// <summary>
+    /// Sends the Data Intelligence Package to the configured LLM. Validated suggestions are stored beside
+    /// the current design; nothing is applied until the user applies it. New AI relationships get measured evidence.
+    /// </summary>
+    public async Task<AiAnalysis> AnalyzeWithAiAsync(Guid modelId, bool includeSampleValues, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        var s = await settings.GetAsync(ct);
+        if (!s.Llm.IsConfigured) throw new ValidationException("Configure the local LLM in Admin › LLM Settings first.");
+        var endpoint = new LlmEndpoint(s.Llm.Endpoint, s.Llm.Model, s.Llm.ProtectedApiKey is null ? null : secrets.Unprotect(s.Llm.ProtectedApiKey), TimeSpan.FromSeconds(s.Llm.TimeoutSeconds));
+
+        var objectProfiles = new Dictionary<Guid, ObjectProfile>();
+        foreach (var e in model.Entities)
+            if (await profiles.GetAsync(e.ProfileId, ct) is { } p) objectProfiles[e.Id] = p;
+        var package = BuildPackage(model, objectProfiles, includeSampleValues);
+        var catalog = model.Entities.Where(e => objectProfiles.ContainsKey(e.Id))
+            .Select(e => new KnownObject(e.ObjectPath, objectProfiles[e.Id].Columns.Select(c => c.Name).ToList())).ToList();
+
+        AiAnalysis ai;
+        try { using (GenAi.LlmPurpose.Begin("model recommendation")) ai = await analyzer.AnalyzeAsync(endpoint, package, catalog, ct); }
+        catch (Exception ex) when (ex is not AppException && !ct.IsCancellationRequested)
+        {
+            await audit.WriteAsync(user.UserName, "model.ai-analyze", model.Name, ex.Message, false, ct);
+            throw new ValidationException($"AI analysis failed: {ex.Message}");
+        }
+
+        var byPath = model.Entities.ToDictionary(e => e.ObjectPath);
+        foreach (var t in ai.Tables)
+        {
+            var e = byPath[t.Object];
+            e.AiRole = Enum.Parse<EntityRole>(t.Role);
+            e.AiName = t.BusinessName.Length > 0 ? t.BusinessName : null;
+            e.AiGrain = t.Grain.Length > 0 ? t.Grain : null;
+            e.AiConfidence = t.Confidence;
+            e.AiReasoning = t.Reasoning;
+            if (e.Description.Length == 0 && t.Description.Length > 0) e.Description = t.Description;
+        }
+        foreach (var c in ai.Columns)
+        {
+            var col = byPath[c.Object].Columns.FirstOrDefault(x => x.SourceName == c.Column);
+            if (col is null) continue;
+            col.AiFriendlyName = c.FriendlyName.Length > 0 ? c.FriendlyName : null;
+            col.AiSemantic = Enum.Parse<ColumnSemantic>(c.Semantic);
+            col.AiAggregation = Enum.Parse<AggregationKind>(c.Aggregation);
+            col.AiConfidence = c.Confidence;
+            col.AiReasoning = c.Reasoning;
+        }
+        var added = 0;
+        foreach (var r in ai.Relationships)
+        {
+            var from = byPath[r.FromObject]; var to = byPath[r.ToObject];
+            var existing = model.Relationships.FirstOrDefault(x =>
+                (x.FromEntityId == from.Id && x.FromColumn == r.FromColumn && x.ToEntityId == to.Id && x.ToColumn == r.ToColumn)
+                || (x.FromEntityId == to.Id && x.FromColumn == r.ToColumn && x.ToEntityId == from.Id && x.ToColumn == r.FromColumn));
+            if (existing is not null)
+            {
+                existing.AiConfidence = r.Confidence;
+                existing.AiReasoning = r.Reasoning;
+                continue;
+            }
+            var rel = new ModelRelationship
+            {
+                FromEntityId = from.Id, FromColumn = r.FromColumn, ToEntityId = to.Id, ToColumn = r.ToColumn,
+                Origin = RelationshipOrigin.AI, AiConfidence = r.Confidence, AiReasoning = r.Reasoning,
+            };
+            await ComputeEvidenceAsync(model, rel, ct);
+            model.Relationships.Add(rel);
+            added++;
+        }
+        model.AiStyle = ai.ModelStyle;
+        model.AiStyleReasoning = ai.ModelStyleReasoning;
+        foreach (var q in ai.QualityConcerns) if (!model.QualityConcerns.Contains("AI: " + q)) model.QualityConcerns.Add("AI: " + q);
+        model.AiNotes = ai.ValidationNotes.ToList();
+        model.AiAnalyzedAt = DateTimeOffset.UtcNow;
+        model.AiModel = ai.Model;
+        model.AiSampleValuesShared = includeSampleValues;
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, "model.ai-analyze", model.Name,
+            $"model {ai.Model}, {ai.Seconds:N1} s; {ai.Tables.Count} tables, {ai.Columns.Count} columns, {ai.Relationships.Count} relationships ({added} new); " +
+            $"{ai.ValidationNotes.Count} items dropped by validation; sample values {(includeSampleValues ? "shared" : "withheld")}", ct: ct);
+        return ai;
+    }
+
+    /// <summary>Applies AI names, roles, grains and column semantics at or above the confidence threshold. Relationships are not touched.</summary>
+    public async Task<int> ApplyAiSuggestionsAsync(Guid modelId, double minConfidence, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        var n = 0;
+        foreach (var e in model.Entities.Where(e => e.AiConfidence >= minConfidence))
+        {
+            if (e.AiRole is { } role && role != e.Role) { e.Role = role; e.RoleReason = $"AI ({e.AiConfidence:P0}): {e.AiReasoning}"; n++; }
+            if (e.AiName is { } nm && nm != e.FriendlyName) { e.FriendlyName = nm; n++; }
+            if (e.AiGrain is { } g && g != e.Grain) { e.Grain = g; n++; }
+        }
+        foreach (var c in model.Entities.SelectMany(e => e.Columns).Where(c => c.AiConfidence >= minConfidence))
+        {
+            if (c.AiFriendlyName is { } f && f != c.FriendlyName) { c.FriendlyName = f; n++; }
+            if (c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
+            if (c.AiAggregation is { } a && a != c.Aggregation) { c.Aggregation = a; n++; }
+        }
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        await models.SaveAsync(model, ct);
+        await audit.WriteAsync(user.UserName, "model.ai-apply", model.Name, $"{n} changes at confidence ≥ {minConfidence:P0}", ct: ct);
+        return n;
+    }
+
+    public async Task<DataModel> RecomputeStyleAsync(Guid modelId, CancellationToken ct = default)
+    {
+        var (_, model) = await LoadForEditAsync(modelId, ct);
+        (model.Style, model.StyleReason) = ModelAdvisor.SuggestStyle(model.Entities, model.Relationships);
+        await models.SaveAsync(model, ct);
+        return model;
+    }
+
+    public async Task DeleteAsync(Guid modelId, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(modelId, ct);
+        await models.DeleteAsync(model.Id, ct);
+        await audit.WriteAsync(user.UserName, "model.delete", model.Name, ct: ct);
+    }
+
+    public static DataIntelligencePackage BuildPackage(DataModel model, IReadOnlyDictionary<Guid, ObjectProfile> profilesByEntity, bool includeSamples)
+    {
+        static string Trunc(string s, int n) => s.Length <= n ? s : s[..n] + "…";
+        var objects = model.Entities.Where(e => profilesByEntity.ContainsKey(e.Id)).Take(30).Select(e =>
+        {
+            var p = profilesByEntity[e.Id];
+            var cols = p.Columns.Take(100).Select(c =>
+            {
+                var sensitive = c.Is(ColumnFlags.Sensitive);
+                return new DipColumn(c.Name, c.Type.ToString(), Math.Round(c.NullPct, 4), c.Distinct, c.Unique,
+                    sensitive ? null : c.Min, sensitive ? null : c.Max, c.Mean,
+                    Enum.GetValues<ColumnFlags>().Where(f => f != ColumnFlags.None && c.Is(f)).Select(f => f.ToString()).ToList(),
+                    includeSamples && !sensitive ? c.TopValues.Take(3).Select(v => Trunc(v.Value, 40)).ToList() : null);
+            }).ToList();
+            return new DipObject(p.ObjectPath, p.RowsScanned, p.IsComplete, Math.Round(p.DuplicatePct, 4), cols);
+        }).ToList();
+        var names = model.Entities.ToDictionary(e => e.Id, e => e.ObjectPath);
+        var rels = model.Relationships.Where(r => r.Status != RelationshipStatus.Rejected && r.Evidence is not null)
+            .Select(r => new DipRelationship($"{names[r.FromEntityId]}.{r.FromColumn}", $"{names[r.ToEntityId]}.{r.ToColumn}",
+                r.Evidence!.Coverage, r.Evidence.Cardinality.ToString(), r.Evidence.ToUnique)).ToList();
+        return new("Recommend an analytics model (facts, dimensions, keys, measures, friendly names) for these source objects.", objects, rels, includeSamples);
+    }
+
+    public static string Describe(DataModel m, ModelRelationship r)
+    {
+        var f = m.Entities.FirstOrDefault(e => e.Id == r.FromEntityId)?.ObjectPath ?? "?";
+        var t = m.Entities.FirstOrDefault(e => e.Id == r.ToEntityId)?.ObjectPath ?? "?";
+        return $"{f}.{r.FromColumn} → {t}.{r.ToColumn}";
+    }
+
+    private async Task ComputeEvidenceAsync(DataModel model, ModelRelationship r, CancellationToken ct)
+    {
+        r.Evidence = null;
+        r.Confidence = 0;
+        var from = model.Entities.First(e => e.Id == r.FromEntityId);
+        var to = model.Entities.First(e => e.Id == r.ToEntityId);
+        var fp = await profiles.GetAsync(from.ProfileId, ct);
+        var tp = await profiles.GetAsync(to.ProfileId, ct);
+        var fc = fp?.Columns.FirstOrDefault(c => c.Name == r.FromColumn);
+        var tc = tp?.Columns.FirstOrDefault(c => c.Name == r.ToColumn);
+        if (fp is null || tp is null || fc is null || tc is null || !fc.HasValueSet || !tc.HasValueSet) return;
+        var fs = await profiles.LoadValueSetAsync(fp.Id, fc.Name, ct);
+        var ts = await profiles.LoadValueSetAsync(tp.Id, tc.Name, ct);
+        if (fs is null || ts is null) return;
+        var po = new ProfiledObject(fp, _ => null);
+        var pt = new ProfiledObject(tp, _ => null);
+        r.Evidence = RelationshipFinder.Evidence(fp, fc, fs, tp, tc, ts, RelationshipFinder.NameScore(po, fc, pt, tc));
+        r.Confidence = RelationshipFinder.Score(r.Evidence);
+    }
+
+    private async Task<ProfiledObject> ProfiledAsync(ObjectProfile p, CancellationToken ct)
+    {
+        var sets = new Dictionary<string, ulong[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in p.Columns.Where(c => c.HasValueSet))
+            if (await profiles.LoadValueSetAsync(p.Id, c.Name, ct) is { } set) sets[c.Name] = set;
+        return new(p, col => sets.GetValueOrDefault(col));
+    }
+
+    private async Task<(AppUser User, DataModel Model)> LoadForEditAsync(Guid id, CancellationToken ct)
+    {
+        var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
+        var model = await models.GetAsync(id, ct) ?? throw new NotFoundException("The model no longer exists.");
+        if (model.OwnerId != user.Id && !RolePermissions.Has(user.Role, Permission.ManageAllConnections))
+            throw new AccessDeniedException($"Only the owner ({model.OwnerName}) or an administrator can change '{model.Name}'.");
+        return (user, model);
+    }
+}

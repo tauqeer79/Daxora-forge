@@ -1,0 +1,232 @@
+@page "/overview"
+@inherits AppPage
+@inject OverviewService OverviewService
+@inject DisplayClock Clock
+@inject SchedulerStatus Scheduler
+@inject AttentionService Attention
+
+<PageTitle>Home · Daxora ETL</PageTitle>
+<Notice Text="@Message" Error="MessageIsError" />
+
+@if (view is null)
+{
+    <p class="muted">Loading…</p>
+}
+else
+{
+    var steps = Checklist();
+    var done = steps.Count(s => s.Done);
+    var maxDay = Math.Max(1, view.Trend.Max(d => d.Succeeded + d.Failed + d.Other));
+    var rate = view.Finished7d == 0 ? (double?)null : 100.0 * view.Succeeded7d / view.Finished7d;
+
+    <section class="welcome">
+        <div>
+            <div class="eyebrow">@UiText.Tr(view.Environment) · @Clock.Format(DateTimeOffset.UtcNow, "dddd d MMMM")</div>
+            <h1>@Greeting(), @firstName</h1>
+            <p>@Headline()</p>
+        </div>
+        <div class="quick">
+            @if (canEdit)
+            {
+                <a class="qa qa-main" href="/quick-load"><Icon Name="zap" /><b>@UiText.Tr("Quick load")</b><small>@UiText.Tr("Tables → recommended model → loaded")</small></a>
+                <a class="qa" href="/attention"><Icon Name="bell" /><b>@UiText.Tr("Needs attention") @if (attention.Count > 0) { <span class="pill @(attention.Any(a => a.Level == AttentionLevel.Problem) ? "bad" : "warn")">@attention.Count</span> }</b><small>@UiText.Tr("Failures, stale data, approvals")</small></a>
+                <a class="qa" href="/ask"><Icon Name="sparkles" /><b>@UiText.Tr("Ask your data")</b><small>@UiText.Tr("Plain-English questions")</small></a>
+                <a class="qa" href="/data-sources?new=1"><Icon Name="database" /><b>@UiText.Tr("Add connection")</b><small>@UiText.Tr("Files, SQL Server, Oracle, Dremio")</small></a>
+            }
+            else
+            {
+                <a class="qa" href="/ask"><Icon Name="sparkles" /><b>@UiText.Tr("Ask your data")</b><small>@UiText.Tr("Plain-English questions")</small></a>
+                <a class="qa" href="/runs"><Icon Name="play" /><b>@UiText.Tr("Runs")</b><small>@UiText.Tr("History and progress")</small></a>
+                <a class="qa" href="/lineage"><Icon Name="lineage" /><b>@UiText.Tr("Lineage")</b><small>@UiText.Tr("Where each column comes from")</small></a>
+            }
+        </div>
+    </section>
+
+    <div class="kpis five">
+        <a class="kpi kpi-i" href="/data-sources"><Icon Name="database" Size="20" /><span>@UiText.Tr("Connections")</span><b>@view.EnabledConnections</b><small>@UiText.F("{0} sources · {1} destinations", view.Sources, view.Destinations)</small></a>
+        <a class="kpi kpi-i" href="/pipelines"><Icon Name="flow" Size="20" /><span>@UiText.Tr("Pipelines")</span><b>@view.Pipelines</b><small>@UiText.F("{0} model(s)", view.Models)</small></a>
+        <a class="kpi kpi-i @(rate is < 90 ? "kpi-bad" : "")" href="/runs"><Icon Name="play" Size="20" /><span>@UiText.Tr("Success rate, 7 days")</span><b>@(rate is null ? "—" : $"{rate:0}%")</b><small>@UiText.F("{0} of {1} finished runs", view.Succeeded7d, view.Finished7d)</small></a>
+        <a class="kpi kpi-i" href="/runs"><Icon Name="upload" Size="20" /><span>@UiText.Tr("Rows written, 7 days")</span><b>@Compact(view.RowsWritten7d)</b><small>@UiText.F("{0} queued or running now", view.Running)</small></a>
+        <a class="kpi kpi-i @(view.AgentsRegistered > 0 && view.AgentsOnline == 0 ? "kpi-bad" : "")" href="@(isAdmin ? "/admin/runtime" : "/diagnostics")"><Icon Name="cpu" Size="20" /><span>@UiText.Tr("Runtime agents")</span><b>@view.AgentsOnline / @view.AgentsRegistered</b><small>@UiText.Tr("online / registered")</small></a>
+    </div>
+
+    <div class="two-col">
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Run activity")</h2><span class="legend small"><i class="lg-ok"></i>@UiText.Tr("Succeeded") <i class="lg-bad"></i>@UiText.Tr("Failed") <i class="lg-other"></i>@UiText.Tr("Other")</span></div>
+            <div class="trend" role="img" aria-label="Runs per day for the last 14 days">
+                @foreach (var d in view.Trend)
+                {
+                    var total = d.Succeeded + d.Failed + d.Other;
+                    <div class="tday" title="@d.Day.ToString("ddd d MMM"): @d.Succeeded succeeded, @d.Failed failed, @d.Other other">
+                        <div class="tbar" style="height:@(100 * total / maxDay)%">
+                            @if (d.Failed > 0) { <i class="t-bad" style="flex:@d.Failed"></i> }
+                            @if (d.Other > 0) { <i class="t-other" style="flex:@d.Other"></i> }
+                            @if (d.Succeeded > 0) { <i class="t-ok" style="flex:@d.Succeeded"></i> }
+                        </div>
+                        <small>@d.Day.ToString("dd")</small>
+                    </div>
+                }
+            </div>
+            @if (view.Trend.All(d => d.Succeeded + d.Failed + d.Other == 0)) { <p class="muted small">@UiText.Tr("No runs in the last 14 days.")</p> }
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Recent runs")</h2><a href="/runs">@UiText.Tr("All runs")</a></div>
+            @if (view.RecentRuns.Count == 0)
+            {
+                <p class="muted">@UiText.Tr("Nothing has run yet. Create a pipeline and press Run now.")</p>
+            }
+            else
+            {
+                <ul class="run-list">
+                    @foreach (var r in view.RecentRuns)
+                    {
+                        <li>
+                            <a href="/runs/@r.Id"><b>@r.PipelineName</b><small>v@(r.Version) · @r.Trigger · @Clock.Format(r.QueuedAt, "dd MMM HH:mm")</small></a>
+                            <span class="small muted nowrap">@Compact(r.RowsWritten) @UiText.Tr("rows")</span>
+                            <RunStatusPill Status="r.Status" />
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    <div class="two-col">
+        @if (done < steps.Count)
+        {
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Getting started")</h2><span class="small muted">@UiText.F("{0} of {1} done", done, steps.Count)</span></div>
+            <div class="progress"><i style="width:@(100 * done / Math.Max(1, steps.Count))%"></i></div>
+            <ol class="checklist">
+                @foreach (var s in steps) { <li class="@(s.Done ? "done" : "")"><a href="@s.Href">@UiText.Tr(s.Text)</a></li> }
+            </ol>
+        </section>
+        }
+        else
+        {
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Needs attention")</h2><a href="/attention">@UiText.F("See all ({0})", attention.Count)</a></div>
+            @if (attention.Count == 0 && !attentionLoaded) { <Loading Text="Checking runs, freshness and approvals…" /> }
+            @if (attention.Count == 0 && attentionLoaded) { <p class="ok-text">✓ @UiText.Tr("All good: no failed runs, stale tables or waiting approvals.")</p> }
+            @foreach (var a in attention.Take(6))
+            {
+                <div class="att-row"><span class="dot dot-@(a.Level == AttentionLevel.Problem ? "bad" : "warn")"></span>
+                    <div><b>@UiText.Tr(a.Title)</b> <span class="muted small">@UiText.Tr(a.Area)</span><div class="small muted clip-2">@(a.DetailFormat is { } df ? UiText.Sentence(df, a.DetailArgs) : a.Detail)</div></div>
+                    <a class="btn small @(a.Action == "Fix it" ? "primary" : "ghost")" href="@a.Link">@UiText.Tr(a.Action)</a></div>
+            }
+        </section>
+        }
+
+        <section class="panel">
+            <h2>@UiText.Tr("Platform status")</h2>
+            <dl class="status-list">
+                <dt>@UiText.Tr("Connection tests")</dt><dd>@if (view.FailingConnections > 0) { <StatusPill Ok="false" Text="@UiText.F("{0} failing", view.FailingConnections)" /> } else { @if (view.UntestedConnections > 0) { <StatusPill Kind="warn" Text="@UiText.F("{0} never tested", view.UntestedConnections)" /> } else { <StatusPill Ok="@(view.EnabledConnections > 0 ? true : null)" Text="@UiText.Tr("All passing")" /> } }</dd>
+                <dt>@UiText.Tr("Runtime agents")</dt><dd>@if (view.AgentsRegistered == 0) { <StatusPill Kind="muted" Text="@UiText.Tr("None registered")" /> } else { <StatusPill Ok="@(view.AgentsOnline > 0)" Text="@UiText.F("{0} of {1} online", view.AgentsOnline, view.AgentsRegistered)" /> }</dd>
+                <dt>@UiText.Tr("Scheduler")</dt><dd><StatusPill Ok="Scheduler.IsHealthy" Text="@UiText.Tr(Scheduler.IsHealthy ? (Scheduler.Standby ? "Standby (another instance leads)" : "Running") : "Not running")" /></dd>
+                <dt>@UiText.Tr("Local LLM")</dt><dd><StatusPill Ok="@(view.LlmConfigured ? true : null)" Text="@UiText.Tr(view.LlmConfigured ? "Configured" : "Not configured")" /></dd>
+                <dt>@UiText.Tr("SMTP alerts")</dt><dd><StatusPill Ok="@(view.SmtpConfigured ? true : null)" Text="@UiText.Tr(view.SmtpConfigured ? "Configured" : "Not configured")" /></dd>
+                <dt>@UiText.Tr("Failed runs, 24 h")</dt><dd><StatusPill Ok="@(view.FailedToday == 0)" Text="@view.FailedToday.ToString()" /></dd>
+            </dl>
+            @if (view.ByConnector.Count > 0)
+            {
+                var max = view.ByConnector.Max(x => x.Count);
+                <h3 class="small muted" style="margin-top:14px">@UiText.Tr("Connections by type")</h3>
+                <ul class="bars">
+                    @foreach (var (connector, count) in view.ByConnector)
+                    {
+                        <li><span>@connector</span><i style="width:@(Math.Max(4, 100 * count / max))%"></i><b>@count</b></li>
+                    }
+                </ul>
+            }
+            <p class="muted small">@UiText.Tr("Live checks against each service run from") <a href="/diagnostics">@UiText.Tr("Diagnostics")</a>.</p>
+        </section>
+    </div>
+
+    @if (view.RecentActivity is { Count: > 0 } recent)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Recent activity")</h2><a href="/admin/audit">@UiText.Tr("Full audit trail")</a></div>
+            <table>
+                <thead><tr><th>@UiText.Tr("When") (@Clock.Zone)</th><th>@UiText.Tr("Who")</th><th>@UiText.Tr("Action")</th><th>@UiText.Tr("Target")</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in recent)
+                    {
+                        <tr><td>@Clock.Format(e.At)</td><td>@e.Actor</td><td><code>@e.Action</code></td><td>@e.Target</td><td><StatusPill Ok="e.Success" Text="@UiText.Tr(e.Success ? "OK" : "Failed")" /></td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    OverviewView? view;
+    List<AttentionItem> attention = [];
+    bool attentionLoaded;
+    string firstName = "";
+    bool isAdmin, canEdit;
+
+    record Step(string Text, string Href, bool Done);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null)
+        {
+            var user = (await AuthState).User;
+            var name = user.FindFirst("display_name")?.Value ?? user.Identity?.Name ?? "";
+            firstName = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+            isAdmin = user.Role() == AppRole.Administrator;
+            canEdit = user.Role() is { } r && RolePermissions.Has(r, Permission.ManagePipelines);
+        }
+        await Run(async () => view = await OverviewService.GetAsync());
+        try { attention = (await Attention.ListAsync()).ToList(); } catch (AppException) { attention = []; }
+        attentionLoaded = true;
+    }
+
+    List<Step> Checklist()
+    {
+        var v = view!;
+        var list = new List<Step>
+        {
+            new("Add a source connection", "/data-sources?new=1", v.Connections > 0),
+            new("Test it and discover its objects", "/discovery", v.Connections > 0 && v.UntestedConnections < v.EnabledConnections),
+        };
+        if (isAdmin) list.Add(new("Register and start a Runtime agent", "/admin/runtime", v.AgentsOnline > 0));
+        list.Add(new("Profile a source and design a model", "/profiling", v.Models > 0));
+        list.Add(new("Create a pipeline and run it", "/pipelines/new", v.RecentRuns.Count > 0));
+        if (isAdmin)
+        {
+            list.Add(new("Configure the local LLM", "/admin/llm", v.LlmConfigured));
+            list.Add(new("Configure SMTP alerts", "/admin/email", v.SmtpConfigured));
+        }
+        return list;
+    }
+
+    string Greeting()
+    {
+        var h = int.Parse(Clock.Format(DateTimeOffset.UtcNow, "HH"));
+        return UiText.Tr(h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
+    }
+
+    string Headline()
+    {
+        var v = view!;
+        if (v.FailedToday > 0) return UiText.F("{0} run(s) failed in the last 24 hours. Open Runs to see why and retry.", v.FailedToday);
+        if (v.FailingConnections > 0) return UiText.F("{0} connection test(s) are failing.", v.FailingConnections);
+        if (v.AgentsRegistered > 0 && v.AgentsOnline == 0) return UiText.Tr("No Runtime agent is online, so queued runs will wait.");
+        if (v.Running > 0) return UiText.F("{0} run(s) queued or running now.", v.Running);
+        if (v.Pipelines == 0) return UiText.Tr("Connect a source, profile it and build your first pipeline.");
+        return UiText.Tr("Everything is healthy. Here is what happened recently.");
+    }
+
+    static string Compact(long n) => n switch
+    {
+        >= 1_000_000_000 => $"{n / 1e9:0.#}B",
+        >= 1_000_000 => $"{n / 1e6:0.#}M",
+        >= 10_000 => $"{n / 1e3:0.#}K",
+        _ => n.ToString("N0"),
+    };
+}

@@ -1,0 +1,33 @@
+<span class="type-picker">
+    <select aria-label="@UiText.Tr("Value")" value="@(Value?.Type.ToString() ?? "")" @onchange="Pick" disabled="@Disabled">
+        @if (AllowAuto) { <option value="">Automatic</option> }
+        @foreach (var t in Enum.GetValues<CanonicalType>()) { <option value="@t">@t</option> }
+    </select>
+    @if (Value?.Type == CanonicalType.String)
+    {
+        <input class="num" type="number" placeholder="max" value="@Value.Length" disabled="@Disabled" @onchange="@(e => Set(Value with { Length = Int(e.Value) }))" />
+    }
+    else if (Value?.Type == CanonicalType.Decimal)
+    {
+        <input class="num" type="number" value="@(Value.Precision ?? 18)" disabled="@Disabled" @onchange="@(e => Set(Value with { Precision = Int(e.Value) }))" />
+        <input class="num" type="number" value="@(Value.Scale ?? 2)" disabled="@Disabled" @onchange="@(e => Set(Value with { Scale = Int(e.Value) }))" />
+    }
+</span>
+@code {
+    [Parameter] public ColumnType? Value { get; set; }
+    [Parameter] public EventCallback<ColumnType?> ValueChanged { get; set; }
+    [Parameter] public bool AllowAuto { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    static int? Int(object? v) => int.TryParse(v?.ToString(), out var i) ? i : null;
+
+    async Task Pick(ChangeEventArgs e)
+    {
+        var s = e.Value?.ToString();
+        if (string.IsNullOrEmpty(s)) { await Set(null); return; }
+        var t = Enum.Parse<CanonicalType>(s);
+        await Set(t switch { CanonicalType.String => ColumnType.Text(255), CanonicalType.Decimal => new(t, null, 18, 2), _ => new(t) });
+    }
+
+    async Task Set(ColumnType? v) { Value = v; await ValueChanged.InvokeAsync(v); }
+}

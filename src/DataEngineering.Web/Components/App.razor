@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="@UiText.Lang" dir="@UiText.Dir">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <script src="theme.js?v=1.60.0"></script>
+    <link rel="stylesheet" href="app.css?v=1.60.0" />
+    <link rel="stylesheet" href="intelligence.css?v=1.65.0" />
+    <link rel="stylesheet" href="flow.css?v=2.3.0" />
+    <link rel="icon" type="image/svg+xml" href="img/favicon.svg" />
+    <HeadOutlet @rendermode="PageRenderMode" />
+</head>
+<body>
+    <Routes @rendermode="PageRenderMode" />
+    <script src="lib/echarts/echarts.min.js"></script>
+    <link rel="stylesheet" href="lib/leaflet/leaflet.css" />
+    <script src="lib/leaflet/leaflet.js"></script>
+    <script src="app.js?v=1.60.0"></script>
+    <script src="flow.js?v=2.3.1"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    // The landing page, sign-in and setup are plain HTML forms posted to /auth/*. Rendering them statically means
+    // nothing re-draws the form while the user is typing, so input is never lost.
+    private static readonly string[] StaticPages = ["/login", "/setup", "/pricing"];
+
+    private IComponentRenderMode? PageRenderMode =>
+        HttpContext.Request.Path == "/" || StaticPages.Any(p => HttpContext.Request.Path.StartsWithSegments(p)) ? null : InteractiveServer;
+}

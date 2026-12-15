@@ -1,0 +1,125 @@
+@page "/step-groups"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject StepGroupService Groups
+@inject DisplayClock Clock
+
+<PageTitle>Step groups · Daxora ETL</PageTitle>
+<PageHeader Title="Step groups" Subtitle="Reusable sets of pipeline steps, such as “clean customer data”. Insert a group into any pipeline; when you improve the group, update every pipeline that uses it in one click." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <p class="small muted">@UiText.Tr("To create or change a group: open a pipeline, then use “💾 Save steps as a group” in the steps section. To use one: “📦 Insert step group”.")</p>
+    <div class="inline-form">
+        <input placeholder="@UiText.Tr("Search groups")" @bind="search" @bind:event="oninput" @bind:after="() => page = 1" />
+    </div>
+    @if (groups is null) { <p class="muted"><span class="spinner"></span>@UiText.Tr("Loading…")</p> }
+    else if (Filtered.Count == 0) { <p class="muted">@UiText.Tr("No step groups yet.")</p> }
+    else
+    {
+        <div class="table-scroll"><table class="data">
+            <thead><tr><th>@UiText.Tr("Name")</th><th>@UiText.Tr("Steps")</th><th class="right">@UiText.Tr("Version")</th><th>@UiText.Tr("Updated")</th><th></th></tr></thead>
+            <tbody>@foreach (var g in Pager.Slice(Filtered, page, size))
+            {
+                var gg = g;
+                <tr class="@(selected?.Id == gg.Id ? "selected" : "")">
+                    <td><b>@gg.Name</b>@if (gg.Description.Length > 0) { <div class="small muted">@gg.Description</div> }</td>
+                    <td class="small">@string.Join(" → ", gg.Steps.Select(s => string.IsNullOrWhiteSpace(s.Name) ? s.Kind.ToString() : s.Name))</td>
+                    <td class="right">v@gg.Version</td>
+                    <td class="small">@Clock.Format(gg.UpdatedAt) · @gg.UpdatedBy</td>
+                    <td><button class="btn small" @onclick="() => Open(gg)">@UiText.Tr("Open")</button></td>
+                </tr>
+            }</tbody>
+        </table></div>
+        <Pager Total="Filtered.Count" Page="page" PageChanged="p => page = p" Size="size" SizeChanged_="s => { size = s; page = 1; }" />
+    }
+</section>
+
+@if (selected is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>@selected.Name <span class="chip">v@selected.Version</span></h2>
+            <button class="btn small ghost" @onclick="() => selected = null">✕</button></div>
+        @if (canEdit)
+        {
+            <div class="inline-form wrap">
+                <label>@UiText.Tr("Name")<input @bind="editName" /></label>
+                <label style="flex:1">@UiText.Tr("Description")<input @bind="editDesc" style="width:100%" /></label>
+                <button class="btn" disabled="@Busy" @onclick="SaveDetails">@UiText.Tr("Save")</button>
+                <button class="btn ghost danger" disabled="@Busy" @onclick="Delete">@UiText.Tr("Delete")</button>
+            </div>
+        }
+        <h3 class="small">@UiText.Tr("Steps")</h3>
+        <ol class="small">@foreach (var s in selected.Steps) { <li><b>@(string.IsNullOrWhiteSpace(s.Name) ? s.Kind.ToString() : s.Name)</b> <span class="muted">— @s.Describe()</span></li> }</ol>
+
+        <h3 class="small">@UiText.Tr("Used by")</h3>
+        @if (usages is null) { <p class="muted small"><span class="spinner"></span>@UiText.Tr("Loading…")</p> }
+        else if (usages.Count == 0) { <p class="muted small">@UiText.Tr("No pipeline uses this group yet.")</p> }
+        else
+        {
+            <table class="data compact">
+                <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Uses")</th><th>@UiText.Tr("Status")</th></tr></thead>
+                <tbody>@foreach (var u in usages)
+                {
+                    <tr><td><a href="/pipelines/@u.PipelineId">@u.PipelineName</a></td><td>v@u.UsedVersion</td>
+                        <td>@if (u.Outdated) { <span class="chip warn">@UiText.Tr("update available")</span> } else { <span class="chip ok">@UiText.Tr("up to date")</span> }</td></tr>
+                }</tbody>
+            </table>
+            @if (canEdit && usages.Any(u => u.Outdated))
+            {
+                <p class="small muted">@UiText.Tr("Updating replaces each pipeline's copy of these steps (including any local edits to them) with the latest version, then saves the pipeline as a new version. Pipelines that no longer validate are listed and left unchanged.")</p>
+                <button class="btn primary" disabled="@Busy" @onclick="UpdateAll">@if (Busy) { <span class="spinner"></span> }@UiText.Tr("Update all pipelines to") v@selected.Version</button>
+            }
+            @if (updates is { Count: > 0 })
+            {
+                <ul class="small">@foreach (var r in updates) { <li class="@(r.Ok ? "ok-text" : "bad-text")"><b>@r.PipelineName</b>: @r.Message</li> }</ul>
+            }
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<StepGroup>? groups; StepGroup? selected; IReadOnlyList<StepGroupUsage>? usages; IReadOnlyList<StepGroupUpdate>? updates;
+    string search = "", editName = "", editDesc = ""; int page = 1, size = 25; bool canEdit;
+
+    List<StepGroup> Filtered => (groups ?? []).Where(g => search.Length == 0 || g.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || g.Description.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Load();
+    }
+
+    async Task Load() => await Run(async () => groups = (await Groups.ListAsync()).ToList());
+
+    async Task Open(StepGroup g)
+    {
+        selected = g; editName = g.Name; editDesc = g.Description; usages = null; updates = null;
+        await Run(async () => usages = await Groups.UsagesAsync(g.Id));
+    }
+
+    async Task SaveDetails()
+    {
+        if (selected is null) return;
+        var copy = new StepGroup { Id = selected.Id, ProjectId = selected.ProjectId, Name = editName, Description = editDesc, Steps = selected.Steps };
+        if (await Run(async () => selected = await Groups.SaveAsync(copy))) { Ok(UiText.Tr("Saved.")); await Load(); }
+    }
+
+    async Task Delete()
+    {
+        if (selected is null) return;
+        if (await Run(() => Groups.DeleteAsync(selected.Id))) { Ok(UiText.Tr("Deleted. Pipelines keep their copies of the steps.")); selected = null; await Load(); }
+    }
+
+    async Task UpdateAll()
+    {
+        if (selected is null) return;
+        if (await Run(async () => { updates = await Groups.UpdatePipelinesAsync(selected.Id); usages = await Groups.UsagesAsync(selected.Id); }))
+        {
+            Ok($"{updates!.Count(u => u.Ok)} pipeline(s) updated" + (updates.Any(u => !u.Ok) ? $", {updates.Count(u => !u.Ok)} could not be updated." : "."));
+        }
+    }
+}

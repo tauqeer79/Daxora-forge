@@ -1,0 +1,104 @@
+@page "/run-forms"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject PipelineAppService Pipelines
+@inject RunAppService RunService
+@inject NavigationManager Nav
+
+<PageTitle>Run forms · Daxora ETL</PageTitle>
+<PageHeader Title="Run forms" Subtitle="Run a pipeline by filling in a short form: choose the values (a region, a date range, a threshold) and press Run. No pipeline knowledge needed." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <p class="small muted">@UiText.Tr("Pipelines appear here when their designer adds inputs under “📝 Run form (inputs)”.")</p>
+    <div class="inline-form"><input placeholder="@UiText.Tr("Search")" @bind="search" @bind:event="oninput" @bind:after="() => page = 1" /></div>
+    @if (forms is null) { <p class="muted"><span class="spinner"></span>@UiText.Tr("Loading…")</p> }
+    else if (Filtered.Count == 0) { <p class="muted">@UiText.Tr("No run forms yet.")</p> }
+    else
+    {
+        <div class="table-scroll"><table class="data">
+            <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Asks for")</th><th>@UiText.Tr("Last run")</th><th></th></tr></thead>
+            <tbody>@foreach (var f in Pager.Slice(Filtered, page, size))
+            {
+                var ff = f;
+                <tr class="@(picked?.Pipeline.Id == ff.Pipeline.Id ? "selected" : "")">
+                    <td><b>@ff.Pipeline.Name</b>@if (ff.Pipeline.Description.Length > 0) { <div class="small muted">@ff.Pipeline.Description</div> }</td>
+                    <td class="small">@string.Join(", ", ff.Pipeline.Inputs.Select(i => string.IsNullOrWhiteSpace(i.Label) ? i.Name : i.Label))</td>
+                    <td class="small">@(ff.LastRun is { } lr ? $"{lr.Status} · {lr.QueuedAt:yyyy-MM-dd HH:mm}" : "—")</td>
+                    <td><button class="btn small primary" @onclick="() => Pick(ff)">@UiText.Tr("Open form")</button></td>
+                </tr>
+            }</tbody>
+        </table></div>
+        <Pager Total="Filtered.Count" Page="page" PageChanged="p => page = p" Size="size" SizeChanged_="s => { size = s; page = 1; }" />
+    }
+</section>
+
+@if (picked is not null)
+{
+    <section class="panel run-form">
+        <div class="panel-head"><h2>@picked.Pipeline.Name</h2><button class="btn small ghost" @onclick="() => picked = null">✕</button></div>
+        <div class="form-grid">
+            @foreach (var inp in picked.Pipeline.Inputs)
+            {
+                var i = inp;
+                <label>@(string.IsNullOrWhiteSpace(i.Label) ? i.Name : i.Label)@(i.Required ? " *" : "")
+                    @switch (i.Type)
+                    {
+                        case RunInputType.Choice:
+                            <select value="@Val(i)" @onchange="e => values[i.Name] = e.Value?.ToString() ?? string.Empty">
+                                @if (!i.Required) { <option value="">@UiText.Tr("(any)")</option> }
+                                @foreach (var c in i.Choices) { <option value="@c">@c</option> }
+                            </select>
+                            break;
+                        case RunInputType.Date:
+                            <input type="date" value="@Val(i)" @onchange="e => values[i.Name] = e.Value?.ToString() ?? string.Empty" />
+                            break;
+                        case RunInputType.Number:
+                            <input type="number" step="any" value="@Val(i)" @onchange="e => values[i.Name] = e.Value?.ToString() ?? string.Empty" />
+                            break;
+                        default:
+                            <input value="@Val(i)" @onchange="e => values[i.Name] = e.Value?.ToString() ?? string.Empty" />
+                            break;
+                    }
+                    @if (!string.IsNullOrWhiteSpace(i.Help)) { <small class="muted">@i.Help</small> }
+                </label>
+            }
+        </div>
+        @if (canRun)
+        {
+            <button class="btn primary" disabled="@Busy" @onclick="RunIt">@if (Busy) { <span class="spinner"></span> }▶ @UiText.Tr("Run")</button>
+        }
+        else { <p class="small muted">@UiText.Tr("Your role cannot run pipelines. Ask an administrator for the Run pipelines permission.")</p> }
+    </section>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<PipelineSummary>? forms; PipelineSummary? picked;
+    Dictionary<string, string> values = new(StringComparer.OrdinalIgnoreCase);
+    string search = ""; int page = 1, size = 25; bool canRun;
+
+    List<PipelineSummary> Filtered => (forms ?? []).Where(f => search.Length == 0 || f.Pipeline.Name.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+    string Val(RunInput i) => values.TryGetValue(i.Name, out var v) ? v : i.Default ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canRun = RolePermissions.Has(r, Permission.RunPipelines);
+        await Run(async () => forms = (await Pipelines.ListAsync()).Where(p => p.Pipeline.Inputs.Count > 0 && !p.Pipeline.IsDisabled)
+            .OrderBy(p => p.Pipeline.Name, StringComparer.OrdinalIgnoreCase).ToList());
+    }
+
+    void Pick(PipelineSummary f)
+    {
+        picked = f;
+        values = f.Pipeline.Inputs.ToDictionary(i => i.Name, i => i.Default ?? "", StringComparer.OrdinalIgnoreCase);
+    }
+
+    async Task RunIt()
+    {
+        if (picked is null) return;
+        RunNowResult? r = null;
+        if (await Run(async () => r = await RunService.RunNowAsync(picked.Pipeline.Id, values)))
+            Nav.NavigateTo($"/runs/{r!.Run.Id}{(r.Warning is null ? "" : "?noagent=1")}");
+    }
+}

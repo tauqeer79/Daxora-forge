@@ -1,0 +1,113 @@
+using DataEngineering.Application.Connections;
+using DataEngineering.Application.Modeling;
+using DataEngineering.Application.Pipelines;
+using DataEngineering.Application.Platform;
+using DataEngineering.Application.Security;
+using DataEngineering.Connectors;
+using DataEngineering.Connectors.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DataEngineering.Application;
+
+public static class ApplicationRegistration
+{
+    public static IServiceCollection AddDataEngineeringApplication(this IServiceCollection services)
+    {
+        foreach (var connector in BuiltInConnectors.Create())
+            services.AddSingleton(connector);
+        services.AddSingleton<IConnectorRegistry, ConnectorRegistry>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IMailLocalizer, EnglishMail>(services);
+
+        services.AddScoped<AccessGuard>();
+        services.AddScoped<GenAi.LlmGateway>();
+        services.AddScoped<ILlmChat>(sp => sp.GetRequiredService<GenAi.LlmGateway>());
+        services.AddScoped<ILlmEmbeddings>(sp => sp.GetRequiredService<GenAi.LlmGateway>());
+        services.AddScoped<GenAi.PromptStudioService>();
+        services.AddScoped<Operations.AggregateLayerService>();
+        services.AddSingleton<Collaboration.IGitCli, Collaboration.GitCli>();
+        services.AddScoped<Collaboration.GitService>();
+        services.AddScoped<Collaboration.DiscussionService>();
+        services.AddScoped<Collaboration.PluginService>();
+        services.AddScoped<GenAi.KnowledgeService>();
+        services.AddScoped<GenAi.AiUsageService>();
+        services.AddScoped<AuditWriter>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<Security.IdentityAdminService>();
+        services.AddScoped<Security.ScimService>();
+        services.AddScoped<Governance.LineageExportService>();
+        services.AddScoped<UserAppService>();
+        services.AddScoped<ConnectionAppService>();
+        services.AddScoped<SettingsAppService>();
+        services.AddScoped<AuditAppService>();
+        services.AddScoped<OverviewService>();
+        services.AddScoped<DiagnosticsService>();
+        services.AddScoped<PipelineAppService>();
+        services.AddScoped<PipelineAssistant>();
+        services.AddScoped<StepAssistant>();
+        services.AddScoped<ResultAssistant>();
+        services.AddScoped<AggregateAssistant>();
+        services.AddScoped<RunAppService>();
+        services.AddScoped<ExecutionPlanner>();
+        services.AddScoped<PipelineAdvisor>();
+        services.AddScoped<AgentAppService>();
+        services.AddScoped<AgentGateway>();
+        services.AddScoped<ProfilingAppService>();
+        services.AddScoped<ModelAppService>();
+        services.AddScoped<Operations.RunAlerts>();
+        services.AddScoped<Operations.NotificationAppService>();
+        services.AddScoped<Operations.ScheduleAppService>();
+        services.AddScoped<Operations.ScheduleRunner>();
+        services.AddScoped<Operations.ScenarioRunner>();
+        services.AddScoped<Operations.ScenarioAppService>();
+        services.AddScoped<Operations.PipelineNotificationService>();
+        services.AddScoped<Operations.FreshnessService>();
+        services.AddScoped<Operations.DesignRepoService>();
+        services.AddScoped<Governance.ImpactService>();
+        services.AddScoped<Governance.AskService>();
+        services.AddScoped<Governance.FlowGraphService>();
+        services.AddScoped<Governance.FlowViewService>();
+        services.AddScoped<Governance.FlowExplainer>();
+        services.AddScoped<Governance.ChartService>();
+        services.AddScoped<Governance.DashboardMailService>();
+        services.AddScoped<Connections.WriteSelfTestService>();
+        services.AddScoped<Operations.BiCatalogService>();
+        services.AddScoped<Operations.CostService>();
+        services.AddScoped<Operations.ValidationService>();
+        services.AddScoped<Governance.ComplianceService>();
+        services.AddScoped<Governance.SensitiveDataService>();
+        services.AddScoped<Platform.ProjectService>();
+        services.AddScoped<Operations.BackfillAppService>();
+        services.AddScoped<Code.CodeLibraryService>();
+        services.AddScoped<Code.NotebookService>();
+        services.AddScoped<Pipelines.StepGroupService>();
+        services.AddScoped<Pipelines.AutoLoadService>();
+        services.AddScoped<Platform.ProjectStartService>();
+        services.AddScoped<Platform.GuidedService>();
+        services.AddScoped<Platform.CopilotService>();
+        services.AddScoped<Pipelines.RunFixService>();
+        services.AddScoped<Intelligence.ProjectIntelligenceService>();
+        services.AddScoped<Operations.IScheduledTask>(sp => sp.GetRequiredService<Intelligence.ProjectIntelligenceService>());
+        services.AddScoped<Operations.IAttentionSource>(sp => sp.GetRequiredService<Intelligence.ProjectIntelligenceService>());
+        services.AddScoped<Operations.AttentionService>();
+        services.AddScoped<Operations.RecommendationService>();
+        services.AddSingleton<Operations.ChangeStreamStatus>();
+        services.AddScoped<Pipelines.StreamService>();
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton(services, Operations.InstanceIdentity.Current(""));
+        services.AddScoped<Operations.WebInstanceService>();
+        services.AddScoped<Operations.ChangeStreamService>();
+        services.AddScoped<Operations.DeploymentAppService>();
+        services.AddScoped<Operations.TriggerAppService>();
+        services.AddScoped<Operations.MonitoringService>();
+        services.AddSingleton<Operations.SchedulerStatus>();
+        services.AddScoped<Governance.QualityAppService>();
+        services.AddScoped<Governance.DriftAppService>();
+        services.AddScoped<Governance.ContractService>();
+        services.AddScoped<Governance.DataProductService>();
+        services.AddScoped<Governance.FeatureStoreService>();
+        services.AddScoped<Pipelines.PipelineDebugger>();
+        services.AddScoped<Governance.VirtualViewService>();
+        services.AddScoped<Governance.CatalogAppService>();
+        services.AddHostedService<RunLeaseSweeper>();
+        return services;
+    }
+}

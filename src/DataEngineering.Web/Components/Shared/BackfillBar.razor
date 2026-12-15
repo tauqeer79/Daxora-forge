@@ -1,0 +1,10 @@
+@using DataEngineering.Application.Operations
+@* Progress of a backfill: succeeded, running, failed and waiting partitions as one bar. *@
+@{
+    var total = Math.Max(1, View.Partitions.Count);
+    var queued = View.Partitions.Count - View.Done - View.Running - View.Failed;
+}
+<div class="bf-bar" title="@View.Done done, @View.Running running, @View.Failed failed, @queued waiting">
+    <i class="ok" style="width:@(100.0 * View.Done / total)%"></i><i class="run" style="width:@(100.0 * View.Running / total)%"></i><i class="bad" style="width:@(100.0 * View.Failed / total)%"></i>
+</div>
+@code { [Parameter, EditorRequired] public BackfillView View { get; set; } = default!; }

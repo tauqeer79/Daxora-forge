@@ -1,0 +1,60 @@
+@page "/admin/plugins"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@using DataEngineering.Application.Collaboration
+@inject PluginService Plugins
+@inject DisplayClock Clock
+
+<PageTitle>@UiText.Tr("Plugins · Daxora ETL")</PageTitle>
+<PageHeader Title="Plugins" Subtitle="Reusable step templates and Python modules packaged as a zip (plugin.json + python/lib_*.py). Templates insert ordinary steps that are checked like any other; modules run only inside guarded Python steps. No plugin code runs in the server." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <h2>@UiText.Tr("Install or upgrade")</h2>
+    <InputFile OnChange="Install" accept=".zip" disabled="@Busy" aria-label="@UiText.Tr("Plugin file (.zip)")" />
+    <p class="muted small">@UiText.Tr("A plugin with the same id is upgraded in place. The sample") <code>deploy/plugins/uae-data-kit.zip</code> @UiText.Tr("adds date parts with Sunday weeks, VAT, UAE phone clean-up, required fields and a") <code>lib_uae</code> @UiText.Tr("Python module.")</p>
+</section>
+
+@foreach (var p in plugins)
+{
+    var pp = p;
+    <section class="panel">
+        <div class="panel-head"><h2>@pp.Name <span class="muted small">@pp.PluginId · v@(pp.Version)@(pp.Author.Length > 0 ? " · " + pp.Author : "")</span></h2>
+            <div class="actions" style="margin:0">
+                <StatusPill Kind="@(pp.Enabled ? "ok" : "muted")" Text="@(pp.Enabled ? "Enabled" : "Disabled")" />
+                <button class="btn small" disabled="@Busy" @onclick="() => Toggle(pp)">@(pp.Enabled ? "Disable" : "Enable")</button>
+                @if (confirm == pp.Id) { <button class="btn small danger" @onclick="() => Uninstall(pp)">@UiText.Tr("Confirm uninstall")</button> } else { <button class="btn small ghost" @onclick="() => confirm = pp.Id">@UiText.Tr("Uninstall")</button> }
+            </div></div>
+        <p class="small">@pp.Description</p>
+        <p class="small muted">Installed by @pp.InstalledBy · @Clock.Format(pp.InstalledAt, "dd MMM yyyy HH:mm") · sha256 <code>@pp.Sha256[..16]…</code></p>
+        @if (pp.Steps.Count > 0)
+        {
+            <table class="data compact"><thead><tr><th>@UiText.Tr("Step template")</th><th>@UiText.Tr("Parameters")</th></tr></thead>
+                <tbody>@foreach (var t in pp.Steps) { <tr><td><b>@t.Name</b><div class="muted small">@t.Description</div></td><td class="small">@string.Join(", ", t.Params.Select(x => $"{x.Label} ({x.Type})"))</td></tr> }</tbody></table>
+        }
+        @if (pp.PythonModules.Count > 0) { <p class="small">Python modules (shared library): @foreach (var m in pp.PythonModules.Keys) { <code>@m</code> } </p> }
+    </section>
+}
+
+@code {
+    List<Plugin> plugins = [];
+    Guid? confirm;
+    protected override async Task OnInitializedAsync() { await Clock.InitAsync(); await Load(); }
+    async Task Load() => await Run(async () => plugins = (await Plugins.ListAsync()).ToList());
+
+    async Task Install(InputFileChangeEventArgs e)
+    {
+        Plugin? p = null;
+        if (await Run(async () =>
+        {
+            await using var s = e.File.OpenReadStream(PluginService.MaxZipBytes + 1);
+            using var ms = new MemoryStream();
+            await s.CopyToAsync(ms);
+            p = await Plugins.InstallAsync(ms.ToArray());
+        }))
+        { await Load(); Ok($"Installed {p!.Name} {p.Version}: {p.Steps.Count} step template(s), {p.PythonModules.Count} module(s)."); }
+    }
+
+    async Task Toggle(Plugin p) { if (await Run(() => Plugins.SetEnabledAsync(p.Id, !p.Enabled))) await Load(); }
+    async Task Uninstall(Plugin p) { if (await Run(() => Plugins.UninstallAsync(p.Id), $"Uninstalled {p.Name}. Pipelines keep the steps they were saved with.")) { confirm = null; var m = Message; await Load(); Ok(m!); } }
+}

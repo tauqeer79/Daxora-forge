@@ -1,0 +1,149 @@
+@page "/discovery"
+@inherits AppPage
+@inject DisplayClock Clock
+@inject ConnectionAppService Connections
+@inject DataEngineering.Application.Pipelines.PipelineAppService Pipelines
+@inject DataEngineering.Application.Governance.SensitiveDataService Sensitive
+
+<PageTitle>Discovery · Daxora ETL</PageTitle>
+<PageHeader Title="Explore sources" Subtitle="Pick a connection to see what it contains.">
+    <Help>Choose a connection and click <b>Refresh</b> to list its tables, views, sheets or files. Click a row, then <b>Preview</b> to see sample rows, <b>Profile objects</b> to measure quality, or <b>New pipeline</b> to start loading it.</Help>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <div class="toolbar">
+        <select @bind="selectedId" aria-label="Source connection">
+            <option value="">Select a source connection</option>
+            @foreach (var c in sources) { <option value="@c.Id">@c.Display</option> }
+        </select>
+        @if (canDiscover)
+        {
+            <button class="btn primary" disabled="@(Busy || selectedId.Length == 0)" @onclick="Discover">@(Busy ? "Discovering…" : result is null ? "Discover objects" : "Refresh")</button>
+        }
+        else
+        {
+            <span class="muted small">Your role can view connections but not query them. Discovery needs Operator, Data Engineer or Administrator.</span>
+        }
+        <span class="push"></span>
+        <button class="btn" disabled="@(Busy || selectedObject is null || !CanPreview)" title="@(CanPreview ? "Show the first 100 rows of the selected object" : "This connector cannot read data yet")" @onclick="Preview">Preview@(selectedObject is null ? "" : $" {selectedObject.Name}")</button>
+        <a class="btn" href="/profiling">Profile objects</a>
+        <a class="btn" href="/pipelines/new">New pipeline</a>
+    </div>
+    @if (sources.Count == 0 && !Ready) { <Loading /> }
+    @if (sources.Count == 0 && Ready)
+    {
+        <EmptyState Icon="plug" Title="No sources to explore" Text="Add a database, API or file connection first."><a class="btn primary" href="/data-sources?new=1"><Icon Name="plus" Size="16" /> Add a connection</a></EmptyState>
+    }
+    else if (Selected is { } sel)
+    {
+        <div class="with-badge"><ConnectorBadge Key="@sel.ConnectorKey" /><div><b>@sel.Name</b><div class="muted small">@sel.ConnectorName · owner @sel.OwnerName@if (sel.Settings.TryGetValue("originalName", out var fileName)) { <text> · 📄 @fileName</text>@if (sel.Settings.TryGetValue("uploadedAt", out var up) && DateTimeOffset.TryParse(up, out var upAt)) { <text> · @UiText.F("uploaded {0}", Clock.Format(upAt))</text> } }</div></div><CapabilityList Capabilities="sel.Capabilities" /></div>
+    }
+</section>
+
+@if (result is null && sources.Count > 0)
+{
+    <section class="panel"><EmptyState Icon="search" Title="Pick a connection to explore" Text="Choose a source above and click Discover objects. You will see its tables, sheets or files with row counts." /></section>
+}
+@if (result is not null)
+{
+    <section class="panel">
+        <div class="toolbar">
+            <input type="search" placeholder="Search names" @bind="search" @bind:event="oninput" />
+            <select aria-label="@UiText.Tr("Kind")" @bind="kindFilter">
+                <option value="">All kinds</option>
+                @foreach (var k in result.Objects.Select(o => o.Kind).Distinct().Order()) { <option value="@k">@k</option> }
+            </select>
+            @if (containers.Count > 1)
+            {
+                <select aria-label="@UiText.Tr("Container")" @bind="containerFilter">
+                    <option value="">All schemas (@containers.Count)</option>
+                    @foreach (var c in containers) { <option value="@c">@c</option> }
+                </select>
+            }
+            <span class="muted small push">@Filtered.Count() of @result.Objects.Count objects@(result.Truncated ? $" (first {ConnectorLimits.MaxDiscoveredObjects:N0} only; narrow the schema filter on the connection)" : "")</span>
+        </div>
+        @if (result.Note is not null) { <p class="muted small">@result.Note</p> }
+        <table class="data">
+            <thead><tr><th>Name</th><th>Schema / container</th><th>Kind</th><th class="right">Rows</th><th class="right">Columns</th></tr></thead>
+            <tbody>
+                @foreach (var o in Filtered.Take(pageSize))
+                {
+                    var obj = o;
+                    <tr class="selectable @(selectedObject == obj ? "selected" : "")" @onclick="() => Select(obj)"><td><b>@o.Name</b></td><td>@(o.Container ?? "—")</td><td>@o.Kind</td>
+                        <td class="right">@(o.RowCount?.ToString("N0") ?? "—")</td><td class="right">@(o.ColumnCount?.ToString() ?? "—")</td></tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Filtered.Count() > pageSize)
+        {
+            <button class="btn" @onclick="() => pageSize += 500">Show 500 more</button>
+        }
+    </section>
+}
+
+@if (preview is not null && selectedObject is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Preview · @selectedObject.Path</h2><button class="btn small ghost" @onclick="() => preview = null">Close</button></div>
+        @if (masked.Count > 0) { <p class="mask-note small">🔒 Values of @string.Join(", ", masked) are hidden. Ask an administrator for "can see sensitive data" access.</p> }
+        <PreviewTable Data="preview" />
+    </section>
+}
+
+@code {
+    CatalogObject? selectedObject;
+    PreviewResult? preview;
+    IReadOnlyList<string> masked = [];
+
+    bool CanPreview => Selected?.Capabilities.HasFlag(ConnectorCapabilities.Read) == true;
+
+    void Select(CatalogObject o) { selectedObject = o; preview = null; }
+
+    async Task Preview()
+    {
+        if (Selected is not { } sel || selectedObject is null) return;
+        await Run(async () => (preview, masked) = await Sensitive.ApplyAsync(sel.Id, selectedObject.Path, await Pipelines.PreviewAsync(sel.Id, selectedObject.Path)));
+    }
+
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "connection")] public Guid? Preselect { get; set; }
+
+    List<ConnectionView> sources = [];
+    string selectedId = "", search = "", kindFilter = "", containerFilter = "";
+    bool canDiscover;
+    int pageSize = 500;
+    DiscoveryResult? result;
+    List<string> containers = [];
+
+    ConnectionView? Selected => Guid.TryParse(selectedId, out var id) ? sources.FirstOrDefault(s => s.Id == id) : null;
+
+    IEnumerable<CatalogObject> Filtered => (result?.Objects ?? []).Where(o =>
+        (kindFilter == "" || o.Kind == kindFilter)
+        && (containerFilter == "" || o.Container == containerFilter)
+        && (search.Length == 0 || o.Path.Contains(search, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null) canDiscover = (await AuthState).User.Can(Permission.TestConnections);
+        await Run(async () => sources = (await Connections.ListSourcesAsync()).ToList());
+        if (Preselect is Guid id && sources.Any(s => s.Id == id)) selectedId = id.ToString();
+    }
+
+    async Task Discover()
+    {
+        if (Selected is not { } sel) return;
+        result = null;
+        selectedObject = null;
+        preview = null;
+        search = kindFilter = containerFilter = "";
+        pageSize = 500;
+        await Run(async () =>
+        {
+            result = await Connections.DiscoverAsync(sel.Id);
+            containers = result.Objects.Select(o => o.Container).OfType<string>().Distinct().Order().ToList();
+        });
+        if (result is not null) Ok($"Found {result.Objects.Count:N0} objects in {sel.Name}.");
+    }
+}

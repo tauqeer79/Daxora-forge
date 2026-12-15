@@ -1,0 +1,44 @@
+@* What a run measured, stage by stage: where each stage ran, its rows, its time and the memory it held. *@
+@using DataEngineering.Application.Pipelines
+<section class="panel">
+    <div class="panel-head"><h2>@UiText.Tr("Execution plan") <small class="muted">@UiText.Tr("measured by the agent")</small></h2>
+        <span class="small muted">@RunMetricsSummary.Secs(Metrics.TotalSeconds) · @UiText.Tr("ran on") @UiText.Tr(Metrics.ExecutionLocation)</span></div>
+    <ul class="plan-summary">@foreach (var line in RunMetricsSummary.Explain(Run, Metrics)) { <li>@line</li> }</ul>
+    <table class="data plan">
+        <thead><tr><th>@UiText.Tr("Stage")</th><th>@UiText.Tr("Where")</th><th class="right">@UiText.Tr("Rows in")</th><th class="right">@UiText.Tr("Rows out")</th>
+            <th class="right">@UiText.Tr("Time")</th><th class="plan-share"></th><th class="right">@UiText.Tr("Held in memory")</th><th>@UiText.Tr("Note")</th></tr></thead>
+        <tbody>
+            @foreach (var s in Metrics.Stages)
+            {
+                <tr class="@(s.Kind == "Failed" ? "bad-text" : "")">
+                    <td>@s.Name <span class="chip">@UiText.Tr(s.Kind)</span></td>
+                    <td class="small">@UiText.Tr(s.Location)</td>
+                    <td class="right">@(s.Kind is "Prepare" or "Commit" ? "" : s.RowsIn.ToString("N0"))</td>
+                    <td class="right">@(s.Kind == "Prepare" ? "" : s.RowsOut.ToString("N0"))@if (s.RowsRejected > 0) { <div class="small warn-text">@UiText.F("{0} rejected", s.RowsRejected.ToString("N0"))</div> }</td>
+                    <td class="right">@RunMetricsSummary.Secs(s.Seconds)</td>
+                    <td class="plan-share"><span class="bar" style="--w:@Share(s)%"></span></td>
+                    <td class="right">@(s.HeldRows > 0 ? s.HeldRows.ToString("N0") + " " + UiText.Tr("rows") : "")</td>
+                    <td class="small muted">@s.Note</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <dl class="status-list plan-facts">
+        <dt>@UiText.Tr("Data read")</dt><dd>≈ @RunMetricsSummary.Bytes(Metrics.BytesReadEstimate) <span class="muted small">@UiText.Tr("estimated from the values (text as UTF-16, 8 bytes per number or date)")</span></dd>
+        @if (Metrics.BytesWrittenEstimate > 0)
+        {
+            <dt>@UiText.Tr("Data written")</dt><dd>≈ @RunMetricsSummary.Bytes(Metrics.BytesWrittenEstimate)</dd>
+        }
+        <dt>@UiText.Tr("Agent memory")</dt><dd>@UiText.F("{0} MB peak", Metrics.AgentPeakMemoryMb.ToString("N0")) <span class="muted small">@UiText.F("whole agent process; {0} CPU cores, {1} MB available", Metrics.AgentProcessors, Metrics.AgentMemoryMb.ToString("N0"))</span></dd>
+        @if (Metrics.BatchSize > 0 && Metrics.ExecutionLocation == "Agent")
+        {
+            <dt>@UiText.Tr("Batches")</dt><dd>@UiText.F("{0} of up to {1} rows", Metrics.Batches.ToString("N0"), Metrics.BatchSize.ToString("N0"))</dd>
+        }
+    </dl>
+    <p class="small muted">@UiText.Tr("Times are measured on the agent. Reading, the steps and writing run at the same time, so their times overlap and add up to more than the run.")</p>
+</section>
+@code {
+    [Parameter, EditorRequired] public RunRecord Run { get; set; } = default!;
+    [Parameter, EditorRequired] public RunMetrics Metrics { get; set; } = default!;
+    int Share(StageMetric s) => Metrics.TotalSeconds <= 0 ? 0 : (int)Math.Round(Math.Clamp(s.Seconds / Metrics.TotalSeconds, 0, 1) * 100);
+}

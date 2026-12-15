@@ -1,0 +1,45 @@
+@inject NavigationManager Nav
+@* Page title with an icon, a one-line subtitle, optional "How it works" help, and the journey bar on data-flow pages. *@
+<div class="page-head">
+    <div class="ph-title">
+        @if (PageIcon is not null) { <span class="ph-ico"><Icon Name="@PageIcon" Size="22" /></span> }
+        <div>
+            <h1>@UiText.Tr(Title)</h1>
+            @if (!string.IsNullOrEmpty(Subtitle)) { <p class="muted">@UiText.Tr(Subtitle)</p> }
+        </div>
+        @if (Help is not null) { <button type="button" class="btn small ghost help-toggle" @onclick="() => showHelp = !showHelp"><Icon Name="info" Size="15" /> @UiText.Tr(showHelp ? "Hide help" : "How it works")</button> }
+    </div>
+    <div class="page-actions">@ChildContent</div>
+</div>
+@if (showHelp && Help is not null) { <div class="help-box">@Help</div> }
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Help { get; set; }
+    bool showHelp;
+
+    sealed record Step(string Label, string Href, string Icon, string Hint, string[] Also);
+    // Four steps, shown only on the pages of the main path (connect → build → run → monitor); specialist pages show no bar.
+    static readonly List<Step> Journey =
+    [
+        new("Connect", "/data-sources", "plug", "Add the databases, files and APIs you read from and load into", ["/quick-load"]),
+        new("Build", "/pipelines", "flow", "Create the pipeline; AI drafts it from your goal (profiles and models are optional helpers)", []),
+        new("Run", "/runs", "play", "Run now or on a schedule", ["/schedules"]),
+        new("Monitor", "/monitoring", "activity", "Watch runs, quality, drift and alerts", []),
+    ];
+
+    static readonly Dictionary<string, string> Icons = new()
+    {
+        ["/data-sources"] = "plug", ["/catalog"] = "book", ["/discovery"] = "search", ["/profiling"] = "bars", ["/models"] = "boxes",
+        ["/relationships"] = "link", ["/transformations"] = "shuffle", ["/aggregations"] = "sigma", ["/pipelines"] = "flow",
+        ["/deployments"] = "rocket", ["/schedules"] = "clock", ["/runs"] = "play", ["/lineage"] = "lineage", ["/schema-drift"] = "drift",
+        ["/data-quality"] = "shield", ["/data-iq"] = "brain", ["/predictions"] = "trend", ["/experiments"] = "flask", ["/monitoring"] = "activity",
+        ["/diagnostics"] = "wrench", ["/notifications"] = "bell", ["/admin/users"] = "users", ["/admin"] = "cpu", ["/overview"] = "home",
+    };
+
+    string Path => "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+    bool Matches(string href) => Path == href || Path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+    string? PageIcon => Icon ?? Icons.Where(kv => Matches(kv.Key)).OrderByDescending(kv => kv.Key.Length).Select(kv => kv.Value).FirstOrDefault();
+}

@@ -1,0 +1,5 @@
+@* A loading line for a page or panel that has nothing to show yet. *@
+<p class="loading-line small muted" role="status" aria-live="polite"><span class="spinner"></span>@UiText.Tr(Text)</p>
+@code {
+    [Parameter] public string Text { get; set; } = "Loading…";
+}

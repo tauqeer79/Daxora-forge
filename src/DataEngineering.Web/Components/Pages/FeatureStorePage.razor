@@ -1,0 +1,243 @@
+@page "/feature-store"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Application.Connections
+@using DataEngineering.Transformations.Steps
+@inject FeatureStoreService Store
+@inject PipelineAppService PipelineSvc
+@inject ConnectionAppService Connections
+@inject DisplayClock Clock
+
+<PageTitle>@UiText.Tr("Feature store · Daxora ETL")</PageTitle>
+<PageHeader Title="Feature store" Subtitle="Register pipeline outputs as feature sets and build training sets from them. Dated feature sets are joined point-in-time, so each training row only sees values known on its date.">
+    <button class="btn" disabled="@Busy" @onclick="StartNew">+ @UiText.Tr("Register a feature set")</button>
+    <button class="btn ghost" disabled="@(Busy || views.Count == 0)" @onclick="StartTraining">@UiText.Tr("Build a training set")</button>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (edit is not null)
+{
+    <section class="panel" id="feature-set-editor">
+        <h2>@(edit.Id == Guid.Empty ? UiText.Tr("Register a feature set") : UiText.F("Edit {0}", edit.Name))</h2>
+        <div class="form-grid">
+            <label>@UiText.Tr("Name") <input class="input" @bind="edit.Name" placeholder="@UiText.Tr("e.g. Customer balances")" /></label>
+            <label>@UiText.Tr("Pipeline that loads it")
+                <select @onchange="PipelinePicked" value="@edit.PipelineId">
+                    <option value="@Guid.Empty">@UiText.Tr("Choose…")</option>
+                    @foreach (var s in pipelines) { <option value="@s.Pipeline.Id">@s.Pipeline.Name → @s.TargetName</option> }
+                </select></label>
+            <label class="span-2">@UiText.Tr("Description") <input class="input" @bind="edit.Description" /></label>
+        </div>
+        @if (outputCols.Count > 0)
+        {
+            <b class="small">@UiText.Tr("Entity key(s): the column(s) that identify a customer, product, …")</b>
+            <div class="col-checks">@foreach (var c in outputCols) { var n = c.Name; <label class="check"><input type="checkbox" checked="@Has(edit.EntityKeys, n)" @onchange="e => Toggle(edit.EntityKeys, n, (bool)e.Value!)" /> @n <small>@c.Type</small></label> }</div>
+            <label>@UiText.Tr("Date each value became known")
+                <select @bind="timestamp">
+                    <option value="">@UiText.Tr("None: the table holds current values only")</option>
+                    @foreach (var c in outputCols.Where(c => c.Type.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset or CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double))
+                    { <option value="@c.Name">@c.Name (@c.Type)</option> }
+                </select></label>
+            <b class="small">@UiText.Tr("Features")</b>
+            <div class="col-checks">@foreach (var c in outputCols.Where(c => !Has(edit.EntityKeys, c.Name) && c.Name != timestamp)) { var n = c.Name; <label class="check"><input type="checkbox" checked="@Has(edit.Features, n)" @onchange="e => Toggle(edit.Features, n, (bool)e.Value!)" /> @n <small>@c.Type</small></label> }</div>
+        }
+        <div class="inline-form">
+            <button class="btn" disabled="@(Busy || edit.PipelineId == Guid.Empty)" @onclick="Save">@UiText.Tr("Save")</button>
+            <button class="btn ghost" @onclick="() => edit = null">@UiText.Tr("Cancel")</button>
+        </div>
+    </section>
+}
+
+@if (training is not null)
+{
+    <section class="panel" id="training-set-builder">
+        <h2>@UiText.Tr("Build a training set")</h2>
+        <p class="small muted">@UiText.Tr("Start from the rows to learn from: one row per entity and date, with the outcome (for example customer, date, churned). Each chosen feature set adds its columns. The result is saved as a new pipeline to review and run; nothing runs now.")</p>
+        <b class="small">@UiText.Tr("Label rows")</b>
+        <DatasetPicker OnPicked="LabelPicked" Current="@training.LabelObjectPath" />
+        @if (labelCols.Count > 0)
+        {
+            <div class="form-grid">
+                <label>@UiText.Tr("Date of each row")
+                    <select @bind="eventDate">
+                        <option value="">@UiText.Tr("None")</option>
+                        @foreach (var c in labelCols) { <option value="@c">@c</option> }
+                    </select></label>
+                <label>@UiText.Tr("Pipeline name") <input class="input" @bind="trainName" /></label>
+            </div>
+            <b class="small">@UiText.Tr("Feature sets")</b>
+            @foreach (var v in views.Where(v => v.Problems.Count == 0 || v.LastLoadedAt is not null))
+            {
+                var id = v.Set.Id;
+                var on = joins.ContainsKey(id);
+                <div class="training-join">
+                    <label class="check"><input type="checkbox" checked="@on" @onchange="e => ToggleJoin(v.Set, (bool)e.Value!)" /> <b>@v.Set.Name</b>
+                        <span class="pill @(v.PointInTime ? "ok" : "warn")">@(v.PointInTime ? UiText.Tr("Point in time") : UiText.Tr("Current values only"))</span>
+                        <span class="small muted">@string.Join(", ", v.Set.Features)</span></label>
+                    @if (on)
+                    {
+                        <div class="inline-form small">
+                            @for (var i = 0; i < v.Set.EntityKeys.Count; i++)
+                            {
+                                var k = i;
+                                <label>@UiText.F("Label column for {0}", v.Set.EntityKeys[k])
+                                    <select value="@joins[id][k]" @onchange="e => SetKey(id, k, e)">@foreach (var c in labelCols) { <option value="@c">@c</option> }</select></label>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            <div class="form-grid">
+                <label>@UiText.Tr("Write to")
+                    <select @bind="targetConn">
+                        <option value="@Guid.Empty">@UiText.Tr("Choose…")</option>
+                        @foreach (var c in destinations) { <option value="@c.Id">@c.Name</option> }
+                    </select></label>
+                <label>@UiText.Tr("Schema") <input class="input" @bind="targetSchema" /></label>
+                <label>@UiText.Tr("Table") <input class="input" @bind="targetTable" /></label>
+            </div>
+        }
+        <div class="inline-form">
+            <button class="btn" id="build-training" disabled="@(Busy || labelCols.Count == 0 || joins.Count == 0 || targetConn == Guid.Empty)" @onclick="Build">@UiText.Tr("Create the pipeline")</button>
+            <button class="btn ghost" @onclick="() => training = null">@UiText.Tr("Cancel")</button>
+        </div>
+        @if (built is not null)
+        {
+            <div class="alert ok" id="training-built">
+                <div>@UiText.F("Saved as {0} (version {1}). Run it to write the training set, then train on it in Experiments.", built.Saved.Pipeline.Name, built.Saved.Version)
+                    <a href="/pipelines/@built.Saved.Pipeline.Id">@UiText.Tr("Open the pipeline")</a></div>
+                @foreach (var n in built.Notes) { <div class="small">@n</div> }
+            </div>
+        }
+    </section>
+}
+
+<section class="panel">
+    @if (!Ready) { <Loading /> }
+    else if (views.Count == 0)
+    {
+        <EmptyState Icon="layers" Title="No feature sets yet" Text="Load features with an ordinary pipeline (one row per entity, or one per entity and date for history), then register its output here." />
+    }
+    else
+    {
+        <table class="grid" id="feature-sets">
+            <thead><tr><th>@UiText.Tr("Feature set")</th><th>@UiText.Tr("Keyed by")</th><th>@UiText.Tr("History")</th><th>@UiText.Tr("Features")</th><th>@UiText.Tr("Table")</th><th>@UiText.Tr("Last loaded")</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var v in views)
+                {
+                    var vv = v;
+                    <tr>
+                        <td><b>@vv.Set.Name</b><div class="small muted">@vv.Set.Description</div>
+                            <div class="small"><a href="/pipelines/@vv.Set.PipelineId">@vv.Set.PipelineName</a> · @vv.Set.Owner</div>
+                            @foreach (var p in vv.Problems) { <div class="small warn-text">@p</div> }</td>
+                        <td>@string.Join(", ", vv.Set.EntityKeys)</td>
+                        <td>@if (vv.PointInTime) { <span class="pill ok">@UiText.Tr("Point in time")</span> <div class="small muted">@vv.Set.TimestampColumn</div> }
+                            else { <span class="pill warn">@UiText.Tr("Current values only")</span> }</td>
+                        <td class="small">@string.Join(", ", vv.Set.Features)</td>
+                        <td class="small">@vv.Destination</td>
+                        <td class="small">@(vv.LastLoadedAt is { } at ? $"{Clock.Format(at)} · {vv.RowsWritten:N0} {UiText.Tr("rows")}" : "—")</td>
+                        <td class="right">@if (vv.CanEdit)
+                            {
+                                <button class="btn small ghost" disabled="@Busy" @onclick="() => Edit(vv.Set)">@UiText.Tr("Edit")</button>
+                                <button class="btn small ghost danger" disabled="@Busy" @onclick="() => Delete(vv.Set)">@UiText.Tr("Delete")</button>
+                            }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    List<FeatureSetView> views = [];
+    List<PipelineSummary> pipelines = [];
+    List<FlowColumn> outputCols = [];
+    FeatureSet? edit;
+    string timestamp = "";
+
+    TrainingSetRequest? training;
+    List<string> labelCols = [];
+    string eventDate = "", trainName = "", targetSchema = "", targetTable = "";
+    Guid targetConn;
+    List<ConnectionView> destinations = [];
+    Dictionary<Guid, string[]> joins = [];
+    TrainingSetResult? built;
+
+    protected override Task OnInitializedAsync() => Run(Load);
+
+    async Task Load() => views = (await Store.ListAsync()).ToList();
+
+    static bool Has(List<string> list, string n) => list.Contains(n, StringComparer.OrdinalIgnoreCase);
+
+    static void Toggle(List<string> list, string n, bool on) { list.RemoveAll(x => string.Equals(x, n, StringComparison.OrdinalIgnoreCase)); if (on) list.Add(n); }
+
+    Task StartNew() => Run(async () =>
+    {
+        training = null;
+        if (pipelines.Count == 0) pipelines = (await PipelineSvc.ListAsync()).OrderBy(p => p.Pipeline.Name).ToList();
+        edit = new FeatureSet { Id = Guid.Empty }; outputCols = []; timestamp = "";
+    });
+
+    Task Edit(FeatureSet s) => Run(async () =>
+    {
+        training = null;
+        if (pipelines.Count == 0) pipelines = (await PipelineSvc.ListAsync()).OrderBy(p => p.Pipeline.Name).ToList();
+        edit = new FeatureSet { Id = s.Id, Name = s.Name, Description = s.Description, PipelineId = s.PipelineId, EntityKeys = [.. s.EntityKeys], Features = [.. s.Features], Owner = s.Owner, Tags = [.. s.Tags] };
+        timestamp = s.TimestampColumn ?? "";
+        outputCols = (await Store.OutputColumnsAsync(s.PipelineId)).ToList();
+    });
+
+    Task PipelinePicked(ChangeEventArgs e) => Run(async () =>
+    {
+        edit!.PipelineId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : Guid.Empty;
+        edit.EntityKeys.Clear(); edit.Features.Clear(); timestamp = ""; outputCols = [];
+        if (edit.PipelineId != Guid.Empty) outputCols = (await Store.OutputColumnsAsync(edit.PipelineId)).ToList();
+    });
+
+    Task Save() => Run(async () =>
+    {
+        edit!.TimestampColumn = timestamp.Length == 0 ? null : timestamp;
+        edit.Features.RemoveAll(f => Has(edit.EntityKeys, f) || f == timestamp);
+        var saved = await Store.SaveAsync(edit);
+        edit = null;
+        await Load();
+        Ok(UiText.F("Feature set {0} saved.", saved.Name));
+    });
+
+    Task Delete(FeatureSet s) => Run(async () => { await Store.DeleteAsync(s.Id); await Load(); }, UiText.Tr("Feature set deleted. Its pipeline and table are kept."));
+
+    Task StartTraining() => Run(async () =>
+    {
+        edit = null; built = null; joins = []; labelCols = []; eventDate = ""; trainName = UiText.Tr("Training set"); targetTable = "training_set";
+        destinations = (await Connections.ListAsync(includeDisabled: false)).Where(c => c.CanWrite).ToList();
+        training = new TrainingSetRequest("", Guid.Empty, "", null, [], Guid.Empty, "", "");
+    });
+
+    Task LabelPicked((Guid Connection, string Path) d) => Run(async () =>
+    {
+        training = training! with { LabelConnectionId = d.Connection, LabelObjectPath = d.Path };
+        labelCols = (await PipelineSvc.SuggestColumnsAsync(d.Connection, d.Path)).Select(c => c.Mapping.SourceName).ToList();
+        eventDate = labelCols.FirstOrDefault(c => c.Contains("date", StringComparison.OrdinalIgnoreCase) || c.Contains("time", StringComparison.OrdinalIgnoreCase)) ?? "";
+        foreach (var (id, keys) in joins) for (var i = 0; i < keys.Length; i++) if (!labelCols.Contains(keys[i])) keys[i] = labelCols.FirstOrDefault() ?? "";
+    });
+
+    void ToggleJoin(FeatureSet s, bool on)
+    {
+        if (!on) { joins.Remove(s.Id); return; }
+        // Default: the label column with the same name as each entity key.
+        joins[s.Id] = s.EntityKeys.Select(k => labelCols.FirstOrDefault(c => string.Equals(c, k, StringComparison.OrdinalIgnoreCase)) ?? labelCols.FirstOrDefault() ?? "").ToArray();
+    }
+
+    void SetKey(Guid id, int k, ChangeEventArgs e) => joins[id][k] = e.Value?.ToString() ?? "";
+
+    Task Build() => Run(async () =>
+    {
+        built = await Store.BuildTrainingSetAsync(training! with
+        {
+            Name = trainName, EventDateColumn = eventDate.Length == 0 ? null : eventDate,
+            Joins = joins.Select(j => new TrainingSetJoin(j.Key, j.Value)).ToList(),
+            TargetConnectionId = targetConn, TargetSchema = targetSchema, TargetTable = targetTable,
+        });
+    });
+}

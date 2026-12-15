@@ -1,0 +1,188 @@
+@page "/pipelines"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject PipelineAppService PipelineService
+@inject RunAppService RunService
+@inject NavigationManager Nav
+@inject DisplayClock Clock
+@inject DataEngineering.Application.Platform.ProjectService ProjectsSvc
+@inject ScenarioAppService ScenarioSvc
+
+<PageTitle>Pipelines · Daxora ETL</PageTitle>
+<PageHeader Title="Pipelines" Subtitle="Load and transform data from a source into a destination.">
+    <Help>Each save creates a numbered, unchangeable version. <b>Deploy</b> a version to schedule it; the Runtime agent runs it. Start a new one with <b>Build with AI</b>: describe the goal and review the draft.</Help>
+    <ChildContent>@if (canManage) { <a class="btn primary" href="/pipelines/new"><Icon Name="plus" Size="16" /> @UiText.Tr("New pipeline")</a> }</ChildContent>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <div class="toolbar">
+        <input type="search" placeholder="@UiText.Tr("Search pipelines")" @bind="search" @bind:event="oninput" />
+        <select aria-label="@UiText.Tr("Status")" @bind="statusFilter">
+            <option value="">@UiText.Tr("All")</option>
+            <option value="active">@UiText.Tr("Enabled")</option>
+            <option value="disabled">@UiText.Tr("Disabled")</option>
+            <option value="failed">@UiText.Tr("Last run failed")</option>
+        </select>
+        <span class="muted small push">@UiText.F("{0} of {1}", Filtered.Count(), items.Count)</span>
+    </div>
+    @if (items.Count == 0 && !Ready) { <Loading /> }
+    @if (items.Count == 0 && Ready)
+    {
+        <EmptyState Icon="flow" Title="No pipelines yet" Text="Pick a source, describe what you need, and let AI draft the pipeline for you to review.">
+            @if (canManage) { <a class="btn primary" href="/pipelines/new"><Icon Name="sparkles" Size="16" /> @UiText.Tr("Build a pipeline with AI")</a> }
+        </EmptyState>
+    }
+    else
+    {
+        <div class="toolbar pl-groupbar">
+            <span class="muted small">@UiText.Tr("Grouped by project, then by scenario.")</span>
+            <button class="btn small ghost push" @onclick="() => SetAll(true)">@UiText.Tr("Expand all")</button>
+            <button class="btn small ghost" @onclick="() => SetAll(false)">@UiText.Tr("Collapse all")</button>
+        </div>
+        @foreach (var g in Groups)
+        {
+            var open = IsOpen(g.Key);
+            <div class="pl-group">
+                <button class="pl-ghead" aria-expanded="@(open ? "true" : "false")" @onclick="() => Flip(g.Key)">
+                    <span class="pl-caret">@(open ? "▾" : "▸")</span>
+                    <i class="pl-dot" style="background:@g.Color"></i><b>@g.Title</b>
+                    <span class="muted small">@UiText.F("{0} pipeline(s)", g.Count)</span>
+                    @if (g.Failed > 0) { <StatusPill Kind="bad" Text="@UiText.F("{0} failed", g.Failed)" /> }
+                </button>
+                @if (open)
+                {
+                    @foreach (var sub in g.Subs)
+                    {
+                        <div class="pl-sub">@(sub.Title is null ? UiText.Tr("Not in a scenario") : UiText.F("Scenario: {0}", sub.Title))</div>
+                        <table class="data">
+                            <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Source")</th><th>@UiText.Tr("Destination")</th><th>@UiText.Tr("Version")</th><th>@UiText.Tr("Last run")</th><th class="right">@UiText.Tr("Actions")</th></tr></thead>
+                            <tbody>
+                            @foreach (var s in sub.Items)
+                            {
+                                var row = s;
+                                var p = row.Pipeline;
+                                <tr class="@(p.IsDisabled ? "row-disabled" : "")">
+                                    <td><a href="/pipelines/@p.Id"><b>@p.Name</b></a>@if (p.IsDisabled) { <StatusPill Kind="muted" Text="@UiText.Tr("Disabled")" /> }
+                                        <div class="muted small">@UiText.F("owner {0}", p.OwnerName)</div></td>
+                                    <td class="small">@row.SourceName<div class="muted">@p.Source.ObjectPath</div></td>
+                                    <td class="small">@row.TargetName<div class="muted">@p.Target.Schema.@p.Target.Table · @p.Target.WriteMode</div></td>
+                                    <td>v@(p.CurrentVersion)</td>
+                                    <td>
+                                        @if (row.LastRun is { } r)
+                                        {
+                                            <a href="/runs/@r.Id"><RunStatusPill Status="r.Status" /></a>
+                                            <div class="muted small">@Clock.Format(r.QueuedAt) · @r.RowsWritten.ToString("N0") @UiText.Tr("rows")</div>
+                                        }
+                                        else { <span class="muted small">@UiText.Tr("never")</span> }
+                                    </td>
+                                    <td class="right nowrap">
+                                        @if (canRun && !p.IsDisabled) { <button class="btn small primary" disabled="@Busy" @onclick="() => RunNow(p)">▶ @UiText.Tr("Run")</button> }
+                                        <a class="btn small" href="/pipelines/@p.Id">@UiText.Tr(row.CanEdit ? "Edit" : "View")</a>
+                                        @if (row.CanEdit)
+                                        {
+                                            <button class="btn small ghost" @onclick="() => Toggle(p)">@UiText.Tr(p.IsDisabled ? "Enable" : "Disable")</button>
+                                            @if (confirmDelete == p.Id)
+                                            {
+                                                <button class="btn small danger" @onclick="() => Delete(p)">@UiText.Tr("Confirm delete")</button>
+                                                <button class="btn small ghost" @onclick="() => confirmDelete = null">@UiText.Tr("Keep")</button>
+                                            }
+                                            else { <button class="btn small ghost" @onclick="() => confirmDelete = p.Id">@UiText.Tr("Delete")</button> }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    }
+                }
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<PipelineSummary> items = [];
+    string search = "", statusFilter = "";
+    bool canManage, canRun;
+    Guid? confirmDelete;
+    Dictionary<Guid, Project> projects = [];
+    Dictionary<Guid, string> scenarioOf = [];
+    readonly Dictionary<string, bool> openState = [];
+    sealed record Sub(string? Title, List<PipelineSummary> Items);
+    sealed record Group(string Key, string Title, string Color, int Count, int Failed, List<Sub> Subs);
+
+    bool Searching => search.Length > 0 || statusFilter.Length > 0;
+    // Searching opens every group; otherwise groups start closed when there are many pipelines.
+    bool IsOpen(string key) => Searching || (openState.TryGetValue(key, out var o) ? o : items.Count <= 25);
+    void Flip(string key) => openState[key] = !IsOpen(key);
+    void SetAll(bool open) { foreach (var g in Groups) openState[g.Key] = open; }
+
+    List<Group> Groups => Filtered
+        .GroupBy(s => s.Pipeline.ProjectId is { } id && projects.ContainsKey(id) ? id : (Guid?)null)
+        .OrderBy(g => g.Key is null ? 1 : 0).ThenBy(g => g.Key is { } id ? projects[id].Name : "")
+        .Select(g => new Group(g.Key?.ToString() ?? "shared",
+            g.Key is { } id ? projects[id].Name : UiText.Tr("Shared (no project)"),
+            g.Key is { } pid ? projects[pid].Color : "var(--ink-3)",
+            g.Count(), g.Count(x => x.LastRun?.Status == RunStatus.Failed),
+            g.GroupBy(x => scenarioOf.GetValueOrDefault(x.Pipeline.Id)).OrderBy(x => x.Key is null ? 1 : 0).ThenBy(x => x.Key)
+             .Select(x => new Sub(x.Key, x.OrderBy(y => y.Pipeline.Name).ToList())).ToList()))
+        .ToList();
+
+    IEnumerable<PipelineSummary> Filtered => items.Where(s =>
+        (search.Length == 0 || s.Pipeline.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || s.SourceName.Contains(search, StringComparison.OrdinalIgnoreCase) || s.TargetName.Contains(search, StringComparison.OrdinalIgnoreCase))
+        && (statusFilter switch
+        {
+            "active" => !s.Pipeline.IsDisabled,
+            "disabled" => s.Pipeline.IsDisabled,
+            "failed" => s.LastRun?.Status == RunStatus.Failed,
+            _ => true
+        }));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null)
+        {
+            var u = (await AuthState).User;
+            canManage = u.Can(Permission.ManagePipelines);
+            canRun = u.Can(Permission.RunPipelines);
+        }
+        await Reload();
+    }
+
+    async Task Reload() => await Run(async () =>
+    {
+        items = (await PipelineService.ListAsync()).ToList();
+        try { projects = (await ProjectsSvc.VisibleAsync()).ToDictionary(x => x.Id); } catch (AppException) { projects = []; }
+        scenarioOf = [];
+        try { foreach (var sc in (await ScenarioSvc.ListAsync()).OrderBy(x => x.Name)) foreach (var st in sc.Steps) scenarioOf.TryAdd(st.PipelineId, sc.Name); } catch (AppException) { }
+    });
+
+    async Task RunNow(PipelineDefinition p)
+    {
+        RunNowResult? r = null;
+        if (await Run(async () => r = await RunService.RunNowAsync(p.Id)))
+            Nav.NavigateTo($"/runs/{r!.Run.Id}{(r.Warning is null ? "" : "?noagent=1")}");
+    }
+
+    async Task Toggle(PipelineDefinition p)
+    {
+        if (await Run(() => PipelineService.SetDisabledAsync(p.Id, !p.IsDisabled)))
+        {
+            await Reload();
+            Ok(p.IsDisabled ? $"'{p.Name}' enabled." : $"'{p.Name}' disabled; it cannot be run until enabled.");
+        }
+    }
+
+    async Task Delete(PipelineDefinition p)
+    {
+        confirmDelete = null;
+        if (await Run(() => PipelineService.DeleteAsync(p.Id)))
+        {
+            await Reload();
+            Ok($"'{p.Name}' deleted. Its run history is kept.");
+        }
+    }
+}

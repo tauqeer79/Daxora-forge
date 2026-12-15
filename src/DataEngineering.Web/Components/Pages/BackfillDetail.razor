@@ -1,0 +1,66 @@
+@page "/backfills/{Id:guid}"
+@inherits AppPage
+@implements IDisposable
+@using DataEngineering.Application.Operations
+@inject BackfillAppService Backfills
+@inject DisplayClock Clock
+
+<PageTitle>Backfill · Daxora ETL</PageTitle>
+@if (view is null)
+{
+    @if (!Ready) { <Loading /> }
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+}
+else
+{
+    var b = view.Backfill;
+    <PageHeader Title="@($"Backfill: {b.PipelineName}")" Subtitle="@($"{b.PartitionColumn} from {b.From:yyyy-MM-dd} up to {b.To:yyyy-MM-dd} · {view.Partitions.Count} {b.Grain.ToString().ToLowerInvariant()} partition(s) · {b.MaxParallel} at a time · version {b.Version} · started by {b.CreatedBy} {Clock.Format(b.CreatedAt)}")">
+        <a class="btn" href="/pipelines/@b.PipelineId">Open pipeline</a>
+        @if (b.Status == BackfillStatus.Running) { <button class="btn ghost" disabled="@Busy" @onclick="Cancel">Cancel</button> }
+        @if (b.Status is BackfillStatus.Failed or BackfillStatus.Cancelled) { <button class="btn primary" disabled="@Busy" @onclick="Retry">Retry failed partitions</button> }
+    </PageHeader>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+    <StatTiles Tiles="@([new("activity", b.Status.ToString(), "Status", b.Status == BackfillStatus.Failed ? "bad" : b.Status == BackfillStatus.Succeeded ? "ok" : ""),
+                        new("check", $"{view.Done} / {view.Partitions.Count}", "Partitions done"), new("play", view.Running.ToString(), "Running"),
+                        new("alert", view.Failed.ToString(), "Failed or cancelled", view.Failed > 0 ? "bad" : ""), new("rows", view.RowsWritten.ToString("N0"), "Rows written")])" />
+    <section class="panel">
+        <BackfillBar View="view" />
+        <div class="bf-grid">
+            @foreach (var p in view.Partitions)
+            {
+                var r = p.Run;
+                var cls = r is null ? "none" : r.Status.ToString().ToLowerInvariant();
+                <a class="bf-tile @cls" href="@(r is null ? null : $"/runs/{r.Id}")" title="@(r is null ? "Not queued" : $"{r.Status}{(r.Error.Length > 0 ? ": " + r.Error : "")}")">
+                    <b>@p.Label</b>
+                    <span>@(r is null ? "—" : r.Status == RunStatus.Running ? (r.CurrentStep.Length > 0 ? r.CurrentStep : "running") : r.Status.ToString())</span>
+                    <small>@(r is { RowsWritten: > 0 } ? $"{r.RowsWritten:N0} rows" : "")@(p.Attempts > 1 ? $" · {p.Attempts} runs" : "")</small>
+                </a>
+            }
+        </div>
+        <p class="small muted">Each partition is its own run with its own transaction, log and retries. With write mode Replace a partition run deletes and reloads only its range. Backfills never move the incremental watermark.</p>
+    </section>
+}
+@code {
+    [Parameter] public Guid Id { get; set; }
+    BackfillView? view;
+    System.Threading.Timer? timer;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Clock.InitAsync();
+        await Load();
+        timer ??= new System.Threading.Timer(async _ => { if (view?.Backfill.Status == BackfillStatus.Running) await InvokeAsync(async () => { await Load(keepMessage: true); StateHasChanged(); }); }, null, 3000, 3000);
+    }
+
+    async Task Load(bool keepMessage = false)
+    {
+        var (m, e) = (Message, MessageIsError);
+        await Run(async () => view = await Backfills.GetAsync(Id));
+        if (keepMessage && Message is null) { Message = m; MessageIsError = e; }
+    }
+
+    async Task Cancel() { if (await Run(() => Backfills.CancelAsync(Id), "Backfill cancelled: queued partitions will not run; running ones are stopping.")) await Load(true); }
+    async Task Retry() { var n = 0; if (await Run(async () => n = await Backfills.RetryFailedAsync(Id))) { Ok($"{n} partition(s) queued again."); await Load(true); } }
+
+    public void Dispose() => timer?.Dispose();
+}

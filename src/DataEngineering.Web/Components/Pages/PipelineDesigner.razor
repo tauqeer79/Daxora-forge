@@ -1,0 +1,1830 @@
+@page "/pipelines/new"
+@page "/pipelines/{Id:guid}"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Transformations.Steps
+@inject PipelineAppService Pipelines
+@inject DataEngineering.Application.Operations.BackfillAppService Backfills
+@inject DataEngineering.Application.Governance.SensitiveDataService Sensitive
+@inject RunAppService Runs
+@inject ConnectionAppService Connections
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject DisplayClock Clock
+@inject PipelineAssistant Assistant
+@inject StepAssistant StepAi
+@inject DataEngineering.Intelligence.DataIqService DataIq
+@inject DataEngineering.Application.Collaboration.PluginService PluginSvc
+@inject DataEngineering.Application.Pipelines.StepGroupService GroupSvc
+@inject DataEngineering.Application.Operations.DeploymentAppService DeploySvc
+@inject DataEngineering.Application.Operations.ScheduleAppService ScheduleSvc
+@inject DataEngineering.Application.Platform.SettingsAppService SettingsSvc
+@inject CopilotContext CopilotCtx
+@inject DataEngineering.Application.Pipelines.ExecutionPlanner Planner
+@inject DataEngineering.Application.Pipelines.PipelineAdvisor Advisor
+@inject DataEngineering.Application.Pipelines.PipelineDebugger Debugger
+@implements IDisposable
+
+<PageTitle>@(isNew ? "New pipeline" : model.Name) · Daxora ETL</PageTitle>
+<PageHeader Title="@(isNew ? "New pipeline" : model.Name)" Subtitle="Pick From and To, let AI draft the rest, then Save and run.">
+    @if (!isNew) { <a class="deploy-badge" href="/deployments" title="@UiText.Tr("Version that schedules run")">@(model.DeployedVersion is { } dv ? $"Deployed v{dv}" : "Not deployed")</a> }
+    @if (!isNew && canRun) { <button class="btn" disabled="@(Busy || model.IsDisabled)" @onclick="RunNow">▶ Run now</button> }
+    @if (canEdit) { <button class="btn" disabled="@Busy" @onclick="Save">@UiText.Tr("Save")</button> }
+    @if (canEdit && canRun) { <button class="btn primary" disabled="@(Busy || model.IsDisabled)" @onclick="SaveAndRun" title="@UiText.Tr("Save, compile and start a run now")"><Icon Name="play" Size="16" /> @UiText.Tr("Save and run")</button> }
+</PageHeader>
+@if (isNew)
+{
+    <div class="notice info shape-hint"><Icon Name="info" Size="16" /> @UiText.Tr("A pipeline loads one table. To build a warehouse from several tables as a star schema, snowflake or one wide table, use")&nbsp;<a href="/quick-load"><b>@UiText.Tr("Quick load")</b></a>.</div>
+}
+@if (!isNew && savedNext && canEdit)
+{
+    <div class="next-step">
+        <Icon Name="check" Size="18" />
+        <div><b>Saved@(autoDeployed ? " and live" : "")</b>@(autoDeployed ? $" (version {model.DeployedVersion} is what runs and schedules use)" : "").
+            Next: <button class="btn small primary" @onclick="RunNow"><Icon Name="play" Size="14" /> @UiText.Tr("Run now")</button>
+            @UiText.Tr("or run it automatically:") <button class="btn small" @onclick="@(() => QuickSchedule("45 1 * * *", "Daily at 01:45"))">@UiText.Tr("Daily 01:45")</button>
+            <button class="btn small" @onclick="@(() => QuickSchedule("0 * * * *", "Hourly"))">@UiText.Tr("Hourly")</button>
+            <a class="btn small ghost" href="/schedules">@UiText.Tr("Other schedule…")</a></div>
+    </div>
+}
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+@if (errors.Count > 1)
+{
+    <div class="notice bad"><ul class="tight">@foreach (var e in errors) { <li>@e</li> }</ul></div>
+}
+
+@if (loaded)
+{
+
+
+    <section class="panel">
+        <div class="form-grid">
+            <label>@UiText.Tr("Pipeline name")<input @bind="model.Name" @bind:event="oninput" disabled="@(!canEdit)" placeholder="@UiText.Tr("e.g. UAE used cars to warehouse")" /></label>
+            <label>@UiText.Tr("Description")<input @bind="model.Description" disabled="@(!canEdit)" /></label>
+        </div>
+    </section>
+
+    <div class="from-to">
+    <section class="panel ft-from">
+        <div class="panel-head"><h2><Icon Name="download" Size="18" Class="h-ico" /> @UiText.Tr("From") <small class="muted">source</small></h2>
+            @if (canEdit) { <span class="small"><a href="/data-sources?new=1" target="_blank">@UiText.Tr("+ New connection")</a> · <button type="button" class="link" title="@UiText.Tr("Reload the connection lists")" @onclick="ReloadConnections">↻ Refresh</button></span> }</div>
+        <div class="form-grid">
+            <label class="span-2">@UiText.Tr("Connection")
+                <select value="@model.Source.ConnectionId" @onchange="SourceChanged" disabled="@(!canEdit)">
+                    <option value="@Guid.Empty">@UiText.Tr("Select a source")</option>
+                    @foreach (var c in sources) { <option value="@c.Id">@c.Display</option> }
+                </select>
+            </label>
+            @if (SourceSupportsQuery)
+            {
+                <label>@UiText.Tr("Read from")
+                    <select value="@(model.Source.IsQuery ? "query" : "object")" disabled="@(!canEdit)" @onchange="SourceModeChanged">
+                        <option value="object">@UiText.Tr("A table, view or dataset")</option>
+                        <option value="query">@UiText.Tr("A custom SQL query (read-only SELECT)")</option>
+                    </select>
+                </label>
+            }
+            @if (model.Source.IsQuery || queryMode)
+            {
+                <label class="span-2">@UiText.Tr("SQL query")
+                    <textarea rows="5" class="mono" @bind="model.Source.Query" disabled="@(!canEdit)" placeholder="SELECT o.*, c.Region FROM Sales.Orders o JOIN Sales.Customers c ON c.Id = o.CustomerId"></textarea>
+                    <small>@UiText.Tr("One SELECT or WITH statement; data-changing keywords are refused. Run sources under a read-only account: database permissions are the real control.")</small>
+                </label>
+            }
+            else
+            {
+            <label>@UiText.Tr("Table, view, sheet or file")
+                <div class="inline-form">
+                    @if (objects.Count > 0)
+                    {
+                        <select value="@model.Source.ObjectPath" @onchange="ObjectChanged" disabled="@(!canEdit)">
+                            <option value="">Select an object (@objects.Count)</option>
+                            @foreach (var o in objects) { <option value="@o.Path">@o.Path @(o.RowCount is null ? "" : $"· {o.RowCount:N0} rows")</option> }
+                        </select>
+                    }
+                    else
+                    {
+                        <input value="@model.Source.ObjectPath" readonly placeholder="@UiText.Tr("Discover objects first")" />
+                    }
+                    <button class="btn" disabled="@(Busy || model.Source.ConnectionId == Guid.Empty || !canEdit)" @onclick="DiscoverObjects">@UiText.Tr("Discover")</button>
+                </div>
+            </label>
+            }
+        </div>
+        <div class="actions">
+            <button class="btn" disabled="@(Busy || !HasSource)" @onclick="Preview">@if (Busy) { <span class="spinner"></span> }@UiText.Tr("Preview 100 rows")</button>
+            @if (canEdit)
+            {
+                <button class="btn" disabled="@(Busy || !HasSource)" @onclick="LoadColumns">@(model.Columns.Count == 0 ? "Load columns" : "Refresh columns from source")</button>
+            }
+        </div>
+        @if (preview is not null)
+        {
+            @if (maskedCols.Count > 0) { <p class="mask-note small">🔒 Values of @string.Join(", ", maskedCols) are hidden. Ask an administrator for "can see sensitive data" access.</p> }
+            <PreviewTable Data="preview" />
+        }
+    </section>
+        <div class="ft-arrow" aria-hidden="true"><Icon Name="chevron" Size="26" /></div>
+    <section class="panel ft-to">
+        <div class="panel-head"><h2><Icon Name="upload" Size="18" Class="h-ico" /> @UiText.Tr("To") <small class="muted">destination</small></h2>
+            @if (canEdit) { <span class="small"><a href="/data-sources?new=1" target="_blank">@UiText.Tr("+ New connection")</a> · <button type="button" class="link" title="@UiText.Tr("Reload the connection lists")" @onclick="ReloadConnections">↻ Refresh</button></span> }</div>
+        <div class="form-grid">
+            <label class="span-2">@UiText.Tr("Connection")
+                <select value="@model.Target.ConnectionId" @onchange="TargetChanged" disabled="@(!canEdit)">
+                    <option value="@Guid.Empty">@UiText.Tr("Select a destination")</option>
+                    @foreach (var c in destinations) { <option value="@c.Id">@c.Display</option> }
+                </select>
+                @if (destinations.Count == 0) { <small class="warn-text">@UiText.Tr("No destination yet. Click") <b>@UiText.Tr("+ New connection")</b> @UiText.Tr("above (SQL Server, PostgreSQL, Oracle, MySQL or a CSV export folder), then") <b>↻ Refresh</b>.</small> }
+            </label>
+            <label>@UiText.Tr("Write mode")
+                <select @bind="model.Target.WriteMode" disabled="@(!canEdit)">
+                    <option value="@WriteMode.Replace">@UiText.Tr("Replace: empty the table, then load")</option>
+                    <option value="@WriteMode.Append">@UiText.Tr("Append: add rows to the table")</option>
+                    <option value="@WriteMode.Recreate">@UiText.Tr("Recreate: drop and recreate from this mapping")</option>
+                    <option value="@WriteMode.Upsert" disabled="@(!TargetSupportsUpsert)">Upsert: update rows with the same key, insert new ones@(TargetSupportsUpsert ? "" : " (not supported by this destination)")</option>
+                    <option value="@WriteMode.History" disabled="@(!TargetSupportsHistory)">History (SCD type 2): keep every version of changed rows@(TargetSupportsHistory ? "" : " (SQL Server destinations only)")</option>
+                </select>
+                
+            </label>
+            @if (TargetConnector != "csvexport")
+            {
+                <label>@UiText.Tr("Schema")<input @bind="model.Target.Schema" disabled="@(!canEdit)" /></label>
+            }
+            <label>@UiText.Tr(TargetConnector == "csvexport" ? "File name (without .csv)" : "Table")<input @bind="model.Target.Table" disabled="@(!canEdit)" /></label>
+            <label class="check"><input type="checkbox" @bind="model.Target.CreateIfMissing" disabled="@(!canEdit)" /> @UiText.Tr("Create the table if it does not exist")</label>
+            
+        </div>
+        @if (WriteModes.UsesKey(model.Target.WriteMode))
+        {
+            @if (model.Steps.Count > 0)
+            {
+                <b class="small">@UiText.Tr("Business key (final columns)")</b>
+                <ColumnChecks Available="flow.Final.Select(c => c.Name).ToList()" Selected="model.Target.KeyColumns" Disabled="!canEdit" Changed="StateHasChanged" />
+            }
+            <p class="small">@UiText.Tr("Business key:") <b>@(KeyNames.Count == 0 ? "none chosen — tick Key on the columns that identify a row" : string.Join(", ", KeyNames))</b>.
+                @(model.Target.WriteMode == WriteMode.History
+                    ? "When any other column changes, the current row is closed (valid_to, is_current = 0) and a new version is added. Unchanged rows are left alone; new keys are inserted. The table gets history_id, valid_from, valid_to and is_current. Reports use WHERE is_current = 1 for today's view."
+                    : "Rows are staged, then merged in one transaction; if the source repeats a key, the last row read wins.")</p>
+        }
+    </section>
+    </div>
+
+    @if (canEdit)
+    {
+        <section class="panel ai-panel">
+            <div class="panel-head"><h2>✨ Build with AI</h2><span class="small muted">@UiText.Tr("The AI drafts; you review and save. It never writes or runs SQL.")</span></div>
+            @if (model.Columns.Count == 0)
+            {
+                <p class="muted">@UiText.Tr("Choose the source table or file in section 1 first. The assistant then sees its columns and drafts the rest.")</p>
+            }
+            else
+            {
+                @if (goalIdeas.Count > 0)
+                {
+                    <div class="goal-ideas">
+                        <span class="small muted">@UiText.Tr("Suggested for") <b>@model.Source.ObjectPath</b>, pick one and edit if needed:</span>
+                        @foreach (var g in goalIdeas)
+                        {
+                            var idea = g;
+                            <button type="button" class="goal-chip @(aiGoal == idea.Goal ? "on" : "")" title="@idea.Why" @onclick="() => aiGoal = idea.Goal">@idea.Label</button>
+                        }
+                    </div>
+                }
+                <label>@UiText.Tr("What should this pipeline do?") <small>@UiText.Tr("Plain words are fine: what to load, what to clean, what to reject, how often.")</small>
+                    <textarea rows="3" @bind="aiGoal" @bind:event="oninput" placeholder="@UiText.Tr("e.g. Load used car listings into dbo.car_listings. Key is Make+Model+Year+Location. Prices as decimal, drop rows without a price, keep only years 2000 or later, flag mileage over 500000, load only new rows each night.")"></textarea>
+                </label>
+                <div class="inline-form">
+                    <label class="check"><input type="checkbox" @bind="aiSamples" /> @UiText.Tr("Share up to 3 sample values per column")</label>
+                    <button class="btn primary" disabled="@(aiBusy || string.IsNullOrWhiteSpace(aiGoal))" @onclick="DraftWithAi">@(aiBusy ? "Drafting…" : "Draft with AI")</button>
+                </div>
+                @if (aiDraft is not null)
+                {
+                    <div class="notice ai-result">
+                        <b>Draft applied to the form below (not saved yet, @aiDraft.Elapsed.TotalSeconds.ToString("0.0") s).</b>
+                        @if (aiDraft.Explanation.Length > 0) { <p>@aiDraft.Explanation</p> }
+                        <details class="small"><summary>@aiDraft.Applied.Count change(s) applied, show them</summary><ul class="tight">@foreach (var a in aiDraft.Applied) { <li>✓ @a</li> }</ul></details>
+                        @if (aiDraft.Dropped.Count > 0) { <details class="small"><summary>@aiDraft.Dropped.Count suggestion(s) failed validation and were left out</summary><ul>@foreach (var d in aiDraft.Dropped) { <li>@d</li> }</ul></details> }
+                        <p class="small">@UiText.Tr("Next: check") <b>@UiText.Tr("To")</b> @UiText.Tr("at the top has a destination, click") <b>@UiText.Tr("Preview result")</b>, then <b>@UiText.Tr("Save and compile")</b>. <button class="btn small ghost" @onclick="UndoAi">@UiText.Tr("Undo AI draft")</button></p>
+                    </div>
+                }
+            }
+        </section>
+    }
+
+    @if (model.Columns.Count > 0)
+    {
+        <details class="panel fold" open="@ColumnsOpen">
+            <summary><h2><Icon Name="table" Size="18" Class="h-ico" /> @UiText.Tr("Columns")</h2>
+                <span class="fold-sum">@model.Columns.Count(c => c.Include) of @model.Columns.Count included · key: @(KeyNames.Count == 0 ? "none" : string.Join(", ", KeyNames))</span></summary>
+            <div class="panel-head">
+                <span></span>
+                @if (canEdit)
+                {
+                    <div class="actions" style="margin:0">
+                        <button class="btn small" @onclick="() => SetAll(true)">@UiText.Tr("Include all")</button>
+                        <button class="btn small" @onclick="() => SetAll(false)">@UiText.Tr("Exclude all")</button>
+                    </div>
+                }
+            </div>
+            <div class="table-scroll">
+            <table class="data mapping">
+                <thead><tr><th></th><th>@UiText.Tr("Source column")</th><th>@UiText.Tr("Target name")</th><th>@UiText.Tr("Type")</th><th>@UiText.Tr("Size")</th><th>@UiText.Tr("Nulls")</th><th title="@UiText.Tr("Business key for Upsert")">@UiText.Tr("Key")</th><th>@UiText.Tr("Date format")</th><th>@UiText.Tr("On bad value")</th><th>@UiText.Tr("Target type")</th></tr></thead>
+                <tbody>
+                    @foreach (var m in model.Columns)
+                    {
+                        var col = m;
+                        <tr class="@(col.Include ? "" : "row-disabled") @(missing.Contains(col.SourceName) ? "row-missing" : "")">
+                            <td><input type="checkbox" @bind="col.Include" @bind:after="Reflow" disabled="@(!canEdit)" /></td>
+                            <td><b>@col.SourceName</b> @if (evidence.TryGetValue(col.SourceName, out var ev)) { <Tip Text="@($"Detected from {ev}")" /> }<div class="muted small">@col.SourceType</div>
+                                @if (missing.Contains(col.SourceName)) { <div class="bad small">@UiText.Tr("Not in the source any more")</div> }</td>
+                            <td><input @bind="col.TargetName" @bind:after="Reflow" disabled="@(!canEdit || !col.Include)" /></td>
+                            <td>
+                                <select aria-label="@UiText.Tr("Type")" value="@col.TargetType.Type" @onchange="@(e => SetType(col, Enum.Parse<CanonicalType>(e.Value!.ToString()!)))" disabled="@(!canEdit || !col.Include)">
+                                    @foreach (var t in Enum.GetValues<CanonicalType>()) { <option value="@t">@t</option> }
+                                </select>
+                            </td>
+                            <td class="nowrap">
+                                @if (col.TargetType.Type == CanonicalType.String)
+                                {
+                                    <input class="num" type="number" placeholder="max" value="@col.TargetType.Length" title="Characters; blank = unlimited"
+                                           @onchange="@(e => col.TargetType = col.TargetType with { Length = ParseInt(e.Value) })" disabled="@(!canEdit || !col.Include)" />
+                                }
+                                else if (col.TargetType.Type == CanonicalType.Decimal)
+                                {
+                                    <input class="num" type="number" value="@(col.TargetType.Precision ?? 18)" title="@UiText.Tr("Precision")"
+                                           @onchange="@(e => col.TargetType = col.TargetType with { Precision = ParseInt(e.Value) })" disabled="@(!canEdit || !col.Include)" />
+                                    <input class="num" type="number" value="@(col.TargetType.Scale ?? 2)" title="@UiText.Tr("Scale")"
+                                           @onchange="@(e => col.TargetType = col.TargetType with { Scale = ParseInt(e.Value) })" disabled="@(!canEdit || !col.Include)" />
+                                }
+                            </td>
+                            <td><input type="checkbox" @bind="col.Nullable" disabled="@(!canEdit || !col.Include || col.IsKey)" title="@UiText.Tr("Allow empty values")" /></td>
+                            <td><input type="checkbox" checked="@col.IsKey" @onchange="@(e => SetKey(col, (bool)e.Value!))" disabled="@(!canEdit || !col.Include)" title="@UiText.Tr("Part of the business key (Upsert)")" /></td>
+                            <td>
+                                @if (col.TargetType.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset)
+                                {
+                                    <input class="fmt" @bind="col.Format" placeholder="ISO" list="date-formats" disabled="@(!canEdit || !col.Include)" />
+                                }
+                            </td>
+                            <td>
+                                <select aria-label="@UiText.Tr("On error")" @bind="col.OnError" disabled="@(!canEdit || !col.Include)">
+                                    <option value="@OnConversionError.RejectRow">@UiText.Tr("Reject row")</option>
+                                    <option value="@OnConversionError.SetNull">@UiText.Tr("Set null")</option>
+                                    <option value="@OnConversionError.FailRun">@UiText.Tr("Fail run")</option>
+                                </select>
+                            </td>
+                            <td class="muted small nowrap">@(TargetConnector is { } k ? Pipelines.NativeTargetType(model.Target.ConnectionId, k, col.TargetType) : col.TargetType.ToString())</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+            <datalist id="date-formats">@foreach (var f in DataEngineering.Transformations.TypeInference.DateFormats) { <option value="@f" /> }</datalist>
+            <p class="muted small">Types are suggested from the source: native types for databases, a sample of @PipelineAppService.SampleRows rows for files. Text dates convert only with the format shown; values that do not convert follow the "On bad value" rule and are counted in the run.</p>
+        </details>
+    }
+
+    @if (model.Columns.Count > 0)
+    {
+        <section class="panel">
+            <div class="panel-head">
+                <h2><Icon Name="shuffle" Size="18" Class="h-ico" /> @UiText.Tr("Transform steps") <small class="muted">@model.Steps.Count(x => x.Enabled) active</small></h2>
+                <div class="actions" style="margin:0">
+                    <button class="btn ghost" id="debug-steps" disabled="@(Busy || model.Steps.Count == 0)" @onclick="DebugSteps" title="@UiText.Tr("Runs the steps on the first 200 source rows and shows each step's rows, rejections and column changes, and the first step with a problem")">@UiText.Tr("Debug steps")</button>
+                    <button class="btn" disabled="@(Busy || !flow.Ok)" @onclick="PreviewOutput" title="@UiText.Tr("Runs the mapping and every step on the first 200 source rows")">@UiText.Tr("Preview result")</button>
+                </div>
+            </div>
+            <div class="flow-canvas pipe-canvas">
+                <div class="fnode fnode-source"><b>@UiText.Tr("Source")</b><small>@(model.Source.IsQuery ? "SQL query" : model.Source.ObjectPath)</small></div>
+                <i class="fedge">→</i>
+                <div class="fnode @(selected is null && showMapping ? "sel" : "")" @onclick="@(() => { selected = null; showMapping = true; })"><b>@UiText.Tr("Map columns")</b><small>@model.Columns.Count(c => c.Include) columns</small></div>
+                @for (var k = 0; k < model.Steps.Count; k++)
+                {
+                    var step = model.Steps[k];
+                    var idx = k;
+                    var errs = flow.Steps.ElementAtOrDefault(idx)?.Errors ?? [];
+                    <i class="fedge @(Dragging ? "dz" : "") @(DropHere(model.Steps, idx) ? "dz-on" : "")" title="@(Dragging ? UiText.Tr("Drop here") : null)"
+                       @ondragover:preventDefault @ondragenter="() => dropAt = (model.Steps, idx)" @ondrop="() => DropAt(model.Steps, idx)">→</i>
+                    <div class="fnode fnode-@step.Kind.ToString().ToLowerInvariant() @(selected == step ? "sel" : "") @(step.Enabled ? "" : "off") @(errs.Count > 0 ? "err" : "") @(dragStep == step ? "dragging" : "")"
+                         draggable="@(canEdit ? "true" : "false")" data-dnd="1" @ondragstart="() => StartDrag(step)" @ondragend="EndDrag"
+                         @ondragover:preventDefault @ondrop="() => DropAt(model.Steps, idx + 1)"
+                         @onclick="@(() => { selected = step; showMapping = false; editBranch = null; })">
+                        @if (step.Other is { ObjectPath.Length: > 0 } side && step.Kind is StepKind.Lookup or StepKind.Union)
+                        {
+                            <span class="fside" title="@UiText.Tr("Reads another table")">⇣ @Clip(side.ObjectPath, 22)</span>
+                        }
+                        <b>@(string.IsNullOrWhiteSpace(step.Name) ? step.Kind.ToString() : step.Name)</b>
+                        <small>@Clip(step.Describe(), 46)</small>
+                        @if (step.GroupId is not null) { <span class="fgroup" title="@UiText.Tr("From a step group")">📦</span> }
+                        @if (errs.Count > 0) { <em class="ferr" title="@string.Join(" ", errs)">!</em> }
+                        @if (trace?.Steps.FirstOrDefault(x => x.StepId == step.Id) is { Status: DebugStatus.Failed or DebugStatus.Warning or DebugStatus.DesignError } ds)
+                        { <em class="fdbg fdbg-@ds.Status.ToString().ToLowerInvariant()" title="@ds.Reason">@(ds.Status == DebugStatus.Warning ? "⚠" : "✕")</em> }
+                    </div>
+                }
+                @{ var end = model.Steps.Count; }
+                <i class="fedge fend @(Dragging ? "dz" : "") @(DropHere(model.Steps, end) ? "dz-on" : "")" title="@(canEdit ? UiText.Tr("Drop a step here to add it at the end") : null)"
+                   @ondragover:preventDefault @ondragenter="() => dropAt = (model.Steps, end)" @ondrop="() => DropAt(model.Steps, end)">→</i>
+                <a class="fnode fnode-quality @(model.QualityRules.Any(r => r.Enabled) ? "" : "off")" href="@($"{Nav.Uri.Split('#')[0]}#quality")" title="@UiText.Tr("Data quality gate: rules run on every output row before the load commits")">
+                    <b>@UiText.Tr("Quality gate")</b><small>@(model.QualityRules.Count(r => r.Enabled) is var n && n > 0 ? $"{n} rule(s) · drift: {model.DriftPolicy}" : "no rules · add in section 5")</small></a>
+                <i class="fedge">→</i>
+                <div class="fnode fnode-target"><b>@UiText.Tr("Destination")</b><small>@model.Target.Schema.@model.Target.Table</small></div>
+                <i class="fedge">→</i>
+                <a class="fnode fnode-notify" href="@($"{Nav.Uri.Split('#')[0]}#load-policy")" title="@UiText.Tr("Alerts on failure, quality breach or drift go to Email Settings recipients plus these")">
+                    <b>@UiText.Tr("Notify")</b><small>@(string.IsNullOrWhiteSpace(model.AlertRecipients) ? "default recipients" : Clip(model.AlertRecipients, 40))</small></a>
+            </div>
+            @foreach (var br in model.Branches)
+            {
+                var b = br;
+                var bs = SchemaOf(b);
+                var bErr = branchFlow.Errors.Where(e => e.StartsWith($"Branch '{b.Name}'")).ToList();
+                <div class="flow-canvas pipe-canvas branch-row @(b.Enabled ? "" : "off")">
+                    <div class="fnode fbranch @(editBranch == b ? "sel" : "") @(bErr.Count > 0 ? "err" : "")" @onclick="@(() => { editBranch = b; selected = null; showMapping = false; })"
+                         @ondragover:preventDefault @ondrop="() => DropAt(b.Steps, 0)">
+                        <b>⑂ @b.Name</b><small>@UiText.Tr("from") @SplitLabel(b)</small>
+                        @if (bErr.Count > 0) { <em class="ferr" title="@string.Join(" ", bErr)">!</em> }
+                    </div>
+                    @for (var k = 0; k < b.Steps.Count; k++)
+                    {
+                        var step = b.Steps[k];
+                        var idx = k;
+                        var serrs = bs?.Flow.Steps.ElementAtOrDefault(idx)?.Errors ?? [];
+                        <i class="fedge @(Dragging ? "dz" : "") @(DropHere(b.Steps, idx) ? "dz-on" : "")" @ondragover:preventDefault @ondragenter="() => dropAt = (b.Steps, idx)" @ondrop="() => DropAt(b.Steps, idx)">→</i>
+                        <div class="fnode fnode-@step.Kind.ToString().ToLowerInvariant() @(selected == step ? "sel" : "") @(step.Enabled ? "" : "off") @(serrs.Count > 0 ? "err" : "") @(dragStep == step ? "dragging" : "")"
+                             draggable="@(canEdit ? "true" : "false")" data-dnd="1" @ondragstart="() => StartDrag(step)" @ondragend="EndDrag"
+                             @ondragover:preventDefault @ondrop="() => DropAt(b.Steps, idx + 1)" @onclick="@(() => { selected = step; showMapping = false; editBranch = null; })">
+                            @if (step.Other is { ObjectPath.Length: > 0 } side && step.Kind is StepKind.Lookup or StepKind.Union)
+                            {
+                                <span class="fside">@(side.BranchId is not null ? "⑂" : "⇣") @Clip(side.ObjectPath, 22)</span>
+                            }
+                            <b>@(string.IsNullOrWhiteSpace(step.Name) ? step.Kind.ToString() : step.Name)</b>
+                            <small>@Clip(step.Describe(), 46)</small>
+                            @if (serrs.Count > 0) { <em class="ferr" title="@string.Join(" ", serrs)">!</em> }
+                        </div>
+                    }
+                    @{ var bend = b.Steps.Count; }
+                    <i class="fedge fend @(Dragging ? "dz" : "") @(DropHere(b.Steps, bend) ? "dz-on" : "")" title="@(canEdit ? UiText.Tr("Drop a step here to add it at the end") : null)"
+                       @ondragover:preventDefault @ondragenter="() => dropAt = (b.Steps, bend)" @ondrop="() => DropAt(b.Steps, bend)">→</i>
+                    <div class="fnode fnode-target" @onclick="@(() => { editBranch = b; selected = null; showMapping = false; })"><b>@UiText.Tr("Destination")</b><small>@b.Target.Schema.@b.Target.Table</small></div>
+                </div>
+            }
+            @if (canEdit)
+            {
+                <div class="step-palette">
+                    <span class="small muted">@UiText.Tr("Drag a step onto an arrow to insert it, drag boxes to reorder:")</span>
+                    @foreach (var k in PaletteKinds)
+                    {
+                        var kind = k;
+                        <span class="pchip" draggable="true" data-dnd="1" title="@KindLabel(kind)" @ondragstart="() => StartNew(kind)" @ondragend="EndDrag">@ShortKind(kind)</span>
+                    }
+                    <span class="pbin @(dragStep is not null ? "on" : "")" title="@UiText.Tr("Drop a step here to remove it")" @ondragover:preventDefault @ondrop="DropOnBin">🗑 @UiText.Tr("Remove")</span>
+                    @if (lastRemoved is not null) { <button class="btn small ghost" @onclick="UndoRemove">↶ @UiText.Tr("Undo remove")</button> }
+                </div>
+                <div class="inline-form add-step">
+                    <span class="small">@UiText.Tr("Add step")</span>
+                    <select aria-label="@UiText.Tr("Kind")" @bind="newKind">@foreach (var k in Enum.GetValues<StepKind>().Where(k => k != StepKind.Score)) { <option value="@k">@KindLabel(k)</option> }</select>
+                    <button class="btn small" @onclick="AddStep">@(selected is null ? "+ Add at the end" : "+ Add after selected")</button>
+                    <button class="btn small" title="@UiText.Tr("Add a trained Data IQ model's prediction as columns")" @onclick="OpenScore">🔮 Score with a model</button>
+                    @if (pluginTemplates.Count > 0) { <button class="btn small" title="@UiText.Tr("Insert steps from an installed plugin")" @onclick="TogglePlugins">🧩 From a plugin</button> }
+                    <button class="btn small ai-btn" title="@UiText.Tr("Describe the step in plain words; AI fills it in and you review it before it is added")" @onclick="() => OpenAi(newStep: true)">✨ Describe a new step</button>
+                    <button class="btn small" title="@UiText.Tr("Insert a saved set of steps (a step group)")" @onclick="ToggleGroupInsert">📦 @UiText.Tr("Insert step group")</button>
+                    <button class="btn small" title="@UiText.Tr("Send rows from a point of this pipeline through other steps into another destination")" @onclick="() => AddBranch(selected ?? model.Steps.LastOrDefault())">⑂ @UiText.Tr("Add a branch")</button>
+                    @if (model.Steps.Count > 0) { <button class="btn small" title="@UiText.Tr("Save some of these steps as a reusable group")" @onclick="ToggleGroupSave">💾 @UiText.Tr("Save steps as a group")</button> }
+                    @if (!isNew) { <a class="btn small" href="/prepare/@Id" title="@UiText.Tr("Click columns and cells in a data grid to add cleaning steps")">🧹 Prepare interactively</a> }
+                    @if (selected is not null)
+                    {
+                        <span class="push"></span>
+                        <button class="btn small" @onclick="() => MoveStep(-1)">← Move earlier</button>
+                        <button class="btn small" @onclick="() => MoveStep(1)">@UiText.Tr("Move later →")</button>
+                        <button class="btn small ghost" @onclick="RemoveStep">@UiText.Tr("Remove step")</button>
+                    }
+                </div>
+                @if (groupInsertPanel)
+                {
+                    <div class="score-panel">
+                        @if (allGroups is null) { <span class="muted small"><span class="spinner"></span>@UiText.Tr("Loading…")</span> }
+                        else if (allGroups.Count == 0) { <span class="muted small">@UiText.Tr("No step groups yet. Select steps with “Save steps as a group” to create one.")</span> }
+                        else
+                        {
+                            <label>@UiText.Tr("Step group")<select @bind="groupPick">@foreach (var g in allGroups) { <option value="@g.Id">@g.Name (v@g.Version, @g.Steps.Count steps)</option> }</select></label>
+                            @if (allGroups.FirstOrDefault(g => g.Id == groupPick) is { } pg)
+                            {
+                                <p class="small muted">@pg.Description</p>
+                                <ol class="small">@foreach (var st in pg.Steps) { <li><b>@st.Name</b> <span class="muted">— @st.Describe()</span></li> }</ol>
+                            }
+                            <button class="btn small primary" @onclick="InsertGroup">@(selected is null ? UiText.Tr("Insert at the end") : UiText.Tr("Insert after selected"))</button>
+                        }
+                    </div>
+                }
+                @if (groupSavePanel)
+                {
+                    <div class="score-panel">
+                        <p class="small">@UiText.Tr("Tick the steps to save. They are copied into the group; this pipeline then uses the group.")</p>
+                        @foreach (var st in model.Steps)
+                        {
+                            var s2 = st;
+                            <label class="check"><input type="checkbox" checked="@groupSteps.Contains(s2.Id)" @onchange="e => { if ((bool)e.Value!) groupSteps.Add(s2.Id); else groupSteps.Remove(s2.Id); }" /> @(string.IsNullOrWhiteSpace(s2.Name) ? s2.Kind.ToString() : s2.Name) <span class="muted small">— @Clip(s2.Describe(), 60)</span></label>
+                        }
+                        <div class="inline-form wrap">
+                            <label>@UiText.Tr("Save to")<select @bind="groupTarget"><option value="@Guid.Empty">@UiText.Tr("A new group")</option>@foreach (var g in allGroups ?? []) { <option value="@g.Id">@UiText.Tr("Update") @g.Name (v@g.Version)</option> }</select></label>
+                            @if (groupTarget == Guid.Empty)
+                            {
+                                <label>@UiText.Tr("Name")<input @bind="groupName" placeholder="@UiText.Tr("Clean customer data")" /></label>
+                                <label>@UiText.Tr("Description")<input @bind="groupDesc" /></label>
+                            }
+                            <button class="btn small primary" disabled="@(Busy || groupSteps.Count == 0 || (groupTarget == Guid.Empty && string.IsNullOrWhiteSpace(groupName)))" @onclick="SaveGroup">@UiText.Tr("Save group")</button>
+                        </div>
+                        @if (groupTarget != Guid.Empty) { <p class="small muted">@UiText.Tr("Updating a group raises its version. Other pipelines using it can then be updated from the Step groups page.")</p> }
+                    </div>
+                }
+                @if (pluginPanel && PickedTemplate() is { } pt)
+                {
+                    <div class="score-panel">
+                        <label>@UiText.Tr("Template")<select value="@pluginPick" @onchange="e => { pluginPick = e.Value?.ToString() ?? string.Empty; pluginValues.Clear(); }">
+                            @foreach (var x in pluginTemplates) { <option value="@(x.Template.Id + "|" + x.Plugin.PluginId)">@x.Plugin.Name · @x.Template.Name</option> }</select></label>
+                        <p class="small muted">@pt.Template.Description</p>
+                        <div class="form-grid">
+                            @foreach (var prm in pt.Template.Params)
+                            {
+                                var pr = prm;
+                                <label>@pr.Label@(pr.Required ? "" : " (optional)")
+                                    @switch (pr.Type)
+                                    {
+                                        case "column":
+                                            <select value="@PluginValue(pr)" @onchange="e => pluginValues[pr.Name] = e.Value?.ToString() ?? string.Empty"><option value="">@UiText.Tr("Choose")</option>@foreach (var c in flow.Final) { <option value="@c.Name">@c.Name</option> }</select>
+                                            break;
+                                        case "columns":
+                                            <input value="@PluginValue(pr)" placeholder="@string.Join(", ", flow.Final.Take(2).Select(c => c.Name))" @onchange="e => pluginValues[pr.Name] = e.Value?.ToString() ?? string.Empty" />
+                                            break;
+                                        case "choice":
+                                            <select value="@PluginValue(pr)" @onchange="e => pluginValues[pr.Name] = e.Value?.ToString() ?? string.Empty">@foreach (var ch in pr.Choices) { <option value="@ch">@ch</option> }</select>
+                                            break;
+                                        default:
+                                            <input value="@PluginValue(pr)" @onchange="e => pluginValues[pr.Name] = e.Value?.ToString() ?? string.Empty" />
+                                            break;
+                                    }
+                                    @if (pr.Help is not null) { <small>@pr.Help</small> }
+                                </label>
+                            }
+                        </div>
+                        <div class="actions"><button class="btn primary small" @onclick="InsertPlugin">@UiText.Tr("Insert steps")</button><button class="btn ghost small" @onclick="() => pluginPanel = false">@UiText.Tr("Cancel")</button></div>
+                    </div>
+                }
+                @if (scorePanel)
+                {
+                    <div class="score-panel">
+                        @if (scoreModels.Count == 0)
+                        {
+                            <p class="small muted">@UiText.Tr("No registered models yet. Train one in") <a href="/experiments">@UiText.Tr("Experiments")</a>, register it, then come back.</p>
+                        }
+                        else
+                        {
+                            <div class="inline-form">
+                                <select aria-label="@UiText.Tr("Model")" @bind="scoreModelId" @bind:after="ScorePreview">
+                                    <option value="@Guid.Empty">@UiText.Tr("Choose a model")</option>
+                                    @foreach (var m in scoreModels) { <option value="@m.Id">@m.Name v@(m.Version) · predicts @m.Target (@m.Stage)</option> }
+                                </select>
+                                <input placeholder="@UiText.Tr("Output name")" @bind="scorePrefix" @bind:after="ScorePreview" />
+                                <button class="btn small primary" disabled="@(scoreModelId == Guid.Empty || Busy)" @onclick="AddScore">@UiText.Tr("Add")</button>
+                                <button class="btn small ghost" @onclick="() => scorePanel = false">@UiText.Tr("Cancel")</button>
+                            </div>
+                            @if (scoreInfo is not null) { <p class="small">@scoreInfo</p> }
+                        }
+                    </div>
+                }
+            }
+            @if (!flow.Ok || !branchFlow.Ok)
+            {
+                <div class="notice bad"><ul class="tight">@foreach (var e in flow.Errors.Concat(branchFlow.Errors)) { <li>@e</li> }</ul></div>
+            }
+            @if (canEdit && (aiNew || (selected is not null && aiFor == selected.Id)))
+            {
+                <div class="step-ai-panel">
+                    <div class="panel-head"><h3 class="small">✨ @(aiNew ? $"Describe a new step{(selected is null ? "" : " (added after the selected one)")}" : $"Edit '{selected!.Name}' with AI")</h3>
+                        <button class="btn small ghost" @onclick="CloseAi">@UiText.Tr("Close")</button></div>
+                    <textarea rows="2" @bind="aiText" @bind:event="oninput" placeholder="@AiPlaceholder()"></textarea>
+                    <div class="inline-form">
+                        @if (aiNew)
+                        {
+                            <label>@UiText.Tr("Step type")<select @bind="aiKindText"><option value="">@UiText.Tr("Let AI choose (one or more steps)")</option>@foreach (var k in StepAssistant.Supported) { <option value="@k">@KindLabel(k)</option> }</select></label>
+                        }
+                        <label class="check"><input type="checkbox" @bind="stepAiSamples" /> @UiText.Tr("Share 3 sample values per column (sensitive columns stay masked)")</label>
+                        <button class="btn primary small" disabled="@(Busy || aiText.Trim().Length == 0)" @onclick="DraftStepWithAi">@(Busy ? "Thinking…" : "Suggest")</button>
+                    </div>
+                    @if (stepAiDraft is not null)
+                    {
+                        <div class="ai-suggestion">
+                            @if (stepAiDraft.Explanation.Length > 0) { <p class="small">@stepAiDraft.Explanation</p> }
+                            <ol class="small">@foreach (var st in stepAiDraft.Steps) { <li><b>@st.Name</b> <span class="muted">(@KindLabel(st.Kind))</span> — @st.Describe()</li> }</ol>
+                            @foreach (var pr in stepAiDraft.Problems) { <div class="small warn-text">Left out: @pr</div> }
+                            <div class="actions">
+                                <button class="btn primary small" @onclick="ApplyAi">@(aiNew ? $"Add {stepAiDraft.Steps.Count} step(s)" : "Apply to this step")</button>
+                                <button class="btn ghost small" @onclick="() => stepAiDraft = null">@UiText.Tr("Discard")</button>
+                                <span class="muted small">@UiText.Tr("Checked against the columns at this point. Preview the result before saving.")</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            @if (selected is not null)
+            {
+                var selBranch = BranchOf(selected);
+                StepSchema? info; IReadOnlyList<FlowColumn> input;
+                if (selBranch is not null)
+                {
+                    var bsch = SchemaOf(selBranch);
+                    var bi = selBranch.Steps.IndexOf(selected);
+                    info = bsch?.Flow.Steps.ElementAtOrDefault(bi);
+                    input = bsch is null ? [] : bi <= 0 ? bsch.Input : bsch.Flow.Steps[bi - 1].Output;
+                }
+                else
+                {
+                    info = flow.Steps.FirstOrDefault(x => x.Step == selected);
+                    input = info is null || info.Index == 1 ? MappedFlow : flow.Steps[info.Index - 2].Output;
+                }
+                <div class="step-panel">
+                    @if (canEdit && aiFor != selected.Id && !aiNew)
+                    {
+                        <div class="ai-bar">
+                            @if (StepAssistant.CanDraft(selected.Kind)) { <button class="btn small ai-btn" @onclick="() => OpenAi(newStep: false)">✨ Edit this step with AI</button><span class="muted small">@UiText.Tr("Say what you want in your own words; no expressions or code needed.")</span> }
+                            else { <span class="muted small">✨ AI drafting isn't offered for @selected.Kind steps (they need code, another source or a model); use the form below.</span> }
+                        </div>
+                    }
+                    @if (selected.GroupId is { } gid)
+                    {
+                        var grp = allGroups?.FirstOrDefault(g => g.Id == gid);
+                        <p class="small muted">📦 @UiText.Tr("From step group") <a href="/step-groups">@(grp?.Name ?? "(deleted group)")</a> v@selected.GroupVersion@(grp is not null && grp.Version > (selected.GroupVersion ?? 0) ? $" · v{grp.Version} available on the Step groups page" : "")</p>
+                    }
+                    @{ var editorKey = selected.Id; }
+                    @if (selBranch is not null) { <p class="small muted">⑂ @UiText.Tr("Step of branch") <b>@selBranch.Name</b></p> }
+                    <StepEditor @key="editorKey" Step="selected" Input="input" ReadOnly="!canEdit" OnChanged="Reflow" Lines="LinesFor(selected)" />
+                    <div class="inline-form">
+                        @if (canEdit) { <button class="btn small" title="@UiText.Tr("Start a branch from the rows as they are after this step")" @onclick="() => AddBranch(selected)">⑂ @UiText.Tr("Branch from here")</button> }
+                        <button class="btn small" disabled="@(Busy || !HasSource || info is { Errors.Count: > 0 })" @onclick="PreviewStep"
+                                title="@UiText.Tr("Runs the mapping and every step up to and including this one on the first 200 source rows")">@if (Busy && stepPreviewFor == selected.Id) { <span class="spinner"></span> }👁 @UiText.Tr("Preview data after this step")</button>
+                    </div>
+                    @if (stepPreview is not null && stepPreviewFor == selected.Id)
+                    {
+                        <div class="preview">
+                            <div class="small"><b>@UiText.Tr("After this step:")</b> @stepPreview.SourceRowsRead @UiText.Tr("source rows") → @stepPreview.Rows.Count @UiText.Tr("rows").
+                                @foreach (var st in stepPreview.Stats) { <span class="chip">@st.Step: @st.In → @st.Out@(st.Rejected > 0 ? $", {st.Rejected} rejected" : "")</span> }
+                                <button class="btn small ghost" @onclick="() => stepPreview = null">✕</button></div>
+                            @if (stepPreview.Rejections.Count > 0) { <details class="small"><summary>@stepPreview.Rejections.Count rejection(s)</summary><ul>@foreach (var r in stepPreview.Rejections) { <li>@r</li> }</ul></details> }
+                            @if (stepMasked.Count > 0) { <p class="mask-note small">🔒 Values of @string.Join(", ", stepMasked) are hidden.</p> }
+                            <PreviewTable Data="@(new PreviewResult(stepPreview.Columns.Select(c => new SourceColumn(c.Name, c.Type, c.Nullable, c.Type.ToString(), true)).ToList(), stepPreview.Rows))" />
+                        </div>
+                    }
+                    @if (info is not null && info.Errors.Count == 0)
+                    {
+                        <details class="small"><summary>Output of this step: @info.Output.Count columns</summary>
+                            <div class="schema-chips">@foreach (var c in info.Output) { <span class="chip" title="@string.Join(" | ", c.Ops)">@c.Name <i>@c.Type</i></span> }</div>
+                        </details>
+                    }
+                </div>
+            }
+            @if (editBranch is not null)
+            {
+                var eb = editBranch;
+                var parentSteps = eb.FromBranch is { } pf ? model.Branches.FirstOrDefault(x => x.Id == pf)?.Steps ?? [] : model.Steps;
+                <div class="step-panel branch-panel">
+                    <div class="panel-head"><h3>⑂ @UiText.Tr("Branch") @eb.Name</h3><button class="btn small ghost" @onclick="() => editBranch = null">✕</button></div>
+                    <p class="small muted">@UiText.Tr("Rows as they are at the split point go through this branch's steps into its own destination, in the same run. Every destination is committed at the end, the branches first and the main destination last; if anything fails before that, none is changed.")</p>
+                    <div class="form-grid">
+                        <label>@UiText.Tr("Name")<input @bind="eb.Name" @bind:after="Reflow" disabled="@(!canEdit)" /></label>
+                        <label class="check"><input type="checkbox" @bind="eb.Enabled" @bind:after="Reflow" disabled="@(!canEdit)" /> @UiText.Tr("Enabled")</label>
+                        <label>@UiText.Tr("Starts from")
+                            <select value="@(eb.FromBranch?.ToString() ?? "")" disabled="@(!canEdit)" @onchange="e => { eb.FromBranch = Guid.TryParse(e.Value?.ToString(), out var g) ? g : null; eb.AfterStep = null; Reflow(); }">
+                                <option value="">@UiText.Tr("main line")</option>
+                                @foreach (var o in model.Branches.Where(x => x.Id != eb.Id)) { <option value="@o.Id">@UiText.Tr("branch") @o.Name</option> }
+                            </select></label>
+                        <label>@UiText.Tr("Split after")
+                            <select value="@(eb.AfterStep?.ToString() ?? "")" disabled="@(!canEdit)" @onchange="e => { eb.AfterStep = Guid.TryParse(e.Value?.ToString(), out var g) ? g : null; Reflow(); }">
+                                <option value="">@UiText.Tr("the column mapping (before any step)")</option>
+                                @foreach (var st in parentSteps) { <option value="@st.Id">@(string.IsNullOrWhiteSpace(st.Name) ? st.Kind.ToString() : st.Name)</option> }
+                            </select></label>
+                        <label>@UiText.Tr("Destination")
+                            <select value="@eb.Target.ConnectionId" disabled="@(!canEdit)" @onchange="e => { eb.Target.ConnectionId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty; Reflow(); }">
+                                <option value="@Guid.Empty">@UiText.Tr("Choose")</option>
+                                @foreach (var d in destinations) { <option value="@d.Id">@d.Display</option> }
+                            </select></label>
+                        <label>@UiText.Tr("Schema")<input @bind="eb.Target.Schema" @bind:after="Reflow" disabled="@(!canEdit)" /></label>
+                        <label>@UiText.Tr("Table or file")<input @bind="eb.Target.Table" @bind:after="Reflow" disabled="@(!canEdit)" /></label>
+                        <label>@UiText.Tr("Write mode")
+                            <select @bind="eb.Target.WriteMode" @bind:after="Reflow" disabled="@(!canEdit)">
+                                @foreach (var wm in new[] { WriteMode.Replace, WriteMode.Append, WriteMode.Recreate, WriteMode.Upsert, WriteMode.History }) { <option value="@wm">@wm</option> }
+                            </select></label>
+                        @if (WriteModes.UsesKey(eb.Target.WriteMode))
+                        {
+                            <label>@UiText.Tr("Key columns (comma-separated)")<input value="@string.Join(", ", eb.Target.KeyColumns)" disabled="@(!canEdit)"
+                                @onchange="e => { eb.Target.KeyColumns = (e.Value?.ToString() ?? string.Empty).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList(); Reflow(); }" /></label>
+                        }
+                    </div>
+                    @foreach (var e in branchFlow.Errors.Where(x => x.StartsWith($"Branch '{eb.Name}'"))) { <div class="small bad-text">@e</div> }
+                    @if (SchemaOf(eb) is { } ebs) { <p class="small muted">@ebs.Input.Count @UiText.Tr("columns arrive") · @ebs.Output.Count @UiText.Tr("columns are loaded"): @string.Join(", ", ebs.Output.Select(c => c.Name))</p> }
+                    <div class="inline-form">
+                        <button class="btn small" disabled="@(Busy || !HasSource)" @onclick="() => PreviewBranch(eb)">👁 @UiText.Tr("Preview this branch")</button>
+                        @if (canEdit) { <button class="btn small ghost" @onclick="() => RemoveBranch(eb)">🗑 @UiText.Tr("Remove branch")</button> }
+                    </div>
+                    @if (branchPreview is not null && branchPreviewFor == eb.Id)
+                    {
+                        <div class="preview">
+                            <div class="small"><b>@UiText.Tr("Branch output:")</b> @branchPreview.SourceRowsRead @UiText.Tr("source rows") → @branchPreview.Rows.Count @UiText.Tr("rows").</div>
+                            <PreviewTable Data="@(new PreviewResult(branchPreview.Columns.Select(c => new SourceColumn(c.Name, c.Type, c.Nullable, c.Type.ToString(), true)).ToList(), branchPreview.Rows))" />
+                        </div>
+                    }
+                </div>
+            }
+            @if (trace is not null)
+            {
+                <div class="preview" id="debug-trace">
+                    <div class="small"><b>@UiText.Tr("Step debugger")</b> ·
+                        @UiText.F("{0} source row(s) read (sample of up to {1}). Counts are measured on this sample only.", trace.SourceRowsRead.ToString("N0"), trace.SampleRows)
+                        @if (trace.FirstProblem is { } fp && trace.Steps.FirstOrDefault(x => x.Index == fp) is { } first)
+                        { <span class="pill @(first.Status == DebugStatus.Warning ? "warn" : "bad")">@UiText.F("First step to check: {0}. {1}", fp, first.Name)</span> }
+                        else if (trace.Failure is null) { <span class="pill ok">@UiText.Tr("No problem found on the sample")</span> }
+                        <button class="btn small ghost" @onclick="() => trace = null">✕</button></div>
+                    @if (trace.SourceFailed && trace.Failure is not null) { <p class="small warn-text">@UiText.Tr("Reading the source failed:") @trace.Failure</p> }
+                    @if (trace.BranchesNotTraced) { <p class="small muted">@UiText.Tr("Branches are not traced here; use Preview on a branch step.")</p> }
+                    <table class="grid small">
+                        <thead><tr><th>#</th><th>@UiText.Tr("Step")</th><th>@UiText.Tr("Result")</th><th class="right">@UiText.Tr("Rows in")</th><th class="right">@UiText.Tr("Rows out")</th><th class="right">@UiText.Tr("Rejected")</th><th>@UiText.Tr("Columns")</th><th></th></tr></thead>
+                        <tbody>@foreach (var ds in trace.Steps)
+                        {
+                            var dd = ds;
+                            <tr class="@(trace.FirstProblem == dd.Index ? "sel" : "")">
+                                <td>@dd.Index</td>
+                                <td><b>@dd.Name</b> <span class="muted">@dd.Kind</span></td>
+                                <td><StatusPill Kind="@(dd.Status switch { DebugStatus.Passed => "ok", DebugStatus.Warning => "warn", DebugStatus.Failed or DebugStatus.DesignError => "bad", _ => "muted" })" Text="@UiText.Tr(DebugLabel(dd.Status))" />
+                                    <div class="muted">@dd.Reason</div>@if (dd.Note is not null) { <div class="muted">@dd.Note</div> }</td>
+                                <td class="right">@(dd.In?.ToString("N0") ?? "—")</td><td class="right">@(dd.Out?.ToString("N0") ?? "—")</td><td class="right">@(dd.Rejected?.ToString("N0") ?? "—")</td>
+                                <td>@foreach (var a in dd.Added) { <div class="ok-text">+ @a</div> }@foreach (var x in dd.Removed) { <div class="warn-text">− @x</div> }@foreach (var c in dd.Changed) { <div>~ @c</div> }</td>
+                                <td class="right">@if (model.Steps.FirstOrDefault(x => x.Id == dd.StepId) is { } st) { <button class="btn small ghost" @onclick="() => { selected = st; showMapping = false; editBranch = null; }">@UiText.Tr("Open")</button> }</td>
+                            </tr>
+                        }</tbody>
+                    </table>
+                    @if (trace.Rejections.Count > 0) { <details class="small"><summary>@trace.Rejections.Count rejection(s)</summary><ul>@foreach (var x in trace.Rejections) { <li>@x</li> }</ul></details> }
+                </div>
+            }
+            @if (outputPreview is not null)
+            {
+                <div class="preview">
+                    <div class="small"><b>@UiText.Tr("Result preview:")</b> @outputPreview.SourceRowsRead source rows → @outputPreview.Rows.Count output rows.
+                        @foreach (var st in outputPreview.Stats) { <span class="chip">@st.Step: @st.In → @st.Out@(st.Rejected > 0 ? $", {st.Rejected} rejected" : "")</span> }</div>
+                    @if (outputPreview.Quality is { Count: > 0 } pq) { <div class="small"><b>@UiText.Tr("Quality rules on the preview rows:")</b></div><QualityResultsTable Results="pq" /> }
+                    @if (outputPreview.Rejections.Count > 0) { <details class="small"><summary>@outputPreview.Rejections.Count rejection(s)</summary><ul>@foreach (var r in outputPreview.Rejections) { <li>@r</li> }</ul></details> }
+                    @if (maskedCols.Count > 0) { <p class="mask-note small">🔒 Values of @string.Join(", ", maskedCols) are hidden. Ask an administrator for "can see sensitive data" access.</p> }
+                    <PreviewTable Data="@(new PreviewResult(outputPreview.Columns.Select(c => new SourceColumn(c.Name, c.Type, c.Nullable, c.Type.ToString(), true)).ToList(), outputPreview.Rows))" />
+                </div>
+            }
+        </section>
+    }
+
+
+    <details class="panel fold" id="run-inputs" open="@(model.Inputs.Count > 0)">
+        <summary><h2>📝 @UiText.Tr("Run form (inputs)")</h2>
+            <span class="fold-sum">@(model.Inputs.Count == 0 ? UiText.Tr("none: runs without questions") : string.Join(", ", model.Inputs.Select(i => i.Name)))</span></summary>
+        <p class="small muted">@UiText.Tr("Ask for values when someone runs this pipeline from the Run forms page, like an Alteryx analytic app. Steps read them with PARAM('name') — for example a filter Region = PARAM('region'), or Amount >= TO_DECIMAL(PARAM('min_amount')). Scheduled runs use the defaults.")</p>
+        @foreach (var inp in model.Inputs.ToList())
+        {
+            var i = inp;
+            <div class="inline-form wrap run-input">
+                <label>@UiText.Tr("Name")<input @bind="i.Name" placeholder="region" style="width:9rem" disabled="@(!canEdit)" /></label>
+                <label>@UiText.Tr("Label")<input @bind="i.Label" placeholder="@UiText.Tr("Region")" disabled="@(!canEdit)" /></label>
+                <label>@UiText.Tr("Type")<select @bind="i.Type" disabled="@(!canEdit)">@foreach (var t in Enum.GetValues<RunInputType>()) { <option value="@t">@t</option> }</select></label>
+                @if (i.Type == RunInputType.Choice)
+                {
+                    <label>@UiText.Tr("Choices (comma-separated)")<input value="@string.Join(", ", i.Choices)" disabled="@(!canEdit)" @onchange="e => i.Choices = (e.Value?.ToString() ?? string.Empty).Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList()" /></label>
+                }
+                <label>@UiText.Tr("Default")<input @bind="i.Default" placeholder="@(i.Type == RunInputType.Date ? "yyyy-MM-dd" : "")" style="width:8rem" disabled="@(!canEdit)" /></label>
+                <label class="check"><input type="checkbox" @bind="i.Required" disabled="@(!canEdit)" /> @UiText.Tr("Required")</label>
+                <label>@UiText.Tr("Help")<input @bind="i.Help" disabled="@(!canEdit)" /></label>
+                @if (canEdit) { <button class="btn small ghost" @onclick="() => model.Inputs.Remove(i)">✕</button> }
+            </div>
+        }
+        @if (canEdit) { <button class="btn small" @onclick="AddInput">+ @UiText.Tr("Add input")</button> }
+        @if (UndeclaredParams() is { Count: > 0 } und) { <p class="small notice warn">@UiText.Tr("Steps use PARAM for names that are not inputs here:") @string.Join(", ", und). @UiText.Tr("They will be empty (NULL) unless added.")</p> }
+    </details>
+
+    <details class="panel fold" id="load-policy">
+        <summary><h2><Icon Name="clock" Size="18" Class="h-ico" /> @UiText.Tr("Load policy and alerts")</h2>
+            <span class="fold-sum">@model.LoadMode load · @model.Target.WriteMode@(model.LoadMode == LoadMode.Incremental && model.WatermarkColumn is not null ? $" on {model.WatermarkColumn}" : "") · @(string.IsNullOrWhiteSpace(model.AgentPool) ? "any agent" : $"pool {model.AgentPool}")</span></summary>
+        <div class="form-grid">
+            <label>@UiText.Tr("Load mode")
+                <select @bind="model.LoadMode" disabled="@(!canEdit)">
+                    <option value="@LoadMode.Full">@UiText.Tr("Full: read every source row on every run")</option>
+                    <option value="@LoadMode.Incremental">@UiText.Tr("Incremental: only rows newer than the last successful run")</option>
+                    @if (SourceSupportsCdc || model.LoadMode == LoadMode.ChangeTracking)
+                    {
+                        <option value="@LoadMode.ChangeTracking">@UiText.Tr("Change tracking (CDC): inserts, updates and deletes since the last run")</option>
+                    }
+                </select>
+                @if (!SourceSupportsCdc) { <small>@UiText.Tr("Change tracking (CDC) is offered for SQL Server, PostgreSQL, Oracle and MySQL table sources.")</small> }
+            </label>
+            @if (model.LoadMode == LoadMode.Incremental)
+            {
+                <label>@UiText.Tr("Watermark column")
+                    <select @bind="model.WatermarkColumn" disabled="@(!canEdit)">
+                        <option value="">@UiText.Tr("Choose a date, date-time or number column")</option>
+                        @foreach (var c in model.Columns.Where(c => c.Include && DataEngineering.Transformations.Watermarks.IsSupported(c.TargetType.Type)))
+                        {
+                            <option value="@c.TargetName">@c.TargetName (@c.TargetType)</option>
+                        }
+                    </select>
+                    <small>@UiText.Tr("Typically ModifiedDate or an ever-increasing ID. The next run reads rows where it is greater than the highest value already loaded.")</small>
+                </label>
+            }
+            <div class="indb-box">
+                <label class="check"><input type="checkbox" checked="@model.RunInDatabase" disabled="@(!canEdit)" @onchange="@(async e => { model.RunInDatabase = (bool)e.Value!; await CheckInDb(); })" />
+                    <b>@UiText.Tr("Run inside the database when possible")</b></label>
+                <small>@UiText.Tr("When the source and destination share one SQL Server or PostgreSQL connection, the whole pipeline becomes one INSERT … SELECT run by the database: no rows travel to the agent, so large tables load far faster. Only steps whose SQL gives exactly the engine's result qualify; otherwise it runs in the engine as before.")</small>
+                @if (model.RunInDatabase && inDb is not null)
+                {
+                    @if (inDb.Ok)
+                    {
+                        <p class="ok-text small">✓ This pipeline will run inside the database ({inDb.Plan!.Dialect}).</p>
+                        <details><summary class="small">@UiText.Tr("Show the SQL")</summary><pre class="sql-pre">@inDb.Plan.Select</pre>
+                            @foreach (var nt in inDb.Plan.Notes) { <div class="small muted">• @nt</div> }</details>
+                    }
+                    else
+                    {
+                        <p class="warn-text small">@UiText.Tr("Runs in the engine because:")</p>
+                        <ul class="small">@foreach (var r in inDb.Reasons) { <li>@r</li> }</ul>
+                    }
+                }
+            </div>
+            <div class="indb-box">
+                <label>@UiText.Tr("Partition column (for backfills)")
+                    <select value="@(model.PartitionColumn ?? "")" disabled="@(!canEdit)" @onchange="@(e => { model.PartitionColumn = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString(); })">
+                        <option value="">@UiText.Tr("None")</option>
+                        @foreach (var c in model.Columns.Where(c => c.Include && c.TargetType.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset && flow.Final.Any(f => f.Name == c.TargetName.Trim())))
+                        { <option value="@c.TargetName">@c.TargetName</option> }
+                    </select>
+                    <small>@UiText.Tr("A date column of the output. A backfill reloads a date range one partition (day, week, month or year) at a time, several in parallel; with Replace each partition run deletes and reloads only its range.")</small>
+                </label>
+                @if (!isNew && !string.IsNullOrEmpty(model.PartitionColumn) && canRun)
+                {
+                    <div class="inline-form wrap">
+                        <label>@UiText.Tr("From")<input type="date" @bind="bfFrom" /></label>
+                        <label>@UiText.Tr("To (not included)")<input type="date" @bind="bfTo" /></label>
+                        <label>@UiText.Tr("Each partition")<select @bind="bfGrain">@foreach (var g in Enum.GetValues<PartitionGrain>()) { <option value="@g">@g</option> }</select></label>
+                        <label>@UiText.Tr("At a time")<input type="number" min="1" max="8" @bind="bfParallel" style="width:5rem" /></label>
+                        <button class="btn" disabled="@Busy" @onclick="StartBackfill">@UiText.Tr("Start backfill")</button>
+                    </div>
+                    <small>@BackfillHint</small>
+                }
+                @if (backfills.Count > 0)
+                {
+                    <div class="small">Recent backfills: @foreach (var b in backfills.Take(3)) { <a href="/backfills/@b.Backfill.Id" class="chip" style="margin-right:.3rem">@b.Backfill.From.ToString("yyyy-MM-dd") → @b.Backfill.To.ToString("yyyy-MM-dd") · @b.Backfill.Status · @b.Done/@b.Partitions.Count</a> }</div>
+                }
+            </div>
+            <label>@UiText.Tr("Alert recipients for this pipeline")
+                <input @bind="model.AlertRecipients" disabled="@(!canEdit)" placeholder="owner@company.ae, team@company.ae" />
+                <small>@UiText.Tr("Added to the recipients in Email Settings for this pipeline's run alerts. Changing it does not create a new version.")</small>
+            </label>
+            <label>@UiText.Tr("Batch size (rows)")<input type="number" @bind="model.BatchSize" placeholder="@UiText.Tr("Default from Runtime Settings")" disabled="@(!canEdit)" /></label>
+            <label>@UiText.Tr("Runtime pool")
+                <input @bind="model.AgentPool" disabled="@(!canEdit)" placeholder="@UiText.Tr("any agent")" />
+                <small>@UiText.Tr("Only agents in this pool (Admin › Runtime Settings) run it, e.g. production. Blank: any agent.")</small>
+            </label>
+            <label>@UiText.Tr("Freshness target")
+                <select value="@(model.FreshnessHours?.ToString() ?? "")" disabled="@(!canEdit)" @onchange="@(e => model.FreshnessHours = int.TryParse(e.Value?.ToString(), out var h) ? h : null)">
+                    <option value="">@UiText.Tr("No target")</option>
+                    @foreach (var (h, label) in FreshnessChoices) { <option value="@h">@label</option> }
+                </select>
+                <small>@UiText.Tr("The Freshness board turns amber, then red, and one email goes out when the table has not loaded successfully for longer than this.")</small>
+            </label>
+        </div>
+        <div class="recon-box report-box">
+            <label class="check"><input type="checkbox" @bind="model.Report.Enabled" disabled="@(!canEdit)" /> <b>@UiText.Tr("Email a report after each successful run")</b>: @UiText.Tr("the rows loaded into the destination, as a formatted Excel or PDF file")</label>
+            @if (model.Report.Enabled)
+            {
+                <div class="form-grid">
+                    <label>@UiText.Tr("Send to")<input @bind="model.Report.Recipients" disabled="@(!canEdit)" placeholder="manager@company.ae, finance@company.ae" /></label>
+                    <label>@UiText.Tr("Report title")<input @bind="model.Report.Title" disabled="@(!canEdit)" placeholder="@model.Name" /></label>
+                    <label>@UiText.Tr("Format")<select @bind="model.Report.Format" disabled="@(!canEdit)">
+                        <option value="@ReportFormat.Excel">@UiText.Tr("Excel (.xlsx): filters, totals, Arabic text")</option>
+                        <option value="@ReportFormat.Pdf">@UiText.Tr("PDF: ready to print (Latin text only)")</option></select></label>
+                    <label>@UiText.Tr("Rows in the report (at most)")<input type="number" min="1" max="20000" @bind="model.Report.MaxRows" disabled="@(!canEdit)" /></label>
+                </div>
+                <small class="muted">@UiText.Tr("The agent builds the file from the rows it loaded; the control plane emails it using Email Settings. Not sent for backfills or rolling-aggregate refreshes. Changing these settings does not create a new version.")</small>
+            }
+        </div>
+        <div class="recon-box">
+            <label class="check"><input type="checkbox" @bind="model.Target.Reconcile" disabled="@(!canEdit)" /> <b>@UiText.Tr("Reconcile every load")</b> (database destinations): count the destination rows before and after, inside the load transaction, and compare with the rows sent</label>
+            @if (model.Target.Reconcile)
+            {
+                var numeric = flow.Final.Where(c => c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double).Select(c => c.Name).ToList();
+                @if (numeric.Count > 0)
+                {
+                    <span class="small">@UiText.Tr("Also compare totals of:")</span>
+                    <ColumnChecks Available="numeric" Selected="model.Target.ReconcileColumns" Disabled="!canEdit" Changed="StateHasChanged" />
+                }
+                <label class="check"><input type="checkbox" @bind="model.Target.ReconcileFailOnMismatch" disabled="@(!canEdit)" /> @UiText.Tr("On a difference, roll the load back and fail the run (otherwise warn)")</label>
+            }
+        </div>
+        @if (!isNew) { <TriggerPanel PipelineId="Id!.Value" CanEdit="canEdit" /> }
+        @if (model.LoadMode == LoadMode.ChangeTracking)
+        {
+            var cdcKey = sources.FirstOrDefault(c => c.Id == model.Source.ConnectionId)?.ConnectorKey;
+            @if (!isNew) { <StreamPanel PipelineId="model.Id" CanRun="canRun" /> }
+            <p class="muted small">@UiText.Tr("Inserts and updates are upserted on the key columns; deletes remove the matching target rows in the same transaction. The first run reads the whole table. Needs Upsert and key columns taken from the source's primary key. A failed run leaves the position unchanged, so the next run reads the same changes again.")</p>
+            @if (cdcKey == "postgresql")
+            {
+                <p class="muted small"><b>@UiText.Tr("PostgreSQL:")</b> @UiText.Tr("uses a logical replication slot named") <code>dataforge_@(Id?.ToString("N") ?? "…")</code> @UiText.Tr("with the built-in test_decoding plugin. Needs") <code>wal_level = logical</code>
+                    (managed services: turn on logical replication), a connection to the primary, and a login with the REPLICATION attribute. The slot keeps WAL on the source until the next run;
+                    if you stop using this pipeline, drop the slot (<code>SELECT pg_drop_replication_slot('dataforge_…')</code>), and consider <code>max_slot_wal_keep_size</code> @UiText.Tr("as a safety limit.")</p>
+            }
+            else if (cdcKey == "mysql")
+            {
+                <p class="muted small"><b>MySQL / MariaDB:</b> @UiText.Tr("reads the binary log as a replica would (nothing is left on the server between runs). Needs") <code>binlog_format = ROW</code>@UiText.Tr(", a primary key, and a login with") <code>REPLICATION SLAVE, REPLICATION CLIENT</code> @UiText.Tr("and SELECT. Keep binlogs longer than the time between runs (binlog_expire_logs_seconds). If the binlog was purged, or the table was altered or truncated, the run fails and asks you to reset the watermark for a full reload.")</p>
+            }
+            else if (cdcKey == "oracle")
+            {
+                <p class="muted small"><b>@UiText.Tr("Oracle:")</b> @UiText.Tr("uses Flashback Version Query (no LogMiner). Needs") <code>GRANT FLASHBACK ON owner.table TO etl_user</code> @UiText.Tr("and undo retention longer than the time between runs. If the history is gone, or the table was altered or truncated, the run fails and asks you to reset the watermark for a full reload.")</p>
+            }
+            else
+            {
+                @if (sources.FirstOrDefault(c => c.Id == model.Source.ConnectionId)?.Capabilities.HasFlag(ConnectorCapabilities.ChangeHistory) == true)
+                {
+                    <label class="check"><input type="checkbox" @bind="model.KeepChangeHistory" disabled="@(!canEdit)" /> @UiText.Tr("Keep every change (SQL Server CDC): append each insert, update and delete as a row, with its time and order")</label>
+                    @if (model.KeepChangeHistory)
+                    {
+                        <p class="muted small">@UiText.Tr("Builds an audit history: nothing is updated or deleted in the destination. Adds the columns ChangeOperation (I, U or D), ChangeTime and ChangeSequence. Needs Append, and CDC enabled on the table (EXEC sys.sp_cdc_enable_table) with SQL Server Agent running.")</p>
+                    }
+                }
+                <p class="muted small">@UiText.Tr("Tables with Change Data Capture (CDC) but no Change Tracking are read through CDC automatically.")</p>
+                <p class="muted small"><b>@UiText.Tr("SQL Server:")</b> @UiText.Tr("reads Change Tracking net changes (CHANGETABLE). Needs Change Tracking enabled on the database and table, and VIEW CHANGE TRACKING permission. If retention cleans up history past the stored version, the run fails and asks you to reset.")</p>
+            }
+        }
+        @if (model.LoadMode is LoadMode.Incremental or LoadMode.ChangeTracking)
+        {
+            <p class="muted small">@UiText.Tr("The watermark advances only after the target commits; a failed run leaves it unchanged, so the next run re-reads the same rows. Use Append for insert-only sources, Upsert when rows can change. Database sources filter at the source; files are read in full and filtered on the agent.")</p>
+            @if (!isNew)
+            {
+                <div class="inline-form">
+                    <span>@UiText.Tr("Current watermark:") <b>@(watermark is null ? "none (next run loads everything)" : $"{watermark.Column} = {watermark.Value}")</b>
+                        @if (watermark is not null) { <span class="muted small">@UiText.Tr("set by run") <a href="/runs/@watermark.RunId">@watermark.RunId.ToString("N")[..8]</a> at @Clock.Format(watermark.UpdatedAt)</span> }</span>
+                    @if (watermark is not null && canEdit)
+                    {
+                        @if (confirmReset) { <button class="btn small danger" @onclick="ResetWatermark">@UiText.Tr("Confirm: reload everything next run")</button> <button class="btn small ghost" @onclick="() => confirmReset = false">@UiText.Tr("Keep")</button> }
+                        else { <button class="btn small ghost" @onclick="() => confirmReset = true">@UiText.Tr("Reset watermark")</button> }
+                    }
+                </div>
+            }
+        }
+    </details>
+
+    <details class="panel fold" id="plan-estimate" open="@(estimate is not null)">
+        <summary><h2><Icon Name="cpu" Size="18" Class="h-ico" /> @UiText.Tr("Plan before you run")</h2>
+            <span class="fold-sum">@(estimate is null ? UiText.Tr("estimated rows, memory and where each stage runs") : UiText.F("estimated at {0}", estimate.At.ToLocalTime().ToString("HH:mm")))</span></summary>
+        <p class="small muted">@UiText.Tr("Reads the source database's own statistics and asks its optimizer for an estimate. The source query is not run and nothing is changed.")</p>
+        <div class="inline-form"><button class="btn small" disabled="@estimating" @onclick="EstimatePlan">@(estimating ? UiText.Tr("Estimating…") : estimate is null ? UiText.Tr("Estimate the plan") : UiText.Tr("Estimate again"))</button></div>
+        @if (estimateError is not null) { <p class="bad-text small">@estimateError</p> }
+        @if (estimate is not null) { <ExecutionEstimateView Plan="estimate" /> }
+    </details>
+
+    @if (!isNew) { <AdvisorPanel PipelineId="model.Id" CanEdit="canEdit" OnChanged="ReloadAfterChange" /> }
+    @if (!isNew) { <ContractPanel PipelineId="model.Id" Design="model" /> }
+
+    <details class="panel fold" id="quality" open="@(model.QualityRules.Count > 0)">
+        <summary><h2><Icon Name="shield" Size="18" Class="h-ico" /> @UiText.Tr("Data quality and schema drift")</h2>
+            <span class="fold-sum">@model.QualityRules.Count(r => r.Enabled) rule(s) · drift: @model.DriftPolicy</span></summary>
+        <div class="panel-head">
+            <span class="small muted">@model.QualityRules.Count(r => r.Enabled) active rule(s)</span></div>
+        <div class="form-grid">
+            <label>@UiText.Tr("When the source schema changes")
+                <select @bind="model.DriftPolicy" disabled="@(!canEdit)">
+                    <option value="@DriftPolicy.FailOnBreaking">@UiText.Tr("Stop when a mapped column is removed or changes type (recommended)")</option>
+                    <option value="@DriftPolicy.FailOnAnyChange">@UiText.Tr("Stop on any change, including new columns")</option>
+                    <option value="@DriftPolicy.WarnOnly">@UiText.Tr("Warn and continue (a removed mapped column still stops the run)")</option>
+                </select>
+                <small>@UiText.Tr("The agent compares the source's columns with the ones this version was compiled against, before reading any rows. Changes are listed on Schema Drift.")</small>
+            </label>
+        </div>
+        <h3 class="small">@UiText.Tr("Quality rules on the output")</h3>
+        <QualityRulesEditor Rules="model.QualityRules" Output="flow.Final" ReadOnly="!canEdit" OnChanged="Reflow" Sources="sources" />
+        <p class="muted small">"Preview result" also runs these rules on the preview rows, so you can try them before saving.</p>
+    </details>
+
+    @if (!isNew)
+    {
+        <div class="two-col">
+            <section class="panel">
+                <h2>@UiText.Tr("Versions")</h2>
+                <table class="data">
+                    <thead><tr><th>@UiText.Tr("Version")</th><th>@UiText.Tr("Compiled")</th><th>@UiText.Tr("By")</th><th>@UiText.Tr("Runs (median of the last 5)")</th><th>SHA-256</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var v in versions.OrderByDescending(x => x.Version))
+                        {
+                            var vs = versionStats.FirstOrDefault(x => x.Version == v.Version);
+                            <tr><td><b>v@(v.Version)</b>@if (v.Version == model.CurrentVersion) { <StatusPill Ok="true" Text="current" /> }
+                                    @if (!string.IsNullOrEmpty(v.ChangeNote)) { <div class="small muted">@v.ChangeNote</div> }</td>
+                                <td class="small">@Clock.Format(v.CreatedAt)</td><td class="small">@v.CreatedBy</td>
+                                <td class="small">@(vs is null ? "" : UiText.F("{0} run(s) · {1} · {2} rows", vs.Runs, vs.MedianSeconds is { } sec ? RunMetricsSummary.Secs(sec) : "?", (vs.MedianRowsWritten ?? 0).ToString("N0")))</td>
+                                <td class="mono small" title="@v.Sha256">@v.Sha256[..12]…</td>
+                                <td class="right"><button class="btn small" @onclick="() => Download(v.Version)">@UiText.Tr("Download .pipeline")</button>
+                                    @if (canEdit && v.Version != model.CurrentVersion && v.DesignJson is not null)
+                                    {
+                                        @if (confirmRestore == v.Version)
+                                        {
+                                            <button class="btn small" @onclick="() => Restore(v.Version)">@UiText.F("Confirm: restore v{0} as a new version", v.Version)</button>
+                                            <button class="btn small ghost" @onclick="() => confirmRestore = null">@UiText.Tr("Cancel")</button>
+                                        }
+                                        else { <button class="btn small ghost" @onclick="() => confirmRestore = v.Version">@UiText.Tr("Restore this version")</button> }
+                                    }</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+            <section class="panel">
+                <div class="panel-head"><h2>@UiText.Tr("Recent runs")</h2><a href="/runs?pipeline=@model.Id">@UiText.Tr("All runs")</a></div>
+                @if (recentRuns.Count == 0) { <p class="muted">@UiText.Tr("Not run yet.")</p> }
+                else
+                {
+                    <table class="data">
+                        <tbody>
+                            @foreach (var r in recentRuns)
+                            {
+                                <tr><td><a href="/runs/@r.Id">@Clock.Format(r.QueuedAt)</a></td><td>v@(r.Version)</td><td><RunStatusPill Status="r.Status" /></td>
+                                    <td class="right small">@r.RowsWritten.ToString("N0") written</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+        </div>
+        <Discussion ObjectType="pipeline" ObjectId="@model.Id.ToString()" ObjectName="@model.Name" ProjectId="model.ProjectId" Link="@($"/pipelines/{model.Id}")" />
+    }
+}
+
+@code {
+    string aiGoal = "";
+    bool aiSamples = true, aiBusy;
+    AssistantDraft? aiDraft;
+    string? aiBefore;
+
+    List<GoalSuggestion> goalIdeas = [];
+    string goalIdeasFor = "";
+
+    async Task RefreshGoalIdeas()
+    {
+        var key = $"{model.Source.ConnectionId}|{model.Source.ObjectPath}|{model.Columns.Count}";
+        if (key == goalIdeasFor || model.Columns.Count == 0) return;
+        goalIdeasFor = key;
+        try { goalIdeas = (await Assistant.SuggestGoalsAsync(model)).ToList(); } catch (Exception) { goalIdeas = []; }
+        if (string.IsNullOrWhiteSpace(aiGoal) && goalIdeas.Count > 0) aiGoal = goalIdeas[0].Goal;
+    }
+
+    Guid? runOnOpenFor;
+    bool runOnOpenStarted;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (runOnOpenFor is not null && !runOnOpenStarted)
+        {
+            runOnOpenStarted = true;
+            await RunNow();
+            return;
+        }
+        if (loaded && canEdit && model.Columns.Count > 0 && $"{model.Source.ConnectionId}|{model.Source.ObjectPath}|{model.Columns.Count}" != goalIdeasFor)
+        {
+            await RefreshGoalIdeas();
+            StateHasChanged();
+        }
+        if (pendingStep is { } ps && loaded && !aiBusy && canEdit)
+        {
+            pendingStep = null; consumedStep = ps;   // the same link is not drafted twice
+            CopilotCtx.Add(new(true, ps, []));
+            string answer;
+            aiBusy = true; UiBusy.Begin(); StateHasChanged();
+            try { answer = await CopilotStepAsync(ps); }
+            catch (AppException ex) { answer = ex.Message; }
+            catch (Exception ex) { answer = "The step could not be drafted: " + ex.Message; }
+            finally { aiBusy = false; UiBusy.End(); }
+            CopilotCtx.Add(new(false, answer, []));
+            CopilotCtx.Open();
+            StateHasChanged();
+        }
+        if (autoDraftPending && loaded && !aiBusy)
+        {
+            autoDraftPending = false;
+            await DraftWithAi();
+            if (aiDraft is not null) Ok("Drafted from the copilot's goal. Review the steps, pick a destination under To, then save.");
+            StateHasChanged();
+        }
+    }
+
+    async Task DraftWithAi()
+    {
+        aiBusy = true;
+        try
+        {
+            var before = System.Text.Json.JsonSerializer.Serialize(model);
+            if (await Run(async () => aiDraft = await Assistant.DraftAsync(model, aiGoal, aiSamples)))
+            {
+                aiBefore = before;
+                model = aiDraft!.Design;
+                Reflow();
+            }
+        }
+        finally { aiBusy = false; }
+    }
+
+    void UndoAi()
+    {
+        if (aiBefore is null) return;
+        model = System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(aiBefore)!;
+        aiDraft = null; aiBefore = null;
+        Reflow();
+    }
+
+    [Parameter] public Guid? Id { get; set; }
+    // Arriving from a profile or the catalog: /pipelines/new?c={connection}&o={object}&goal={text}
+    [SupplyParameterFromQuery(Name = "c")] public Guid? StartConnection { get; set; }
+    [SupplyParameterFromQuery(Name = "o")] public string? StartObject { get; set; }
+    [SupplyParameterFromQuery(Name = "goal")] public string? StartGoal { get; set; }
+    [SupplyParameterFromQuery(Name = "generated")] public int? GeneratedCount { get; set; }
+    // From the copilot ("create a pipeline from X that …"): draft with AI as soon as the columns are loaded.
+    [SupplyParameterFromQuery(Name = "auto")] public int? AutoDraft { get; set; }
+    // From the copilot on the project canvas: a step to draft as soon as the pipeline is open.
+    [SupplyParameterFromQuery(Name = "step")] public string? CopilotStep { get; set; }
+    string? pendingStep;
+    string? consumedStep;
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    bool autoDraftPending;
+
+    // ---- Copilot panel: it needs to know the pipeline and the columns, and asks this page to draft steps.
+    string copilotKey = "";
+    void SyncCopilot()
+    {
+        if (!loaded) return;
+        var cols = flow.Final.Select(c => c.Name).ToList();
+        var key = $"{model.Id}|{model.Name}|{canEdit}|{string.Join(",", cols)}";
+        if (key == copilotKey) return;
+        copilotKey = key;
+        CopilotCtx.SetPage(this, new DataEngineering.Application.Platform.CopilotPage("/pipelines/" + (isNew ? "new" : model.Id.ToString()), isNew ? null : model.Id, model.Name, cols, canEdit), CopilotStepAsync);
+    }
+
+    async Task<string> CopilotStepAsync(string instruction)
+    {
+        if (!canEdit) return "This pipeline is read-only for you.";
+        if (model.Columns.Count == 0) return "Choose the source table first, so the columns are known.";
+        var draft = await StepAi.DraftAsync(model, Line.Count, null, null, instruction, stepAiSamples);
+        Line.AddRange(draft.Steps);
+        selected = draft.Steps[^1];
+        CloseAi(); showMapping = false;
+        Reflow();
+        Ok(draft.Steps.Count == 1 ? "A step was added from the copilot. Check it below, preview the result, then save." : $"{draft.Steps.Count} steps were added from the copilot. Preview the result before saving.");
+        await InvokeAsync(StateHasChanged);
+        return $"Added {string.Join(", ", draft.Steps.Select(st => $"{st.Kind} '{st.Name}'"))}. It is selected in the designer: check it, preview the result, then save.";
+    }
+
+    public void Dispose() => CopilotCtx.Release(this);
+
+    PipelineDefinition model = new();
+    bool isNew => Id is null;
+    bool loaded, canEdit, canRun;
+    List<ConnectionView> sources = [], destinations = [];
+    List<CatalogObject> objects = [];
+    PreviewResult? preview;
+    List<PipelineVersion> versions = [];
+    IReadOnlyList<DataEngineering.Application.Pipelines.VersionRunStats> versionStats = [];
+    int? confirmRestore;
+    async Task Restore(int version)
+    {
+        confirmRestore = null;
+        DataEngineering.Application.Pipelines.AdviceOutcome? r = null;
+        if (await Run(async () => r = await Advisor.RestoreAsync(model.Id, version))) { await ReloadAfterChange(); Ok(r!.Message); }
+    }
+    async Task ReloadAfterChange()
+    {
+        model = await Pipelines.GetAsync(model.Id);
+        versions = (await Pipelines.VersionsAsync(model.Id)).ToList();
+        versionStats = await Advisor.VersionStatsAsync(model.Id);
+        selected = null; editBranch = null;
+        Reflow();
+        StateHasChanged();
+    }
+    List<RunRecord> recentRuns = [];
+    List<string> errors = [];
+    readonly Dictionary<string, string> evidence = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> missing = new(StringComparer.OrdinalIgnoreCase);
+
+    string? TargetConnector => destinations.FirstOrDefault(d => d.Id == model.Target.ConnectionId)?.ConnectorKey;
+    static readonly (int Hours, string Label)[] FreshnessChoices = [(1, "Every hour"), (2, "Every 2 hours"), (4, "Every 4 hours"), (6, "Every 6 hours"), (12, "Every 12 hours"), (24, "Daily"), (26, "Daily (+2 h grace)"), (48, "Every 2 days"), (168, "Weekly"), (744, "Monthly")];
+    bool TargetSupportsHistory => destinations.FirstOrDefault(d => d.Id == model.Target.ConnectionId)?.Capabilities.HasFlag(ConnectorCapabilities.History) == true;
+    bool TargetSupportsUpsert => destinations.FirstOrDefault(d => d.Id == model.Target.ConnectionId)?.Capabilities.HasFlag(ConnectorCapabilities.Upsert) == true;
+    List<string> KeyNames => model.Target.KeyColumns.Count > 0 ? model.Target.KeyColumns : model.Columns.Where(c => c.Include && c.IsKey).Select(c => c.TargetName).ToList();
+    FlowResult flow = new([], [], []);
+    StepDefinition? selected;
+    bool showMapping, queryMode;
+    StepKind newKind = StepKind.Filter;
+    OutputPreview? outputPreview;
+    bool HasSource => model.Source.ConnectionId != Guid.Empty && (model.Source.IsQuery || model.Source.ObjectPath.Length > 0 && model.Source.ObjectPath != "(query)");
+    bool SourceSupportsCdc => sources.FirstOrDefault(c => c.Id == model.Source.ConnectionId)?.Capabilities.HasFlag(ConnectorCapabilities.Cdc) == true;
+    bool SourceSupportsQuery => sources.FirstOrDefault(c => c.Id == model.Source.ConnectionId)?.Capabilities.HasFlag(ConnectorCapabilities.Query) == true;
+    IReadOnlyList<FlowColumn> MappedFlow => model.Columns.Where(c => c.Include).Select(c => new FlowColumn(c.TargetName.Trim(), c.TargetType, c.Nullable, [], [])).ToList();
+
+    void Reflow()
+    {
+        flow = PipelineAppService.AnalyzeFlow(model);
+        branchFlow = model.Branches.Count == 0 ? DataEngineering.Transformations.Steps.BranchAnalysis.None
+            : DataEngineering.Compiler.PipelineCompiler.Branches(model, flow, o => o.ObjectPath);
+        outputPreview = null;
+        if (model.RunInDatabase) _ = InvokeAsync(CheckInDb);
+        SyncCopilot();
+    }
+
+    DataEngineering.Transformations.Steps.InDatabaseAnswer? inDb;
+    DateTime bfFrom = new(DateTime.Today.Year, 1, 1), bfTo = DateTime.Today.AddDays(1);
+    PartitionGrain bfGrain = PartitionGrain.Month;
+    int bfParallel = 2;
+    List<DataEngineering.Application.Operations.BackfillView> backfills = [];
+    string BackfillHint
+    {
+        get
+        {
+            try { var n = Partitions.Split(bfFrom, bfTo, bfGrain).Count; return $"{n} partition run(s), {Math.Clamp(bfParallel, 1, 8)} at a time, using the {(model.DeployedVersion is null ? "latest compiled" : "deployed")} version. Save first if you changed the partition column."; }
+            catch (ArgumentException ex) { return ex.Message; }
+        }
+    }
+
+    async Task StartBackfill()
+    {
+        Backfill? b = null;
+        if (await Run(async () => b = await Backfills.StartAsync(model.Id, bfFrom, bfTo, bfGrain, bfParallel)) && b is not null)
+            Nav.NavigateTo($"/backfills/{b.Id}");
+    }
+    DataEngineering.Application.Pipelines.ExecutionPlanEstimate? estimate;
+    string? estimateError;
+    bool estimating;
+    async Task EstimatePlan()
+    {
+        estimating = true; estimateError = null;
+        try { estimate = await Planner.PlanAsync(model); }
+        catch (AppException ex) { estimateError = ex.Message; estimate = null; }
+        finally { estimating = false; }
+    }
+    async Task CheckInDb()
+    {
+        if (!model.RunInDatabase) { inDb = null; return; }
+        try { inDb = await Pipelines.InDatabaseAsync(model); } catch (AppException ex) { inDb = new(null, [ex.Message]); }
+        StateHasChanged();
+    }
+
+    static string Clip(string s, int n) => s.Length <= n ? s : s[..(n - 1)] + "…";
+
+    static string KindLabel(StepKind k) => k switch
+    {
+        StepKind.Derive => "Derived / calculated column",
+        StepKind.Rule => "Business rule",
+        StepKind.NullHandling => "Null handling",
+        StepKind.Clean => "Clean text (spaces, punctuation, case, phones, emails, Arabic…)",
+        StepKind.Convert => "Datatype conversion",
+        StepKind.Aggregate => "Group by / aggregate",
+        StepKind.Lookup => "Lookup / join",
+        StepKind.Window => "Window: rank, running total, previous value, moving average, % of total",
+        StepKind.AiEnrich => "✨ AI enrich (sentiment, category, language, summary, standardize, extract)",
+        StepKind.Sql => "SQL (SELECT … FROM input)",
+        StepKind.Limit => "Keep first N rows",
+        StepKind.Python => "🐍 Python (transform(df) with pandas)",
+        StepKind.Score => "🔮 Score with a model",
+        StepKind.Area => "Area (which zone a point is in)",
+        _ => k.ToString()
+    };
+
+    void AddInput() => model.Inputs.Add(new RunInput { Name = $"input{model.Inputs.Count + 1}", Label = "", Type = RunInputType.Text });
+    static readonly System.Text.RegularExpressions.Regex ParamUse = new(@"PARAM\s*\(\s*'([^']+)'\s*\)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    /// <summary>PARAM('x') names used in step expressions that are not declared as run inputs (aggregate parameters excluded).</summary>
+    List<string> UndeclaredParams()
+    {
+        var reserved = new[] { "open_from", "refreshed_at", "grain" };
+        return model.Steps.Concat(model.Branches.SelectMany(b => b.Steps)).SelectMany(st => new[] { st.Expression, st.PromptTemplate }).Where(x => !string.IsNullOrEmpty(x))
+            .SelectMany(x => ParamUse.Matches(x!).Select(m => m.Groups[1].Value))
+            .Where(n => !model.Inputs.Any(i => string.Equals(i.Name, n, StringComparison.OrdinalIgnoreCase)) && !reserved.Contains(n, StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // step groups
+    bool groupInsertPanel, groupSavePanel; List<StepGroup>? allGroups; Guid groupPick, groupTarget; string groupName = "", groupDesc = ""; HashSet<Guid> groupSteps = [];
+    async Task LoadGroups() { try { allGroups = (await GroupSvc.ListAsync()).ToList(); } catch (Exception) { allGroups = []; } }
+    async Task ToggleGroupInsert()
+    {
+        groupInsertPanel = !groupInsertPanel; groupSavePanel = false;
+        if (groupInsertPanel) { await LoadGroups(); groupPick = allGroups!.FirstOrDefault()?.Id ?? Guid.Empty; }
+    }
+    async Task ToggleGroupSave()
+    {
+        groupSavePanel = !groupSavePanel; groupInsertPanel = false;
+        if (!groupSavePanel) return;
+        await LoadGroups();
+        groupSteps = selected is not null ? [selected.Id] : Line.Select(s => s.Id).ToHashSet();
+        groupTarget = selected?.GroupId is { } g && allGroups!.Any(x => x.Id == g) ? g : Guid.Empty;
+    }
+    void InsertGroup()
+    {
+        var g = allGroups?.FirstOrDefault(x => x.Id == groupPick);
+        if (g is null) return;
+        var steps = DataEngineering.Application.Pipelines.StepGroupService.Instantiate(g);
+        var at = selected is null ? Line.Count : Line.IndexOf(selected) + 1;
+        Line.InsertRange(at, steps);
+        selected = steps[^1]; groupInsertPanel = false;
+        Reflow();
+        Ok($"Inserted {steps.Count} step(s) from '{g.Name}'. Preview the result before saving.");
+    }
+    async Task SaveGroup()
+    {
+        var chosen = Line.Where(s => groupSteps.Contains(s.Id)).ToList();
+        var existing = allGroups?.FirstOrDefault(x => x.Id == groupTarget);
+        var input = existing is null ? new StepGroup { Name = groupName, Description = groupDesc, ProjectId = model.ProjectId }
+            : new StepGroup { Id = existing.Id, ProjectId = existing.ProjectId, Name = existing.Name, Description = existing.Description };
+        input.Steps = chosen;
+        StepGroup? saved = null;
+        if (!await Run(async () => saved = await GroupSvc.SaveAsync(input))) return;
+        // This pipeline now uses the group: tag the chosen steps (replacing an older copy of the same group if there was one).
+        foreach (var s in chosen) { s.GroupId = saved!.Id; s.GroupVersion = saved.Version; }
+        foreach (var s in Line.Where(s => s.GroupId == saved!.Id && !groupSteps.Contains(s.Id))) s.GroupVersion = Math.Min(s.GroupVersion ?? 0, saved!.Version - 1);
+        groupSavePanel = false; await LoadGroups(); Reflow();
+        Ok($"Saved '{saved!.Name}' v{saved.Version}. Save the pipeline to keep the link. Insert it in other pipelines with “📦 Insert step group”.");
+    }
+
+    // canvas drag and drop
+    StepDefinition? dragStep; StepKind? dragKind; (List<StepDefinition> List, int Pos)? dropAt; (StepDefinition Step, int Index, List<StepDefinition> Line)? lastRemoved;
+    bool Dragging => dragStep is not null || dragKind is not null;
+    static readonly StepKind[] PaletteKinds = [StepKind.Filter, StepKind.Derive, StepKind.Clean, StepKind.Convert, StepKind.Rename, StepKind.Select, StepKind.NullHandling,
+        StepKind.Deduplicate, StepKind.Lookup, StepKind.Union, StepKind.Aggregate, StepKind.Window, StepKind.Sort, StepKind.Split, StepKind.Merge, StepKind.Pivot, StepKind.Unpivot,
+        StepKind.Rule, StepKind.Limit, StepKind.Area, StepKind.Sql, StepKind.Python, StepKind.AiEnrich];
+    string ShortKind(StepKind k) => KindLabel(k).Split(" (")[0].Split(":")[0].Split(" / ")[0].Trim();
+    void StartDrag(StepDefinition s) { if (canEdit) { dragStep = s; dragKind = null; } }
+    void StartNew(StepKind k) { dragKind = k; dragStep = null; }
+    void EndDrag() { dragStep = null; dragKind = null; dropAt = null; }
+    bool DropHere(List<StepDefinition> list, int pos) => dropAt is { } d && d.List == list && d.Pos == pos;
+    List<StepDefinition>? dragList;
+    void DropAt(List<StepDefinition> list, int pos)
+    {
+        if (!canEdit) { EndDrag(); return; }
+        if (dragStep is { } moving)
+        {
+            var source = LineOf(moving);
+            var from = source.IndexOf(moving);
+            if (from >= 0 && !(source == list && (pos == from || pos == from + 1)))
+            {
+                source.RemoveAt(from);
+                list.Insert(Math.Clamp(source == list && from < pos ? pos - 1 : pos, 0, list.Count), moving);
+                selected = moving; showMapping = false; editBranch = null; Reflow();
+            }
+        }
+        else if (dragKind is { } kind)
+        {
+            newKind = kind; selected = null;
+            AddStep();                     // creates the step with sensible defaults at the end of the main line
+            var created = selected!;
+            Line.Remove(created);
+            list.Insert(Math.Clamp(pos, 0, list.Count), created);
+            editBranch = null;
+            Reflow();
+        }
+        EndDrag();
+    }
+    void DropOnBin()
+    {
+        if (dragStep is { } s && canEdit)
+        {
+            var line = LineOf(s);
+            var i = line.IndexOf(s);
+            if (i >= 0) { line.RemoveAt(i); lastRemoved = (s, i, line); if (selected == s) selected = null; Reflow(); }
+        }
+        EndDrag();
+    }
+    void UndoRemove()
+    {
+        if (lastRemoved is not { } r) return;
+        r.Line.Insert(Math.Min(r.Index, r.Line.Count), r.Step);
+        selected = r.Step; lastRemoved = null; Reflow();
+    }
+
+    // ---- branches
+    PipelineBranch? editBranch;
+    DataEngineering.Transformations.Steps.BranchAnalysis branchFlow = DataEngineering.Transformations.Steps.BranchAnalysis.None;
+    /// <summary>The branch a step belongs to (null = main line).</summary>
+    PipelineBranch? BranchOf(StepDefinition? s) => s is null ? null : model.Branches.FirstOrDefault(b => b.Steps.Contains(s));
+    List<StepDefinition> LineOf(StepDefinition? s) => BranchOf(s)?.Steps ?? model.Steps;
+    /// <summary>The steps list of the selected step's line (the main line when nothing is selected).</summary>
+    List<StepDefinition> Line => LineOf(selected);
+    DataEngineering.Transformations.Steps.BranchSchema? SchemaOf(PipelineBranch b) => branchFlow.Ordered.FirstOrDefault(x => x.Branch.Id == b.Id);
+    string LineName(Guid? id) => id is null || id == PipelineBranch.MainId ? UiText.Tr("main line") : model.Branches.FirstOrDefault(b => b.Id == id)?.Name ?? "?";
+    string SplitLabel(PipelineBranch b)
+    {
+        var parent = b.FromBranch is { } f ? model.Branches.FirstOrDefault(x => x.Id == f)?.Steps : model.Steps;
+        var at = b.AfterStep is { } a ? parent?.FirstOrDefault(x => x.Id == a) : null;
+        return $"{LineName(b.FromBranch)} · " + (b.AfterStep is null ? UiText.Tr("after mapping") : at is null ? UiText.Tr("split step missing") : (string.IsNullOrWhiteSpace(at.Name) ? at.Kind.ToString() : at.Name));
+    }
+    /// <summary>Lines a Lookup/Union in a branch may read: the main line and the other branches.</summary>
+    IReadOnlyList<(Guid Id, string Name, IReadOnlyList<FlowColumn> Columns)>? LinesFor(StepDefinition s)
+    {
+        var own = BranchOf(s);
+        if (own is null) return null;
+        return new[] { (PipelineBranch.MainId, UiText.Tr("main line"), flow.Final) }
+            .Concat(branchFlow.Ordered.Where(x => x.Branch.Id != own.Id).Select(x => (x.Branch.Id, $"{UiText.Tr("branch")} {x.Branch.Name}", x.Output))).ToList();
+    }
+    void AddBranch(StepDefinition? after)
+    {
+        var parent = BranchOf(after);
+        var n = model.Branches.Count + 1;
+        var b = new PipelineBranch
+        {
+            Name = $"Branch {n}", FromBranch = parent?.Id, AfterStep = after?.Id,
+            Target = new PipelineTarget { ConnectionId = model.Target.ConnectionId, Schema = model.Target.Schema, Table = $"{model.Target.Table}_branch{n}", WriteMode = model.Target.WriteMode is WriteMode.Upsert or WriteMode.History ? WriteMode.Append : model.Target.WriteMode },
+        };
+        model.Branches.Add(b);
+        editBranch = b; selected = null; showMapping = false;
+        Reflow();
+        Ok($"Added '{b.Name}'. Drop steps onto its row, and set its destination below.");
+    }
+    void RemoveBranch(PipelineBranch b)
+    {
+        foreach (var child in model.Branches.Where(x => x.FromBranch == b.Id)) { child.FromBranch = b.FromBranch; child.AfterStep = b.AfterStep; }
+        model.Branches.Remove(b);
+        if (editBranch == b) editBranch = null;
+        if (BranchOf(selected) is null && selected is not null && !model.Steps.Contains(selected)) selected = null;
+        Reflow();
+    }
+    OutputPreview? branchPreview; Guid branchPreviewFor;
+    async Task PreviewBranch(PipelineBranch b)
+    {
+        branchPreviewFor = b.Id;
+        await Run(async () => { var (pv, _) = await Sensitive.ApplyAsync(model, await Pipelines.PreviewOutputAsync(model, branchId: b.Id)); branchPreview = pv; });
+    }
+
+    void AddStep()
+    {
+        var step = new StepDefinition { Kind = newKind, Name = KindLabel(newKind) };
+        if (newKind == StepKind.Unpivot) step.OutputColumns = ["Attribute", "Value"];
+        if (newKind == StepKind.Sql) { step.Name = "SQL"; step.Expression = "SELECT *\nFROM input"; }
+        if (newKind == StepKind.Limit) step.Limit = 1000;
+        if (newKind == StepKind.Python)
+        {
+            step.Name = "Python";
+            step.Code = "import pandas as pd\n\ndef transform(df):\n    # df holds every row arriving here; add or change columns and return it.\n    df[\"example\"] = df.index + 1\n    return df\n";
+            step.Outputs.Add(new("example", new ColumnType(CanonicalType.Int64)));
+        }
+        if (newKind == StepKind.Area)
+        {
+            string? Pick(string[] h) => flow.Final.Select(c => c.Name).FirstOrDefault(n => h.Any(x => n.Equals(x, StringComparison.OrdinalIgnoreCase)))
+                ?? flow.Final.Select(c => c.Name).FirstOrDefault(n => h.Any(x => n.Contains(x, StringComparison.OrdinalIgnoreCase)));
+            step.Columns = [Pick(["latitude", "lat"]) ?? "", Pick(["longitude", "lon", "lng"]) ?? ""];
+        }
+        if (newKind == StepKind.Split) step.Delimiter = ",";
+        if (newKind == StepKind.Merge) step.Delimiter = " ";
+        if (newKind == StepKind.Aggregate) step.Aggregates.Add(new("Row_Count", AggregateFunction.Count, null));
+        if (newKind == StepKind.Window)
+        {
+            var date = flow.Final.FirstOrDefault(c => c.Type.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset);
+            if (date is not null) step.SortKeys.Add(new(date.Name));
+            step.Windows.Add(new("Row_No", WindowFunction.RowNumber));
+        }
+        if (newKind == StepKind.AiEnrich)
+        {
+            step.OutputColumn = "sentiment";
+            // Default to the longest text column (most likely the free text worth analysing).
+            var text = flow.Final.Where(c => c.Type.Type == CanonicalType.String).OrderByDescending(c => c.Type.Length ?? int.MaxValue).FirstOrDefault();
+            if (text is not null) step.Columns = [text.Name];
+        }
+        var at = selected is null ? Line.Count : Line.IndexOf(selected) + 1;
+        Line.Insert(at, step);
+        selected = step;
+        showMapping = false;
+        Reflow();
+    }
+
+    bool scorePanel;
+    List<DataEngineering.Intelligence.RegisteredModel> scoreModels = [];
+    Guid scoreModelId;
+    string scorePrefix = "";
+    string? scoreInfo;
+
+    List<(DataEngineering.Domain.Plugin Plugin, DataEngineering.Domain.PluginStepTemplate Template)> pluginTemplates = [];
+    bool pluginPanel;
+    string pluginPick = "";
+    Dictionary<string, string> pluginValues = [];
+
+    (DataEngineering.Domain.Plugin Plugin, DataEngineering.Domain.PluginStepTemplate Template)? PickedTemplate() =>
+        pluginTemplates.Where(x => x.Template.Id + "|" + x.Plugin.PluginId == pluginPick).Select(x => ((DataEngineering.Domain.Plugin, DataEngineering.Domain.PluginStepTemplate)?)x).FirstOrDefault();
+
+    string PluginValue(DataEngineering.Domain.PluginParam p) => pluginValues.TryGetValue(p.Name, out var v) ? v : p.Default ?? (p.Type == "choice" ? p.Choices.FirstOrDefault() ?? "" : "");
+
+    // ---- No-code steps with AI
+    bool aiNew, stepAiSamples = true;
+    Guid? aiFor;
+    string aiText = "", aiKindText = "";
+    StepDraft? stepAiDraft;
+
+    void OpenAi(bool newStep) { aiNew = newStep; aiFor = newStep ? null : selected?.Id; aiText = ""; aiKindText = ""; stepAiDraft = null; }
+    void CloseAi() { aiNew = false; aiFor = null; stepAiDraft = null; }
+
+    string AiPlaceholder() => aiNew
+        ? "e.g. keep only orders from 2024 onwards · add a column with the price including 5% VAT · total sales per branch and month · remove duplicate customers by email"
+        : selected?.Kind switch
+        {
+            StepKind.Filter => "e.g. only rows where the amount is positive and the status is not cancelled",
+            StepKind.Derive => "e.g. a column 'Age' with the car's age in years from Year",
+            StepKind.Aggregate => "e.g. number of orders and total revenue per branch",
+            StepKind.Clean => "e.g. trim spaces and make city names upper case",
+            _ => "Say what this step should do",
+        };
+
+    async Task DraftStepWithAi()
+    {
+        stepAiDraft = null;
+        var position = aiNew ? (selected is null ? Line.Count : Line.IndexOf(selected) + 1) : Line.IndexOf(selected!);
+        StepKind? kind = aiNew ? (Enum.TryParse<StepKind>(aiKindText, out var k) ? k : null) : selected!.Kind;
+        await Run(async () => stepAiDraft = await StepAi.DraftAsync(model, position, aiNew ? null : selected, kind, aiText, stepAiSamples));
+    }
+
+    void ApplyAi()
+    {
+        if (stepAiDraft is null) return;
+        if (aiNew)
+        {
+            var at = selected is null ? Line.Count : Line.IndexOf(selected) + 1;
+            Line.InsertRange(at, stepAiDraft.Steps);
+            selected = stepAiDraft.Steps[^1];
+        }
+        else
+        {
+            var at = Line.IndexOf(selected!);
+            var replacement = stepAiDraft.Steps[0];
+            replacement.Id = selected!.Id;
+            replacement.Enabled = selected.Enabled;
+            Line[at] = replacement;
+            selected = replacement;
+        }
+        var n = stepAiDraft.Steps.Count;
+        CloseAi();
+        showMapping = false;
+        Reflow();
+        Ok(n == 1 ? "Step updated from your description. Check it below and preview the result." : $"Added {n} steps from your description. Preview the result before saving.");
+    }
+
+    void TogglePlugins()
+    {
+        pluginPanel = !pluginPanel;
+        if (pluginPick.Length == 0 && pluginTemplates.Count > 0) pluginPick = pluginTemplates[0].Template.Id + "|" + pluginTemplates[0].Plugin.PluginId;
+        pluginValues.Clear();
+    }
+
+    void InsertPlugin()
+    {
+        if (PickedTemplate() is not { } pt) return;
+        try
+        {
+            var values = pt.Template.Params.ToDictionary(p => p.Name, PluginValue);
+            var steps = DataEngineering.Application.Collaboration.PluginService.Expand(pt.Template, values);
+            foreach (var st in steps) st.Name = $"{pt.Plugin.Name}: {st.Name}";
+            var at = selected is null ? Line.Count : Line.IndexOf(selected) + 1;
+            Line.InsertRange(at, steps);
+            selected = steps[^1];
+            showMapping = false;
+            pluginPanel = false;
+            Reflow();
+            Ok($"Inserted {steps.Count} step(s) from {pt.Plugin.Name}. They are checked like any other step; preview, then save.");
+        }
+        catch (AppException ex) { Fail(ex.Message); }
+    }
+
+    async Task OpenScore() => await Run(async () =>
+    {
+        // Smart default: the model whose input columns this pipeline has, then Production first.
+        var have = flow.Final.Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        scoreModels = (await DataIq.ModelsAsync()).Where(m => m.Stage != DataEngineering.Intelligence.ModelStage.Archived)
+            .OrderByDescending(m => m.Model.Features.Count == 0 ? 0 : m.Model.Features.Count(f => have.Contains(f.Column)) / (double)m.Model.Features.Count)
+            .ThenByDescending(m => m.Stage == DataEngineering.Intelligence.ModelStage.Production).ThenBy(m => m.Name).ToList();
+        scorePanel = true;
+        scoreModelId = scoreModels.FirstOrDefault()?.Id ?? Guid.Empty;
+        await ScorePreview();
+    });
+
+    Task ScorePreview()
+    {
+        var m = scoreModels.FirstOrDefault(x => x.Id == scoreModelId);
+        if (m is null) { scoreInfo = null; return Task.CompletedTask; }
+        var prefix = string.IsNullOrWhiteSpace(scorePrefix) ? DataEngineering.Intelligence.DataIqService.DefaultPrefix(m) : scorePrefix.Trim();
+        var have = flow.Final.Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var missing = m.Model.Features.Select(f => f.Input).Where(c => !have.Contains(c)).Distinct().ToList();
+        var asStep = DataEngineering.Intelligence.DataIqService.UsesScoreStep(m, DataEngineering.Intelligence.ScoreMode.Auto);
+        scoreInfo = $"{DataEngineering.Intelligence.Algorithms.Label(m.Algorithm)} model, added as {(asStep ? "a Score step (monitored)" : "formula columns")}. Adds {string.Join(", ", DataEngineering.Intelligence.DataIqService.Portable(m).OutputNames(prefix))}. Uses columns: {string.Join(", ", m.Model.Features.Select(f => f.Input).Distinct())}."
+                    + (missing.Count > 0 ? $" Missing here: {string.Join(", ", missing)} (rename or map them so the names match)." : "");
+        return Task.CompletedTask;
+    }
+
+    async Task AddScore() => await Run(async () =>
+    {
+        var steps = await DataIq.ScoringStepsAsync(scoreModelId, scorePrefix);
+        // Another version of the same model is replaced, not stacked.
+        var name = scoreModels.First(m => m.Id == scoreModelId).Name;
+        var old = Line.Where(x => x.Kind is StepKind.Derive or StepKind.Score && x.Name.StartsWith($"Score: {name} v", StringComparison.OrdinalIgnoreCase)).ToList();
+        var oldAt = old.Count > 0 ? Line.IndexOf(old[0]) : -1;
+        foreach (var x in old) Line.Remove(x);
+        if (old.Contains(selected!)) selected = null;
+        var at = oldAt >= 0 ? oldAt : selected is null ? Line.Count : Line.IndexOf(selected) + 1;
+        Line.InsertRange(at, steps);
+        selected = steps[^1];
+        showMapping = false;
+        scorePanel = false;
+        Reflow();
+    }, "Scoring added. Preview the result, then save.");
+
+    void MoveStep(int delta)
+    {
+        var i = Line.IndexOf(selected!);
+        var j = i + delta;
+        if (j < 0 || j >= Line.Count) return;
+        (Line[i], Line[j]) = (Line[j], Line[i]);
+        Reflow();
+    }
+
+    void RemoveStep()
+    {
+        Line.Remove(selected!);
+        selected = null;
+        Reflow();
+    }
+
+    IReadOnlyList<string> maskedCols = [];
+    OutputPreview? stepPreview; Guid stepPreviewFor; IReadOnlyList<string> stepMasked = [];
+    /// <summary>Preview of the pipeline cut after the selected step (a copy; the design is not changed). Quality rules apply to the final output only, so they are skipped here.</summary>
+    async Task PreviewStep()
+    {
+        if (selected is null) return;
+        var idx = Line.IndexOf(selected);
+        if (idx < 0) return;
+        stepPreviewFor = selected.Id;
+        var copy = System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(System.Text.Json.JsonSerializer.Serialize(model))!;
+        copy.QualityRules = [];
+        if (BranchOf(selected) is { } br)
+        {
+            // A branch step: run the main line and the branches it needs, then this branch up to the step (enabled steps counted).
+            var upTo = br.Steps.Take(idx + 1).Count(x => x.Enabled);
+            await Run(async () => (stepPreview, stepMasked) = await Sensitive.ApplyAsync(copy, await Pipelines.PreviewOutputAsync(copy, branchId: br.Id, branchSteps: upTo)));
+            return;
+        }
+        copy.Steps = copy.Steps.Take(idx + 1).ToList();
+        copy.Branches = [];
+        await Run(async () => (stepPreview, stepMasked) = await Sensitive.ApplyAsync(copy, await Pipelines.PreviewOutputAsync(copy)));
+    }
+
+    DebugTrace? trace;
+    async Task DebugSteps() => await Run(async () => trace = await Debugger.TraceAsync(model));
+    static string DebugLabel(DebugStatus s) => s switch
+    {
+        DebugStatus.Passed => "Passed", DebugStatus.Warning => "Check", DebugStatus.Failed => "Failed", DebugStatus.Stopped => "Stopped",
+        DebugStatus.Disabled => "Turned off", _ => "Design error",
+    };
+
+    async Task PreviewOutput() => await Run(async () => (outputPreview, maskedCols) = await Sensitive.ApplyAsync(model, await Pipelines.PreviewOutputAsync(model)));
+
+    async Task SourceModeChanged(ChangeEventArgs e)
+    {
+        queryMode = e.Value?.ToString() == "query";
+        if (queryMode) { model.Source.Query ??= ""; model.Source.ObjectPath = "(query)"; }
+        else { model.Source.Query = null; model.Source.ObjectPath = ""; }
+        preview = null;
+        await Task.CompletedTask;
+    }
+    PipelineWatermark? watermark;
+    bool confirmReset;
+
+    void SetKey(ColumnMapping col, bool isKey)
+    {
+        col.IsKey = isKey;
+        if (isKey) col.Nullable = false;
+    }
+
+    async Task ResetWatermark()
+    {
+        confirmReset = false;
+        if (await Run(() => Pipelines.ResetWatermarkAsync(model.Id), "Watermark cleared. The next run loads every source row."))
+            watermark = null;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Clock.InitAsync();
+        var user = AuthState is null ? null : (await AuthState).User;
+        canRun = user?.Can(Permission.RunPipelines) == true;
+        try { pluginTemplates = (await PluginSvc.TemplatesAsync()).ToList(); } catch (AppException) { pluginTemplates = []; }
+        await Run(async () =>
+        {
+            var all = await Connections.ListAsync(includeDisabled: false);
+            sources = all.Where(c => c.CanRead && c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList();
+            destinations = all.Where(c => c.CanWrite && c.Capabilities.HasFlag(ConnectorCapabilities.Write)).ToList();
+            if (Id is Guid id)
+            {
+                model = await Pipelines.GetAsync(id);
+                versions = (await Pipelines.VersionsAsync(id)).ToList();
+                versionStats = await Advisor.VersionStatsAsync(id);
+                recentRuns = (await Runs.ListAsync(id, 8)).ToList();
+                watermark = await Pipelines.GetWatermarkAsync(id);
+                backfills = (await Backfills.ListAsync(id)).ToList();
+                canEdit = await Pipelines.CanEditAsync(id);
+            }
+            else
+            {
+                model = new PipelineDefinition();
+                canEdit = user?.Can(Permission.ManagePipelines) == true;
+            }
+        });
+        queryMode = model.Source.IsQuery;
+        Reflow();
+        loaded = true;
+        SyncCopilot();
+        if (!isNew && canEdit && !string.IsNullOrWhiteSpace(CopilotStep) && CopilotStep != consumedStep) pendingStep = CopilotStep;
+        if (!isNew && JustSaved == 1) { savedNext = canEdit; autoDeployed = model.DeployedVersion == model.CurrentVersion; Ok($"Saved and compiled version {model.CurrentVersion}."); }
+        // Started after the first interactive render only: initialisation also runs while the page is pre-rendered, which would start the run twice.
+        if (!isNew && RunOnOpen == 1 && canRun) { runOnOpenFor ??= model.Id; return; }
+        if (!isNew && GeneratedCount is > 0)
+            Ok($"Generated from the model ({GeneratedCount} pipeline(s); the others are in Pipelines). Next: check the destination under To, click Preview result, then ▶ Run now.");
+        if (isNew && canEdit && StartConnection is Guid sc && sources.Any(c => c.Id == sc) && !string.IsNullOrEmpty(StartObject))
+        {
+            await SourceChanged(new ChangeEventArgs { Value = sc.ToString() });
+            await ObjectChanged(new ChangeEventArgs { Value = StartObject });
+            aiGoal = StartGoal ?? "";
+            autoDraftPending = AutoDraft == 1 && aiGoal.Length > 0 && model.Columns.Count > 0;
+            Ok(autoDraftPending ? "Source chosen by the copilot; drafting the pipeline from your goal…" : "Source chosen from the profile. Review the goal in Build with AI, pick a destination under To, then click Draft with AI.");
+        }
+    }
+
+    async Task ReloadConnections()
+    {
+        if (await Run(async () =>
+        {
+            var all = await Connections.ListAsync(includeDisabled: false);
+            sources = all.Where(c => c.CanRead && c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList();
+            destinations = all.Where(c => c.CanWrite && c.Capabilities.HasFlag(ConnectorCapabilities.Write)).ToList();
+        })) Ok($"Connections reloaded: {sources.Count} source(s), {destinations.Count} destination(s).");
+    }
+
+    async Task SourceChanged(ChangeEventArgs e)
+    {
+        model.Source.ConnectionId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        model.Source.ObjectPath = "";
+        objects.Clear();
+        preview = null;
+        queryMode = false;
+        model.Source.Query = null;
+        if (model.Source.ConnectionId != Guid.Empty) await DiscoverObjects();
+    }
+
+    async Task DiscoverObjects()
+    {
+        await Run(async () => objects = (await Connections.DiscoverAsync(model.Source.ConnectionId)).Objects.ToList());
+        if (objects.Count == 1 && model.Source.ObjectPath.Length == 0) await ObjectChanged(new ChangeEventArgs { Value = objects[0].Path });
+    }
+
+    async Task ObjectChanged(ChangeEventArgs e)
+    {
+        model.Source.ObjectPath = e.Value?.ToString() ?? "";
+        preview = null;
+        if (model.Source.ObjectPath.Length > 0 && string.IsNullOrWhiteSpace(model.Target.Table))
+        {
+            var name = objects.FirstOrDefault(o => o.Path == model.Source.ObjectPath)?.Name ?? model.Source.ObjectPath;
+            model.Target.Table = DataEngineering.Transformations.TypeInference.SuggestTargetName(Path.GetFileNameWithoutExtension(name), new HashSet<string>());
+            if (string.IsNullOrWhiteSpace(model.Name)) model.Name = Path.GetFileNameWithoutExtension(name);
+        }
+        if (canEdit && model.Columns.Count == 0 && model.Source.ObjectPath.Length > 0) await LoadColumns();
+    }
+
+    async Task Preview() => await Run(async () => (preview, maskedCols) = await Sensitive.ApplyAsync(model.Source.ConnectionId, model.Source.IsQuery ? "(query)" : model.Source.ObjectPath,
+        await Pipelines.PreviewAsync(model.Source.ConnectionId, model.Source.ObjectPath, default, model.Source.IsQuery ? model.Source.Query : null)));
+
+    async Task LoadColumns()
+    {
+        IReadOnlyList<ColumnSuggestion>? suggestions = null;
+        if (!await Run(async () => suggestions = await Pipelines.SuggestColumnsAsync(model.Source.ConnectionId, model.Source.ObjectPath, default, model.Source.IsQuery ? model.Source.Query : null))) return;
+        evidence.Clear();
+        foreach (var s in suggestions!) evidence[s.Mapping.SourceName] = s.Evidence;
+        if (model.Columns.Count == 0)
+        {
+            model.Columns = suggestions.Select(s => s.Mapping).ToList();
+            Reflow();
+            Ok($"{model.Columns.Count} columns loaded with suggested types. Review them, then save.");
+            return;
+        }
+        // Refresh: keep the user's existing mappings, add new source columns, flag ones that disappeared.
+        var known = model.Columns.Select(c => c.SourceName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = suggestions.Where(s => !known.Contains(s.Mapping.SourceName)).Select(s => s.Mapping).ToList();
+        var used = new HashSet<string>(model.Columns.Select(c => c.TargetName), StringComparer.OrdinalIgnoreCase);
+        foreach (var a in added) a.TargetName = DataEngineering.Transformations.TypeInference.SuggestTargetName(a.SourceName, used);
+        model.Columns.AddRange(added);
+        missing.Clear();
+        foreach (var c in model.Columns.Where(c => !suggestions.Any(s => string.Equals(s.Mapping.SourceName, c.SourceName, StringComparison.OrdinalIgnoreCase))))
+        {
+            missing.Add(c.SourceName);
+            c.Include = false;
+        }
+        Reflow();
+        Ok($"Columns refreshed: {added.Count} new, {missing.Count} no longer in the source (excluded). Existing mappings kept.");
+    }
+
+    async Task TargetChanged(ChangeEventArgs e)
+    {
+        model.Target.ConnectionId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        await Task.CompletedTask;
+    }
+
+    void SetType(ColumnMapping col, CanonicalType t)
+    {
+        col.TargetType = t switch
+        {
+            CanonicalType.String => ColumnType.Text(255),
+            CanonicalType.Decimal => new(t, null, 18, 2),
+            _ => new(t)
+        };
+        if (t is not (CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset)) col.Format = null;
+        Reflow();
+    }
+
+    void SetAll(bool include) { foreach (var c in model.Columns) c.Include = include; }
+
+    static int? ParseInt(object? v) => int.TryParse(v?.ToString(), out var i) ? i : null;
+
+    async Task Save()
+    {
+        errors.Clear();
+        SaveResult? result = null;
+        Busy = true;
+        UiBusy.Begin();   // compile, auto-deploy and reload all show the loader; the buttons stay off until the end
+        ClearMessage();
+        try
+        {
+            try
+            {
+                result = await Pipelines.SaveAsync(model);
+            }
+            catch (ValidationException ex)
+            {
+                errors = ex.Errors.ToList();
+                Fail(errors.Count == 1 ? errors[0] : $"{errors.Count} problems need fixing before the pipeline can be compiled:");
+            }
+            catch (AppException ex) { Fail(ex.Message); }
+            if (result is null) return;
+
+            // Development: the saved version goes live at once, so Run now and schedules use it without a Deploy step.
+            try { autoDeployed = await DeploySvc.AutoDeployAsync(result, "auto-deployed on save (Development)"); }
+            catch (AppException ex) { Fail($"Saved, but not deployed: {ex.Message}"); }
+            if (isNew)
+            {
+                Nav.NavigateTo(runAfterSave ? $"/pipelines/{result.Pipeline.Id}?run=1" : $"/pipelines/{result.Pipeline.Id}?saved=1");
+                return;
+            }
+            savedNext = true;
+            model = result.Pipeline;
+            selected = selected is null ? null : model.Steps.Concat(model.Branches.SelectMany(b => b.Steps)).FirstOrDefault(x => x.Id == selected.Id);
+            editBranch = editBranch is null ? null : model.Branches.FirstOrDefault(b => b.Id == editBranch.Id);
+            Reflow();
+            versions = (await Pipelines.VersionsAsync(model.Id)).ToList();
+            watermark = await Pipelines.GetWatermarkAsync(model.Id);
+            model = await Pipelines.GetAsync(model.Id);
+            if (Message is null || !MessageIsError) Ok(result.NewVersion ? $"Saved and compiled version {result.Version}." : $"Saved. No design change, so version {result.Version} is still current.");
+        }
+        finally { Busy = false; UiBusy.End(); }
+        if (result is not null && runAfterSave) await RunNow();
+    }
+
+    bool savedNext, autoDeployed, runAfterSave;
+    // Columns start folded once the design exists or the AI drafted it; open for a fresh manual design or when there are errors.
+    bool ColumnsOpen => (isNew && aiDraft is null) || errors.Count > 0 || flow.Errors.Count > 0;
+    [SupplyParameterFromQuery(Name = "saved")] public int? JustSaved { get; set; }
+    [SupplyParameterFromQuery(Name = "run")] public int? RunOnOpen { get; set; }
+
+    async Task SaveAndRun()
+    {
+        runAfterSave = true;
+        try { await Save(); } finally { runAfterSave = false; }
+    }
+
+    async Task QuickSchedule(string cron, string label)
+    {
+        if (model.DeployedVersion is null)
+        {
+            Fail("Deploy a version first (Deployments), then schedule it.");
+            return;
+        }
+        if (await Run(() => ScheduleSvc.SaveAsync(new DataEngineering.Application.Operations.ScheduleInput(null, model.Id, cron, "", true, $"{label}, added from the pipeline page")), $"Scheduled: {label}. See Schedules to change or pause it."))
+            savedNext = false;
+    }
+
+    async Task RunNow()
+    {
+        RunNowResult? r = null;
+        if (await Run(async () => r = await Runs.RunNowAsync(model.Id)))
+            Nav.NavigateTo($"/runs/{r!.Run.Id}{(r.Warning is null ? "" : "?noagent=1")}");
+    }
+
+    async Task Download(int version)
+    {
+        byte[]? bytes = null;
+        if (await Run(async () => bytes = await Pipelines.DownloadPackageAsync(model.Id, version)))
+        {
+            var safe = string.Concat(model.Name.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_'));
+            await JS.InvokeVoidAsync("bide.downloadBase64", $"{safe}.v{version}.pipeline", "application/zip", Convert.ToBase64String(bytes!));
+        }
+    }
+}

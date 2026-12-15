@@ -1,0 +1,480 @@
+@page "/data-sources"
+@inherits AppPage
+@inject ConnectionAppService Connections
+@inject DataEngineering.Infrastructure.Storage.MetadataOptions Storage
+@inject DisplayClock Clock
+@inject NavigationManager Nav
+@inject DataEngineering.Application.Connections.WriteSelfTestService SelfTest
+
+<PageTitle>Data Sources · Daxora ETL</PageTitle>
+<PageHeader Title="Data Sources" Subtitle="The databases, files and APIs you read from and load into.">
+    <Help>
+        <ol>
+            <li><b>Add a connection</b>: pick a type, fill in the server or upload a file, then <b>Test</b>.</li>
+            <li>Passwords are encrypted on the server and never shown again.</li>
+            <li>Saved connections appear in Explore, Profile and the pipeline designer.</li>
+        </ol>
+    </Help>
+    <ChildContent>@if (canManage && editor is null) { <button class="btn primary" @onclick="StartNew"><Icon Name="plus" Size="16" /> New connection</button> }</ChildContent>
+</PageHeader>
+@if (editor is null && items.Count > 0)
+{
+    <StatTiles Tiles="@([
+        new("plug", items.Count.ToString(), "connections"),
+        new("download", items.Count(i => i.CanRead).ToString(), "sources"),
+        new("upload", items.Count(i => i.CanWrite).ToString(), "destinations"),
+        new("check", items.Count(i => i.LastTestSucceeded == true).ToString(), "tested OK", "good"),
+        new("x", items.Count(i => i.LastTestSucceeded == false).ToString(), "failing tests", items.Any(i => i.LastTestSucceeded == false) ? "bad" : ""),
+    ])" />
+}
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (editor is not null)
+{
+    <section class="panel editor">
+        @if (descriptor is null)
+        {
+            <div class="panel-head"><h2>Choose a connector</h2><button class="btn" @onclick="CancelEditor">Cancel</button></div>
+            <div class="toolbar"><input type="search" class="connector-search" aria-label="@UiText.Tr("Search connectors")" placeholder="@UiText.Tr("Search connectors, e.g. Salesforce, database, files")" @bind="connectorSearch" @bind:event="oninput" autofocus /></div>
+            @if (!ConnectorMatches.Any()) { <p class="muted">@UiText.Tr("No connector matches your search.")</p> }
+            <div class="connector-grid">
+                @foreach (var d in ConnectorMatches)
+                {
+                    <button class="connector" @onclick="() => PickConnector(d)">
+                        <ConnectorBadge Key="@d.Key" />
+                        <b>@d.DisplayName</b>
+                        <span>@d.Category · @RoleText(d.SupportedRoles)</span>
+                        <small>@d.Summary</small>
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="panel-head">
+                <h2 class="with-badge"><ConnectorBadge Key="@descriptor.Key" /> @(editor.Id is null ? "New" : "Edit") @descriptor.DisplayName connection</h2>
+                <CapabilityList Capabilities="descriptor.Capabilities" />
+            </div>
+            <div class="form-grid">
+                <label>Name<input @bind="editor.Name" @bind:event="oninput" maxlength="100" placeholder="e.g. Finance warehouse" /></label>
+                <label>Used as
+                    <select @bind="roleValue" disabled="@(descriptor.SupportedRoles != ConnectionRole.Both)">
+                        @if (descriptor.SupportedRoles.HasFlag(ConnectionRole.Source)) { <option value="@ConnectionRole.Source">Source</option> }
+                        @if (descriptor.SupportedRoles.HasFlag(ConnectionRole.Destination)) { <option value="@ConnectionRole.Destination">Destination</option> }
+                        @if (descriptor.SupportedRoles == ConnectionRole.Both) { <option value="@ConnectionRole.Both">Source and destination</option> }
+                    </select>
+                </label>
+                <label class="span-2">Description<input @bind="editor.Description" placeholder="Optional: what this connection is for" /></label>
+
+                @foreach (var f in descriptor.Fields.Where(f => ConnectionAppService.IsVisible(f, editor.Settings)))
+                {
+                    var field = f;
+                    switch (field.Kind)
+                    {
+                        case FieldKind.Secret:
+                            <label><span>@field.Label @if (field.Help is not null) { <Tip Text="@field.Help" /> }</span>
+                                <input type="password" autocomplete="new-password" @bind="editor.NewSecret"
+                                       placeholder="@(hasStoredSecret ? "Stored securely. Leave blank to keep it." : "")" />
+                                
+                            </label>
+                            break;
+                        case FieldKind.Boolean:
+                            <label class="check">
+                                <input type="checkbox" checked="@(Get(field) == "true")" @onchange="@(e => Set(field, (bool)e.Value! ? "true" : "false"))" />
+                                @field.Label @if (field.Help is not null) { <Tip Text="@field.Help" /> }
+                                
+                            </label>
+                            break;
+                        case FieldKind.Choice:
+                            <label><span>@field.Label @if (field.Help is not null) { <Tip Text="@field.Help" /> }</span>
+                                <select value="@Get(field)" @onchange="@(e => Set(field, e.Value?.ToString() ?? ""))">
+                                    @foreach (var c in field.Choices ?? []) { <option value="@c">@c</option> }
+                                </select>
+                                
+                            </label>
+                            break;
+                        case FieldKind.UploadedFile:
+                            <div class="span-2 upload">
+                                <span class="label">@field.Label @(field.Required ? "*" : "")</span>
+                                @if (editor.Settings.TryGetValue("originalName", out var original) && editor.Settings.ContainsKey(field.Key))
+                                {
+                                    <span class="file-chip">📄 @original</span>
+                                    <span class="small muted">@FileInfoText(editor.Settings)</span>
+                                }
+                                <label class="btn">
+                                    @(editor.Settings.ContainsKey(field.Key) ? "Replace file" : "Upload file")
+                                    <InputFile OnChange="e => Upload(e, field)" accept="@string.Join(",", descriptor.FileExtensions)" />
+                                </label>
+                                <small>@string.Join(", ", descriptor.FileExtensions) · up to @(Storage.MaxUploadBytes / 1024 / 1024) MB · @UiText.Tr("Daxora ETL keeps its own copy of the file you upload. Editing the file on your computer afterwards does not change this copy: use Replace file to load the new version (the next run then reports any column changes).")</small>
+                            </div>
+                            break;
+                        default:
+                            <label><span>@field.Label @if (field.Help is not null) { <Tip Text="@field.Help" /> }</span>
+                                <input type="@(field.Kind == FieldKind.Number ? "number" : field.Kind == FieldKind.Url ? "url" : "text")"
+                                       value="@Get(field)" @onchange="@(e => Set(field, e.Value?.ToString() ?? ""))" placeholder="@field.Placeholder" />
+                                
+                            </label>
+                            break;
+                    }
+                }
+            </div>
+            @if (draftTest is not null)
+            {
+                <Notice Text="@($"{(draftTest.Success ? "Test passed" : "Test failed")}: {draftTest.Message}{(draftTest.ServerVersion is null ? "" : $" ({draftTest.ServerVersion})")}")" Error="!draftTest.Success" />
+            }
+            @if (probe is not null)
+            {
+                <div class="probe">
+                    <div class="probe-head"><b>🔍 What the API returned</b> <span class="small muted mono">@probe.Url</span></div>
+                    <p class="small"><span class="chip">@probe.Format</span> <b>@probe.Records</b> record(s)@(probe.RecordsPath.Length > 0 ? $" at '{probe.RecordsPath}'" : "") · @probe.Columns.Count column(s)</p>
+                    <ul class="small">@foreach (var n in probe.Notes) { <li>@n</li> }</ul>
+                    @if (probe.Suggested.Count > 0)
+                    {
+                        <table class="data compact"><thead><tr><th>Setting</th><th>Suggested</th><th>Now</th></tr></thead>
+                            <tbody>@foreach (var (k, v) in probe.Suggested) { <tr><td>@(descriptor?.Fields.FirstOrDefault(f => f.Key == k)?.Label ?? k)</td><td class="mono">@v</td><td class="mono muted">@(editor.Settings.GetValueOrDefault(k) ?? "")</td></tr> }</tbody></table>
+                        <button class="btn small primary" @onclick="ApplyProbe">Apply @probe.Suggested.Count suggestion(s)</button>
+                    }
+                    @if (probe.Sample.Count > 0)
+                    {
+                        <div class="table-scroll"><table class="data compact">
+                            <thead><tr>@foreach (var c in probe.Columns.Take(14)) { <th title="@c.NativeType">@c.Name</th> }@if (probe.Columns.Count > 14) { <th>+@(probe.Columns.Count - 14) more</th> }</tr></thead>
+                            <tbody>@foreach (var r in probe.Sample) { <tr>@foreach (var v in r.Take(14)) { <td class="small">@(v is string t && t.Length > 60 ? t[..60] + "…" : v)</td> }</tr> }</tbody>
+                        </table></div>
+                    }
+                    <details class="small"><summary>Raw response (first 3,000 characters)</summary><pre class="mono wrap">@probe.Raw</pre></details>
+                </div>
+            }
+            <div class="actions">
+                @if (editor.ConnectorKey == DataEngineering.Connectors.Rest.RestConnector.Key)
+                {
+                    <button class="btn" disabled="@Busy" title="Call the first endpoint once and suggest format, records path, paging and columns" @onclick="Probe">🔍 Detect settings</button>
+                }
+                <button class="btn" disabled="@Busy" @onclick="TestDraft">@(Busy && testing ? "Testing…" : "Test connection")</button>
+                <button class="btn primary" disabled="@Busy" @onclick="Save">Save connection</button>
+                <button class="btn ghost" disabled="@Busy" @onclick="CancelEditor">Cancel</button>
+            </div>
+        }
+    </section>
+}
+
+<section class="panel">
+    <div class="toolbar">
+        <input type="search" placeholder="@UiText.Tr("Search name, owner or description")" @bind="search" @bind:event="oninput" />
+        <select aria-label="@UiText.Tr("Type")" @bind="typeFilter">
+            <option value="">@UiText.Tr("All types")</option>
+            @foreach (var d in Connections.Connectors) { <option value="@d.Key">@d.DisplayName</option> }
+        </select>
+        <select aria-label="@UiText.Tr("Role")" @bind="roleFilter">
+            <option value="">@UiText.Tr("Any role")</option>
+            <option value="source">@UiText.Tr("Sources")</option>
+            <option value="destination">@UiText.Tr("Destinations")</option>
+        </select>
+        <label class="check"><input type="checkbox" @bind="showDisabled" /> @UiText.Tr("Show disabled")</label>
+        <span class="muted small push">@UiText.F("{0} of {1}", Filtered.Count(), items.Count)</span>
+    </div>
+
+    @if (items.Count == 0)
+    {
+        <EmptyState Icon="plug" Title="No connections yet" Text="Add a database, an API, or upload an Excel or CSV file to get started.">
+            @if (canManage) { <button class="btn primary" @onclick="StartNew"><Icon Name="plus" Size="16" /> New connection</button> }
+        </EmptyState>
+    }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>@UiText.Tr("Name")</th><th>@UiText.Tr("Type")</th><th>@UiText.Tr("Used as")</th><th>@UiText.Tr("Target")</th><th>@UiText.Tr("Owner")</th><th>@UiText.Tr("Last test")</th><th class="right">@UiText.Tr("Actions")</th></tr></thead>
+            <tbody>
+                @foreach (var c in Filtered)
+                {
+                    var row = c;
+                    <tr class="@(row.IsDisabled ? "row-disabled" : "")">
+                        <td><div class="with-badge"><ConnectorBadge Key="@row.ConnectorKey" /><div><b>@row.Name</b>@if (row.IsDisabled) { <StatusPill Kind="muted" Text="Disabled" /> }
+                            @if (!string.IsNullOrEmpty(row.Description)) { <div class="muted small">@row.Description</div> }</div></div></td>
+                        <td>@row.ConnectorName</td>
+                        <td>@RoleText(row.Role)</td>
+                        <td class="small">@TargetText(row)</td>
+                        <td class="small">@row.OwnerName</td>
+                        <td>
+                            <StatusPill Ok="row.LastTestSucceeded" />
+                            @if (row.LastTestedAt is not null) { <div class="muted small" title="@row.LastTestMessage">@Clock.Format(row.LastTestedAt)</div> }
+                        </td>
+                        <td class="right nowrap">
+                            @if (canTest && !row.IsDisabled) { <button class="btn small" disabled="@(rowBusy == row.Id)" @onclick="() => Test(row)">@(rowBusy == row.Id ? "Testing…" : "Test")</button> }
+                            @if (canSelfTest && !row.IsDisabled && row.Role.HasFlag(ConnectionRole.Destination)) { <button class="btn small" title="Check every load mode on this server with throw-away df_selftest_* tables" @onclick="() => OpenSelfTest(row)">@UiText.Tr("Write test")</button> }
+                            @if (row.CanEdit)
+                            {
+                                <button class="btn small" @onclick="() => Edit(row)">@UiText.Tr("Edit")</button>
+                                <button class="btn small" @onclick="() => Clone(row)">@UiText.Tr("Clone")</button>
+                                <button class="btn small" @onclick="() => ToggleDisabled(row)">@(row.IsDisabled ? "Enable" : "Disable")</button>
+                                @if (confirmDelete == row.Id)
+                                {
+                                    <button class="btn small danger" @onclick="() => Delete(row)">@UiText.Tr("Confirm delete")</button>
+                                    <button class="btn small ghost" @onclick="() => confirmDelete = null">@UiText.Tr("Keep")</button>
+                                }
+                                else
+                                {
+                                    <button class="btn small ghost" @onclick="() => confirmDelete = row.Id">@UiText.Tr("Delete")</button>
+                                }
+                            }
+                            else if (canManage)
+                            {
+                                <button class="btn small" @onclick="() => Clone(row)" title="Make your own editable copy">Clone</button>
+                            }
+                        </td>
+                    </tr>
+                    @if (selfTestFor == row.Id)
+                    {
+                        <tr class="row-result"><td colspan="7">
+                            <div class="selftest">
+                                <p class="small">Runs every load mode this connector offers against <b>@row.Name</b> using new tables named <code>df_selftest_…</code>, then reads them back: create, compare values (Arabic text, decimals, dates, NULLs), upsert, append, history and a timed bulk load. Nothing else is touched; the test tables are left empty. It runs from this web server: agents that load this destination need the same network access and drivers.</p>
+                                <div class="inline-form">
+                                    <label class="small">Schema (blank = the account's default)<input @bind="selfTestSchema" placeholder="dbo" style="width:140px" /></label>
+                                    <label class="small">Bulk rows<input type="number" min="0" max="@DataEngineering.Application.Connections.WriteSelfTestService.MaxBulkRows" @bind="selfTestRows" style="width:120px" /></label>
+                                    <button class="btn primary small" disabled="@Busy" @onclick="() => RunSelfTest(row)">@(Busy ? "Running…" : "Run write test")</button>
+                                    <button class="btn ghost small" @onclick="() => { selfTestFor = null; selfTestReport = null; }">Close</button>
+                                </div>
+                                @if (selfTestReport is { } rep)
+                                {
+                                    <table class="data compact">
+                                        <thead><tr><th>Check</th><th>Result</th><th>Detail</th><th class="right">Time</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var st in rep.Steps)
+                                            {
+                                                <tr><td>@st.Name</td><td><StatusPill Kind="@(st.Skipped ? "muted" : st.Ok ? "ok" : "bad")" Text="@(st.Skipped ? "Skipped" : st.Ok ? "Passed" : "Failed")" /></td><td class="small">@st.Detail</td><td class="right small">@(st.Skipped ? "" : $"{st.Elapsed.TotalSeconds:N1} s")</td></tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                    <p class="small">@(rep.Passed ? "Passed: pipelines can load into this server." : "Failed: fix the first failed check before relying on this destination.")
+                                        @if (rep.TablesLeft.Count > 0) { <span class="muted"> Empty test tables left: @string.Join(", ", rep.TablesLeft). Drop them when convenient.</span> }</p>
+                                }
+                            </div>
+                        </td></tr>
+                    }
+                    @if (rowResults.TryGetValue(row.Id, out var r))
+                    {
+                        <tr class="row-result"><td colspan="7"><Notice Text="@($"{row.Name}: {r.Message}{(r.ServerVersion is null ? "" : $" ({r.ServerVersion})")}")" Error="!r.Success" OnClose="() => rowResults.Remove(row.Id)" /></td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    bool canSelfTest;
+    Guid? selfTestFor;
+    int selfTestRows = 50_000;
+    string selfTestSchema = "";
+    DataEngineering.Application.Connections.SelfTestReport? selfTestReport;
+
+    void OpenSelfTest(ConnectionView row) { selfTestFor = row.Id; selfTestReport = null; }
+
+    async Task RunSelfTest(ConnectionView row) => await Run(async () => selfTestReport = await SelfTest.RunAsync(row.Id, selfTestRows, selfTestSchema.Trim()));
+
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "new")] public string? OpenNew { get; set; }
+    [SupplyParameterFromQuery(Name = "edit")] public Guid? EditId { get; set; }
+    /// <summary>Local page to go back to after saving or cancelling (e.g. Quick load); the saved connection's id is passed back as ?source=.</summary>
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+    string? LocalReturnUrl => ReturnUrl is { Length: > 1 } r && r[0] == '/' && r[1] != '/' && r[1] != '\\' ? r : null;
+
+    List<ConnectionView> items = [];
+    string search = "", typeFilter = "", roleFilter = "", connectorSearch = "";
+    IEnumerable<ConnectorDescriptor> ConnectorMatches => connectorSearch.Trim().Length == 0 ? Connections.Connectors
+        : Connections.Connectors.Where(d => connectorSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w =>
+            d.DisplayName.Contains(w, StringComparison.OrdinalIgnoreCase) || d.Key.Contains(w, StringComparison.OrdinalIgnoreCase)
+            || d.Category.ToString().Contains(w, StringComparison.OrdinalIgnoreCase) || UiText.Tr(d.Category.ToString()).Contains(w, StringComparison.OrdinalIgnoreCase)
+            || (d.Summary ?? "").Contains(w, StringComparison.OrdinalIgnoreCase) || UiText.Tr(d.DisplayName).Contains(w, StringComparison.OrdinalIgnoreCase)));
+    bool showDisabled = true, canManage, canTest, hasStoredSecret, testing;
+    ConnectionInput? editor;
+    ConnectorDescriptor? descriptor;
+    ConnectionTestResult? draftTest;
+    Guid? rowBusy, confirmDelete;
+    readonly Dictionary<Guid, ConnectionTestResult> rowResults = [];
+
+    ConnectionRole roleValue
+    {
+        get => editor?.Role ?? ConnectionRole.Source;
+        set { if (editor is not null) editor.Role = value; }
+    }
+
+    IEnumerable<ConnectionView> Filtered => items.Where(c =>
+        (showDisabled || !c.IsDisabled)
+        && (typeFilter == "" || c.ConnectorKey == typeFilter)
+        && (roleFilter == "" || (roleFilter == "source" ? c.CanRead : c.CanWrite))
+        && (search.Length == 0 || c.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || c.OwnerName.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || c.Description.Contains(search, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null)
+        {
+            var user = (await AuthState).User;
+            canManage = user.Can(Permission.ManageOwnConnections);
+            canTest = user.Can(Permission.TestConnections);
+            canSelfTest = user.Can(Permission.ManageAllConnections);
+        }
+        await Reload();
+        if (OpenNew == "1" && canManage) StartNew();
+        if (EditId is Guid id && items.FirstOrDefault(x => x.Id == id) is { CanEdit: true } row) Edit(row);
+    }
+
+    async Task Reload() => await Run(async () => items = (await Connections.ListAsync()).ToList());
+
+    void StartNew()
+    {
+        editor = new ConnectionInput();
+        descriptor = null;
+        draftTest = null;
+        hasStoredSecret = false;
+        ClearMessage();
+    }
+
+    void PickConnector(ConnectorDescriptor d)
+    {
+        descriptor = d;
+        editor!.ConnectorKey = d.Key;
+        editor.Role = d.SupportedRoles == ConnectionRole.Destination ? ConnectionRole.Destination : ConnectionRole.Source;
+        foreach (var f in d.Fields.Where(f => f.Default is not null)) editor.Settings[f.Key] = f.Default!;
+    }
+
+    void Edit(ConnectionView c)
+    {
+        if (!Connections.Connectors.Any(d => d.Key == c.ConnectorKey)) { Fail($"The {c.ConnectorKey} connector plugin is not installed."); return; }
+        descriptor = Connections.Connectors.First(d => d.Key == c.ConnectorKey);
+        editor = new ConnectionInput
+        {
+            Id = c.Id, Name = c.Name, Description = c.Description, ConnectorKey = c.ConnectorKey, Role = c.Role,
+            Settings = new Dictionary<string, string>(c.Settings, StringComparer.OrdinalIgnoreCase)
+        };
+        hasStoredSecret = c.HasSecret;
+        draftTest = null;
+        ClearMessage();
+    }
+
+    void CloseEditor() { editor = null; descriptor = null; draftTest = null; probe = null; }
+
+    void CancelEditor()
+    {
+        if (LocalReturnUrl is { } back) { Nav.NavigateTo(back); return; }
+        CloseEditor();
+    }
+
+    string Get(ConnectorField f) => editor!.Settings.TryGetValue(f.Key, out var v) ? v : "";
+
+    void Set(ConnectorField f, string value)
+    {
+        editor!.Settings[f.Key] = value;
+        draftTest = null;
+    }
+
+    async Task Upload(InputFileChangeEventArgs e, ConnectorField f)
+    {
+        var file = e.File;
+        await Run(async () =>
+        {
+            await using var stream = file.OpenReadStream(Storage.MaxUploadBytes);
+            var stored = await Connections.UploadAsync(descriptor!.Key, stream, file.Name);
+            editor!.Settings[f.Key] = stored.Token;
+            editor.Settings["originalName"] = stored.OriginalName;
+            editor.Settings["uploadedAt"] = DateTimeOffset.UtcNow.ToString("o");
+            editor.Settings["fileSize"] = stored.Size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(editor.Name)) editor.Name = Path.GetFileNameWithoutExtension(stored.OriginalName);
+            draftTest = null;
+        }, $"{file.Name} uploaded ({file.Size / 1024.0 / 1024.0:0.0} MB). Save the connection to keep it.");
+    }
+
+    DataEngineering.Connectors.Rest.RestProbeResult? probe;
+
+    async Task Probe() => await Run(async () => probe = await Connections.ProbeRestDraftAsync(editor!));
+
+    void ApplyProbe()
+    {
+        foreach (var (k, v) in probe!.Suggested) editor!.Settings[k] = v;
+        Ok($"Applied {probe.Suggested.Count} setting(s). Detect again to check, or Test and Save.");
+        probe = null;
+    }
+
+    async Task TestDraft()
+    {
+        testing = true;
+        await Run(async () => draftTest = await Connections.TestDraftAsync(editor!));
+        testing = false;
+    }
+
+    async Task Save()
+    {
+        var name = editor!.Name;
+        ConnectionView? saved = null;
+        if (await Run(async () => saved = await Connections.SaveAsync(editor), $"Connection '{name.Trim()}' saved."))
+        {
+            if (LocalReturnUrl is { } back) { Nav.NavigateTo($"{back}{(back.Contains('?') ? "&" : "?")}source={saved!.Id}"); return; }
+            CloseEditor();
+            var msg = Message;
+            await Reload();
+            Ok(msg!);
+        }
+    }
+
+    async Task Test(ConnectionView c)
+    {
+        rowBusy = c.Id;
+        await Run(async () => rowResults[c.Id] = await Connections.TestAsync(c.Id));
+        rowBusy = null;
+        await Reload();
+    }
+
+    async Task Clone(ConnectionView c)
+    {
+        ConnectionView? copy = null;
+        if (await Run(async () => copy = await Connections.CloneAsync(c.Id)))
+        {
+            await Reload();
+            Ok($"Created '{copy!.Name}'. It is owned by you; edit it to change settings.");
+        }
+    }
+
+    async Task ToggleDisabled(ConnectionView c)
+    {
+        if (await Run(() => Connections.SetDisabledAsync(c.Id, !c.IsDisabled)))
+        {
+            await Reload();
+            Ok(c.IsDisabled ? $"'{c.Name}' enabled." : $"'{c.Name}' disabled. It no longer appears in Discovery and is skipped by Diagnostics.");
+        }
+    }
+
+    async Task Delete(ConnectionView c)
+    {
+        confirmDelete = null;
+        if (await Run(() => Connections.DeleteAsync(c.Id)))
+        {
+            rowResults.Remove(c.Id);
+            await Reload();
+            Ok($"'{c.Name}' deleted.");
+        }
+    }
+
+    static string RoleText(ConnectionRole r) => r switch
+    {
+        ConnectionRole.Source => "Source",
+        ConnectionRole.Destination => "Destination",
+        ConnectionRole.Both => "Source and destination",
+        _ => "—"
+    };
+
+    string FileInfoText(IReadOnlyDictionary<string, string> st)
+    {
+        var parts = new List<string>();
+        if (st.TryGetValue("uploadedAt", out var at) && DateTimeOffset.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t)) parts.Add(UiText.F("uploaded {0}", Clock.Format(t)));
+        if (st.TryGetValue("fileSize", out var sz) && long.TryParse(sz, out var b)) parts.Add(b >= 1_048_576 ? $"{b / 1048576.0:0.0} MB" : $"{b / 1024.0:0} KB");
+        return string.Join(" · ", parts);
+    }
+
+    string TargetText(ConnectionView c) =>
+        c.Settings.TryGetValue("originalName", out var f) ? f + (FileInfoText(c.Settings) is { Length: > 0 } fi ? " · " + fi : "")
+        : c.Settings.TryGetValue("url", out var u) ? u
+        : c.Settings.TryGetValue("host", out var h) ? $"{h}{(c.Settings.TryGetValue("database", out var db) ? " / " + db : "")}"
+        : "—";
+}

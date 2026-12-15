@@ -1,0 +1,12 @@
+@if (!string.IsNullOrEmpty(Text))
+{
+    <div class="notice @(Error ? "bad" : "good")" role="@(Error ? "alert" : "status")">
+        <span>@Text</span>
+        @if (OnClose.HasDelegate) { <button class="link" @onclick="OnClose" aria-label="@UiText.Tr("Dismiss")">✕</button> }
+    </div>
+}
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public bool Error { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+}

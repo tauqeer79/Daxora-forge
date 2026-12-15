@@ -1,0 +1,623 @@
+@page "/predictions"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject DataIqService Iq
+@inject ModelOpsService Ops
+@inject PipelineAppService Pipelines
+@inject DisplayClock Clock
+@inject IJSRuntime JS
+@inject ModelServingService Serving
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>@UiText.Tr("Predictions · Daxora ETL")</PageTitle>
+<PageHeader Title="Predictions" Subtitle="Forecast a measure over time, and use registered models to score data in Data IQ or inside a pipeline." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<div class="tabs">
+    <button class="tab @(tab == "forecast" ? "on" : "")" @onclick="@(() => tab = "forecast")">@UiText.Tr("Forecasting")</button>
+    <button class="tab @(tab == "models" ? "on" : "")" @onclick="@(() => tab = "models")">Model registry (@models.Count)</button>
+</div>
+
+@if (tab == "forecast")
+{
+    <section class="panel">
+        <DatasetPicker OnPicked="Picked" />
+        @if (view is not null)
+        {
+            <div class="inline-form" style="margin-top:10px">
+                <label>@UiText.Tr("Date")<select @bind="fDate">@foreach (var d in view.Columns.Where(c => c.Kind == IqKind.Date)) { <option>@d.Name</option> }</select></label>
+                <label>@UiText.Tr("Measure")<select @bind="fMeasure"><option value="">(row count)</option>@foreach (var n in view.Columns.Where(c => c.Kind == IqKind.Numeric)) { <option>@n.Name</option> }</select></label>
+                <label>@UiText.Tr("Aggregate")<select @bind="fAgg">@foreach (var a in Enum.GetValues<Agg>()) { <option value="@a">@a</option> }</select></label>
+                <label>@UiText.Tr("Grain")<select @bind="fGrain">@foreach (var g in Enum.GetValues<TimeGrain>()) { <option value="@g">@g</option> }</select></label>
+                <label>@UiText.Tr("Horizon (periods)")<input type="number" min="1" max="120" @bind="fHorizon" style="width:90px" /></label>
+                <label>@UiText.Tr("Season length")<input type="number" min="0" @bind="fSeason" placeholder="auto" style="width:90px" /></label>
+                <button class="btn primary" disabled="@(Busy || fDate.Length == 0)" @onclick="Forecast">@UiText.Tr("Forecast")</button>
+            </div>
+            @if (!view.Columns.Any(c => c.Kind == IqKind.Date)) { <p class="warn-text small">@UiText.Tr("This dataset has no date column to forecast over.")</p> }
+        }
+    </section>
+
+    @if (forecast is not null)
+    {
+        var hist = forecast.History;
+        var labels = hist.Select(p => p.Period).Concat(forecast.Forecast.Select(p => p.Period)).Select(d => d.ToString(fGrain is TimeGrain.Day or TimeGrain.Week ? "dd MMM" : "MMM yy")).ToList();
+        <section class="panel">
+            <div class="panel-head"><h2>@(fMeasure.Length > 0 ? $"{fAgg} of {fMeasure}" : "Rows") per @fGrain.ToString().ToLowerInvariant()</h2>
+                <div class="actions" style="margin:0"><button class="btn small" disabled="@Busy" @onclick="ExplainForecast">@UiText.Tr("Explain with AI")</button> <button class="btn small" @onclick="DownloadForecast">@UiText.Tr("Download CSV")</button></div></div>
+            <LineChart Series="@([new LineChart.Line("Actual", hist.Select((p, i) => new LineChart.Pt(i, p.Value)).ToList()),
+                                   new LineChart.Line("Forecast", forecast.Forecast.Select((p, i) => new LineChart.Pt(hist.Count + i, p.Value)).Prepend(new LineChart.Pt(hist.Count - 1, hist[^1].Value)).ToList())])"
+                       Band="@forecast.Forecast.Select((p, i) => new LineChart.BandPt(hist.Count + i, p.Low, p.High)).ToList()" Labels="labels" Title="Forecast" />
+            <p class="small">@forecast.Note Shaded band: approximate 95% interval.</p>
+            <ExplanationBox Value="explanation" />
+            <div class="two-col">
+                <div>
+                    <h3 class="small">Holdout comparison (last @forecast.Holdout period(s), lower is better)</h3>
+                    <table class="data compact"><thead><tr><th>@UiText.Tr("Method")</th><th class="right">MAE</th><th class="right">RMSE</th><th class="right">MAPE</th></tr></thead>
+                        <tbody>@foreach (var b in forecast.Backtests) { <tr class="@(b.Method == forecast.Method ? "sel" : "")"><td>@b.Label</td><td class="right">@Stats.Fmt(b.Mae)</td><td class="right">@Stats.Fmt(b.Rmse)</td><td class="right">@(double.IsNaN(b.Mape) ? "—" : b.Mape.ToString("0.#") + "%")</td></tr> }</tbody></table>
+                </div>
+                <div>
+                    <h3 class="small">@UiText.Tr("Forecast")</h3>
+                    <table class="data compact"><thead><tr><th>@UiText.Tr("Period")</th><th class="right">@UiText.Tr("Forecast")</th><th class="right">@UiText.Tr("Low")</th><th class="right">@UiText.Tr("High")</th></tr></thead>
+                        <tbody>@foreach (var p in forecast.Forecast.Take(24)) { <tr><td>@p.Period.ToString("yyyy-MM-dd")</td><td class="right">@Stats.Fmt(p.Value)</td><td class="right">@Stats.Fmt(p.Low)</td><td class="right">@Stats.Fmt(p.High)</td></tr> }</tbody></table>
+                </div>
+            </div>
+        </section>
+    }
+}
+
+@if (tab == "models")
+{
+    <section class="panel">
+        @if (models.Count == 0) { <p class="muted">@UiText.Tr("No registered models. Train one in") <a href="/experiments">@UiText.Tr("Experiments")</a> @UiText.Tr("and register the best run.")</p> }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>@UiText.Tr("Model")</th><th>@UiText.Tr("Predicts")</th><th>@UiText.Tr("Score (test rows)")</th><th>@UiText.Tr("Trained on")</th><th>@UiText.Tr("Stage")</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var m in models)
+                    {
+                        var mm = m;
+                        <tr class="@(selected?.Id == mm.Id ? "sel" : "")">
+                            <td><b>@mm.Name</b> v@(mm.Version)<div class="muted small">@mm.RegisteredBy · @Clock.Format(mm.RegisteredAt, "dd MMM yyyy")</div></td>
+                            <td>@mm.Target <span class="chip">@mm.Task</span><div class="muted small">@Algorithms.Label(mm.Algorithm)</div></td>
+                            <td>@mm.Summary.ScoreName <b>@mm.Summary.Score.ToString("0.###")</b><div class="muted small">@mm.Summary.TestRows.ToString("N0") test rows · @mm.Model.Features.Count feature column(s)</div>
+                                @if (mm.RetrainNote.Length > 0) { <div class="small" title="@mm.RetrainNote">↻ @UiText.Tr("Made by automatic retraining")</div> }</td>
+                            <td class="small">@mm.TrainedOn<div class="muted">run @mm.RunNumber</div></td>
+                            <td><StatusPill Kind="@(mm.Stage == ModelStage.Production ? "ok" : mm.Stage == ModelStage.Staging ? "warn" : "muted")" Text="@mm.Stage.ToString()" />
+                                @if (health.TryGetValue(mm.Id, out var hs)) { <div class="small" title="@UiText.Tr("Latest monitored pipeline run")"><StatusPill Kind="@(hs == "Stable" ? "ok" : hs == "Shift" ? "warn" : "bad")" Text="@($"Data: {hs}")" /></div> }</td>
+                            <td class="right nowrap">
+                                <button class="btn small" @onclick="() => Select(mm)">@UiText.Tr("Use…")</button>
+                                @if (mm.Stage != ModelStage.Production) { <button class="btn small" disabled="@Busy" @onclick="() => Stage(mm, ModelStage.Production)">@UiText.Tr("Promote")</button> }
+                                @if (mm.Stage != ModelStage.Archived) { <button class="btn small ghost" disabled="@Busy" @onclick="() => Stage(mm, ModelStage.Archived)">@UiText.Tr("Archive")</button> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="muted small">@UiText.Tr("Promoting a version to Production archives the previous Production version of the same name. Production needs the Deploy permission.")</p>
+        }
+    </section>
+
+    @if (selected is not null)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@selected.Name v@(selected.Version) <span class="muted small">@Algorithms.Label(selected.Algorithm)</span></h2></div>
+            <div class="tabs">
+                <button class="tab @(sub == "use" ? "on" : "")" @onclick="@(() => sub = "use")">@UiText.Tr("Score")</button>
+                <button class="tab @(sub == "explain" ? "on" : "")" @onclick="@(() => sub = "explain")">@UiText.Tr("Explain")</button>
+                <button class="tab @(sub == "monitor" ? "on" : "")" @onclick="OpenMonitor">Monitor@(monitor is { Status: "Drift" or "Shift" } ? " ⚠" : "")</button>
+                <button class="tab @(sub == "usage" ? "on" : "")" @onclick="OpenUsage">@UiText.Tr("Versions & pipelines")</button>
+                <button class="tab @(sub == "retrain" ? "on" : "")" @onclick="OpenRetrain">@UiText.Tr("Retraining")</button>
+                <button class="tab @(sub == "serve" ? "on" : "")" @onclick="OpenServe">@UiText.Tr("Serve (REST)")</button>
+            </div>
+            @if (sub == "use")
+            {
+            <div class="stack-col">
+                <div>
+                    <h3 class="small">@UiText.Tr("Score a dataset in Data IQ")</h3>
+                    <DatasetPicker OnPicked="ScorePicked" />
+                    @if (scored is not null)
+                    {
+                        <p class="small"><b>@scored.Scored.ToString("N0") rows scored.</b> @scored.Note <button class="btn small" @onclick="DownloadScores">@UiText.Tr("Download CSV")</button></p>
+                        <div class="table-scroll"><table class="data compact"><thead><tr><th></th>@foreach (var c in scored.Columns) { <th>@c</th> }</tr></thead>
+                            <tbody>@foreach (var (r, i) in scored.Preview.Take(20).Select((r, i) => (r, i))) { var row = i; <tr><td><button class="btn small ghost" title="@UiText.Tr("Why this prediction?")" @onclick="() => Why(row)">@UiText.Tr("Why?")</button></td>@foreach (var v in r) { <td class="small">@v</td> }</tr> }</tbody></table></div>
+                    }
+                    @if (why is not null)
+                    {
+                        <div class="why-box">
+                            <h3 class="small">Row @(whyRow + 1): predicted <b>@why.Label</b>@(selected.Task == ModelTask.Regression ? "" : $" ({why.Of} = {why.Prediction:0.###})"); @(why.Method == "SHAP" ? UiText.Tr("average prediction over this data") : UiText.Tr("a row with typical values gets")) @why.Typical.ToString(selected.Task == ModelTask.Regression ? "#,##0.##" : "0.###")</h3>
+                            <table class="data compact"><thead><tr><th>@UiText.Tr("Column")</th><th>@UiText.Tr("Value")</th><th>@UiText.Tr("Typical")</th><th class="right">Effect on @why.Of</th><th></th></tr></thead>
+                                <tbody>@foreach (var c in why.Contributions)
+                                {
+                                    var w = Math.Min(100, Math.Abs(c.Effect) / Math.Max(1e-12, why.Contributions.Max(x => Math.Abs(x.Effect))) * 100);
+                                    <tr><td>@c.Column</td><td>@(c.Value ?? "(empty)")</td><td class="muted">@c.Typical</td><td class="right">@(c.Effect >= 0 ? "+" : "")@c.Effect.ToString(selected.Task == ModelTask.Regression ? "#,##0.##" : "0.####")</td>
+                                        <td style="width:140px"><div class="effect-bar @(c.Effect >= 0 ? "pos" : "neg")" style="width:@(w.ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div></td></tr>
+                                }</tbody></table>
+                            @if (why.Method == "SHAP")
+                            {
+                                <p class="small">@UiText.Tr("Average") @why.Typical.ToString("#,##0.####") @string.Concat(why.Contributions.Select(c => (c.Effect >= 0 ? " + " : " − ") + Math.Abs(c.Effect).ToString("#,##0.####"))) = <b>@why.Prediction.ToString("#,##0.####")</b></p>
+                                <p class="muted small">@UiText.Tr("Effect (SHAP value): how much this column pushes the prediction above or below the average for this data, sharing credit fairly between columns. The average plus all effects equals the prediction exactly.")</p>
+                            }
+                            else
+                            {
+                                <p class="muted small">@UiText.Tr("Effect: how the prediction changes if this value alone were replaced by a typical one (the training average, or the most common category). For tree models the effects don't add up exactly; they show direction and size.")</p>
+                            }
+                        </div>
+                    }
+                </div>
+                <div>
+                    <h3 class="small">@UiText.Tr("Score inside a pipeline")</h3>
+                    <div class="inline-form">
+                        <select aria-label="@UiText.Tr("Pipeline")" @bind="pipeId"><option value="@Guid.Empty">@UiText.Tr("Choose a pipeline")</option>@foreach (var p in pipelines) { <option value="@p.Pipeline.Id">@p.Pipeline.Name</option> }</select>
+                        <input placeholder="@DataIqService.DefaultPrefix(selected)" @bind="outCol" />
+                    </div>
+                    @if (DataIqService.CanBeFormula(selected))
+                    {
+                        <div class="inline-form">
+                            <label class="check"><input type="radio" name="mode" checked="@(mode == ScoreMode.ScoreStep)" @onchange="() => mode = ScoreMode.ScoreStep" /> @UiText.Tr("Score step (monitored for drift)")</label>
+                            <label class="check"><input type="radio" name="mode" checked="@(mode == ScoreMode.Formula)" @onchange="() => mode = ScoreMode.Formula" /> @UiText.Tr("Formula columns (can run inside the database; not monitored)")</label>
+                        </div>
+                    }
+                    <p class="small muted">@(DataIqService.UsesScoreStep(selected, mode)
+                        ? "Adds one Score step that carries this model version, so the pipeline scores every row on the agent without Data IQ. Each run records input and prediction distributions for the Monitor tab."
+                        : "Adds ordinary calculated-column steps (the model as a formula). They can run inside the database, but runs are not monitored.")</p>
+                    <button class="btn primary" disabled="@(Busy || pipeId == Guid.Empty || selected.Stage == ModelStage.Archived)" @onclick="AddToPipeline">@UiText.Tr("Add to pipeline")</button>
+                    <p class="small">@UiText.Tr("Adds:") <b>@string.Join(", ", DataIqService.Portable(selected).OutputNames(string.IsNullOrWhiteSpace(outCol) ? DataIqService.DefaultPrefix(selected) : outCol.Trim()))</b></p>
+                </div>
+            </div>
+            }
+            @if (sub == "explain")
+            {
+                <p class="small muted">@selected.Summary.ScoreName <b>@selected.Summary.Score.ToString("0.###")</b> on @selected.Summary.TestRows.ToString("N0") held-out rows. Uses: @string.Join(", ", selected.Model.Features.Select(f => f.Input).Distinct()).</p>
+                @if (selected.Importance.Count > 0) { <ModelInsights Importance="selected.Importance" Shap="selected.Shap" Of="@(selected.Scoring is { } ss ? AutoMl.Of(ss) : selected.Target)" Dependence="selected.Dependence" ScoreName="@selected.Summary.ScoreName" /> }
+                else { <p class="muted">This version was trained before importance charts existed. Run AutoML in its experiment and register again to get them; "Why?" on the Score tab works for every model.</p> }
+            }
+            @if (sub == "monitor" && monitor is not null)
+            {
+                var mon = monitor;
+                <p><StatusPill Kind="@(mon.Status == "Stable" ? "ok" : mon.Status == "Unknown" ? "muted" : mon.Status == "Shift" ? "warn" : "bad")" Text="@mon.Status" /> @mon.Summary</p>
+                @if (mon.Runs.Count > 0)
+                {
+                    <EChart Option="PsiChart(mon)" Height="220px" />
+                    <table class="data compact">
+                        <thead><tr><th>@UiText.Tr("Run")</th><th>@UiText.Tr("Pipeline")</th><th class="right">@UiText.Tr("Rows")</th><th class="right">@UiText.Tr("Avg prediction")</th><th class="right">@UiText.Tr("Prediction PSI")</th><th>@UiText.Tr("Largest input shift")</th><th>@UiText.Tr("Status")</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var r in mon.Runs)
+                            {
+                                var rr = r; var top = rr.Features.FirstOrDefault();
+                                <tr class="@(monRun?.RunId == rr.RunId ? "sel" : "")">
+                                    <td class="small nowrap"><a href="/runs/@rr.RunId">@Clock.Format(rr.At, "dd MMM HH:mm")</a></td><td class="small">@rr.Pipeline</td>
+                                    <td class="right">@rr.Rows.ToString("N0")</td><td class="right">@rr.PredictionMean.ToString("#,##0.####")</td><td class="right">@rr.PredictionPsi.ToString("0.00")</td>
+                                    <td class="small">@(top is null ? "—" : $"{top.Column} (PSI {top.Psi:0.00})")</td>
+                                    <td><StatusPill Kind="@(rr.Status == "Stable" ? "ok" : rr.Status == "Shift" ? "warn" : "bad")" Text="@rr.Status" /></td>
+                                    <td><button class="btn small ghost" @onclick="() => monRun = rr">@UiText.Tr("Details")</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="muted small">@UiText.Tr("Population stability index (PSI) compares each run's distribution with the training data: under 0.1 stable, 0.1–0.25 shifting, above 0.25 drift. Only pipeline runs with a Score step are monitored.")</p>
+                    @if (monRun is not null)
+                    {
+                        <h3 class="small">Run of @Clock.Format(monRun.At, "dd MMM HH:mm"): training vs this run</h3>
+                        <div class="drift-grid">
+                            @foreach (var fd in monRun.Features.Prepend(new FeatureDrift("prediction", monRun.PredictionPsi, DataIqService.DriftStatus(monRun.PredictionPsi), monRun.PredictionBins)))
+                            {
+                                <div><b class="small">@fd.Column</b> <span class="muted small">PSI @fd.Psi.ToString("0.00") · @fd.Status</span><EChart Option="DistChart(fd)" Height="200px" /></div>
+                            }
+                        </div>
+                    }
+                }
+            }
+            @if (sub == "usage")
+            {
+                var all = models.Where(x => x.Name == selected.Name).OrderByDescending(x => x.Version).ToList();
+                <h3 class="small">Versions of @selected.Name</h3>
+                <table class="data compact">
+                    <thead><tr><th>@UiText.Tr("Version")</th><th>@UiText.Tr("Stage")</th><th>@UiText.Tr("Algorithm")</th><th>@selected.Summary.ScoreName</th><th>@UiText.Tr("Test rows")</th><th>@UiText.Tr("Features")</th><th>@UiText.Tr("Trained on")</th><th>@UiText.Tr("Registered")</th></tr></thead>
+                    <tbody>@foreach (var v in all)
+                    {
+                        var best = all.Max(x => x.Summary.Score);
+                        <tr class="@(v.Id == selected.Id ? "sel" : "")"><td><b>v@(v.Version)</b></td>
+                            <td><StatusPill Kind="@(v.Stage == ModelStage.Production ? "ok" : v.Stage == ModelStage.Staging ? "warn" : "muted")" Text="@v.Stage.ToString()" /></td>
+                            <td>@Algorithms.Label(v.Algorithm)</td>
+                            <td>@(v.Summary.Score.ToString("0.###"))@(v.Summary.Score == best && all.Count > 1 ? " ★" : "")</td>
+                            <td>@v.Summary.TestRows.ToString("N0")</td>
+                            <td class="small">@string.Join(", ", (v.Scoring?.Features.Select(f => f.Input) ?? v.Model.Features.Select(f => f.Input)).Distinct().Take(8))</td>
+                            <td class="small">@v.TrainedOn</td>
+                            <td class="small">@v.RegisteredBy · @Clock.Format(v.RegisteredAt, "dd MMM yyyy")</td></tr>
+                    }</tbody>
+                </table>
+                <p class="muted small">Scores of different versions compare fairly only when they were tested on the same data; check "Trained on".</p>
+
+                <h3 class="small">Pipelines scoring with @selected.Name</h3>
+                @if (usage is null) { <p class="muted small">@UiText.Tr("Loading…")</p> }
+                else if (usage.Count == 0) { <p class="muted small">@UiText.Tr("No pipeline uses this model yet. Add it from the Score tab.")</p> }
+                else
+                {
+                    <table class="data compact">
+                        <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Uses")</th><th>@UiText.Tr("Output")</th><th>@UiText.Tr("How")</th><th></th></tr></thead>
+                        <tbody>@foreach (var u in usage)
+                        {
+                            var uu = u;
+                            <tr><td><a href="/pipelines/@uu.PipelineId">@uu.Pipeline</a></td>
+                                <td>v@(uu.Version) @if (uu.Stage is { } st) { <StatusPill Kind="@(st == ModelStage.Production ? "ok" : st == ModelStage.Staging ? "warn" : "muted")" Text="@st.ToString()" /> }
+                                    @if (uu.Behind) { <div class="small warn-text">Production is v@(uu.ProductionVersion)</div> }</td>
+                                <td><code>@uu.OutputColumn</code></td>
+                                <td class="small">@(uu.Formula ? "Formula columns" : "Score step")</td>
+                                <td class="right">@if (uu.Version != selected.Version && selected.Stage != ModelStage.Archived)
+                                    {
+                                        <button class="btn small" disabled="@Busy" title="@UiText.Tr("Replaces the scoring steps in place, same output column; deploy the pipeline afterwards")" @onclick="() => MoveUsage(uu)">Move to v@(selected.Version)</button>
+                                    }</td></tr>
+                        }</tbody>
+                    </table>
+                    <p class="muted small">@UiText.Tr("A pipeline keeps the copy of the model it was given: promoting a version does not change running pipelines. Moving a pipeline saves a new pipeline version; deploy it to use it in schedules.")</p>
+                }
+            }
+            @if (sub == "serve")
+            {
+                var fam = models.Where(x => x.Name == selected.Name).OrderByDescending(x => x.Version).ToList();
+                var prod = fam.FirstOrDefault(x => x.Stage == ModelStage.Production);
+                <div id="serve-panel">
+                <p class="small muted">@UiText.Tr("Applications can score rows over REST with the version in Production. Each key works for this model name only, is stored hashed, and every call is recorded in the audit log.")</p>
+                @if (prod is null) { <p class="small warn-text">@UiText.Tr("No version is in Production, so calls are refused until one is promoted.")</p> }
+                else if (prod.Scoring is null) { <p class="small warn-text">@UiText.Tr("The version in Production has no portable model to serve; register it again.")</p> }
+                else { <p class="small">@UiText.Tr("Serving now:") <b>@prod.Name v@(prod.Version)</b></p> }
+
+                <h3 class="small">@UiText.Tr("Keys")</h3>
+                @if (issuedKey is not null)
+                {
+                    <div class="alert ok" id="serve-secret">
+                        <div>@UiText.Tr("Copy this key now. It is not shown again.")</div>
+                        <code style="word-break:break-all">@issuedKey.Secret</code>
+                    </div>
+                }
+                @if (canDeploy)
+                {
+                    <div class="inline-form">
+                        <input @bind="keyLabel" placeholder="@UiText.Tr("Key name, e.g. Web shop")" />
+                        <button class="btn" id="serve-issue" disabled="@Busy" @onclick="IssueKey">@UiText.Tr("Create key")</button>
+                    </div>
+                }
+                else { <p class="muted small">@UiText.Tr("Creating and revoking keys needs the Deploy permission.")</p> }
+                @if (keys.Count == 0) { <p class="muted small">@UiText.Tr("No keys yet.")</p> }
+                else
+                {
+                    <table class="data compact" id="serve-keys">
+                        <thead><tr><th>@UiText.Tr("Name")</th><th>@UiText.Tr("Ends with")</th><th>@UiText.Tr("Requests")</th><th>@UiText.Tr("Rows scored")</th><th>@UiText.Tr("Last used")</th><th>@UiText.Tr("Created")</th><th></th></tr></thead>
+                        <tbody>@foreach (var k in keys)
+                        {
+                            var kk = k;
+                            <tr><td>@kk.Name @if (kk.Revoked) { <StatusPill Kind="muted" Text="@UiText.Tr("Revoked")" /> }</td>
+                                <td><code>…@kk.Hint</code></td>
+                                <td>@kk.Requests.ToString("N0")</td><td>@kk.Rows.ToString("N0")</td>
+                                <td class="small">@(kk.LastUsedAt is { } lu ? Clock.Format(lu) : UiText.Tr("Never"))</td>
+                                <td class="small">@kk.CreatedBy · @Clock.Format(kk.CreatedAt, "dd MMM yyyy")</td>
+                                <td class="right">@if (canDeploy && !kk.Revoked) { <button class="btn small danger" disabled="@Busy" @onclick="() => RevokeKey(kk)">@UiText.Tr("Revoke")</button> }</td></tr>
+                        }</tbody>
+                    </table>
+                }
+
+                <h3 class="small">@UiText.Tr("Example call")</h3>
+                <pre class="small" style="white-space:pre-wrap">curl -X POST @(Nav.BaseUri)api/models/v1/@(Uri.EscapeDataString(selected.Name))/predict -H "Authorization: Bearer @(issuedKey?.Secret ?? ModelServingService.Prefix + "…")" -H "Content-Type: application/json" -d '@ExampleBody(prod ?? selected)'</pre>
+                <p class="muted small">At most @ModelServingService.MaxRows rows per call. @UiText.Tr("Missing inputs are reported back as warnings; fields the model does not use are ignored and named.")</p>
+
+                <h3 class="small">@UiText.Tr("Shadow testing")</h3>
+                <p class="small muted">@UiText.Tr("A Staging version can score the same served rows in the background. Its answers are never returned to callers and it is never promoted by serving; the comparison below helps a person decide.")</p>
+                @{ var stagings = fam.Where(x => x.Stage == ModelStage.Staging).ToList(); }
+                @if (stagings.Count == 0) { <p class="muted small">@UiText.Tr("No Staging version to run in shadow. Move a version to Staging first.")</p> }
+                else
+                {
+                    <table class="data compact" id="serve-shadow">
+                        <thead><tr><th>@UiText.Tr("Version")</th><th>@UiText.Tr("Algorithm")</th><th>@selected.Summary.ScoreName</th><th>@UiText.Tr("Shadow")</th></tr></thead>
+                        <tbody>@foreach (var v in stagings)
+                        {
+                            var vv = v;
+                            <tr><td>v@(vv.Version)</td><td>@Algorithms.Label(vv.Algorithm)</td><td>@vv.Summary.Score.ToString("0.###")</td>
+                                <td>@if (canDeploy) { <label class="check"><input type="checkbox" checked="@vv.Shadow" disabled="@Busy" @onchange="e => SetShadow(vv, e.Value is true)" /> @UiText.Tr("Run in shadow")</label> }
+                                    else { @(vv.Shadow ? UiText.Tr("Yes") : UiText.Tr("No")) }</td></tr>
+                        }</tbody>
+                    </table>
+                }
+                @if (shadow is { } sr)
+                {
+                    @if (sr.Rows == 0) { <p class="muted small">@UiText.Tr("No served rows have been compared yet.")</p> }
+                    else
+                    {
+                        <div class="chips small" id="serve-shadow-report">
+                            <span>v@(sr.ChampionVersion) vs v@(sr.ChallengerVersion)</span>
+                            <span>@sr.Rows.ToString("N0") @UiText.Tr("rows compared")</span>
+                            @if (sr.Agreement is { } ag) { <span>@UiText.Tr("Same class:") @ag.ToString("P1", System.Globalization.CultureInfo.InvariantCulture)</span> }
+                            <span>@UiText.Tr("Mean absolute difference:") @sr.MeanAbsoluteDifference?.ToString("0.####")</span>
+                            <span>@UiText.Tr("Mean difference:") @sr.MeanDifference?.ToString("+0.####;-0.####;0")</span>
+                            @if (sr.From is { } f && sr.To is { } t) { <span>@Clock.Format(f) – @Clock.Format(t)</span> }
+                        </div>
+                        <p class="muted small">@UiText.Tr("For classification the difference is in the probability of the predicted class; for regression it is in the predicted value.")</p>
+                    }
+                }
+                </div>
+            }
+            @if (sub == "retrain" && policy is not null)
+            {
+                <p class="small muted">@UiText.Tr("Retraining trains the version in use again on fresh rows, with the same algorithm, columns, test share and seed. Both versions are scored on the same new test rows, so the comparison is fair. The new version is registered; it replaces the one in Production only if it is at least as good.")</p>
+                <div class="form-grid">
+                    <label class="check span-2"><input type="checkbox" @bind="policy.Enabled" disabled="@(!canEdit)" /> @UiText.Tr("Retrain this model automatically")</label>
+                    <label>@UiText.Tr("When")
+                        <select @bind="policy.When" disabled="@(!canEdit)">
+                            <option value="@RetrainWhen.Schedule">@UiText.Tr("On a timetable")</option>
+                            <option value="@RetrainWhen.ScheduleIfDrift">@UiText.Tr("On a timetable, only if the data has shifted")</option>
+                            <option value="@RetrainWhen.OnDrift">@UiText.Tr("As soon as drift is found")</option>
+                        </select></label>
+                    @if (policy.When != RetrainWhen.OnDrift)
+                    {
+                        <label>@UiText.Tr("Timetable")
+                            <select value="@Preset(policy.Cron)" @onchange="PresetChanged" disabled="@(!canEdit)">
+                                <option value="0 2 * * *">@UiText.Tr("Every night at 02:00")</option>
+                                <option value="0 2 * * 0">@UiText.Tr("Every Sunday at 02:00")</option>
+                                <option value="0 2 1 * *">@UiText.Tr("On the 1st of each month at 02:00")</option>
+                                <option value="">@UiText.Tr("Custom (cron)")</option>
+                            </select></label>
+                        @if (customCron || Preset(policy.Cron).Length == 0) { <label>Cron <small>@UiText.Tr("minute hour day month weekday")</small><input class="mono" @bind="policy.Cron" disabled="@(!canEdit)" /></label> }
+                    }
+                    <label class="check span-2"><input type="checkbox" @bind="policy.AutoPromote" disabled="@(!canEdit)" /> @UiText.Tr("Promote the new version to Production when it is at least as good")</label>
+                    @if (policy.AutoPromote)
+                    {
+                        <label>@UiText.Tr("Minimum improvement") <small>@selected.Summary.ScoreName</small><input type="number" step="0.001" min="0" max="1" @bind="policy.MinGain" disabled="@(!canEdit)" style="width:110px" /></label>
+                    }
+                </div>
+                <p class="small muted">@UiText.F("Times are in {0}. Retraining runs as {1} and uses their permissions; promoting needs the Deploy permission.", policy.TimeZone, policy.OwnerName.Length > 0 ? policy.OwnerName : UiText.Tr("whoever saves this"))
+                    @if (policy.Enabled && policy.NextRunAt is { } nx && policy.When != RetrainWhen.OnDrift) { <br />@UiText.Tr("Next retraining:") <b>@Clock.Format(nx)</b> }</p>
+                @if (canEdit)
+                {
+                    <div class="actions">
+                        <button class="btn primary" disabled="@Busy" @onclick="SavePolicy">@UiText.Tr("Save")</button>
+                        <button class="btn" disabled="@(Busy || retrainJobs.Any(j => !j.IsFinished))" @onclick="RetrainNow">@UiText.Tr("Retrain now")</button>
+                    </div>
+                }
+                <h3 class="small" style="margin-top:18px">@UiText.Tr("Retraining history")</h3>
+                @if (retrainJobs.Count == 0) { <p class="muted small">@UiText.Tr("Not retrained yet.")</p> }
+                else
+                {
+                    <table class="data compact">
+                        <thead><tr><th>@UiText.Tr("Queued")</th><th>@UiText.Tr("Started by")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Result")</th></tr></thead>
+                        <tbody>@foreach (var j in retrainJobs.Take(20))
+                        {
+                            <tr><td class="small nowrap">@Clock.Format(j.QueuedAt, "dd MMM HH:mm")</td><td class="small">@UiText.Tr(j.Trigger) · @j.RequestedBy</td>
+                                <td><StatusPill Kind="@(j.Status == TrainingJobStatus.Succeeded ? "ok" : j.Status == TrainingJobStatus.Failed ? "bad" : "warn")" Text="@UiText.Tr(j.Status.ToString())" /></td>
+                                <td class="small" style="white-space:normal">@j.Outcome</td></tr>
+                        }</tbody>
+                    </table>
+                }
+            }
+        </section>
+    }
+}
+
+@code {
+    string tab = "forecast";
+    Guid conn; string path = "";
+    ExploreView? view;
+    string fDate = "", fMeasure = ""; Agg fAgg = Agg.Mean; TimeGrain fGrain = TimeGrain.Month; int fHorizon = 6; int? fSeason;
+    ForecastResult? forecast;
+    Explanation? explanation;
+    List<RegisteredModel> models = [];
+    RegisteredModel? selected;
+    ScoreView? scored;
+    List<PipelineSummary> pipelines = [];
+    Guid pipeId; string outCol = "";
+    string sub = "use";
+    Dictionary<Guid, string> health = [];
+    ScoreMode mode = ScoreMode.ScoreStep;
+    Guid scoreConn; string scorePath = "";
+    RowExplanation? why; int whyRow;
+    ModelMonitor? monitor; ModelRunHealth? monRun;
+
+    async Task Why(int row) => await Run(async () => { whyRow = row; why = await Iq.ExplainRowAsync(selected!.Id, scoreConn, scorePath, row); });
+
+    IReadOnlyList<ModelUsage>? usage;
+
+    async Task OpenUsage()
+    {
+        sub = "usage"; usage = null;
+        await Run(async () => usage = await Iq.UsageAsync(selected!.Name));
+    }
+
+    async Task MoveUsage(ModelUsage u)
+    {
+        if (await Run(async () => { var r = await Iq.MoveUsageAsync(selected!.Id, u.PipelineId); Ok($"{u.Pipeline} now scores with {selected.Name} v{selected.Version} (pipeline version {r.Version}). Deploy it to use it in schedules."); }))
+            usage = await Iq.UsageAsync(selected!.Name);
+    }
+
+    List<ServingKey> keys = [];
+    ServingKeyIssued? issuedKey;
+    string keyLabel = "";
+    ShadowReport? shadow;
+    bool canDeploy;
+
+    async Task OpenServe()
+    {
+        sub = "serve"; issuedKey = null;
+        await Run(async () => { keys = (await Serving.KeysAsync(selected!.Name)).ToList(); shadow = await Serving.ShadowReportAsync(selected.Name); });
+    }
+
+    async Task IssueKey()
+    {
+        if (await Run(async () => issuedKey = await Serving.IssueKeyAsync(selected!.Name, keyLabel), "Key created."))
+        { keyLabel = ""; keys = (await Serving.KeysAsync(selected!.Name)).ToList(); }
+    }
+
+    async Task RevokeKey(ServingKey k)
+    {
+        if (await Run(() => Serving.RevokeKeyAsync(k.Id), $"Key '{k.Name}' revoked; calls with it are refused from now on."))
+        { if (issuedKey?.Key.Id == k.Id) issuedKey = null; keys = (await Serving.KeysAsync(selected!.Name)).ToList(); }
+    }
+
+    async Task SetShadow(RegisteredModel m, bool on)
+    {
+        if (await Run(() => Serving.SetShadowAsync(m.Id, on), on ? $"{m.Name} v{m.Version} now scores in shadow." : $"{m.Name} v{m.Version} no longer scores in shadow."))
+        {
+            var msg = Message;
+            models = (await Iq.ModelsAsync()).ToList(); selected = models.FirstOrDefault(x => x.Id == selected?.Id) ?? selected;
+            shadow = await Serving.ShadowReportAsync(selected!.Name); Ok(msg!);
+        }
+    }
+
+    static string ExampleBody(RegisteredModel m)
+    {
+        var inputs = (m.Scoring?.Features.Select(f => f.Input) ?? m.Model.Features.Select(f => f.Input)).Distinct().Take(6);
+        return System.Text.Json.JsonSerializer.Serialize(new { rows = new[] { inputs.ToDictionary(i => i, _ => (object?)null) } });
+    }
+
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    bool canEdit, customCron;
+    RetrainPolicy? policy;
+    List<TrainingJob> retrainJobs = [];
+    Timer? poll;
+
+    void PresetChanged(ChangeEventArgs e)
+    {
+        var v = e.Value?.ToString() ?? "";
+        if (v.Length > 0) policy!.Cron = v;
+        customCron = v.Length == 0;
+    }
+
+    static string Preset(string cron) => cron is "0 2 * * *" or "0 2 * * 0" or "0 2 1 * *" ? cron : "";
+
+    async Task OpenRetrain()
+    {
+        sub = "retrain"; customCron = false;
+        await Run(async () =>
+        {
+            policy = await Ops.PolicyAsync(selected!.Name) ?? new RetrainPolicy { ModelName = selected.Name, Enabled = false, TimeZone = Clock.Zone };
+            retrainJobs = (await Ops.JobsAsync(modelName: selected.Name)).ToList();
+        });
+        WatchJobs();
+    }
+
+    async Task SavePolicy()
+    {
+        if (await Run(async () => policy = await Ops.SavePolicyAsync(policy!), policy!.Enabled ? "Retraining saved." : "Automatic retraining is off for this model."))
+            customCron = false;
+    }
+
+    async Task RetrainNow()
+    {
+        if (await Run(async () => retrainJobs.Insert(0, await Ops.RetrainNowAsync(selected!.Name)), "Retraining started in the background. The result appears below and in the version list."))
+            WatchJobs();
+    }
+
+    /// <summary>While a retrain is queued or running, refresh the history and the registry every 3 seconds.</summary>
+    void WatchJobs()
+    {
+        poll?.Dispose(); poll = null;
+        if (!retrainJobs.Any(j => !j.IsFinished)) return;
+        poll = new Timer(async _ => await InvokeAsync(async () =>
+        {
+            if (selected is null || sub != "retrain") { poll?.Dispose(); poll = null; return; }
+            try { retrainJobs = (await Ops.JobsAsync(modelName: selected.Name)).ToList(); } catch (AppException) { return; }
+            if (!retrainJobs.Any(j => !j.IsFinished))
+            {
+                poll?.Dispose(); poll = null;
+                models = (await Iq.ModelsAsync()).ToList();
+                selected = models.FirstOrDefault(x => x.Id == selected.Id) ?? selected;
+                policy = await Ops.PolicyAsync(selected.Name) ?? policy;
+            }
+            StateHasChanged();
+        }), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
+    }
+
+    public void Dispose() => poll?.Dispose();
+
+    async Task OpenMonitor()
+    {
+        sub = "monitor";
+        await Run(async () => { monitor = await Iq.MonitorAsync(selected!.Id); monRun = monitor.Runs.FirstOrDefault(); });
+    }
+
+    static object PsiChart(ModelMonitor m)
+    {
+        var runs = m.Runs.Reverse().ToList();
+        return new
+        {
+            grid = new { left = 45, right = 20, top = 30, bottom = 30, containLabel = true },
+            tooltip = new { trigger = "axis" },
+            legend = new { top = 0 },
+            xAxis = new { type = "category", data = runs.Select(r => r.At.ToLocalTime().ToString("dd MMM HH:mm")).ToArray() },
+            yAxis = new { type = "value", name = "PSI" },
+            series = new object[]
+            {
+                new { name = "Prediction", type = "line", data = runs.Select(r => Math.Round(r.PredictionPsi, 3)).ToArray() },
+                new { name = "Largest input", type = "line", data = runs.Select(r => Math.Round(r.Features.Select(f => f.Psi).DefaultIfEmpty(0).Max(), 3)).ToArray(),
+                      markLine = new { silent = true, symbol = "none", label = new { position = "insideEndTop", fontSize = 9 }, data = new object[] { new { yAxis = DataIqService.DriftWarn }, new { yAxis = DataIqService.DriftAlert } } } },
+            },
+        };
+    }
+
+    static object DistChart(FeatureDrift f) => new
+    {
+        grid = new { left = 40, right = 10, top = 25, bottom = 62, containLabel = true },
+        tooltip = new { trigger = "axis" },
+        legend = new { top = 0, textStyle = new { fontSize = 10 } },
+        xAxis = new { type = "category", data = f.Bins.Select(b => b.Bin).ToArray(), axisLabel = new { rotate = 40, fontSize = 9, interval = 0 } },
+        yAxis = new { type = "value", name = "% of rows", nameTextStyle = new { fontSize = 9 } },
+        series = new object[]
+        {
+            new { name = "Training", type = "bar", data = f.Bins.Select(b => Math.Round(b.Training * 100, 1)).ToArray(), itemStyle = new { color = "#94a3b8" } },
+            new { name = "This run", type = "bar", data = f.Bins.Select(b => Math.Round(b.Now * 100, 1)).ToArray(), itemStyle = new { color = "#4f7cff" } },
+        },
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } role) { canEdit = RolePermissions.Has(role, Permission.ManagePipelines); canDeploy = RolePermissions.Has(role, Permission.DeployPipelines); }
+        await Run(async () => { models = (await Iq.ModelsAsync()).ToList(); pipelines = (await Pipelines.ListAsync()).ToList(); health = await Iq.HealthAsync(); });
+    }
+
+    async Task Picked((Guid Connection, string Path) d)
+    {
+        conn = d.Connection; path = d.Path; forecast = null; explanation = null;
+        await Run(async () => view = await Iq.ExploreAsync(conn, path));
+        fDate = view?.Columns.FirstOrDefault(c => c.Kind == IqKind.Date)?.Name ?? "";
+        fMeasure = view?.Columns.Where(c => c.Kind == IqKind.Numeric).OrderBy(c => Frame.LooksLikeId(c.Name)).FirstOrDefault()?.Name ?? "";
+        fAgg = fMeasure.Length == 0 ? Agg.Count : view?.Sampled == true ? Agg.Mean : Agg.Sum;
+    }
+
+    async Task Forecast() => await Run(async () => { explanation = null; forecast = await Iq.ForecastAsync(conn, path, fDate, fMeasure.Length == 0 ? null : fMeasure, fAgg, fGrain, fHorizon, fSeason); });
+
+    async Task ExplainForecast() => await Run(async () => explanation = await Iq.ExplainAsync($"Forecast of {(fMeasure.Length > 0 ? $"{fAgg} {fMeasure}" : "row count")} per {fGrain}", new
+    {
+        method = forecast!.Backtests.FirstOrDefault(b => b.Method == forecast.Method)?.Label ?? forecast.Method.ToString(), season = forecast.Season, holdoutPeriods = forecast.Holdout,
+        backtests = forecast.Backtests.Select(b => new { method = b.Label, mae = Math.Round(b.Mae, 2), mapePct = double.IsNaN(b.Mape) ? (double?)null : Math.Round(b.Mape, 1) }),
+        lastActuals = forecast.History.TakeLast(6).Select(p => new { period = p.Period.ToString("yyyy-MM-dd"), value = Math.Round(p.Value, 2) }),
+        forecast = forecast.Forecast.Select(p => new { period = p.Period.ToString("yyyy-MM-dd"), value = Math.Round(p.Value, 2), low = Math.Round(p.Low, 2), high = Math.Round(p.High, 2) }),
+    }));
+
+    async Task DownloadForecast()
+    {
+        var sb = new System.Text.StringBuilder("period,kind,value,low,high\n");
+        foreach (var p in forecast!.History) sb.AppendLine(FormattableString.Invariant($"{p.Period:yyyy-MM-dd},actual,{p.Value},,"));
+        foreach (var p in forecast.Forecast) sb.AppendLine(FormattableString.Invariant($"{p.Period:yyyy-MM-dd},forecast,{p.Value},{p.Low},{p.High}"));
+        await JS.InvokeVoidAsync("bide.download", "forecast.csv", "text/csv", sb.ToString());
+    }
+
+    void Select(RegisteredModel m) { selected = m; scored = null; outCol = ""; pipeId = Guid.Empty; why = null; monitor = null; monRun = null; issuedKey = null; shadow = null; sub = "use"; mode = ScoreMode.ScoreStep; }
+
+    async Task Stage(RegisteredModel m, ModelStage s)
+    {
+        if (await Run(() => Iq.SetStageAsync(m.Id, s), $"{m.Name} v{m.Version} is now {s}."))
+        { var msg = Message; models = (await Iq.ModelsAsync()).ToList(); selected = models.FirstOrDefault(x => x.Id == selected?.Id); Ok(msg!); }
+    }
+
+    async Task ScorePicked((Guid Connection, string Path) d) => await Run(async () => { why = null; scoreConn = d.Connection; scorePath = d.Path; scored = await Iq.ScoreAsync(selected!.Id, d.Connection, d.Path); });
+
+    async Task DownloadScores() => await JS.InvokeVoidAsync("bide.download", $"{selected!.Name}_v{selected.Version}_scores.csv", "text/csv", scored!.Csv);
+
+    async Task AddToPipeline()
+    {
+        SaveResult? r = null;
+        var useStep = DataIqService.UsesScoreStep(selected!, mode);
+        if (await Run(async () => r = await Iq.AddToPipelineAsync(selected!.Id, pipeId, outCol, DataIqService.CanBeFormula(selected) ? mode : ScoreMode.Auto)))
+            Ok($"Added to '{r!.Pipeline.Name}' as {(useStep ? "a Score step" : "calculated-column steps")}; compiled version {r.Version}. Deploy it to use it in schedules.");
+    }
+}

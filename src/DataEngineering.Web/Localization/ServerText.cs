@@ -1,0 +1,345 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace DataEngineering.Web.Localization;
+
+/// <summary>
+/// Arabic for sentences the server writes (plan explanations, questions, relationship evidence, warnings, impact, fixes,
+/// notification checks, approval and status lines). Each entry is an English sentence template whose {n} holes are the
+/// values the server put in: table, column and connection names, numbers and SQL error text stay exactly as written.
+/// A message with several sentences is translated sentence by sentence; anything not listed stays in English.
+/// </summary>
+public static class ServerText
+{
+    static readonly (string En, string Ar)[] Entries =
+    [
+        ("This guided task no longer exists.", "لم تعد هذه المهمة الموجّهة موجودة."),
+        ("More objects exist than are listed.", "توجد عناصر أكثر مما هو معروض."),
+        ("Name the business word (2 to 60 characters).", "اكتب المصطلح التجاري (من 2 إلى 60 حرفًا)."),
+        ("No table or file named \"{0}\" is visible in this project.", "لا يوجد جدول أو ملف باسم \"{0}\" ظاهر في هذا المشروع."),
+        ("The definition no longer exists.", "لم يعد هذا التعريف موجودًا."),
+        ("Describe what you want to do with your data.", "صف ما تريد فعله ببياناتك."),
+        ("Keep the request under 2,000 characters.", "اجعل الطلب أقل من 2,000 حرف."),
+        ("Arabic requests are understood by the AI model, and no model is configured (Admin › LLM Settings). Write the request in English, or ask an administrator to configure the model.", "الطلبات العربية يفهمها نموذج الذكاء الاصطناعي، ولا يوجد نموذج مُعدّ (الإدارة › إعدادات النموذج اللغوي). اكتب الطلب بالإنجليزية، أو اطلب من المسؤول إعداد النموذج."),
+        ("Planned by the AI model over {0} real object(s); {1} item(s) it named were not found and were dropped.", "خطّط نموذج الذكاء الاصطناعي اعتمادًا على {0} عنصرًا حقيقيًا؛ وتم استبعاد {1} عنصرًا ذكره ولم يُعثر عليه."),
+        ("The AI model could not plan this Arabic request ({0}). Try again, or write it in English.", "لم يتمكن نموذج الذكاء الاصطناعي من تخطيط هذا الطلب العربي ({0}). حاول مرة أخرى، أو اكتبه بالإنجليزية."),
+        ("Business rule \"{0}\"", "قاعدة عمل \"{0}\""),
+        ("An existing pipeline is changed as one pipeline.", "يتم تعديل خط البيانات الموجود كخط بيانات واحد."),
+        ("Choose the data first.", "اختر البيانات أولًا."),
+        ("The request (as the AI read it) names this join; it still needs the evidence above or a person's approval.", "الطلب (كما فهمه الذكاء الاصطناعي) يذكر هذا الربط؛ لكنه لا يزال يحتاج إلى الدليل أعلاه أو موافقة شخص."),
+        ("Accepted by a person despite the evidence: {0}", "قَبِله شخص رغم الدليل: {0}"),
+        ("Understand the data first.", "افهم البيانات أولًا."),
+        ("Approved in the guided workspace.", "تمت الموافقة في مساحة العمل الموجّهة."),
+        ("That question is no longer open.", "لم يعد هذا السؤال مفتوحًا."),
+        ("Chosen by {0} as the identifier between these tables in the guided workspace.", "اختاره {0} كمعرّف بين هذين الجدولين في مساحة العمل الموجّهة."),
+        ("This task changes an existing pipeline; edit its steps instead of proposing a new plan.", "هذه المهمة تعدّل خط بيانات موجودًا؛ عدّل خطواته بدلًا من اقتراح خطة جديدة."),
+        ("Choose where the result is saved.", "اختر مكان حفظ النتيجة."),
+        ("Free SQL and Python steps are not allowed in the guided workspace. Use the designer with the right permission.", "خطوات SQL وPython الحرة غير مسموح بها في مساحة العمل الموجّهة. استخدم المصمّم مع الصلاحية المناسبة."),
+        ("That part of the plan no longer exists.", "لم يعد هذا الجزء من الخطة موجودًا."),
+        ("This pipeline was already created; open it from the Monitor stage to change it.", "تم إنشاء خط البيانات هذا مسبقًا؛ افتحه من مرحلة المراقبة لتعديله."),
+        ("This pipeline was already created. Open it again in the workspace to change it as a new version.", "تم إنشاء خط البيانات هذا مسبقًا. افتحه مرة أخرى في مساحة العمل لتعديله كإصدار جديد."),
+        ("Nothing to preview yet.", "لا يوجد ما يمكن معاينته بعد."),
+        ("This summary reads the fact and dimension tables after they are loaded, so it can be previewed after the first run. ({0})", "هذا الملخص يقرأ جداول الحقائق والأبعاد بعد تحميلها، لذا يمكن معاينته بعد أول تشغيل. ({0})"),
+        ("There is no plan to approve yet.", "لا توجد خطة للموافقة عليها بعد."),
+        ("Answer first: {0}", "أجب أولًا: {0}"),
+        ("Choose a destination connection.", "اختر اتصال الوجهة."),
+        ("Target table name", "اسم الجدول الهدف"),
+        ("Target schema", "المخطط الهدف"),
+        ("Choose the warehouse destination for all its tables at once.", "اختر وجهة المستودع لجميع جداوله دفعة واحدة."),
+        ("Prepare the data first.", "جهّز البيانات أولًا."),
+        ("{0} cannot update rows in place; choose Replace or Append.", "لا يمكن لـ {0} تحديث الصفوف في مكانها؛ اختر الاستبدال أو الإضافة."),
+        ("Updating records needs at least one key column.", "تحديث السجلات يحتاج إلى عمود مفتاح واحد على الأقل."),
+        ("Name the output table.", "سمِّ جدول الإخراج."),
+        ("Processing only new and changed records needs a last-changed date column.", "معالجة السجلات الجديدة والمعدّلة فقط تحتاج إلى عمود تاريخ آخر تعديل."),
+        ("Prepare the warehouse plan first.", "جهّز خطة المستودع أولًا."),
+        ("Warehouse destination: {0}, schema {1}; plan rebuilt for it (approve it again).", "وجهة المستودع: {0}، المخطط {1}؛ أُعيد بناء الخطة لها (وافق عليها مرة أخرى)."),
+        ("Update existing records", "تحديث السجلات الموجودة"),
+        ("Replace the table", "استبدال الجدول"),
+        ("Approve the plan first.", "وافق على الخطة أولًا."),
+        ("Destination confirmed by {0}: {1}.", "أكّد {0} الوجهة: {1}."),
+        ("Only members of the project can be chosen as recipients.", "يمكن اختيار أعضاء المشروع فقط كمستلمين."),
+        ("Notifications chosen; they are saved on the pipelines when they are created.", "تم اختيار الإشعارات؛ وستُحفظ على خطوط البيانات عند إنشائها."),
+        ("Notifications saved and checked: {0}.", "تم حفظ الإشعارات والتحقق منها: {0}."),
+        ("Notifications saved but NOT ready: {0}", "تم حفظ الإشعارات لكنها غير جاهزة: {0}"),
+        ("Confirm the destination first.", "أكّد الوجهة أولًا."),
+        ("This task already created its pipelines.", "أنشأت هذه المهمة خطوط بياناتها بالفعل."),
+        ("Created in the guided workspace from: \"{0}\"", "أُنشئ في مساحة العمل الموجّهة من: \"{0}\""),
+        ("Guided workspace", "مساحة العمل الموجّهة"),
+        ("Deploy recorded.", "تم تسجيل النشر."),
+        ("Notifications for {0} are saved but not ready: {1}", "إشعارات {0} محفوظة لكنها غير جاهزة: {1}"),
+        ("Notifications for {0}: {1}", "إشعارات {0}: {1}"),
+        ("Schedule saved: {0} ({1}).", "تم حفظ الجدولة: {0} ({1})."),
+        ("{0} was changed (version {1}) after this edit started from version {2}. Open it again to start from the latest version.", "تم تعديل {0} (الإصدار {1}) بعد أن بدأ هذا التعديل من الإصدار {2}. افتحه مرة أخرى للبدء من أحدث إصدار."),
+        ("Nothing changed: the design is the same as version {0}.", "لم يتغير شيء: التصميم مطابق للإصدار {0}."),
+        ("Guided edit: {0}", "تعديل موجّه: {0}"),
+        ("Deploy of version {0} waits for approval by a second person.", "نشر الإصدار {0} بانتظار موافقة شخص ثانٍ."),
+        ("You cannot change this pipeline: only its owner, an editor of its project or an administrator can.", "لا يمكنك تعديل خط البيانات هذا: يمكن ذلك لمالكه أو لمحرّر في مشروعه أو للمسؤول فقط."),
+        ("The pipeline is not in this project.", "خط البيانات ليس في هذا المشروع."),
+        ("You cannot change {0}: only its owner, an editor of its project or an administrator can.", "لا يمكنك تعديل {0}: يمكن ذلك لمالكه أو لمحرّر في مشروعه أو للمسؤول فقط."),
+        ("The join to {0} is {1}: check the reasons before approving.", "الربط مع {0} {1}: راجع الأسباب قبل الموافقة."),
+        ("No column for \"{0}\" was found in {1}'s tables or a related table. Nothing was changed for it.", "لم يُعثر على عمود لـ \"{0}\" في جداول {1} أو في جدول مرتبط. لم يتغير شيء بسببه."),
+        ("The totals are now split by {0} as well.", "أصبحت الإجماليات مقسّمة حسب {0} أيضًا."),
+        ("Production keeps running version {0} until the new version is deployed.", "يستمر الإنتاج في تشغيل الإصدار {0} حتى يُنشر الإصدار الجديد."),
+        ("Only a change to an existing pipeline can be compared.", "لا يمكن المقارنة إلا لتعديل على خط بيانات موجود."),
+        ("Nothing was created yet.", "لم يُنشأ شيء بعد."),
+        ("Only the pipeline's owner, an editor of its project or an administrator can change its deployed version.", "يمكن لمالك خط البيانات أو محرّر في مشروعه أو المسؤول فقط تغيير الإصدار المنشور."),
+        ("Rolled back to version {0} by {1}.", "تمت العودة إلى الإصدار {0} بواسطة {1}."),
+        ("Build the pipeline first.", "أنشئ خط البيانات أولًا."),
+        ("This task runs as a scenario; use Run all.", "هذه المهمة تعمل كسيناريو؛ استخدم \"تشغيل الكل\"."),
+        ("Run started by {0}.", "بدأ {0} التشغيل."),
+        ("This task has no scenario.", "لا يوجد سيناريو لهذه المهمة."),
+        ("All pipelines started by {0} (scenario {1}).", "بدأ {0} جميع خطوط البيانات (السيناريو {1})."),
+        ("Nothing has run yet.", "لم يُشغَّل شيء بعد."),
+        ("Fix applied: {0}", "تم تطبيق الإصلاح: {0}"),
+        ("No column was unique and complete in the profile, so lookups keep the first row of each value.", "لا يوجد عمود فريد ومكتمل في التحليل، لذا تحتفظ عمليات البحث بأول صف لكل قيمة."),
+        ("No run of {0} has succeeded yet; the last one ended {1}.", "لم ينجح أي تشغيل لـ {0} بعد؛ آخر تشغيل انتهى بحالة {1}."),
+        ("Last success {0} UTC; it should refresh every {1} h.", "آخر نجاح {0} UTC؛ يجب أن يتحدّث كل {1} ساعة."),
+        ("Give the task a name.", "أعطِ المهمة اسمًا."),
+        ("Watch the next run; roll back if the new version misbehaves.", "راقب التشغيل التالي؛ وعد إلى الإصدار السابق إذا أساء الإصدار الجديد."),
+        ("Review the change, preview and compare it, then approve it.", "راجع التعديل وعاينه وقارنه، ثم وافق عليه."),
+        ("Confirm the destination table.", "أكّد جدول الوجهة."),
+        ("Save it as a new version.", "احفظه كإصدار جديد."),
+        ("Run all pipelines now to load the first data.", "شغّل جميع خطوط البيانات الآن لتحميل أول بيانات."),
+        ("Run it now to load the first data.", "شغّله الآن لتحميل أول بيانات."),
+        ("Watch the run; open the pipeline for more.", "راقب التشغيل؛ وافتح خط البيانات لمزيد من التفاصيل."),
+        ("Choose the file or table to start from.", "اختر الملف أو الجدول الذي تبدأ منه."),
+        ("Understand the data: profile it and find relationships.", "افهم البيانات: حلّلها واعثر على العلاقات."),
+        ("Review the plan, preview the output and approve it.", "راجع الخطة وعاين الناتج ووافق عليها."),
+        ("Decide how often it refreshes.", "حدّد عدد مرات التحديث."),
+        ("Create the pipelines and their scenario.", "أنشئ خطوط البيانات والسيناريو الخاص بها."),
+        ("Create the pipeline.", "أنشئ خط البيانات."),
+        ("This task was discarded.", "تم تجاهل هذه المهمة."),
+        ("{0} changed this task {1}. Reload to see their version before deciding again.", "عدّل {0} هذه المهمة {1}. أعد التحميل لرؤية نسختهم قبل أن تقرر مرة أخرى."),
+        ("Which file or table should this start from?", "من أي ملف أو جدول يجب أن يبدأ هذا؟"),
+        ("Which second table should it be combined with?", "مع أي جدول ثانٍ يجب دمجه؟"),
+        ("No destination connection exists yet. Add one under Data → Connections.", "لا يوجد اتصال وجهة بعد. أضف واحدًا من البيانات ← الاتصالات."),
+        ("Where should the result be saved?", "أين يجب حفظ النتيجة؟"),
+        ("Which amount should be totalled?", "أي مبلغ يجب جمعه؟"),
+        ("Remove duplicate rows", "إزالة الصفوف المكررة"),
+        ("Remove duplicates: {0}% of {1}'s profiled rows are exact duplicates; the first of each is kept.", "إزالة المكررات: {0}% من صفوف {1} التي تم تحليلها مكررة تمامًا؛ ويُحتفظ بأول صف من كل منها."),
+        ("Remove duplicates: the profile found no exact duplicate rows in {0}; the step stays as a safeguard.", "إزالة المكررات: لم يجد التحليل صفوفًا مكررة تمامًا في {0}؛ وتبقى الخطوة كإجراء احترازي."),
+        ("You asked to combine the tables, but no relationship was approved in Understand, so the plan has no join.", "طلبت دمج الجداول، لكن لم تتم الموافقة على أي علاقة في مرحلة الفهم، لذا لا تحتوي الخطة على ربط."),
+        ("You asked for {0}ly figures, but {1} has no date column; the totals are not split by {2}.", "طلبت أرقامًا حسب {0}، لكن {1} لا يحتوي على عمود تاريخ؛ لذا لا تُقسَّم الإجماليات حسب {2}."),
+        ("No numeric column in {0} matches the figure you asked for; the plan counts rows only. Edit the plan to pick a measure.", "لا يوجد عمود رقمي في {0} يطابق الرقم الذي طلبته؛ الخطة تعدّ الصفوف فقط. عدّل الخطة لاختيار مقياس."),
+        ("Add {0} to the Totals step for a split per {1}.", "أضف {0} إلى خطوة الإجماليات للتقسيم حسب {1}."),
+        ("Checks: rows read, written and set aside are recorded on every run; the Monitor stage shows them.", "الفحوصات: تُسجَّل الصفوف المقروءة والمكتوبة والمستبعدة في كل تشغيل؛ وتعرضها مرحلة المراقبة."),
+        ("Only new and changed records are processed: each run reads rows whose {0} is later than the last run's.", "تتم معالجة السجلات الجديدة والمعدّلة فقط: كل تشغيل يقرأ الصفوف التي يكون فيها {0} أحدث من التشغيل السابق."),
+        ("Processing only new and changed records needs a last-changed date column; none was found, so every run reads the whole table.", "معالجة السجلات الجديدة والمعدّلة فقط تحتاج إلى عمود تاريخ آخر تعديل؛ لم يُعثر على أي عمود، لذا يقرأ كل تشغيل الجدول كاملًا."),
+        ("Processing only new and changed records needs the destination to update records on a key; it does not here, so every run reads the whole table.", "معالجة السجلات الجديدة والمعدّلة فقط تحتاج إلى وجهة تحدّث السجلات بمفتاح؛ وهذا غير متاح هنا، لذا يقرأ كل تشغيل الجدول كاملًا."),
+        ("No column of the joined tables matches \"{0}\", so the totals are not split by it. Approve the relationship to the table that holds it, or edit the Totals step.", "لا يوجد عمود في الجداول المربوطة يطابق \"{0}\"، لذا لا تُقسَّم الإجماليات حسبه. وافق على العلاقة مع الجدول الذي يحتويه، أو عدّل خطوة الإجماليات."),
+        ("No relationship from {0} to another table was approved, so there are no dimensions yet. Approve the relationships in Understand.", "لم تتم الموافقة على أي علاقة من {0} إلى جدول آخر، لذا لا توجد أبعاد بعد. وافق على العلاقات في مرحلة الفهم."),
+        ("One row per {0}", "صف واحد لكل {0}"),
+        ("No exact duplicate rows were found in {0}; the step stays as a safeguard.", "لم يُعثر على صفوف مكررة تمامًا في {0}؛ وتبقى الخطوة كإجراء احترازي."),
+        ("You asked for {0}ly figures, but {1} has no date column.", "طلبت أرقامًا حسب {0}، لكن {1} لا يحتوي على عمود تاريخ."),
+        ("Choose where the results are saved.", "اختر مكان حفظ النتائج."),
+        ("Reads the loaded {0} and dimension tables back from the destination, so the summary always agrees with them.", "يقرأ جدول {0} وجداول الأبعاد المحمّلة من الوجهة، لذا يتطابق الملخص معها دائمًا."),
+        ("The destination cannot be read back, so the summary is computed from the source tables directly.", "لا يمكن القراءة من الوجهة، لذا يُحسب الملخص من جداول المصدر مباشرة."),
+        ("No numeric column in {0} matches the figure you asked for; only rows are counted. Edit the plan to pick one.", "لا يوجد عمود رقمي في {0} يطابق الرقم الذي طلبته؛ تُعدّ الصفوف فقط. عدّل الخطة لاختيار عمود."),
+        ("No destination connection is named \"{0}\".", "لا يوجد اتصال وجهة باسم \"{0}\"."),
+        ("Exclude them", "استبعادها"),
+        ("Which identifier should connect {0} and {1}?", "أي معرّف يجب أن يربط {0} و{1}؟"),
+        ("No destination connection matches \"{0}\".", "لا يوجد اتصال وجهة يطابق \"{0}\"."),
+        ("No measured evidence: the two columns were not profiled with their values.", "لا يوجد دليل مقاس: لم يتم تحليل العمودين مع قيمهما."),
+        ("Most values have no match, so this is probably not the same identifier.", "معظم القيم ليس لها تطابق، لذا على الأرجح ليس هذا المعرّف نفسه."),
+        ("Coverage is below {0}: some rows would get empty looked-up columns.", "التغطية أقل من {0}: بعض الصفوف ستحصل على أعمدة بحث فارغة."),
+        ("The column types do not match", "أنواع الأعمدة غير متطابقة"),
+        ("The target column is not unique, so a join would multiply rows.", "العمود الهدف غير فريد، لذا سيؤدي الربط إلى مضاعفة الصفوف."),
+        ("The target column is unique (one row per value).", "العمود الهدف فريد (صف واحد لكل قيمة)."),
+        ("Many rows point to one row: a normal lookup.", "عدة صفوف تشير إلى صف واحد: بحث عادي."),
+        ("The column names agree.", "أسماء الأعمدة متوافقة."),
+        ("The column names differ, so the match rests on the values alone.", "أسماء الأعمدة مختلفة، لذا يعتمد التطابق على القيم وحدها."),
+        ("The pipeline no longer exists.", "لم يعد خط البيانات موجودًا."),
+        ("The pipeline no longer exists or is in a project you are not a member of.", "لم يعد خط البيانات موجودًا أو أنه في مشروع لست عضوًا فيه."),
+        ("Only the owner ({0}), an editor of its project or an administrator can change '{1}'.", "يمكن للمالك ({0}) أو لمحرّر في مشروعه أو للمسؤول فقط تعديل '{1}'."),
+        ("No notification choices are saved for this pipeline; the platform defaults apply.", "لم تُحفظ خيارات إشعارات لخط البيانات هذا؛ تُطبَّق الإعدادات الافتراضية للمنصة."),
+        ("The mail server did not answer: {0}", "لم يستجب خادم البريد: {0}"),
+        ("Nobody would receive these notifications: choose people with an e-mail address.", "لن يستلم أحد هذه الإشعارات: اختر أشخاصًا لديهم عنوان بريد إلكتروني."),
+        ("No event is chosen, so nothing is sent.", "لم يتم اختيار أي حدث، لذا لن يُرسل شيء."),
+        ("Give the scenario a name (up to 120 characters).", "أعطِ السيناريو اسمًا (حتى 120 حرفًا)."),
+        ("Add at least one pipeline.", "أضف خط بيانات واحدًا على الأقل."),
+        ("This schedule never fires.", "هذه الجدولة لا تعمل أبدًا."),
+        ("Scenarios can start at most every 5 minutes.", "يمكن أن تبدأ السيناريوهات مرة كل 5 دقائق على الأكثر."),
+        ("Alert recipients must be email addresses, separated by commas.", "يجب أن يكون مستلمو التنبيهات عناوين بريد إلكتروني مفصولة بفواصل."),
+        ("The scenario no longer exists.", "لم يعد السيناريو موجودًا."),
+        ("The scenario is running. Stop it or wait until it ends before changing it.", "السيناريو قيد التشغيل. أوقفه أو انتظر حتى ينتهي قبل تعديله."),
+        ("Choose at least one pipeline.", "اختر خط بيانات واحدًا على الأقل."),
+        ("Built automatically from pipeline dependencies.", "أُنشئ تلقائيًا من اعتماديات خطوط البيانات."),
+        ("Running in this project needs the Operator role or higher; ask the project's owner.", "التشغيل في هذا المشروع يتطلب دور المشغّل أو أعلى؛ اطلب ذلك من مالك المشروع."),
+        ("The scenario is already running.", "السيناريو قيد التشغيل بالفعل."),
+        ("Run now by {0}", "تشغيل الآن بواسطة {0}"),
+        ("Stopping a run in this project needs the Operator role or higher; ask the project's owner.", "إيقاف تشغيل في هذا المشروع يتطلب دور المشغّل أو أعلى؛ اطلب ذلك من مالك المشروع."),
+        ("Stopped by {0}; the current pipeline run (if any) continues to its end.", "أوقفه {0}؛ يستمر تشغيل خط البيانات الحالي (إن وجد) حتى نهايته."),
+        ("Stop the scenario before deleting it.", "أوقف السيناريو قبل حذفه."),
+        ("Queued version {0}", "الإصدار {0} في قائمة الانتظار"),
+        ("Could not start: {0}", "تعذّر البدء: {0}"),
+        ("Lost track of the active run.", "فُقد تتبّع التشغيل النشط."),
+        ("The active run no longer exists.", "لم يعد التشغيل النشط موجودًا."),
+        ("Could not start", "تعذّر البدء"),
+        ("Last step ({0}) {1}", "آخر خطوة ({0}) {1}"),
+        ("Check: {0}", "تحقق: {0}"),
+        ("Not retried automatically: {0} ({1}) cannot tell whether it already accepted this load, and a retry could add the rows twice. Check the destination, then run again.", "لم تُعَد المحاولة تلقائيًا: لا يمكن لـ {0} ({1}) معرفة ما إذا كان قد قبل هذا التحميل بالفعل، وقد تضيف إعادة المحاولة الصفوف مرتين. تحقق من الوجهة ثم شغّل مرة أخرى."),
+        ("Effectively once: a retry checks the destination's commit ledger and never loads the same rows twice.", "مرة واحدة فعليًا: إعادة المحاولة تتحقق من سجل الالتزام في الوجهة ولا تحمّل الصفوف نفسها مرتين أبدًا."),
+        ("Safe to retry: loading again gives the same result.", "آمن لإعادة المحاولة: التحميل مرة أخرى يعطي النتيجة نفسها."),
+        ("At least once: if a failure happens after the destination accepted the rows, loading again would add them twice, so a failed run is not retried automatically. Check the destination, then run again.", "مرة واحدة على الأقل: إذا حدث خطأ بعد أن قبلت الوجهة الصفوف فإن التحميل مرة أخرى سيضيفها مرتين، لذا لا تُعاد محاولة التشغيل الفاشل تلقائيًا. تحقق من الوجهة ثم شغّل مرة أخرى."),
+        ("{0} has duplicate records.", "يحتوي {0} على سجلات مكررة."),
+        ("{0}% of the {1} profiled rows are exact duplicates.", "{0}% من الصفوف التي تم تحليلها وعددها {1} مكررة تمامًا."),
+        ("{0} has no unique key.", "لا يحتوي {0} على مفتاح فريد."),
+        ("{0} and {1} may be related.", "قد يكون {0} و{1} مرتبطين."),
+        ("{0} could process only changed records.", "يمكن لـ {0} معالجة السجلات المعدّلة فقط."),
+        ("{0} has not been refreshed recently.", "لم يتم تحديث {0} مؤخرًا."),
+        ("The run no longer exists.", "لم يعد التشغيل موجودًا."),
+        ("That fix no longer applies to this run.", "لم يعد هذا الإصلاح ينطبق على هذا التشغيل."),
+        ("Read '{0}' into {1} (the source renamed '{2}')", "اقرأ '{0}' إلى {1} (المصدر غيّر اسم '{2}')"),
+        ("Map source column '{0}' to the existing destination column {1}. The destination table, its history and every step keep working unchanged.", "اربط عمود المصدر '{0}' بعمود الوجهة الموجود {1}. يستمر جدول الوجهة وسجله وكل خطوة في العمل دون تغيير."),
+        ("Keep {0} in the destination but leave it empty", "أبقِ {0} في الوجهة لكن اتركه فارغًا"),
+        ("The source no longer has '{0}', and no new column looks like its replacement.", "لم يعد المصدر يحتوي على '{0}'، ولا يبدو أن أي عمود جديد بديل عنه."),
+        ("Stop reading '{0}'; {1} stays in the destination table and is filled with NULL, so reports and the table structure keep working.", "توقف عن قراءة '{0}'؛ يبقى {1} في جدول الوجهة ويُملأ بقيمة NULL، لذا تستمر التقارير وبنية الجدول في العمل."),
+        ("Refresh the columns from the source", "حدّث الأعمدة من المصدر"),
+        ("The source no longer matches the saved columns.", "لم يعد المصدر مطابقًا للأعمدة المحفوظة."),
+        ("Re-read the source columns: new columns are added, removed ones dropped, existing names, types and keys kept. Open drift is acknowledged.", "أعد قراءة أعمدة المصدر: تُضاف الأعمدة الجديدة وتُحذف المزالة، وتُحفظ الأسماء والأنواع والمفاتيح الحالية. ويُعتبر الانحراف المفتوح مُطّلعًا عليه."),
+        ("Widen the text columns", "وسّع الأعمدة النصية"),
+        ("A text value is longer than its destination column.", "توجد قيمة نصية أطول من عمود الوجهة الخاص بها."),
+        ("Double the length of {0} text column(s) (at least 255, up to 4000, beyond that unlimited)", "ضاعف طول {0} عمود نصي (255 على الأقل، حتى 4000، وبعدها غير محدود)"),
+        ("Rows with a key that is already in the table were inserted again.", "أُدرجت مرة أخرى صفوف بمفتاح موجود بالفعل في الجدول."),
+        ("Write mode Append → Upsert: matching keys are updated, new keys inserted.", "وضع الكتابة إضافة ← تحديث أو إدراج: تُحدَّث المفاتيح المطابقة وتُدرج المفاتيح الجديدة."),
+        ("The source itself has several rows with the same key.", "المصدر نفسه يحتوي على عدة صفوف بالمفتاح نفسه."),
+        ("Add a Deduplicate step on the key columns, keeping the last occurrence.", "أضف خطوة إزالة التكرار على أعمدة المفتاح مع الاحتفاظ بآخر ظهور."),
+        ("Keep rows where {0} cannot be read (leave it empty)", "احتفظ بالصفوف التي لا يمكن قراءة {0} فيها (اتركه فارغًا)"),
+        ("Unreadable {0} values become NULL instead of rejecting the row (the column becomes nullable).", "تصبح قيم {0} غير المقروءة NULL بدلًا من رفض الصف (يصبح العمود قابلًا للقيم الفارغة)."),
+        ("Quarantine rows failing '{0}' and load the rest", "اعزل الصفوف التي تخالف '{0}' وحمّل الباقي"),
+        ("The rule stopped the whole load.", "أوقفت القاعدة التحميل بالكامل."),
+        ("Severity Fail → Quarantine: failing rows go to a quarantine file for review; good rows load.", "الخطورة فشل ← عزل: تذهب الصفوف المخالفة إلى ملف عزل للمراجعة؛ وتُحمَّل الصفوف السليمة."),
+        ("Only warn on '{0}'", "اكتفِ بالتحذير بشأن '{0}'"),
+        ("Severity Fail → Warn: everything loads and the breach is reported.", "الخطورة فشل ← تحذير: يُحمَّل كل شيء ويُبلَّغ عن المخالفة."),
+        ("Rebuild the destination table from the mapping", "أعد بناء جدول الوجهة من الربط"),
+        ("The existing table has different columns or types than the pipeline writes.", "الجدول الحالي يحتوي على أعمدة أو أنواع مختلفة عما يكتبه خط البيانات."),
+        ("Write mode Replace → Recreate: the table is dropped and created from the mapping inside the load transaction (data is replaced anyway).", "وضع الكتابة استبدال ← إعادة إنشاء: يُحذف الجدول ويُنشأ من الربط داخل معاملة التحميل (البيانات تُستبدل على أي حال)."),
+        ("Align the destination table", "وائم جدول الوجهة"),
+        ("Add the missing columns to the table, or change the mapping, then re-run. (Recreate would drop the history this write mode keeps.)", "أضف الأعمدة الناقصة إلى الجدول أو غيّر الربط، ثم أعد التشغيل. (إعادة الإنشاء ستحذف السجل الذي يحتفظ به وضع الكتابة هذا.)"),
+        ("Configure the LLM", "اضبط النموذج اللغوي"),
+        ("An AI enrich step needs the LLM.", "خطوة الإثراء بالذكاء الاصطناعي تحتاج إلى النموذج اللغوي."),
+        ("Open Admin › LLM Settings, then re-run.", "افتح الإدارة › إعدادات النموذج اللغوي، ثم أعد التشغيل."),
+        ("Warn on reconciliation differences instead of failing", "حذّر عند اختلافات المطابقة بدلًا من الفشل"),
+        ("The destination totals did not match what was sent, so the load was rolled back.", "لم تتطابق إجماليات الوجهة مع ما تم إرساله، لذا تم التراجع عن التحميل."),
+        ("Keep reconciliation but commit the load and warn. Check concurrent writers to the table first.", "أبقِ المطابقة لكن ثبّت التحميل وحذّر. تحقق أولًا من الجهات التي تكتب في الجدول في الوقت نفسه."),
+        ("Remove duplicate keys", "أزل المفاتيح المكررة"),
+        ("Applied: {0}. Saved version {1}", "تم التطبيق: {0}. تم حفظ الإصدار {1}"),
+        ("Destination: {0}.", "الوجهة: {0}."),
+        ("The AI model did not answer usefully ({0}); the built-in reader was used instead.", "لم يُجب نموذج الذكاء الاصطناعي بشكل مفيد ({0})؛ لذا استُخدم القارئ المدمج بدلًا منه."),
+        ("\"{0}\" matched {1} › {2}.", "\"{0}\" يطابق {1} › {2}."),
+        ("Destination \"{0}\" matched {1}.", "الوجهة \"{0}\" تطابق {1}."),
+        ("\"{0}\" means {1} (business definition approved by {2}).", "\"{0}\" تعني {1} (تعريف عمل اعتمده {2})."),
+        ("\"{0}\" applies the rule {1} {2} {3} (approved by {4}).", "\"{0}\" تطبّق القاعدة {1} {2} {3} (اعتمدها {4})."),
+        ("Profiled {0} object(s); {1} relationship(s) accepted on strong evidence, {2} waiting for a person.", "تم تحليل {0} عنصرًا؛ قُبلت {1} علاقة بدليل قوي، و{2} بانتظار قرار شخص."),
+        ("Relationship {0} → {1}: {2} by {3}.", "العلاقة {0} ← {1}: {2} بواسطة {3}."),
+        ("{0} → {1} ({2}).", "{0} ← {1} ({2})."),
+        ("Plan approved by {0}: {1} pipelines ({2}).", "اعتمد {0} الخطة: {1} خطوط بيانات ({2})."),
+        ("Plan approved by {0}: {1} step(s).", "اعتمد {0} الخطة: {1} خطوة."),
+        ("Refresh: only when someone runs it.", "التحديث: فقط عندما يشغّله شخص ما."),
+        ("Refresh: {0}.", "التحديث: {0}."),
+        ("Daily at {0}", "يوميًا الساعة {0}"),
+        ("Weekdays (Mon–Fri) at {0}", "أيام العمل (الإثنين–الجمعة) الساعة {0}"),
+        ("Sun–Thu at {0}", "الأحد–الخميس الساعة {0}"),
+        ("Every {0} minutes", "كل {0} دقيقة"),
+        ("Every {0} hours at :{1}", "كل {0} ساعات عند الدقيقة {1}"),
+        ("Hourly at :{0}", "كل ساعة عند الدقيقة {0}"),
+        ("At {0} on days {1}", "الساعة {0} في الأيام {1}"),
+        ("Pipeline \"{0}\" created (version {1}).", "تم إنشاء خط البيانات \"{0}\" (الإصدار {1})."),
+        ("{0}: version {1} deployed.", "{0}: تم نشر الإصدار {1}."),
+        ("{0}: deploy of version {1} waits for approval by a second person.", "{0}: نشر الإصدار {1} بانتظار موافقة شخص ثانٍ."),
+        ("Deploy {0}: {1}", "نشر {0}: {1}"),
+        ("Schedule: {0}", "الجدولة: {0}"),
+        ("Scenario: {0}", "السيناريو: {0}"),
+        ("Deploy: {0}", "النشر: {0}"),
+        ("Scenario \"{0}\" created: {1}", "تم إنشاء السيناريو \"{0}\": {1}"),
+        ("{0}: saved as version {1} by {2} (deployed version stays {3} until the deploy is approved).", "{0}: حفظه {2} كإصدار {1} (يبقى الإصدار المنشور {3} حتى تتم الموافقة على النشر)."),
+        ("Version {0} deployed.", "تم نشر الإصدار {0}."),
+        ("Schedule saved: {0}.", "تم حفظ الجدولة: {0}."),
+        ("Schedule changed: {0}.", "تم تغيير الجدولة: {0}."),
+        ("Opened {0} at version {1} (deployed: {2}). Changes become a new version.", "تم فتح {0} عند الإصدار {1} (المنشور: {2}). تصبح التعديلات إصدارًا جديدًا."),
+        ("{0} is in {1}, but no relationship between {2} and {1} could be measured.", "{0} موجود في {1}، لكن تعذّر قياس أي علاقة بين {2} و{1}."),
+        ("Proposed change to {0}: {1}", "التعديل المقترح على {0}: {1}"),
+        ("Which file or table holds the {0} data? Tick it below.", "أي ملف أو جدول يحتوي على بيانات {0}؟ حدده أدناه."),
+        ("Which file or table holds the {0} data? Tick it below to combine it.", "أي ملف أو جدول يحتوي على بيانات {0}؟ حدده أدناه لدمجه."),
+        ("{0} of {1} distinct values found a match.", "{0} من {1} قيمة مميزة وجدت تطابقًا."),
+        ("{0} of {1} distinct values found a match ({2} without one).", "{0} من {1} قيمة مميزة وجدت تطابقًا ({2} بدون تطابق)."),
+        ("{0} of {1} distinct values found a match; measured on a sample, so this is a lower bound.", "{0} من {1} قيمة مميزة وجدت تطابقًا؛ القياس على عينة، لذا هذا حد أدنى."),
+        ("{0} of {1} distinct values found a match ({2} without one); measured on a sample, so this is a lower bound.", "{0} من {1} قيمة مميزة وجدت تطابقًا ({2} بدون تطابق)؛ القياس على عينة، لذا هذا حد أدنى."),
+        ("The column types do not match ({0}).", "أنواع الأعمدة غير متطابقة ({0})."),
+        ("The column types do not match.", "أنواع الأعمدة غير متطابقة."),
+        ("Many-to-many: values repeat on both sides.", "متعدد إلى متعدد: القيم تتكرر في الجانبين."),
+        ("One to one.", "واحد إلى واحد."),
+        ("{0} of the from column is empty.", "{0} من عمود المصدر فارغ."),
+        ("Only {0} distinct values were measured: too few to be sure.", "تم قياس {0} قيمة مميزة فقط: عدد قليل جدًا للتأكد."),
+        ("{0} other column pair(s) could also connect these two tables ({1}); choose the right identifier.", "يمكن أيضًا لـ {0} زوج أعمدة آخر ربط هذين الجدولين ({1})؛ اختر المعرّف الصحيح."),
+        ("E-mail is not configured (Admin › Email Settings), so nothing can be sent yet.", "البريد الإلكتروني غير مُعد (الإدارة › إعدادات البريد)، لذا لا يمكن إرسال أي شيء بعد."),
+        ("{0}; to {1}; skipped {2}; NOT READY: {3}", "{0}؛ إلى {1}؛ تم تخطي {2}؛ غير جاهز: {3}"),
+        ("{0}; to {1}; NOT READY: {2}", "{0}؛ إلى {1}؛ غير جاهز: {2}"),
+        ("{0}; to {1}; skipped {2}", "{0}؛ إلى {1}؛ تم تخطي {2}"),
+        ("{0}; to {1}", "{0}؛ إلى {1}"),
+        ("The last alert ({0} UTC) was not delivered: {1}", "لم يُسلَّم آخر تنبيه ({0} UTC): {1}"),
+        ("The mail server check failed: {0}", "فشل فحص خادم البريد: {0}"),
+        ("Waiting for earlier steps of scenario '{0}'.", "بانتظار الخطوات السابقة من السيناريو '{0}'."),
+        ("Skipped in scenario '{0}': {1}", "تم تخطيه في السيناريو '{0}': {1}"),
+        ("{0:N0} read · {1:N0} written · {2:N0} rejected", "{0:N0} مقروء · {1:N0} مكتوب · {2:N0} مرفوض"),
+        ("never", "أبدًا"),
+        ("a single pipeline", "خط معالجة منفرد"),
+        ("{0} failed inside", "{0} فشلت بالداخل"),
+    ];
+
+    sealed record Template(Regex Pattern, string Ar, int Holes);
+    static readonly Template[] Templates = Entries
+        .OrderByDescending(e => e.En.Length)
+        .Select(e => new Template(new Regex("^" + Regex.Replace(Regex.Escape(e.En), @"\\\{(\d+)}", m => $"(?<h{m.Groups[1].Value}>.+?)") + "$", RegexOptions.Singleline | RegexOptions.CultureInvariant),
+            e.Ar, Regex.Matches(e.En, @"\{\d+}").Count))
+        .ToArray();
+    static readonly Regex SentenceBreak = new(@"(?<=[.!?;])\s+(?=[A-Z""'(])", RegexOptions.CultureInvariant);
+
+    /// <summary>Count of translated templates (for tests).</summary>
+    public static int Count => Entries.Length;
+    public static IEnumerable<string> English => Entries.Select(e => e.En);
+
+    /// <summary>The Arabic for one server message, or the message itself when no template matches.</summary>
+    public static string ToArabic(string message, int depth = 0)
+    {
+        if (string.IsNullOrWhiteSpace(message) || depth > 3) return message;
+        var text = message.Trim();
+        if (One(text, depth) is { } whole) return whole;
+        var parts = SentenceBreak.Split(text);
+        if (parts.Length < 2) return message;
+        var done = parts.Select(p => One(p, depth) ?? p).ToArray();
+        return string.Join(" ", done);
+    }
+
+    static readonly Dictionary<string, string> WordMap = new(StringComparer.Ordinal)
+    {
+        ["failure"] = "الفشل", ["recovery"] = "الاستعادة", ["success"] = "النجاح", ["nobody"] = "لا أحد", ["none"] = "لا يوجد",
+        ["strong"] = "قوي", ["weak"] = "ضعيف", ["ambiguous"] = "غير مؤكد", ["Accepted"] = "مقبولة", ["Rejected"] = "مرفوضة", ["Proposed"] = "مقترحة",
+        ["Succeeded"] = "نجح", ["Failed"] = "فشل", ["Cancelled"] = "أُلغي", ["Running"] = "قيد التشغيل", ["Queued"] = "في الانتظار",
+    };
+
+    /// <summary>A value made only of known words (an event list, a verdict, a status) in Arabic; null for names and numbers.</summary>
+    static string? Words(string v)
+    {
+        var parts = v.Split(", ");
+        return parts.All(WordMap.ContainsKey) ? string.Join("، ", parts.Select(x => WordMap[x])) : null;
+    }
+
+    static string? One(string text, int depth)
+    {
+        foreach (var t in Templates)
+        {
+            var m = t.Pattern.Match(text);
+            if (!m.Success) continue;
+            var args = new object[t.Holes];
+            for (var i = 0; i < t.Holes; i++)
+            {
+                var v = m.Groups["h" + i].Value;
+                // A value that is itself a sentence (a nested problem or summary) is translated too; names are left as they are.
+                args[i] = Words(v) ?? (v.Contains(' ') && v.Length > 12 ? ToArabic(v, depth + 1) : v);
+            }
+            return string.Format(CultureInfo.InvariantCulture, t.Ar.Replace("{{", "{{{{").Replace("}}", "}}}}"), args);
+        }
+        return null;
+    }
+}

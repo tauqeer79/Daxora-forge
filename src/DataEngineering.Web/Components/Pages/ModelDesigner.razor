@@ -1,0 +1,435 @@
+@page "/models/{Id:guid}"
+@inherits AppPage
+@using DataEngineering.Application.Modeling
+@inject ModelAppService ModelService
+@inject DataEngineering.Application.Operations.DeploymentAppService DeploySvc
+@inject NavigationManager Nav
+@inject DisplayClock Clock
+@inject ConnectionAppService Connections
+
+<PageTitle>@(model?.Name ?? "Model") · Daxora ETL</PageTitle>
+
+@if (model is null)
+{
+    @if (!Ready) { <Loading /> }
+    <Notice Text="@Message" Error="MessageIsError" />
+}
+else
+{
+    <PageHeader Title="@model.Name" Subtitle="@($"{model.Entities.Count} entities · {Accepted} accepted / {Proposed} proposed relationships · owner {model.OwnerName}")">
+        @if (canEdit)
+        {
+            <button class="btn" disabled="@Busy" @onclick="Save">Save design</button>
+            @if (confirmDelete) { <button class="btn danger" @onclick="Delete">Confirm delete</button> <button class="btn ghost" @onclick="() => confirmDelete = false">Keep</button> }
+            else { <button class="btn ghost" @onclick="() => confirmDelete = true">Delete</button> }
+        }
+    </PageHeader>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+    <div class="two-col">
+        <section class="panel">
+            <h2><Icon Name="boxes" Size="18" Class="h-ico" /> Model style</h2>
+            <label>Style
+                <select @bind="model.Style" disabled="@(!canEdit)">@foreach (var s in Enum.GetValues<ModelStyle>()) { <option value="@s">@s</option> }</select>
+            </label>
+            <p class="small"><b>Rule-based:</b> @model.StyleReason</p>
+            @if (model.AiStyle is not null) { <p class="small"><b>AI suggests @model.AiStyle:</b> @model.AiStyleReasoning</p> }
+            @if (canEdit) { <button class="btn small" @onclick="RecomputeStyle">Recompute from current roles</button> }
+        </section>
+        <section class="panel">
+            <h2><Icon Name="sparkles" Size="18" Class="h-ico" /> AI analysis</h2>
+            @if (!llmConfigured)
+            {
+                <p class="muted">The local LLM is not configured. <a href="/admin/llm">LLM Settings</a> (administrators). Everything else on this page works without it.</p>
+            }
+            else
+            {
+                <p class="small">AI suggests roles, business names and joins. <Tip Text="It receives profiles, measured relationships and, if allowed, up to 3 example values per non-sensitive column. Never full datasets. Every suggestion is validated against the real columns and stored as a suggestion until you apply it." /></p>
+                @if (canEdit)
+                {
+                    <label class="check"><input type="checkbox" @bind="shareSamples" /> Include representative values (never for columns flagged Sensitive)</label>
+                    <div class="actions">
+                        <button class="btn primary" disabled="@Busy" @onclick="Analyze">@(Busy && analyzing ? "Analysing…" : "Analyze with AI")</button>
+                        @if (model.AiAnalyzedAt is not null) { <button class="btn" disabled="@Busy" @onclick="ApplyAi">Apply suggestions ≥ 70%</button> }
+                    </div>
+                }
+            }
+            @if (model.AiAnalyzedAt is not null)
+            {
+                <p class="muted small">Last run @Clock.Format(model.AiAnalyzedAt) with @model.AiModel; sample values @(model.AiSampleValuesShared ? "shared" : "withheld").</p>
+                @if (model.AiNotes.Count > 0)
+                {
+                    <details><summary class="small">@model.AiNotes.Count item(s) dropped by validation</summary><ul class="small">@foreach (var n in model.AiNotes) { <li>@n</li> }</ul></details>
+                }
+            }
+        </section>
+    </div>
+
+    @if (canEdit)
+    {
+        <section class="panel @(justSaved ? "step-now" : "")" id="generate">
+            @if (justSaved) { <div class="next-step"><Icon Name="check" Size="18" /><div><b>Design saved.</b> Next: choose the destination below and click <b>Generate</b>; the load pipeline opens for you to review and run.</div></div> }
+            <h2><Icon Name="flow" Size="18" Class="h-ico" /> Generate pipelines</h2>
+            <p class="small">Creates a draft load pipeline per included entity (friendly column names; dimensions upserted on their key, facts replaced) and, optionally, a monthly aggregate for each fact from its accepted foreign keys, first date column and measures. Review each before running.</p>
+            <div class="inline-form">
+                <select aria-label="@UiText.Tr("Destination")" @bind="genTarget">
+                    <option value="@Guid.Empty">Destination connection</option>
+                    @foreach (var d in destinations) { <option value="@d.Id">@d.Display</option> }
+                </select>
+                <input @bind="genSchema" placeholder="schema" style="width:110px" />
+                <label class="check"><input type="checkbox" @bind="genAggregates" /> Include aggregates</label>
+                <button class="btn primary" disabled="@(Busy || genTarget == Guid.Empty)" @onclick="Generate">Generate</button>
+            </div>
+            @if (generated.Count > 0)
+            {
+                <ul class="small">@foreach (var g in generated) { <li><a href="/pipelines/@g.Pipeline.Id">@g.Pipeline.Name</a> → @g.Pipeline.Target.Schema.@g.Pipeline.Target.Table (v@(g.Version))</li> }</ul>
+            }
+        </section>
+    }
+
+    <section class="panel">
+        <div class="panel-head"><h2><Icon Name="lineage" Size="18" Class="h-ico" /> Diagram</h2><span class="muted small">Solid: accepted · dashed: proposed · rejected hidden</span></div>
+        @Diagram()
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2><Icon Name="link" Size="18" Class="h-ico" /> Relationships</h2>
+            <span class="muted small">Accepting needs ≥ @RelationshipEvidence.AcceptCoverage.ToString("P0") value coverage, a unique target and compatible types — or a recorded override reason.</span></div>
+        <table class="data">
+            <thead><tr><th>From → to</th><th>Origin</th><th>Evidence</th><th class="right">Score</th><th>Status</th><th class="right"></th></tr></thead>
+            <tbody>
+                @foreach (var r in model.Relationships.OrderBy(r => r.Status).ThenByDescending(r => r.Confidence))
+                {
+                    var rel = r;
+                    <tr class="@(rel.Status == RelationshipStatus.Rejected ? "row-disabled" : "")">
+                        <td><b>@Name(rel.FromEntityId).@rel.FromColumn</b> → <b>@Name(rel.ToEntityId).@rel.ToColumn</b>
+                            @if (rel.AiReasoning is not null) { <div class="muted small">AI (@rel.AiConfidence?.ToString("P0")): @rel.AiReasoning</div> }
+                            @if (rel.OverrideReason is not null) { <div class="warn-text small">Override by @rel.DecidedBy: @rel.OverrideReason</div> }</td>
+                        <td class="small">@rel.Origin</td>
+                        <td class="small">
+                            @if (rel.Evidence is { } ev)
+                            {
+                                <div class="coverage"><i style="width:@((int)(ev.Coverage * 100))%" class="@(ev.Sufficient ? "ok" : "low")"></i></div>
+                                @ev.Summary
+                                <div class="muted">@ev.TypeNote</div>
+                            }
+                            else { <span class="bad">No measured evidence</span><div class="muted">One of the columns has no stored value set (not profiled, sensitive, or not key-like).</div> }
+                        </td>
+                        <td class="right">@rel.Confidence.ToString("P0")</td>
+                        <td><StatusPill Kind="@(rel.Status switch { RelationshipStatus.Accepted => "ok", RelationshipStatus.Rejected => "muted", _ => "warn" })" Text="@rel.Status.ToString()" />
+                            @if (rel.DecidedBy is not null) { <div class="muted small">@rel.DecidedBy</div> }</td>
+                        <td class="right nowrap">
+                            @if (canEdit)
+                            {
+                                @if (rel.Status != RelationshipStatus.Accepted) { <button class="btn small primary" @onclick="() => Decide(rel, true)">Accept</button> }
+                                @if (rel.Status != RelationshipStatus.Rejected) { <button class="btn small" @onclick="() => Decide(rel, false)">Reject</button> }
+                                <button class="btn small ghost" @onclick="() => StartEdit(rel)">Edit</button>
+                                @if (rel.Origin == RelationshipOrigin.Manual) { <button class="btn small ghost" @onclick="() => DeleteRel(rel)">Delete</button> }
+                            }
+                        </td>
+                    </tr>
+                    @if (overrideFor == rel.Id)
+                    {
+                        <tr class="row-result"><td colspan="6">
+                            <div class="inline-form">
+                                <span class="small">Evidence is insufficient. Why accept anyway?</span>
+                                <input style="flex:1" @bind="overrideReason" placeholder="e.g. orphans are cancelled orders, confirmed with finance" />
+                                <button class="btn small danger" @onclick="() => Decide(rel, true)">Accept with override</button>
+                                <button class="btn small ghost" @onclick="() => overrideFor = null">Cancel</button>
+                            </div>
+                        </td></tr>
+                    }
+                    @if (editFor == rel.Id)
+                    {
+                        <tr class="row-result"><td colspan="6">
+                            <div class="inline-form">
+                                <span class="small">@Name(rel.FromEntityId).</span>
+                                <select aria-label="@UiText.Tr("From column")" @bind="editFromCol">@foreach (var c in Entity(rel.FromEntityId).Columns) { <option value="@c.SourceName">@c.SourceName</option> }</select>
+                                <span>→</span>
+                                <select aria-label="@UiText.Tr("To table")" value="@editToEntity" @onchange="@(e => { editToEntity = Guid.Parse(e.Value!.ToString()!); editToCol = Entity(editToEntity).Columns.FirstOrDefault()?.SourceName ?? ""; })">
+                                    @foreach (var e in model.Entities) { <option value="@e.Id">@e.ObjectPath</option> }
+                                </select>
+                                <select aria-label="@UiText.Tr("To column")" @bind="editToCol">@foreach (var c in Entity(editToEntity).Columns) { <option value="@c.SourceName">@c.SourceName</option> }</select>
+                                <button class="btn small primary" @onclick="() => SaveEdit(rel)">Save and re-measure</button>
+                                <button class="btn small ghost" @onclick="() => editFor = null">Cancel</button>
+                            </div>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+        @if (model.Relationships.Count == 0) { <p class="muted">No relationships measured. Add one manually below.</p> }
+        @if (canEdit && model.Entities.Count > 0)
+        {
+            <div class="inline-form add-rel">
+                <b class="small">Add relationship</b>
+                <select aria-label="@UiText.Tr("From table")" value="@newFrom" @onchange="@(e => { newFrom = Guid.Parse(e.Value!.ToString()!); newFromCol = Entity(newFrom).Columns.FirstOrDefault()?.SourceName ?? ""; })">
+                    @foreach (var e in model.Entities) { <option value="@e.Id">@e.ObjectPath</option> }
+                </select>
+                <select aria-label="@UiText.Tr("From column")" @bind="newFromCol">@foreach (var c in Entity(newFrom).Columns) { <option value="@c.SourceName">@c.SourceName</option> }</select>
+                <span>→</span>
+                <select aria-label="@UiText.Tr("To table")" value="@newTo" @onchange="@(e => { newTo = Guid.Parse(e.Value!.ToString()!); newToCol = Entity(newTo).Columns.FirstOrDefault()?.SourceName ?? ""; })">
+                    @foreach (var e in model.Entities) { <option value="@e.Id">@e.ObjectPath</option> }
+                </select>
+                <select aria-label="@UiText.Tr("To column")" @bind="newToCol">@foreach (var c in Entity(newTo).Columns) { <option value="@c.SourceName">@c.SourceName</option> }</select>
+                <button class="btn small" @onclick="AddRel">Add and measure</button>
+            </div>
+        }
+    </section>
+
+    @foreach (var e in model.Entities.OrderBy(e => e.Role).ThenBy(e => e.FriendlyName))
+    {
+        var ent = e;
+        <section class="panel entity role-@ent.Role.ToString().ToLowerInvariant()">
+            <div class="panel-head">
+                <h2>@ent.FriendlyName <small class="muted">@ent.ObjectPath</small></h2>
+                <a class="small" href="/profiling/@ent.ProfileId">Profile</a>
+            </div>
+            <div class="form-grid three">
+                <label>Friendly name<input @bind="ent.FriendlyName" disabled="@(!canEdit)" />
+                    @if (ent.AiName is not null && ent.AiName != ent.FriendlyName) { <small>AI: @ent.AiName</small> }</label>
+                <label>Role
+                    <select @bind="ent.Role" disabled="@(!canEdit)">@foreach (var r in Enum.GetValues<EntityRole>()) { <option value="@r">@r</option> }</select>
+                    <small>@ent.RoleReason</small>
+                    @if (ent.AiRole is not null) { <small>AI suggests <b>@ent.AiRole</b> (@ent.AiConfidence?.ToString("P0")): @ent.AiReasoning</small> }
+                </label>
+                <label>Grain<input @bind="ent.Grain" disabled="@(!canEdit)" />
+                    @if (ent.AiGrain is not null && ent.AiGrain != ent.Grain) { <small>AI: @ent.AiGrain</small> }</label>
+            </div>
+            @if (ent.Role == EntityRole.Dimension && (ent.HistoryReason.Length > 0 || ent.KeepHistory))
+            {
+                <label class="check"><input type="checkbox" @bind="ent.KeepHistory" disabled="@(!canEdit)" /> @UiText.Tr("Keep history (SCD Type 2) when generating its pipeline")</label>
+                @if (ent.HistoryReason.Length > 0) { <small class="muted">@UiText.Tr("Recommended:") @ent.HistoryReason</small> }
+            }
+            <label>Description<input @bind="ent.Description" disabled="@(!canEdit)" /></label>
+            <div class="table-scroll">
+                <table class="data compact-edit">
+                    <thead><tr><th></th><th>Source column</th><th>Friendly name</th><th>Meaning</th><th>Aggregation</th><th>AI suggestion</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in ent.Columns)
+                        {
+                            var col = c;
+                            <tr class="@(col.Include ? "" : "row-disabled")">
+                                <td><input type="checkbox" @bind="col.Include" disabled="@(!canEdit)" /></td>
+                                <td><b>@col.SourceName</b></td>
+                                <td><input @bind="col.FriendlyName" disabled="@(!canEdit)" /></td>
+                                <td><select aria-label="@UiText.Tr("Meaning")" @bind="col.Semantic" disabled="@(!canEdit)">@foreach (var s in Enum.GetValues<ColumnSemantic>()) { <option value="@s">@s</option> }</select></td>
+                                <td><select aria-label="@UiText.Tr("Aggregation")" @bind="col.Aggregation" disabled="@(!canEdit)">@foreach (var a in Enum.GetValues<AggregationKind>()) { <option value="@a">@a</option> }</select></td>
+                                <td class="small muted">@if (col.AiConfidence is not null)
+                                    {
+                                        <span title="@col.AiReasoning">@col.AiFriendlyName · @col.AiSemantic · @col.AiAggregation (@col.AiConfidence?.ToString("P0"))</span>
+                                    }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (model.QualityConcerns.Count > 0)
+    {
+        <section class="panel">
+            <h2><Icon Name="shield" Size="18" Class="h-ico" /> Quality concerns</h2>
+            <ul class="small">@foreach (var q in model.QualityConcerns) { <li>@q</li> }</ul>
+        </section>
+    }
+}
+
+@code {
+    bool justSaved;
+    [Parameter] public Guid Id { get; set; }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    DataModel? model;
+    bool canEdit, llmConfigured, shareSamples = true, analyzing, confirmDelete;
+    Guid? overrideFor, editFor;
+    string overrideReason = "", editFromCol = "", editToCol = "", newFromCol = "", newToCol = "";
+    Guid editToEntity, newFrom, newTo;
+
+    List<ConnectionView> destinations = [];
+    Guid genTarget;
+    string genSchema = "dbo";
+    bool genAggregates = true;
+    List<DataEngineering.Application.Pipelines.SaveResult> generated = [];
+
+    async Task Generate()
+    {
+        if (await Run(async () =>
+        {
+            generated = (await ModelService.GeneratePipelinesAsync(Id, genTarget, genSchema, genAggregates)).ToList();
+            foreach (var g in generated) await DeploySvc.AutoDeployAsync(g, "auto-deployed on generate (Development)");
+        }))
+        {
+            // Move on: open the first load pipeline (aggregates are listed here and in Pipelines).
+            var first = generated.FirstOrDefault(g => !g.Pipeline.Name.Contains("monthly", StringComparison.OrdinalIgnoreCase)) ?? generated.FirstOrDefault();
+            if (first is not null) Nav.NavigateTo($"/pipelines/{first.Pipeline.Id}?generated={generated.Count}");
+            else Ok("Nothing to generate: include at least one entity.");
+        }
+    }
+
+    int Accepted => model?.Relationships.Count(r => r.Status == RelationshipStatus.Accepted) ?? 0;
+    int Proposed => model?.Relationships.Count(r => r.Status == RelationshipStatus.Proposed) ?? 0;
+    static readonly ModelEntity Missing = new() { ObjectPath = "?" };
+    ModelEntity Entity(Guid id) => model!.Entities.FirstOrDefault(e => e.Id == id) ?? Missing;
+    string Name(Guid id) => model!.Entities.FirstOrDefault(e => e.Id == id)?.ObjectPath ?? "?";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Clock.InitAsync();
+        await Load();
+        if (AuthState is not null && model is not null)
+        {
+            var u = (await AuthState).User;
+            canEdit = u.Can(Permission.ManagePipelines) && (model.OwnerId == u.UserId() || u.Role() == AppRole.Administrator);
+        }
+        llmConfigured = await ModelService.LlmConfiguredAsync();
+        try { destinations = (await Connections.ListAsync(false)).Where(c => c.CanWrite && c.Capabilities.HasFlag(ConnectorCapabilities.Write)).ToList(); } catch (AppException) { }
+    }
+
+    async Task Load()
+    {
+        await Run(async () => model = await ModelService.GetAsync(Id));
+        if (model is { Entities.Count: > 0 })
+        {
+            newFrom = model.Entities[0].Id; newFromCol = model.Entities[0].Columns.FirstOrDefault()?.SourceName ?? "";
+            var t = model.Entities.Count > 1 ? model.Entities[1] : model.Entities[0];
+            newTo = t.Id; newToCol = t.Columns.FirstOrDefault()?.SourceName ?? "";
+        }
+    }
+
+    async Task Save()
+    {
+        if (await Run(async () => model = await ModelService.SaveDesignAsync(model!), "Design saved."))
+        {
+            justSaved = canEdit;
+            if (justSaved) Nav.NavigateTo(Nav.Uri.Split('#')[0] + "#generate");
+        }
+    }
+
+    async Task Decide(ModelRelationship r, bool accept)
+    {
+        DecisionResult? d = null;
+        var reason = overrideFor == r.Id ? overrideReason : null;
+        if (!await Run(async () => d = await ModelService.DecideAsync(Id, r.Id, accept, reason))) return;
+        if (accept && !d!.Accepted)
+        {
+            overrideFor = r.Id;
+            Fail(d.Message);
+            return;
+        }
+        overrideFor = null;
+        overrideReason = "";
+        await Load();
+        Ok(d!.Message);
+    }
+
+    void StartEdit(ModelRelationship r)
+    {
+        editFor = r.Id; editFromCol = r.FromColumn; editToEntity = r.ToEntityId; editToCol = r.ToColumn;
+    }
+
+    async Task SaveEdit(ModelRelationship r)
+    {
+        if (await Run(() => ModelService.EditRelationshipAsync(Id, r.Id, editFromCol, editToEntity, editToCol)))
+        {
+            editFor = null;
+            await Load();
+            Ok("Relationship changed and re-measured; it is Proposed again.");
+        }
+    }
+
+    async Task AddRel()
+    {
+        ModelRelationship? rel = null;
+        if (await Run(async () => rel = await ModelService.AddRelationshipAsync(Id, newFrom, newFromCol, newTo, newToCol)))
+        {
+            await Load();
+            Ok(rel!.Evidence is null ? "Added without evidence: one of the columns has no stored value set." : $"Added and measured: {rel.Evidence.Summary}.");
+        }
+    }
+
+    async Task DeleteRel(ModelRelationship r)
+    {
+        if (await Run(() => ModelService.DeleteRelationshipAsync(Id, r.Id))) await Load();
+    }
+
+    async Task Analyze()
+    {
+        analyzing = true;
+        DataEngineering.Domain.Ai.AiAnalysis? ai = null;
+        await Run(async () => ai = await ModelService.AnalyzeWithAiAsync(Id, shareSamples));
+        analyzing = false;
+        if (ai is null) return;
+        await Load();
+        Ok($"AI analysis by {ai.Model} in {ai.Seconds:N1} s: {ai.Tables.Count} tables, {ai.Columns.Count} columns, {ai.Relationships.Count} relationships suggested; {ai.ValidationNotes.Count} invalid items dropped. Review below; nothing was applied.");
+    }
+
+    async Task ApplyAi()
+    {
+        var n = 0;
+        if (await Run(async () => n = await ModelService.ApplyAiSuggestionsAsync(Id, 0.7)))
+        {
+            await Load();
+            Ok($"Applied {n} AI suggestion(s) with confidence ≥ 70%. Relationships still need your decision.");
+        }
+    }
+
+    async Task RecomputeStyle()
+    {
+        await Run(() => ModelService.SaveDesignAsync(model!));
+        await Run(async () => model = await ModelService.RecomputeStyleAsync(Id), "Style recomputed from the current roles and relationships.");
+    }
+
+    async Task Delete()
+    {
+        if (await Run(() => ModelService.DeleteAsync(Id))) Nav.NavigateTo("/models");
+    }
+
+    // ---------------------------------------------------------------- diagram
+    const int BoxW = 220, BoxH = 58, Gap = 26, ColL = 24, ColC = 410, ColR = 796;
+
+    Dictionary<Guid, (int X, int Y)> Layout()
+    {
+        var pos = new Dictionary<Guid, (int, int)>();
+        var facts = model!.Entities.Where(e => e.Role is EntityRole.Fact or EntityRole.Bridge).ToList();
+        var others = model.Entities.Except(facts).ToList();
+        if (facts.Count == 0 && others.Count > 0) { facts.Add(others[0]); others.RemoveAt(0); }
+        var left = others.Where((_, i) => i % 2 == 0).ToList();
+        var right = others.Where((_, i) => i % 2 == 1).ToList();
+        var rows = Math.Max(facts.Count, Math.Max(left.Count, right.Count));
+        int Y(int i, int count) => 20 + (rows - count) * (BoxH + Gap) / 2 + i * (BoxH + Gap);
+        for (var i = 0; i < facts.Count; i++) pos[facts[i].Id] = (ColC, Y(i, facts.Count));
+        for (var i = 0; i < left.Count; i++) pos[left[i].Id] = (ColL, Y(i, left.Count));
+        for (var i = 0; i < right.Count; i++) pos[right[i].Id] = (ColR, Y(i, right.Count));
+        return pos;
+    }
+
+    RenderFragment Diagram() => __builder =>
+    {
+        var pos = Layout();
+        var rows = pos.Values.Count == 0 ? 1 : pos.Values.Max(p => p.Y) + BoxH + 20;
+        <svg class="diagram" viewBox="0 0 1040 @rows" role="img" aria-label="Model diagram">
+            <defs><marker id="dm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a8ca5" /></marker></defs>
+            @foreach (var r in model!.Relationships.Where(r => r.Status != RelationshipStatus.Rejected && pos.ContainsKey(r.FromEntityId) && pos.ContainsKey(r.ToEntityId)))
+            {
+                var a = pos[r.FromEntityId]; var b = pos[r.ToEntityId];
+                var (x1, x2) = a.X < b.X ? (a.X + BoxW, b.X) : a.X > b.X ? (a.X, b.X + BoxW) : (a.X + BoxW, b.X + BoxW);
+                var y1 = a.Y + BoxH / 2; var y2 = b.Y + BoxH / 2;
+                var bend = a.X == b.X ? $"M{x1} {y1} C{x1 + 60} {y1} {x2 + 60} {y2} {x2} {y2}" : $"M{x1} {y1} C{(x1 + x2) / 2} {y1} {(x1 + x2) / 2} {y2} {x2} {y2}";
+                <path d="@bend" fill="none" stroke="@(r.Status == RelationshipStatus.Accepted ? "#0b6fd1" : "#9fb0c6")" stroke-width="@(r.Status == RelationshipStatus.Accepted ? "2" : "1.4")"
+                      stroke-dasharray="@(r.Status == RelationshipStatus.Accepted ? "" : "5 4")" marker-end="url(#dm-arrow)"><title>@Name(r.FromEntityId).@r.FromColumn → @Name(r.ToEntityId).@r.ToColumn (@r.Status)</title></path>
+            }
+            @foreach (var e in model.Entities.Where(e => pos.ContainsKey(e.Id)))
+            {
+                var (x, y) = pos[e.Id];
+                <g>
+                    <rect x="@x" y="@y" width="@BoxW" height="@BoxH" rx="9" class="dg-box dg-@e.Role.ToString().ToLowerInvariant()" />
+                    <text x="@(x + 12)" y="@(y + 23)" class="dg-name">@Clip(e.FriendlyName, 26)</text>
+                    <text x="@(x + 12)" y="@(y + 42)" class="dg-meta">@e.Role · @e.Columns.Count(c => c.Include) cols · @Clip(e.ObjectPath, 18)</text>
+                </g>
+            }
+        </svg>
+    };
+
+    static string Clip(string s, int n) => s.Length <= n ? s : s[..(n - 1)] + "…";
+}

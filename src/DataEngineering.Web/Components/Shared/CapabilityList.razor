@@ -1,0 +1,53 @@
+@* What a connector can do, as icons with tooltips (green = supported, grey = not supported). *@
+<div class="caps-icons" title="What this connector supports">
+    @foreach (var c in Shown)
+    {
+        var on = (Capabilities & c) == c;
+        <span class="capi @(on ? "" : "off")" title="@Label(c): @(on ? "supported" : "not supported")"><Icon Name="@IconFor(c)" Size="14" /></span>
+    }
+</div>
+@code {
+    [Parameter] public ConnectorCapabilities Capabilities { get; set; }
+    [Parameter] public bool Compact { get; set; }
+
+    IEnumerable<ConnectorCapabilities> Shown => Enum.GetValues<ConnectorCapabilities>()
+        .Where(c => c != ConnectorCapabilities.None && (!Compact || (Capabilities & c) == c));
+
+    static string IconFor(ConnectorCapabilities c) => c switch
+    {
+        ConnectorCapabilities.ConnectionTest => "check",
+        ConnectorCapabilities.SchemaDiscovery => "search",
+        ConnectorCapabilities.Read => "download",
+        ConnectorCapabilities.Write => "upload",
+        ConnectorCapabilities.Query => "list",
+        ConnectorCapabilities.BulkRead => "layers",
+        ConnectorCapabilities.BulkWrite => "layers",
+        ConnectorCapabilities.IncrementalRead => "clock",
+        ConnectorCapabilities.Cdc => "refresh",
+        ConnectorCapabilities.Transactions => "lock",
+        ConnectorCapabilities.Pushdown => "zap",
+        ConnectorCapabilities.Upsert => "merge",
+        ConnectorCapabilities.Delete => "trash",
+        _ => "check",
+    };
+
+    public static string Label(ConnectorCapabilities c) => c switch
+    {
+        ConnectorCapabilities.ConnectionTest => "Connection test",
+        ConnectorCapabilities.SchemaDiscovery => "Browse tables",
+        ConnectorCapabilities.Read => "Read",
+        ConnectorCapabilities.Write => "Write",
+        ConnectorCapabilities.Query => "Custom SQL query",
+        ConnectorCapabilities.BulkRead => "Bulk read",
+        ConnectorCapabilities.BulkWrite => "Bulk write",
+        ConnectorCapabilities.IncrementalRead => "Incremental loads",
+        ConnectorCapabilities.Cdc => "Change tracking (CDC)",
+        ConnectorCapabilities.Transactions => "All-or-nothing loads",
+        ConnectorCapabilities.Pushdown => "Filters run in the source",
+        ConnectorCapabilities.Upsert => "Upsert (update + insert)",
+        ConnectorCapabilities.Delete => "Applies deletes",
+        ConnectorCapabilities.History => "History (SCD type 2)",
+        ConnectorCapabilities.ChangeHistory => "Every change (CDC history)",
+        _ => c.ToString()
+    };
+}

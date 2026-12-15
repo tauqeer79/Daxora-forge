@@ -1,0 +1,59 @@
+{
+  "id": "uae-data-kit",
+  "name": "UAE data kit",
+  "version": "1.0.0",
+  "author": "Daxora ETL samples",
+  "description": "Reusable steps for UAE business data: date parts with Sunday or Monday weeks, 5% VAT, phone clean-up, required-field filtering. Also a Python module lib_uae for Python steps.",
+  "steps": [
+    {
+      "id": "date-parts",
+      "name": "Date parts (year, quarter, month, week start)",
+      "description": "Adds year, quarter, month number and the start of the week for a date column.",
+      "params": [
+        { "name": "date", "label": "Date column", "type": "column" },
+        { "name": "prefix", "label": "Name prefix for the new columns", "type": "text", "default": "Order" },
+        { "name": "week", "label": "Weeks start on", "type": "choice", "choices": ["week", "week_sunday", "week_saturday"], "default": "week_sunday",
+          "help": "week = Monday" }
+      ],
+      "steps": [
+        { "Kind": "Derive", "Name": "${prefix} year", "OutputColumn": "${prefix}_Year", "Expression": "YEAR([${date}])", "OutputType": { "Type": "Int32" } },
+        { "Kind": "Derive", "Name": "${prefix} quarter", "OutputColumn": "${prefix}_Quarter", "Expression": "QUARTER([${date}])", "OutputType": { "Type": "Int32" } },
+        { "Kind": "Derive", "Name": "${prefix} month", "OutputColumn": "${prefix}_Month", "Expression": "MONTH([${date}])", "OutputType": { "Type": "Int32" } },
+        { "Kind": "Derive", "Name": "${prefix} week", "OutputColumn": "${prefix}_WeekStart", "Expression": "DATE_TRUNC('${week}', [${date}])", "OutputType": { "Type": "Date" } }
+      ]
+    },
+    {
+      "id": "vat",
+      "name": "VAT amount and gross",
+      "description": "Adds the VAT on a net amount and the gross amount (UAE standard rate 5%).",
+      "params": [
+        { "name": "amount", "label": "Net amount column", "type": "column" },
+        { "name": "rate", "label": "VAT rate (%)", "type": "number", "default": "5" }
+      ],
+      "steps": [
+        { "Kind": "Derive", "Name": "VAT", "OutputColumn": "${amount}_VAT", "Expression": "ROUND([${amount}] * ${rate} / 100, 2)", "OutputType": { "Type": "Decimal", "Precision": 18, "Scale": 2 } },
+        { "Kind": "Derive", "Name": "Gross", "OutputColumn": "${amount}_Gross", "Expression": "[${amount}] + [${amount}_VAT]", "OutputType": { "Type": "Decimal", "Precision": 18, "Scale": 2 } }
+      ]
+    },
+    {
+      "id": "uae-phone",
+      "name": "Clean UAE phone numbers",
+      "description": "Removes spaces and dashes and writes +971 / 00971 numbers in the local 0XX form.",
+      "params": [ { "name": "phone", "label": "Phone column", "type": "column" } ],
+      "steps": [
+        { "Kind": "Derive", "Name": "Phone clean", "OutputColumn": "${phone}_Clean",
+          "Expression": "CASE WHEN STARTSWITH(REPLACE(REPLACE(TRIM([${phone}]), ' ', ''), '-', ''), '+971') THEN CONCAT('0', SUBSTRING(REPLACE(REPLACE(TRIM([${phone}]), ' ', ''), '-', ''), 5, 20)) WHEN STARTSWITH(REPLACE(REPLACE(TRIM([${phone}]), ' ', ''), '-', ''), '00971') THEN CONCAT('0', SUBSTRING(REPLACE(REPLACE(TRIM([${phone}]), ' ', ''), '-', ''), 6, 20)) ELSE REPLACE(REPLACE(TRIM([${phone}]), ' ', ''), '-', '') END",
+          "OutputType": { "Type": "String", "Length": 30 } }
+      ]
+    },
+    {
+      "id": "require-fields",
+      "name": "Drop rows missing required fields",
+      "description": "Drops rows where any of the chosen columns is empty.",
+      "params": [ { "name": "cols", "label": "Required columns", "type": "columns" } ],
+      "steps": [
+        { "Kind": "NullHandling", "Name": "Required fields", "Columns": ["${cols}"], "NullAction": "DropRow" }
+      ]
+    }
+  ]
+}

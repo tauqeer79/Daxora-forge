@@ -1,0 +1,49 @@
+@page "/charts"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@inject ChartService Charts
+@inject NavigationManager Nav
+
+<PageTitle>@UiText.Tr("Charts · Daxora ETL")</PageTitle>
+<PageHeader Title="Charts" Subtitle="Charts over any table, file or API: bar, line, area, pie, heatmap, KPI and more, drawn with ECharts. Pin them to dashboards.">
+    <a class="btn" href="/dashboards">@UiText.Tr("Dashboards")</a>
+    @if (canEdit) { <a class="btn primary" href="@NewLink">@UiText.Tr("+ New chart")</a> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (list is null && !Ready) { <Loading /> }
+@if (list is not null)
+{
+    @if (list.Count == 0)
+    {
+        <EmptyState Icon="bars" Title="No charts yet" Text="Pick a table, choose what to count or sum and how to group it, and save. Charts update from the data each time they open.">
+            @if (canEdit) { <a class="btn primary" href="@NewLink">@UiText.Tr("+ New chart")</a> }
+        </EmptyState>
+    }
+    <div class="chart-cards">
+        @foreach (var c in list)
+        {
+            <a class="chart-card" href="/charts/edit?id=@c.Id">
+                <div class="cc-head"><b>@c.Name</b><span class="chip">@c.Type</span></div>
+                <div class="small muted">@c.ObjectPath</div>
+                <ChartView Chart="c" Height="170" ShowNote="false" Tools="false" />
+            </a>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "conn")] public Guid? QConn { get; set; }
+    [SupplyParameterFromQuery(Name = "path")] public string? QPath { get; set; }
+    List<ChartDefinition>? list;
+    bool canEdit;
+    string NewLink => QConn is { } c ? $"/charts/edit?conn={c}&path={Uri.EscapeDataString(QPath ?? "")}" : "/charts/edit";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        if (QConn is not null && canEdit) { Nav.NavigateTo(NewLink, replace: true); return; }
+        await Run(async () => list = (await Charts.ListAsync()).ToList());
+    }
+}

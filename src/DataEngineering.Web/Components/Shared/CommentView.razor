@@ -1,0 +1,28 @@
+@inject DisplayClock Clock
+<div class="disc-comment">
+    <div class="small"><b>@Value.Author</b> <span class="muted">@Clock.Format(Value.CreatedAt, "dd MMM HH:mm")@(Value.EditedAt is not null ? " · edited" : "")</span>
+        @if (string.Equals(Value.Author, Me, StringComparison.OrdinalIgnoreCase) && !editing)
+        {
+            <button class="link-btn" @onclick="() => { editing = true; text = Value.Text; }">edit</button>
+            <button class="link-btn" @onclick="() => OnDelete.InvokeAsync(Value.Id)">delete</button>
+        }
+    </div>
+    @if (editing)
+    {
+        <textarea rows="2" @bind="text"></textarea>
+        <button class="btn small" @onclick="Save">Save</button> <button class="btn small ghost" @onclick="() => editing = false">Cancel</button>
+    }
+    else { <div class="disc-text">@((MarkupString)Render(Value.Text))</div> }
+</div>
+@code {
+    [Parameter, EditorRequired] public Comment Value { get; set; } = default!;
+    [Parameter] public string Me { get; set; } = "";
+    [Parameter] public EventCallback<(Guid, string)> OnEdit { get; set; }
+    [Parameter] public EventCallback<Guid> OnDelete { get; set; }
+    bool editing;
+    string text = "";
+    async Task Save() { editing = false; await OnEdit.InvokeAsync((Value.Id, text)); }
+    /// <summary>Encoded text with @mentions highlighted and line breaks kept.</summary>
+    static string Render(string t) =>
+        System.Text.RegularExpressions.Regex.Replace(System.Net.WebUtility.HtmlEncode(t), @"(?<![\w@])@([A-Za-z0-9._\-]{2,64})", "<span class=\"mention\">@$1</span>").Replace("\n", "<br>");
+}

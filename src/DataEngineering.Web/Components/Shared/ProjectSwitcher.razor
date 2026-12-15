@@ -1,0 +1,38 @@
+@using DataEngineering.Application.Platform
+@inject ProjectService Projects
+@inject NavigationManager Nav
+
+@* Top-bar project focus: lists across the app show only the chosen project's items. Hidden when there are no projects. *@
+@if (projects.Count > 0)
+{
+    <label class="proj-switch" title="Show only one project's pipelines, connections, scenarios, charts and dashboards">
+        <span class="dot" style="background:@(Current?.Color ?? "#94a3b8")"></span>
+        <select value="@(focus?.ToString() ?? "")" @onchange="Changed" aria-label="Project">
+            <option value="">@UiText.Tr("All projects")</option>
+            @foreach (var p in projects) { <option value="@p.Id">@p.Name</option> }
+        </select>
+    </label>
+}
+
+@code {
+    List<Project> projects = [];
+    Guid? focus;
+    Project? Current => projects.FirstOrDefault(p => p.Id == focus);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            projects = (await Projects.VisibleAsync()).ToList();
+            focus = (await Projects.ScopeAsync()).Focus;
+        }
+        catch (AppException) { projects = []; }
+    }
+
+    async Task Changed(ChangeEventArgs e)
+    {
+        Guid? id = Guid.TryParse(e.Value?.ToString(), out var g) ? g : null;
+        try { await Projects.SetFocusAsync(id); } catch (AppException) { return; }
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);   // every list on the page re-reads with the new focus
+    }
+}

@@ -1,0 +1,85 @@
+@using DataEngineering.Application.Collaboration
+@inject DiscussionService Discussions
+@inject DisplayClock Clock
+@* Discussions about one object. Mention people with @@user-name; they get it in their inbox. *@
+<section class="panel discussion" id="discussion">
+    <div class="panel-head"><h2>Discussion @if (open > 0) { <span class="chip">@open open</span> }</h2>
+        <button class="btn small ghost" @onclick="() => showResolved = !showResolved">@(showResolved ? "Hide resolved" : "Show resolved")</button></div>
+    @if (error is not null) { <p class="bad-text small">@error</p> }
+    <div class="disc-new">
+        <textarea rows="2" @bind="draft" @bind:event="oninput" placeholder="Ask a question or leave a note. Mention someone with @@user-name."></textarea>
+        <button class="btn small primary" disabled="@(busy || draft.Trim().Length == 0)" @onclick="() => Post(null)">Comment</button>
+    </div>
+    @foreach (var t in threads.Where(t => showResolved || !t.Resolved))
+    {
+        var tt = t;
+        <div class="disc-thread @(tt.Resolved ? "resolved" : "")">
+            <CommentView Value="tt.First" Me="me" OnEdit="Edit" OnDelete="Delete" />
+            @foreach (var r in tt.Replies) { <div class="disc-reply"><CommentView Value="r" Me="me" OnEdit="Edit" OnDelete="Delete" /></div> }
+            <div class="disc-actions">
+                @if (replyTo == tt.First.Id)
+                {
+                    <textarea rows="2" @bind="reply" @bind:event="oninput" placeholder="Reply…"></textarea>
+                    <button class="btn small primary" disabled="@(busy || reply.Trim().Length == 0)" @onclick="() => Post(tt.First.Id)">Reply</button>
+                    <button class="btn small ghost" @onclick="() => replyTo = null">Cancel</button>
+                }
+                else
+                {
+                    <button class="btn small ghost" @onclick="() => { replyTo = tt.First.Id; reply = string.Empty; }">Reply</button>
+                    <button class="btn small ghost" disabled="@busy" @onclick="() => Resolve(tt)">@(tt.Resolved ? "Reopen" : "Resolve")</button>
+                    @if (tt.Resolved) { <span class="muted small">resolved by @tt.First.ResolvedBy</span> }
+                }
+            </div>
+        </div>
+    }
+    @if (threads.Count == 0) { <p class="muted small">No discussion yet.</p> }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string ObjectType { get; set; } = "";
+    [Parameter, EditorRequired] public string ObjectId { get; set; } = "";
+    [Parameter] public string ObjectName { get; set; } = "";
+    [Parameter] public Guid? ProjectId { get; set; }
+    [Parameter] public string Link { get; set; } = "";
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<DiscussionThread> threads = [];
+    string draft = "", reply = "", me = "";
+    Guid? replyTo;
+    bool busy, showResolved;
+    int open;
+    string? error;
+    string loadedFor = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthState is not null) me = (await AuthState).User.Identity?.Name ?? "";
+        if (loadedFor == ObjectType + ObjectId) return;
+        loadedFor = ObjectType + ObjectId;
+        await Clock.InitAsync();
+        await Load();
+    }
+
+    async Task Load()
+    {
+        try { threads = (await Discussions.ThreadsAsync(ObjectType, ObjectId)).ToList(); open = threads.Count(t => !t.Resolved); error = null; }
+        catch (AppException ex) { error = ex.Message; }
+    }
+
+    async Task Act(Func<Task> f)
+    {
+        busy = true; error = null;
+        try { await f(); await Load(); }
+        catch (AppException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    Task Post(Guid? thread) => Act(async () =>
+    {
+        await Discussions.PostAsync(ObjectType, ObjectId, ObjectName, ProjectId, thread, thread is null ? draft : reply, Link);
+        if (thread is null) draft = ""; else { reply = ""; replyTo = null; }
+    });
+
+    Task Resolve(DiscussionThread t) => Act(() => Discussions.ResolveAsync(t.First.Id, !t.Resolved));
+    Task Edit((Guid Id, string Text) e) => Act(() => Discussions.EditAsync(e.Id, e.Text));
+    Task Delete(Guid id) => Act(() => Discussions.DeleteAsync(id));
+}

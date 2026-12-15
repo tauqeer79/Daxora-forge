@@ -1,0 +1,199 @@
+@page "/projects/new"
+@inherits AppPage
+@using DataEngineering.Application.Platform
+@using DataEngineering.Application.Pipelines
+@inject ProjectStartService Start
+@inject ConnectionAppService Connections
+@inject NavigationManager Nav
+
+<PageTitle>New project · Daxora ETL</PageTitle>
+<PageHeader Title="New project" Subtitle="Name the project, pick its data, and Daxora profiles it, finds how the tables relate, suggests a plan and, when you choose a warehouse, builds the first pipelines in the project." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<div class="ps-steps">
+    <span class="@Cls(1)">1 Name</span><span class="@Cls(2)">2 Data</span><span class="@Cls(3)">3 What was found</span><span class="@Cls(4)">4 Create</span>
+</div>
+
+@if (!canCreate)
+{
+    <EmptyState Icon="folder" Title="Creating projects needs the Data engineer role" Text="Ask an owner to create the project, or to change your role." />
+}
+else if (result is not null)
+{
+    <section class="panel">
+        <h2>Project '@result.Project.Name' created</h2>
+        @if (result.Built.Count > 0)
+        {
+            <p>@result.Built.Count(b => b.Ok) pipeline(s) built in the project@(result.ScenarioName is null ? "" : $", run in order by the scenario '{result.ScenarioName}'").</p>
+            <ul class="ql-results">@foreach (var r in result.Built) { <li class="@(r.Ok ? "" : "bad-text")">@if (r.PipelineId is { } pid) { <a href="/pipelines/@pid">@r.Object</a> } else { @r.Object }: @r.Outcome</li> }</ul>
+        }
+        else { <p class="small muted">No pipelines were built: no warehouse connection was chosen. Quick load builds them later, inside the project.</p> }
+        @foreach (var n in result.Notes) { <p class="small muted">@n</p> }
+        @if (plan is not null)
+        {
+            <h3>Suggested next steps</h3>
+            <ol class="ps-plan">@foreach (var (st, i) in plan.Steps.Select((st, i) => (st, i))) { <li><span class="ql-no">@(i + 1)</span><span><b>@st.Title</b><span class="small muted">@st.Why</span></span><a class="btn small ghost" href="@st.Link">Open</a></li> }</ol>
+        }
+        <div class="actions"><a class="btn primary" href="/projects/@result.Project.Id">Open the project</a> <a class="btn ghost" href="/pipelines">Pipelines</a></div>
+    </section>
+}
+else
+{
+    <div class="ql-grid">
+    <section class="panel">
+        <h2><span class="ql-no">1</span> Name</h2>
+        <div class="form-grid">
+            <label>Name<input @bind="name" placeholder="Sales DWH" maxlength="80" /></label>
+            <label>Colour<input type="color" @bind="color" /></label>
+            <label class="span-2">Description <small class="muted">(filled from the data when left empty)</small><input @bind="description" maxlength="500" placeholder="What this project is for" /></label>
+        </div>
+        <p class="small muted">You become its owner, and it becomes the project you work in: pipelines, connections and dashboards you create next go into it.</p>
+    </section>
+
+    <section class="panel">
+        <h2><span class="ql-no">2</span> Data</h2>
+        <span class="small">Sources</span>
+        <div class="chips">
+            @foreach (var c in sources)
+            {
+                var id = c.Id;
+                <label class="chip-btn @(chosen.Contains(id) ? "on" : "")"><input type="checkbox" hidden checked="@chosen.Contains(id)" @onchange="@(e => ToggleSource(id, (bool)e.Value!))" /> @c.Name</label>
+            }
+            <a class="chip-btn" href="/data-sources?new=1&returnUrl=%2Fprojects%2Fnew" title="Create a new connection and come back here">+ New source</a>
+        </div>
+        @if (sources.Count == 0) { <p class="small muted">No source connections yet. Add one, or create the project without data for now.</p> }
+        @if (objects.Count > 0)
+        {
+            <div class="inline-form small"><button class="btn small ghost" @onclick="@(() => { picked = objects.Select(o => o.Key).ToHashSet(); Reset(); })">Select all</button>
+                <button class="btn small ghost" @onclick="@(() => { picked.Clear(); Reset(); })">None</button>
+                <input type="search" placeholder="Filter" @bind="filter" @bind:event="oninput" /><span class="muted">@picked.Count of @objects.Count selected</span></div>
+            <div class="ql-objects">
+                @foreach (var o in objects.Where(o => string.IsNullOrEmpty(filter) || o.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)).Take(500))
+                {
+                    var key = o.Key;
+                    <label class="check"><input type="checkbox" checked="@picked.Contains(key)" @onchange="@(e => { if ((bool)e.Value!) picked.Add(key); else picked.Remove(key); Reset(); })" />
+                        @o.Path <small class="muted">@(chosen.Count > 1 ? o.Source + " · " : "")@o.Kind@(o.Rows is { } rc ? $" · {rc:N0} rows" : "")</small></label>
+                }
+            </div>
+        }
+        <label class="check small" style="margin-top:.6rem"><input type="checkbox" @bind="moveConnections" /> Move the chosen connections into the project (only members see them)</label>
+        <details class="small" style="margin-top:.5rem" open="@(targetId != Guid.Empty)"><summary>Warehouse (optional): build the first pipelines now</summary>
+            <div class="form-grid">
+                <label class="span-2">Warehouse connection
+                    <select @bind="targetId"><option value="@Guid.Empty">Not now</option>@foreach (var c in destinations) { <option value="@c.Id">@c.Display</option> }</select></label>
+                <label>Schema<input @bind="schema" /></label>
+                <label>Refresh<select @bind="schedule"><option value="@AutoSchedule.Nightly">Nightly</option><option value="@AutoSchedule.Hourly">Hourly</option><option value="@AutoSchedule.None">Only when I run it</option></select></label>
+                @if (schedule == AutoSchedule.Nightly) { <label>At<input type="time" @bind="time" /></label> }
+            </div>
+        </details>
+        <div class="actions" style="margin-top:.8rem">
+            <button class="btn primary" disabled="@(Busy || picked.Count == 0)" @onclick="Analyze">✨ Profile the data and suggest a plan</button>
+            @if (picked.Count == 0) { <button class="btn ghost" disabled="@(Busy || string.IsNullOrWhiteSpace(name))" @onclick="Create">Create without data</button> }
+        </div>
+    </section>
+    </div>
+
+    @if (plan is not null)
+    {
+        <section class="panel">
+            <h2><span class="ql-no">3</span> What was found</h2>
+            <ul class="ps-overview">@foreach (var o in plan.Overview) { <li>@o</li> }</ul>
+            <details class="small"><summary>Tables and relationships (@plan.Shape.Roles.Count tables, @plan.Shape.Relationships.Count relationships)</summary>
+                <ul>@foreach (var r in plan.Shape.Roles) { <li>@r</li> }</ul>
+                <ul>@foreach (var r in plan.Shape.Relationships) { <li>@r</li> }</ul>
+                <a href="/models">Open the model to adjust roles or relationships</a></details>
+            <h3>Suggested plan</h3>
+            <ol class="ps-plan">@foreach (var (st, i) in plan.Steps.Select((st, i) => (st, i))) { <li><span class="ql-no">@(i + 1)</span><span><b>@st.Title</b><span class="small muted">@st.Why</span></span><a class="btn small ghost" href="@st.Link" title="Opens after the project is created">Open</a></li> }</ol>
+            @if (targetId != Guid.Empty)
+            {
+                <h3>Shape of the warehouse</h3>
+                <div class="ql-shapes">
+                    @foreach (var o in plan.Shape.Options)
+                    {
+                        var opt = o;
+                        <label class="ql-shape @(shape == opt.Style ? "sel" : "")">
+                            <input type="radio" name="shape" checked="@(shape == opt.Style)" @onchange="@(() => shape = opt.Style)" />
+                            <b>@opt.Title @if (opt.Recommended) { <span class="pill ok">Recommended</span> }</b>
+                            <span class="small">@opt.Why</span>
+                            <span class="small muted">Creates: @string.Join(", ", opt.Tables)</span>
+                        </label>
+                    }
+                </div>
+            }
+        </section>
+        <section class="panel">
+            <h2><span class="ql-no">4</span> Create</h2>
+            <p class="small muted">Creates the project '@(string.IsNullOrWhiteSpace(name) ? "…" : name)'@(moveConnections ? $", moves {chosen.Count} connection(s) into it" : "")@(targetId == Guid.Empty ? "" : $", builds the {plan.Shape.Options.First(o => o.Style == shape).Tables.Count} table(s) with keys, quality rules, deployment and a scenario that runs them in order") and makes it the project you work in.</p>
+            <div class="actions"><button class="btn primary" disabled="@(Busy || string.IsNullOrWhiteSpace(name))" @onclick="Create">Create the project</button></div>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    /// <summary>The copilot passes the name ("create a project called Sales") and Data Sources the connection it just created.</summary>
+    [SupplyParameterFromQuery(Name = "name")] public string? StartName { get; set; }
+    [SupplyParameterFromQuery(Name = "source")] public Guid? NewSource { get; set; }
+    bool canCreate = true;
+    string name = "", description = "", color = "#0e9f4f", schema = "dbo", filter = "";
+    List<ConnectionView> sources = [], destinations = [];
+    Guid targetId;
+    HashSet<Guid> chosen = [];
+    sealed record Obj(Guid Conn, string Source, string Path, string Kind, long? Rows) { public string Key => $"{Conn:N}|{Path}"; }
+    List<Obj> objects = [];
+    HashSet<string> picked = new(StringComparer.OrdinalIgnoreCase);
+    IEnumerable<Obj> Picked => objects.Where(o => picked.Contains(o.Key));
+    bool moveConnections;
+    AutoSchedule schedule = AutoSchedule.Nightly;
+    TimeOnly time = new(2, 0);
+    ProjectStartPlan? plan;
+    ModelStyle shape;
+    ProjectStartResult? result;
+
+    int Step => result is not null ? 4 : plan is not null ? 3 : picked.Count > 0 ? 2 : 1;
+    string Cls(int n) => n == Step ? "on" : n < Step ? "done" : "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canCreate = RolePermissions.Has(r, Permission.ManagePipelines);
+        name = StartName ?? "";
+        await Run(async () =>
+        {
+            var all = await Connections.ListAsync(false);
+            sources = all.Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList();
+            destinations = all.Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Write)).ToList();
+        });
+        if (NewSource is Guid id && sources.Any(s => s.Id == id)) await ToggleSource(id, true);
+    }
+
+    void Reset() { plan = null; }
+
+    async Task ToggleSource(Guid id, bool on)
+    {
+        Reset();
+        if (!on) { chosen.Remove(id); objects.RemoveAll(o => o.Conn == id); picked.RemoveWhere(k => k.StartsWith($"{id:N}|")); return; }
+        chosen.Add(id);
+        await Run(async () =>
+        {
+            var src = sources.First(s => s.Id == id).Name;
+            var found = (await Connections.DiscoverAsync(id)).Objects.Select(o => new Obj(id, src, o.Path, o.Kind, o.RowCount)).ToList();
+            objects.AddRange(found);
+            if (found.Count <= 15) foreach (var o in found) picked.Add(o.Key);
+        });
+    }
+
+    async Task Analyze() => await Run(async () =>
+    {
+        plan = await Start.AnalyzeAsync(Picked.Select(o => new ProjectStartObject(o.Conn, o.Path)).ToList());
+        shape = plan.Shape.Recommended.Style;
+        if (string.IsNullOrWhiteSpace(description)) description = plan.Description;
+        if (string.IsNullOrWhiteSpace(name)) name = System.IO.Path.GetFileNameWithoutExtension(Picked.First().Path.Replace('\\', '/').Split('/').Last());
+    });
+
+    async Task Create() => await Run(async () =>
+    {
+        var req = new ProjectStartRequest(name, description, color, Picked.Select(o => new ProjectStartObject(o.Conn, o.Path)).ToList(), moveConnections,
+            plan?.Shape.ModelId, shape, targetId == Guid.Empty ? null : targetId, schema, schedule, time.ToString("HH:mm"));
+        result = await Start.CreateAsync(req);
+    });
+}

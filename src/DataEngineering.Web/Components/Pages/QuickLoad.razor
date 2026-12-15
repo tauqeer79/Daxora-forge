@@ -1,0 +1,212 @@
+@page "/quick-load"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject AutoLoadService Auto
+@inject ConnectionAppService Connections
+@inject SettingsAppService Settings
+
+<PageTitle>Quick load · Daxora ETL</PageTitle>
+<PageHeader Title="⚡ Quick load" Subtitle="Pick a source and its tables; get a recommended warehouse model (star, snowflake or one wide table) and everything built in one click: pipelines, keys, incremental loads, quality rules, deployment, run order and schedule." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<div class="ql-grid">
+<section class="panel">
+    <h2><span class="ql-no">1</span> Source tables</h2>
+    <span class="small">Sources <small class="muted">(tick one database, or several file connections to model them together)</small></span>
+    <div class="chips">
+        @foreach (var c in sources)
+        {
+            var id = c.Id;
+            <label class="chip-btn @(chosen.Contains(id) ? "on" : "")"><input type="checkbox" hidden checked="@chosen.Contains(id)" @onchange="@(e => ToggleSource(id, (bool)e.Value!))" /> @c.Name</label>
+        }
+        @if (canAddSource) { <a class="chip-btn" href="/data-sources?new=1&returnUrl=%2Fquick-load" title="Create a new database, file or API connection and come back here with it selected">+ New source</a> }
+    </div>
+    @if (sources.Count == 0) { <p class="small muted">No source connections yet. Add one to start.</p> }
+    @if (objects.Count > 0)
+    {
+        <div class="inline-form small"><button class="btn small ghost" @onclick="@(() => { picked = objects.Select(o => o.Key).ToHashSet(); Reset(); })">Select all</button>
+            <button class="btn small ghost" @onclick="@(() => { picked.Clear(); Reset(); })">None</button>
+            <input type="search" placeholder="Filter" @bind="filter" @bind:event="oninput" /><span class="muted">@picked.Count of @objects.Count selected</span></div>
+        <div class="ql-objects">
+            @foreach (var o in objects.Where(o => string.IsNullOrEmpty(filter) || o.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)).Take(500))
+            {
+                var key = o.Key;
+                <label class="check"><input type="checkbox" checked="@picked.Contains(key)" @onchange="@(e => { if ((bool)e.Value!) picked.Add(key); else picked.Remove(key); Reset(); })" />
+                    @o.Path <small class="muted">@(chosen.Count > 1 ? o.Source + " · " : "")@o.Kind@(o.Rows is { } rc ? $" · {rc:N0} rows" : "")</small></label>
+            }
+        </div>
+    }
+</section>
+
+<section class="panel">
+    <h2><span class="ql-no">2</span> Destination and schedule</h2>
+    <div class="form-grid">
+        <label class="span-2">Warehouse connection
+            <select @bind="targetId"><option value="@Guid.Empty">Choose</option>@foreach (var c in destinations) { <option value="@c.Id">@c.Display</option> }</select></label>
+        <label>Schema<input @bind="schema" /></label>
+        <label>Refresh
+            <select @bind="schedule">
+                <option value="@AutoSchedule.Nightly">Nightly</option>
+                <option value="@AutoSchedule.Hourly">Hourly</option>
+                <option value="@AutoSchedule.None">Only when I run it</option>
+            </select></label>
+        @if (schedule == AutoSchedule.Nightly) { <label>At<input type="time" @bind="time" /></label> }
+    </div>
+</section>
+</div>
+
+<section class="panel">
+    <h2><span class="ql-no">3</span> Shape of the warehouse</h2>
+    @if (analysis is null)
+    {
+        <p class="small muted">Profiles the selected tables, finds how they relate (with evidence), decides which are facts and dimensions, and compares star, snowflake, one wide table and a plain copy.</p>
+        <button class="btn primary" disabled="@(Busy || picked.Count == 0)" @onclick="Analyze">✨ Recommend a model</button>
+        <button class="btn ghost" disabled="@(Busy || picked.Count == 0 || targetId == Guid.Empty)" @onclick="PlanCopy" title="Skip modelling: copy each table with detected keys and incremental loads">Just copy the tables</button>
+    }
+    else
+    {
+        <div class="ql-shapes">
+            @foreach (var o in analysis.Options)
+            {
+                var opt = o;
+                <label class="ql-shape @(shape == opt.Style ? "sel" : "")">
+                    <input type="radio" name="shape" checked="@(shape == opt.Style)" @onchange="@(() => shape = opt.Style)" />
+                    <b>@opt.Title @if (opt.Recommended) { <span class="pill ok">Recommended</span> }</b>
+                    <span class="small">@opt.Why</span>
+                    <span class="small muted">Creates: @string.Join(", ", opt.Tables)</span>
+                </label>
+            }
+        </div>
+        <details class="small"><summary>What was found (@analysis.Roles.Count tables, @analysis.Relationships.Count relationships)</summary>
+            <ul>@foreach (var r in analysis.Roles) { <li>@r</li> }</ul>
+            <ul>@foreach (var r in analysis.Relationships) { <li>@r</li> }</ul>
+            <a href="/models">Open the model to adjust roles or relationships</a></details>
+    }
+    @if (copyPlan is not null)
+    {
+        <table class="data compact">
+            <thead><tr><th>Table</th><th>Destination</th><th>Key</th><th>Load</th><th>Rules</th><th>Why</th></tr></thead>
+            <tbody>@foreach (var p in copyPlan) {
+                <tr><td class="mono small">@p.Object</td><td class="mono small">@p.TargetTable</td><td>@(p.Key ?? "—")</td>
+                    <td class="small">@(p.Problem ?? $"{p.LoadMode}{(p.Watermark is null ? "" : $" on {p.Watermark}")} · {p.WriteMode}")</td>
+                    <td class="small">@string.Join(", ", p.Rules)</td><td class="small muted">@string.Join(" ", p.Evidence)</td></tr> }</tbody>
+        </table>
+    }
+    @if (analysis is not null || copyPlan is not null)
+    {
+        <div class="actions">
+            <button class="btn primary" disabled="@(Busy || targetId == Guid.Empty || done)" @onclick="Create">⚡ Build it</button>
+            <span class="small muted">Saves and deploys the pipelines@(schedule == AutoSchedule.None ? "" : ", sets freshness targets") and creates one scenario that runs them in the right order@(schedule == AutoSchedule.None ? "" : $" {(schedule == AutoSchedule.Nightly ? $"nightly at {time:HH\\:mm}" : "hourly")}").</span>
+        </div>
+    }
+</section>
+
+@if (results is not null)
+{
+    <section class="panel">
+        <h2>Done</h2>
+        <ul class="ql-results">@foreach (var r in results) { <li class="@(r.Ok ? "" : "bad-text")">@if (r.PipelineId is { } id) { <a href="/pipelines/@id">@r.Object</a> } else { @r.Object }: @r.Outcome</li> }</ul>
+        @if (scenarioName is not null) { <p>Run order: scenario <a href="/scenarios"><b>@scenarioName</b></a>.</p> }
+        @foreach (var n in notes) { <p class="small muted">@n</p> }
+        <div class="actions"><a class="btn" href="/scenarios">Open scenarios</a> <a class="btn ghost" href="/freshness">Freshness board</a></div>
+    </section>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    /// <summary>Set by Data Sources after a connection is created from here, so it comes back already selected.</summary>
+    [SupplyParameterFromQuery(Name = "source")] public Guid? NewSource { get; set; }
+    bool canAddSource;
+    List<ConnectionView> sources = [], destinations = [];
+    Guid targetId;
+    HashSet<Guid> chosen = [];
+    sealed record Obj(Guid Conn, string Source, string Path, string Kind, long? Rows) { public string Key => $"{Conn:N}|{Path}"; }
+    List<Obj> objects = [];
+    IEnumerable<Obj> Picked => objects.Where(o => picked.Contains(o.Key));
+    HashSet<string> picked = new(StringComparer.OrdinalIgnoreCase);
+    string filter = "", schema = "dbo";
+    AutoSchedule schedule = AutoSchedule.Nightly;
+    TimeOnly time = new(2, 0);
+    ShapeAnalysis? analysis;
+    ModelStyle shape;
+    IReadOnlyList<AutoLoadPlan>? copyPlan;
+    IReadOnlyList<AutoLoadResult>? results;
+    string? scenarioName;
+    List<string> notes = [];
+    bool done;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null) canAddSource = (await AuthState).User.Can(Permission.ManageOwnConnections);
+        await Run(async () =>
+        {
+            var all = await Connections.ListAsync(false);
+            sources = all.Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList();
+            destinations = all.Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Write)).ToList();
+            targetId = destinations.FirstOrDefault(d => d.Capabilities.HasFlag(ConnectorCapabilities.Upsert))?.Id ?? destinations.FirstOrDefault()?.Id ?? Guid.Empty;
+        });
+        if (NewSource is Guid id && sources.Any(s => s.Id == id))
+        {
+            await ToggleSource(id, true);
+            if (!MessageIsError) Ok($"'{sources.First(s => s.Id == id).Name}' added and selected. Pick its tables below.");
+        }
+        else if (NewSource is Guid other && destinations.Any(d => d.Id == other))
+        {
+            targetId = other;
+            Ok("The new connection can only be written to, so it was set as the warehouse connection instead.");
+        }
+    }
+
+    void Reset() { analysis = null; copyPlan = null; results = null; done = false; }
+
+    async Task ToggleSource(Guid id, bool on)
+    {
+        Reset();
+        if (!on) { chosen.Remove(id); objects.RemoveAll(o => o.Conn == id); picked.RemoveWhere(k => k.StartsWith($"{id:N}|")); return; }
+        chosen.Add(id);
+        await Run(async () =>
+        {
+            var name = sources.First(s => s.Id == id).Name;
+            var found = (await Connections.DiscoverAsync(id)).Objects.Select(o => new Obj(id, name, o.Path, o.Kind, o.RowCount)).ToList();
+            objects.AddRange(found);
+            if (found.Count <= 15) foreach (var o in found) picked.Add(o.Key);
+        });
+    }
+
+    async Task Analyze() => await Run(async () =>
+    {
+        copyPlan = null;
+        analysis = await Auto.AnalyzeShapeAsync(Picked.Select(o => (o.Conn, o.Path)).ToList());
+        shape = analysis.Recommended.Style;
+    }, null);
+
+    IEnumerable<AutoLoadRequest> CopyRequests() => Picked.GroupBy(o => o.Conn).Select(g => new AutoLoadRequest(g.Key, g.Select(o => o.Path).ToList(), targetId, schema, "Stg_", schedule, time.ToString("HH:mm")));
+
+    async Task PlanCopy() => await Run(async () =>
+    {
+        analysis = null;
+        var all = new List<AutoLoadPlan>();
+        foreach (var r in CopyRequests()) all.AddRange(await Auto.PlanAsync(r));
+        copyPlan = all;
+    });
+
+    async Task Create()
+    {
+        await Run(async () =>
+        {
+            notes = []; scenarioName = null;
+            if (analysis is not null)
+            {
+                var (res, sc, n) = await Auto.CreateFromModelAsync(analysis.ModelId, shape, targetId, schema, schedule, time.ToString("HH:mm"));
+                results = res; scenarioName = sc?.Name; notes = n.ToList();
+            }
+            else
+            {
+                var all = new List<AutoLoadResult>();
+                foreach (var r in CopyRequests()) all.AddRange(await Auto.CreateAsync(r));
+                results = all;
+            }
+            done = true;
+        }, "Built. Review the pipelines and the scenario below.");
+    }
+}

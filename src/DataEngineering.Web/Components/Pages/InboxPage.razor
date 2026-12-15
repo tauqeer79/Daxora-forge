@@ -1,0 +1,40 @@
+@page "/inbox"
+@inherits AppPage
+@using DataEngineering.Application.Collaboration
+@inject DiscussionService Discussions
+@inject DisplayClock Clock
+@inject NavigationManager Nav
+
+<PageTitle>Inbox · Daxora ETL</PageTitle>
+<PageHeader Title="Inbox" Subtitle="@Sub">
+    <button class="btn" disabled="@(Busy || items.All(i => i.ReadAt is not null))" @onclick="ReadAll">Mark all as read</button>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+<section class="panel">
+    @if (items.Count == 0 && !Ready) { <Loading /> }
+    @if (items.Count == 0 && Ready) { <EmptyState Icon="bell" Title="Nothing here yet" Text="@EmptyText" /> }
+    <ul class="inbox-list">
+        @foreach (var i in items)
+        {
+            var ii = i;
+            <li class="@(ii.ReadAt is null ? "unread" : "")">
+                <span class="chip">@(ii.Kind == "mention" ? "mention" : "reply")</span>
+                <div><b>@ii.From</b> @ii.Text<div class="muted small">@Clock.Format(ii.CreatedAt, "dd MMM HH:mm")</div></div>
+                <button class="btn small" @onclick="() => Open(ii)">Open</button>
+            </li>
+        }
+    </ul>
+</section>
+@code {
+    const string Sub = "Where colleagues mentioned you (@your-user-name) or replied to a discussion you took part in.";
+    const string EmptyText = "Mention someone with @their-user-name in a discussion on a pipeline, aggregate, prompt or knowledge bank, and it shows up in their inbox.";
+    List<InboxItem> items = [];
+    protected override async Task OnInitializedAsync() { await Clock.InitAsync(); await Load(); }
+    async Task Load() => await Run(async () => items = (await Discussions.InboxAsync()).ToList());
+    async Task ReadAll() { if (await Run(() => Discussions.MarkReadAsync(null))) await Load(); }
+    async Task Open(InboxItem i)
+    {
+        await Run(() => Discussions.MarkReadAsync(i.Id));
+        Nav.NavigateTo(string.IsNullOrEmpty(i.Link) ? "/inbox" : i.Link + (i.Link.Contains('#') ? "" : "#discussion"), forceLoad: true);
+    }
+}

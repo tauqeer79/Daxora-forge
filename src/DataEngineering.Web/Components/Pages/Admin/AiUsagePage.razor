@@ -1,0 +1,135 @@
+@page "/admin/ai-usage"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@using DataEngineering.Application.GenAi
+@inject AiUsageService Usage
+@inject DisplayClock Clock
+
+<PageTitle>@UiText.Tr("AI usage · Daxora ETL")</PageTitle>
+<PageHeader Title="AI usage" Subtitle="Every model call goes through the gateway: who asked, for what, which model, tokens, estimated cost and budgets. Prompts and answers are not stored.">
+    <select aria-label="@UiText.Tr("Period")" @bind="days" @bind:after="Load"><option value="7">@UiText.Tr("Last 7 days")</option><option value="30">@UiText.Tr("Last 30 days")</option><option value="90">@UiText.Tr("Last 90 days")</option></select>
+    <a class="btn ghost" href="/admin/llm">@UiText.Tr("LLM Settings")</a>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (view is null && !Ready) { <Loading /> }
+@if (view is not null)
+{
+    var v = view;
+    <StatTiles Tiles="@([
+        new("sparkles", v.Calls.ToString("N0"), "model calls"),
+        new("cpu", Compact(v.Tokens), v.AnyEstimated ? "tokens (some estimated)" : "tokens"),
+        new("bars", Money(v.Cost), "estimated cost"),
+        new("x", v.Failures.ToString("N0"), "failed or refused", v.Failures > 0 ? "warn" : ""),
+        new("lock", v.Redactions.ToString("N0"), "personal values redacted"),
+    ])" />
+
+    <section class="panel">
+        <h2>@UiText.Tr("Model connections this month")</h2>
+        <table class="data">
+            <thead><tr><th>@UiText.Tr("Connection")</th><th>@UiText.Tr("Provider · model")</th><th class="right">@UiText.Tr("Tokens this month")</th><th>@UiText.Tr("Budget")</th><th class="right">@UiText.Tr("Estimated cost")</th></tr></thead>
+            <tbody>
+                @foreach (var c in v.Connections)
+                {
+                    var share = c.Budget > 0 ? Math.Min(1.0, c.MonthTokens / (double)c.Budget) : 0;
+                    <tr>
+                        <td><b>@c.Profile</b></td><td class="small">@c.Provider · @c.Model</td>
+                        <td class="right">@c.MonthTokens.ToString("N0")</td>
+                        <td style="min-width:200px">@if (c.Budget > 0)
+                            {
+                                <div class="budget-bar"><div class="@(share >= 1 ? "full" : share >= 0.8 ? "high" : "")" style="width:@((share * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                                <span class="small @(share >= 1 ? "bad-text" : "muted")">@((share * 100).ToString("0"))% of @c.Budget.ToString("N0")@(share >= 1 ? " · calls are refused" : "")</span>
+                            }
+                            else { <span class="muted small">@UiText.Tr("no limit")</span> }</td>
+                        <td class="right">@(c.Priced ? Money(c.MonthCost) : "not priced")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    @if (v.ByDay.Count > 0)
+    {
+        <section class="panel">
+            <h2>@UiText.Tr("Tokens per day")</h2>
+            <EChart Option="DayChart(v)" Height="220px" />
+        </section>
+    }
+
+    <div class="two-col">
+        <section class="panel">
+            <h2>@UiText.Tr("By purpose")</h2>
+            <UsageTable Rows="v.ByPurpose" />
+        </section>
+        <section class="panel">
+            <h2>@UiText.Tr("By user")</h2>
+            <UsageTable Rows="v.ByUser" />
+        </section>
+    </div>
+
+    <section class="panel">
+        <h2>@UiText.Tr("Recent calls")</h2>
+        @if (v.Recent.Count == 0) { <p class="muted">@UiText.Tr("No calls in this period.")</p> }
+        else
+        {
+            <div class="toolbar">
+                <select aria-label="@UiText.Tr("User")" @bind="fUser" @bind:after="() => page = 1"><option value="">@UiText.Tr("All users")</option>@foreach (var x in v.Recent.Select(r => r.User).Distinct().Order()) { <option value="@x">@x</option> }</select>
+                <select aria-label="@UiText.Tr("Purpose")" @bind="fPurpose" @bind:after="() => page = 1"><option value="">@UiText.Tr("All purposes")</option>@foreach (var x in v.Recent.Select(r => r.Purpose).Distinct().Order()) { <option value="@x">@x</option> }</select>
+                <select aria-label="@UiText.Tr("Model")" @bind="fModel" @bind:after="() => page = 1"><option value="">@UiText.Tr("All models")</option>@foreach (var x in v.Recent.Select(r => $"{r.Profile} · {r.Model}").Distinct().Order()) { <option value="@x">@x</option> }</select>
+                <select aria-label="@UiText.Tr("Result")" @bind="fResult" @bind:after="() => page = 1"><option value="">@UiText.Tr("Any result")</option><option value="ok">@UiText.Tr("Succeeded")</option><option value="failed">@UiText.Tr("Failed or refused")</option></select>
+                <span class="muted small push">@UiText.F("{0} of {1}", Calls.Count, v.Recent.Count)</span>
+            </div>
+            <div class="table-scroll">
+                <table class="data compact">
+                    <thead><tr><th>@UiText.Tr("When")</th><th>@UiText.Tr("User")</th><th>@UiText.Tr("Purpose")</th><th>@UiText.Tr("Connection · model")</th><th class="right">@UiText.Tr("Calls")</th><th class="right">@UiText.Tr("In")</th><th class="right">@UiText.Tr("Out")</th><th class="right">ms</th><th>@UiText.Tr("Redacted")</th><th>@UiText.Tr("Result")</th></tr></thead>
+                    <tbody>
+                        @foreach (var u in Pager.Slice(Calls, Math.Min(page, Math.Max(1, (Calls.Count + size - 1) / size)), size))
+                        {
+                            <tr>
+                                <td class="small nowrap">@Clock.Format(u.At, "dd MMM HH:mm:ss")</td><td class="small">@u.User</td>
+                                <td class="small">@if (u.RunId is { } rid) { <a href="/runs/@rid">@u.Purpose</a> } else { @u.Purpose }</td>
+                                <td class="small">@u.Profile · @u.Model</td><td class="right">@u.Calls</td>
+                                <td class="right">@u.InputTokens.ToString("N0")@(u.Estimated ? "~" : "")</td><td class="right">@u.OutputTokens.ToString("N0")@(u.Estimated ? "~" : "")</td>
+                                <td class="right">@u.Milliseconds.ToString("N0")</td><td class="right">@(u.Redactions > 0 ? u.Redactions.ToString() : "")</td>
+                                <td class="small">@if (u.Ok) { <span class="ok-text">ok</span> } else { <span class="bad-text clamp-2" title="@u.Error">@u.Error</span> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <Pager Total="Calls.Count" Page="@Math.Min(page, Math.Max(1, (Calls.Count + size - 1) / size))" PageChanged="p => page = p" Size="size" SizeChanged_="n => size = n" />
+            <p class="muted small">~ = estimated (about 4 characters per token) where the provider did not report tokens. Pipeline runs on agents are recorded once per run.</p>
+        }
+    </section>
+}
+
+@code {
+    static string Money(decimal m) => m == 0 ? "0" : m < 0.01m ? m.ToString("0.####") : m.ToString("N2");
+    int days = 30;
+    string fUser = "", fPurpose = "", fModel = "", fResult = "";
+    int page = 1, size = 25;
+    List<LlmUsage> Calls => (view?.Recent ?? []).Where(u =>
+        (fUser == "" || u.User == fUser) && (fPurpose == "" || u.Purpose == fPurpose) && (fModel == "" || $"{u.Profile} · {u.Model}" == fModel)
+        && (fResult == "" || (fResult == "ok") == u.Ok)).ToList();
+    UsageView? view;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    async Task Load() => await Run(async () => view = await Usage.SummaryAsync(days));
+
+    static string Compact(long n) => n >= 1_000_000 ? $"{n / 1e6:0.##}M" : n >= 10_000 ? $"{n / 1e3:0.#}k" : n.ToString("N0");
+
+    static object DayChart(UsageView v) => new
+    {
+        grid = new { left = 60, right = 20, top = 30, bottom = 30 },
+        tooltip = new { trigger = "axis" },
+        legend = new { top = 0 },
+        xAxis = new { type = "category", data = v.ByDay.Select(d => d.Key[5..]).ToArray() },
+        yAxis = new { type = "value" },
+        series = new object[]
+        {
+            new { name = "Input tokens", type = "bar", stack = "t", data = v.ByDay.Select(d => d.InputTokens).ToArray(), itemStyle = new { color = "#4f7cff" } },
+            new { name = "Output tokens", type = "bar", stack = "t", data = v.ByDay.Select(d => d.OutputTokens).ToArray(), itemStyle = new { color = "#16a34a" } },
+        },
+    };
+}

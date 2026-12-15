@@ -1,0 +1,8 @@
+<span class="pill @Css">@UiText.Tr(Label)</span>
+@code {
+    [Parameter] public bool? Ok { get; set; }
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Kind { get; set; }
+    string Css => Kind ?? (Ok switch { true => "ok", false => "bad", _ => "muted" });
+    string Label => Text ?? (Ok switch { true => "Passed", false => "Failed", _ => "Not tested" });
+}

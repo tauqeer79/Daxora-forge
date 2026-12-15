@@ -1,0 +1,401 @@
+@page "/"
+@attribute [AllowAnonymous]
+@layout MarketingLayout
+
+<PageTitle>Daxora ETL · From raw data to trusted answers</PageTitle>
+
+<section class="lx-hero">
+    <div class="lx-grid" aria-hidden="true"></div>
+    <div class="lx-orb a" aria-hidden="true"></div><div class="lx-orb b" aria-hidden="true"></div>
+    <div class="lx-hero-in lx-center">
+        <div class="lx-copy">
+            <span class="lx-badge"><i></i> Version @Version · AI-assisted, people in control</span>
+            <h1>Turn raw data into
+                <span class="lx-rotate" aria-label="trusted warehouses, live aggregates, ML predictions and grounded answers">
+                    <span>trusted warehouses</span><span>live daily totals</span><span>ML predictions</span><span>grounded answers</span>
+                </span>
+            </h1>
+            <p>Connect any source, describe what you need in plain words, and Daxora ETL drafts the pipeline. Every step is checked, versioned and governed, so the numbers on your dashboards are numbers you can defend.</p>
+            <div class="lx-actions">
+                <AuthorizeView>
+                    <Authorized><a class="btn lx-primary" href="/projects">Open workspace →</a></Authorized>
+                    <NotAuthorized><a class="btn lx-primary" href="/login">Sign in →</a></NotAuthorized>
+                </AuthorizeView>
+                <a class="btn lx-ghost" href="#inside">See what's inside</a>
+            </div>
+            <ul class="lx-chips">
+                <li><Icon Name="lock" Size="14" /> Secrets encrypted on your servers</li>
+                <li><Icon Name="shield" Size="14" /> AI never runs SQL</li>
+                <li><Icon Name="globe" Size="14" /> On-premises or your cloud</li>
+            </ul>
+        </div>
+    </div>
+    <div class="lx-flow"><DataFlowDiagram /></div>
+</section>
+
+<section class="lx-marquee" id="integrations" aria-label="Supported sources and destinations">
+    <div class="lx-track">
+        @for (var k = 0; k < 2; k++)
+        {
+            @foreach (var s in Sources) { <span aria-hidden="@(k == 1 ? "true" : "false")">@s</span> }
+        }
+    </div>
+</section>
+
+<section class="lx-section" id="trust">
+    <div class="lx-head reveal">
+        <span class="lx-kicker">Trust</span>
+        <h2>Keep every load trustworthy, from messy source to dashboard</h2>
+        <p>Checks, clean-up and fixes run inside the pipeline, so problems are caught and explained before anyone sees a number.</p>
+    </div>
+    <div class="lx-proof">
+        <div class="lx-proof-row reveal">
+            <div class="lx-proof-copy">
+                <h3>Bad rows stop before the warehouse</h3>
+                <p>Quality rules check every row. Rows that fail are quarantined with the reason, and the load commits only when the rules pass.</p>
+            </div>
+            <div class="lx-card" aria-label="Example: a load that wrote valid rows and quarantined three">
+                <div class="lx-card-top"><Icon Name="shield" Size="16" /> <b>Only load rows with a valid emirate</b></div>
+                <div class="lx-stats">
+                    <div><b>4,812</b><span>rows written</span></div>
+                    <div><b class="warn">3</b><span>rows quarantined</span></div>
+                </div>
+                <span class="lx-pill ok"><Icon Name="check" Size="13" /> Rules verified</span>
+            </div>
+        </div>
+        <div class="lx-proof-row flip reveal">
+            <div class="lx-proof-copy">
+                <h3>Messy labels become clean columns</h3>
+                <p>Describe the result you want. AI drafts the steps and a mapping for packed labels; you review it once, and every nightly load uses it with no AI involved.</p>
+            </div>
+            <div class="lx-card" aria-label="Example: a packed label split into measure, category and weight">
+                <div class="lx-card-top"><Icon Name="sparkles" Size="16" /> <b>Describe the result</b> <span class="lx-pill soft">Mapping reviewed</span></div>
+                <div class="lx-diff">
+                    <small>Before</small>
+                    <code>Price index (100=2019) | Villas (weight 0.2601)</code>
+                    <small>After</small>
+                    <div class="lx-kv"><span>Measure <b>Price index</b></span><span>Category <b>Villas</b></span><span>Weight <b>0.2601</b></span></div>
+                </div>
+                <span class="lx-pill ok"><Icon Name="check" Size="13" /> Same rows · checks passed</span>
+            </div>
+        </div>
+        <div class="lx-proof-row reveal">
+            <div class="lx-proof-copy">
+                <h3>Failures come with a fix</h3>
+                <p>When a run fails, Daxora ETL explains why in plain words and offers the fix. Apply it, re-run, and the summary tells everyone it is green again.</p>
+            </div>
+            <div class="lx-card" aria-label="Example: a failed load with a one-click fix">
+                <div class="lx-card-top"><Icon Name="wrench" Size="16" /> <b>Nightly sales load failed</b></div>
+                <p class="lx-why">Column <code>Cust_Name</code> was renamed to <code>Customer_Name</code> in the source.</p>
+                <div class="lx-fix"><span>Map Customer_Name to Cust_Name and re-run</span><span class="lx-pill ok"><Icon Name="check" Size="13" /> Re-run passed</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="lx-section lx-alt" id="ai">
+    <div class="lx-head reveal">
+        <span class="lx-kicker">AI, with people in control</span>
+        <h2>Describe what you need. Review the draft. Run it.</h2>
+        <p>Every AI answer is a draft made of ordinary steps and approved queries, checked against your real columns before you see it.</p>
+    </div>
+    <div class="lx-demo reveal">
+        @for (var i = 0; i < Demos.Length; i++)
+        {
+            <input type="radio" name="lx-demo" id="lx-demo-@i" checked="@(i == 0)" />
+        }
+        <div class="lx-tablist">
+            @for (var i = 0; i < Demos.Length; i++) { <label for="lx-demo-@i"><Icon Name="@Demos[i].Icon" Size="16" /> @Demos[i].Name</label> }
+        </div>
+        @for (var i = 0; i < Demos.Length; i++)
+        {
+            var d = Demos[i];
+            <div class="lx-demo-panel">
+                <div class="lx-demo-copy"><h3>@d.Title</h3><p>@d.Text</p></div>
+                <div class="lx-card lx-chat">
+                    <div class="lx-ask"><Icon Name="users" Size="14" /> @d.Prompt</div>
+                    <ol>@foreach (var r in d.Result) { <li><Icon Name="check" Size="13" /> @r</li> }</ol>
+                    <span class="lx-pill soft">@d.Status</span>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="lx-section" id="uses">
+    <div class="lx-head reveal">
+        <span class="lx-kicker">Use cases</span>
+        <h2>Turn manual data work into reliable loads</h2>
+        <p>Start with the work your team repeats every week, and let Daxora ETL keep it running as sources change.</p>
+    </div>
+    <div class="lx-uses">
+        @for (var i = 0; i < Uses.Length; i++)
+        {
+            var u = Uses[i];
+            <article class="lx-use reveal" style="--d:@(i * 80)ms">
+                <div class="lx-pi" style="--c:@u.Color"><Icon Name="@u.Icon" Size="24" /></div>
+                <h3>@u.Title</h3>
+                <p>@u.Text</p>
+                <a href="@u.Link">@u.Cta →</a>
+            </article>
+        }
+    </div>
+</section>
+
+<section class="lx-section" id="inside">
+    <div class="lx-head reveal">
+        <span class="lx-kicker">One platform</span>
+        <h2>Everything from the first connection to the last answer</h2>
+        <p>Data engineering, analytics engineering, machine learning and generative AI in one governed workspace.</p>
+    </div>
+    <div class="lx-pillars">
+        @for (var i = 0; i < Pillars.Length; i++)
+        {
+            var p = Pillars[i];
+            <article class="lx-pillar reveal" style="--d:@(i * 70)ms">
+                <div class="lx-pi" style="--c:@p.Color"><Icon Name="@p.Icon" Size="26" /></div>
+                <h3>@p.Title</h3>
+                <p>@p.Text</p>
+                <ul>@foreach (var b in p.Points) { <li>@b</li> }</ul>
+            </article>
+        }
+    </div>
+</section>
+
+<section class="lx-section lx-split">
+    <div class="lx-copy2 reveal">
+        <span class="lx-kicker">Rolling aggregates</span>
+        <h2>Today stays live. Yesterday becomes final.</h2>
+        <p>Large tables are summarised by day, week and month in your warehouse. The open period is recomputed every few minutes; closed periods are written once and never touched again; the next day starts fresh, automatically.</p>
+        <ul class="lx-ticks">
+            <li>Daily, weekly (Monday, Sunday or Saturday start) and monthly grains</li>
+            <li>Only the open period is rebuilt, so refreshes stay fast on huge tables</li>
+            <li>Late data inside a look-back window is picked up before a period closes</li>
+        </ul>
+    </div>
+    <div class="lx-bars reveal" aria-label="Seven closed days and a live day that keeps growing">
+        <div class="lx-bars-top"><b>Sales by day</b><span class="lx-live"><i></i> Today · refreshing every 15 min</span></div>
+        <div class="lx-bars-chart">
+            @for (var i = 0; i < Days.Length; i++)
+            {
+                var last = i == Days.Length - 1;
+                <div class="lx-bar @(last ? "open" : "")" style="--h:@(Days[i])%;--d:@(i * 90)ms"><span></span><small>@(last ? "Today" : DayNames[i])</small></div>
+            }
+        </div>
+        <div class="lx-legend"><span><i class="closed"></i> Final</span><span><i class="open"></i> Open, recomputed</span></div>
+    </div>
+</section>
+
+<section class="lx-section lx-dark" id="how">
+    <div class="lx-head reveal">
+        <span class="lx-kicker">How it works</span>
+        <h2>From tables to a trusted warehouse in four steps</h2>
+        <p>Most of the work is automated; you review and decide.</p>
+    </div>
+    <ol class="lx-steps">
+        @for (var i = 0; i < Steps.Length; i++)
+        {
+            var s = Steps[i];
+            <li class="reveal" style="--d:@(i * 120)ms"><span class="lx-num">@(i + 1)</span><h3>@s.Title</h3><p>@s.Text</p></li>
+        }
+    </ol>
+</section>
+
+<section class="lx-section">
+    <div class="lx-head reveal">
+        <span class="lx-kicker">Feature tour</span>
+        <h2>What's inside</h2>
+        <p>Pick an area to see its features.</p>
+    </div>
+    <div class="lx-tabs reveal">
+        @for (var i = 0; i < Areas.Length; i++)
+        {
+            <input type="radio" name="lx-tab" id="lx-tab-@i" checked="@(i == 0)" />
+        }
+        <div class="lx-tablist">
+            @for (var i = 0; i < Areas.Length; i++) { <label for="lx-tab-@i"><Icon Name="@Areas[i].Icon" Size="16" /> @Areas[i].Name</label> }
+        </div>
+        @for (var i = 0; i < Areas.Length; i++)
+        {
+            <div class="lx-panel">
+                @foreach (var f in Areas[i].Features)
+                {
+                    <div class="lx-feature"><span class="lx-fi"><Icon Name="@f.Icon" Size="18" /></span><div><b>@f.Title</b><p>@f.Text</p></div></div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="lx-section lx-alt" id="rules">
+    <div class="lx-head reveal">
+        <span class="lx-kicker">Safeguards</span>
+        <h2>The rules the platform never bends</h2>
+    </div>
+    <div class="lx-guards">
+        @for (var i = 0; i < Guards.Length; i++)
+        {
+            var g = Guards[i];
+            <div class="reveal" style="--d:@(i * 60)ms"><Icon Name="@g.Icon" Size="22" /><b>@g.Title</b><span>@g.Text</span></div>
+        }
+    </div>
+</section>
+
+<section class="lx-section lx-numbers">
+    <div class="reveal"><b data-count="17">17</b><span>source and destination types</span></div>
+    <div class="reveal" style="--d:80ms"><b data-count="@StepKinds">@StepKinds</b><span>kinds of pipeline step, each can be described to AI</span></div>
+    <div class="reveal" style="--d:160ms"><b data-count="0">0</b><span>lines of SQL written and run by AI</span></div>
+    <div class="reveal" style="--d:240ms"><b data-count="100" data-suffix="%">100%</b><span>of loads versioned, checked and audited</span></div>
+</section>
+
+<section class="lx-section lx-prompts reveal">
+    <h2>What will you load first?</h2>
+    <div class="lx-prompt-list">
+        @foreach (var q in Prompts)
+        {
+            <a class="lx-prompt" href="@StartHref">@q</a>
+        }
+    </div>
+</section>
+
+<section class="lx-cta reveal">
+    <div>
+        <h2>Ready to load your first dataset?</h2>
+        <p>Sign in, pick your tables and get a working, scheduled warehouse load in minutes.</p>
+    </div>
+    <AuthorizeView>
+        <Authorized><a class="btn" href="/quick-load">Start a quick load</a></Authorized>
+        <NotAuthorized><a class="btn" href="/login">Sign in to start</a></NotAuthorized>
+    </AuthorizeView>
+</section>
+
+
+@code {
+    static readonly string Version = typeof(Home).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+        .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? "";
+    static readonly int StepKinds = Enum.GetValues<StepKind>().Length;
+
+    static readonly string[] Sources = ["SQL Server", "Oracle", "PostgreSQL", "MySQL", "ODBC", "Dremio", "Excel", "CSV", "JSON", "Parquet", "REST APIs", "OData", "Git", "OpenAI-compatible LLMs", "Azure OpenAI", "Anthropic"];
+    static readonly int[] Days = [52, 64, 58, 71, 66, 80, 74, 46];
+    static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+    sealed record Pillar(string Icon, string Color, string Title, string Text, string[] Points);
+    static readonly Pillar[] Pillars =
+    [
+        new("plug", "#0b6fd1", "Connect and load", "Databases, files and APIs through one form, with keys, types and change columns detected for you.",
+            ["Full, incremental and change-tracking loads", "Append, replace, upsert and history (SCD 2)", "Quick load: tables to a scheduled warehouse in one click"]),
+        new("sparkles", "#7c4dff", "Build without code", "Describe a pipeline, or any single step, in plain words. AI drafts it; you review the evidence and approve.",
+            ["Visual designer with live previews", "\"Describe this step\" on every no-code step", "SQL and Python steps when you need them"]),
+        new("shield", "#1f9d55", "Quality you can prove", "Rules, quarantine, drift alerts and reconciliation run before anything commits.",
+            ["All-or-nothing loads", "Freshness targets and one-click fixes", "Column-level lineage and impact"]),
+        new("sigma", "#e8710a", "Live aggregates", "Daily, weekly and monthly summaries that keep today current and freeze closed periods.",
+            ["Open period refreshed every few minutes", "Week start of your choice", "Built for very large fact tables"]),
+        new("brain", "#d6336c", "Visual machine learning", "AutoML, explanations and drift monitoring, with models scored inside pipelines.",
+            ["Linear, random forest and gradient boosting", "Feature importance and per-row explanations", "Score drift (PSI) and model health"]),
+        new("book", "#0aa2c0", "Generative AI, grounded", "Prompt studio, knowledge banks with cited answers, PII redaction and token budgets.",
+            ["OpenAI-compatible, Azure and Anthropic", "Answers only from your documents", "Usage and cost per team"]),
+    ];
+
+    bool signedIn;
+    string StartHref => signedIn ? "/quick-load" : "/login";
+    [CascadingParameter] Task<AuthenticationState>? Auth { get; set; }
+    protected override async Task OnParametersSetAsync() => signedIn = Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+
+    sealed record Demo(string Icon, string Name, string Title, string Text, string Prompt, string[] Result, string Status);
+    static readonly Demo[] Demos =
+    [
+        new("flow", "Build a pipeline", "A pipeline from a goal", "Say what the table should contain. Daxora ETL drafts the steps, rules and target, and the designer previews the real output.",
+            "Load yesterday's orders, keep paid ones, add VAT and total per branch.", ["Filter: status is Paid", "Derive: VAT = 5% of amount", "Aggregate: total per branch and day", "Rule: amount is never negative"], "Draft · 4 steps, all checked"),
+        new("sparkles", "Describe the result", "The result you want, from messy files", "Upload a sample of the wanted output or describe it. Labels are mapped once, reviewed by you, and reused every night.",
+            "Join the catalogue, split BREAKDOWN into measure, categories and weight, flag partial quarters.", ["Lookup: catalogue on CODE", "Mapping: 159 labels, 3 to review", "Derive: period type, year, quarter", "Rule: warn on a new label"], "Draft · ready for review"),
+        new("search", "Ask your data", "Plain-English questions, approved answers", "People ask in their own words; answers come only from queries your team approved, with a chart.",
+            "How many golden residences were issued in 2025?", ["Matched approved question: residences by type and year", "Filter: type = Golden, year = 2025", "Chart: one number with the trend"], "Answer · from an approved query"),
+        new("brain", "Predict", "Predictions inside the warehouse", "Train and compare models visually, then score rows inside a pipeline with explanations people can read.",
+            "Which customers are likely to churn next month?", ["AutoML: 3 models compared", "Best: gradient boosting", "Score step: probability and top reasons"], "Model · ready to promote"),
+    ];
+
+    sealed record UseCase(string Icon, string Color, string Title, string Text, string Cta, string Link);
+    static readonly UseCase[] Uses =
+    [
+        new("plug", "#0b6fd1", "Keep systems in sync", "Load databases, files and business apps on a schedule, with only the changed rows each time.", "Explore loading", "#inside"),
+        new("table", "#7c4dff", "Turn spreadsheets into a warehouse", "Replace manual Excel clean-up with a reviewed, repeatable pipeline that joins and fixes the sheets for you.", "Explore Quick load", "#ai"),
+        new("bars", "#1f9d55", "Give dashboards numbers you can defend", "Quality rules, freshness targets and lineage behind every chart, so a number can be traced to its source.", "Explore safeguards", "#trust"),
+    ];
+
+    static readonly string[] Prompts =
+    [
+        "Keep the sales dashboard up to date every morning.",
+        "Turn our monthly Excel workbook into one clean table.",
+        "Sync orders from Odoo into the warehouse every hour.",
+        "Flag customers whose payments are overdue.",
+        "Recover failed nightly loads with a suggested fix.",
+        "Answer questions about residences in plain English.",
+    ];
+
+    sealed record Step(string Title, string Text);
+    static readonly Step[] Steps =
+    [
+        new("Pick tables", "Choose a database or files. Keys, types and last-modified columns are detected for you."),
+        new("Get a model", "Relationships are found with evidence; star, snowflake or one wide table is recommended, with the reasons."),
+        new("Build in one click", "Pipelines, quality rules, deployment, run order and schedule are created together."),
+        new("Stay on top", "Freshness, reconciliation and one-click fixes; a daily summary says what needs you."),
+    ];
+
+    sealed record Feature(string Icon, string Title, string Text);
+    sealed record Area(string Icon, string Name, Feature[] Features);
+    static readonly Area[] Areas =
+    [
+        new("flow", "Build",
+        [
+            new("zap", "Quick load", "Pick tables; get keys, incremental loads, rules, deployment and schedule in one click."),
+            new("boxes", "Recommended models", "Facts and dimensions from evidence; star, snowflake or one wide table with reasons."),
+            new("shuffle", "Transform steps", "Filters, calculations, lookups, aggregates, pivots, windows, unions and more."),
+            new("code", "SQL, Python and notebooks", "Code steps with a shared code library and sandboxed Python."),
+            new("layers", "History (SCD 2)", "Every version of changing rows with valid-from and valid-to."),
+            new("sigma", "Rolling aggregates", "Day, week and month tables with a live open period."),
+        ]),
+        new("activity", "Operate",
+        [
+            new("flow", "Scenarios", "Pipelines in dependency order with conditions, schedules and one e-mail at the end."),
+            new("clock", "Freshness", "Every table against its target; stale data alerts once and shows on one board."),
+            new("wrench", "One-click fixes", "Common failures come with a fix you can apply and re-run immediately."),
+            new("rocket", "Releases", "Versions, approvals, rollbacks and remote agents close to the data."),
+            new("bell", "Needs attention", "One list and a daily summary: failures, stale tables, approvals."),
+            new("lineage", "Lineage and impact", "Column-level lineage and what breaks before you change a table."),
+        ]),
+        new("brain", "ML and AI",
+        [
+            new("flask", "Experiments and AutoML", "Train, compare and promote models with clear metrics."),
+            new("trend", "Predictions in pipelines", "Scores, probabilities and explanations load as warehouse columns."),
+            new("drift", "Model monitoring", "Input drift and score drift with alerts when a model goes stale."),
+            new("sparkles", "AI enrich", "Sentiment, categories, summaries and extracted fields as columns."),
+            new("book", "Knowledge banks", "Ask your documents; answers cite numbered passages or say they can't."),
+            new("search", "Ask your data", "Plain-English questions answered only by approved queries, with charts."),
+        ]),
+        new("users", "Collaborate",
+        [
+            new("merge", "Git per project", "Commit, push, pull and branch designs with any HTTPS Git service."),
+            new("bell", "Discussions and inbox", "Comment on any pipeline, model or bank and mention colleagues."),
+            new("layers", "Plugins", "Install step templates and Python modules your team shares."),
+            new("folder", "Projects", "Group work by team; focus lists and permissions per project."),
+        ]),
+        new("shield", "Govern",
+        [
+            new("users", "Users and roles", "Local accounts or single sign-on, with role-based permissions."),
+            new("lock", "Sensitive columns", "Masked for everyone except people allowed to see them."),
+            new("list", "Audit trail", "Every deploy, run, approval and setting change is recorded."),
+            new("globe", "Organisation settings", "Name, logo, regional defaults and the sign-in notice."),
+            new("cpu", "Multi-tenant hosting", "One installation can serve several organisations."),
+        ]),
+    ];
+
+    static readonly Feature[] Guards =
+    [
+        new("x", "AI never runs SQL", "AI drafts designs, labels text and routes questions to approved queries. Every query that runs was written and approved by people."),
+        new("search", "Evidence before AI", "Profiles, value overlap and row counts come first; AI suggestions sit next to the evidence and can be rejected."),
+        new("lock", "Secrets stay with you", "Passwords and keys are encrypted on your servers and never sent to the browser or the AI."),
+        new("check", "All-or-nothing loads", "Each load is one transaction, checked by rules and reconciliation before it commits."),
+        new("file", "Versioned and audited", "Every design compiles into a checksummed version; every deploy and run is in the audit trail."),
+        new("users", "Four eyes when it matters", "Deploys to QA and Production can require a second person's approval."),
+    ];
+}

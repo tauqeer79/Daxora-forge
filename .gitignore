@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+*.user
+src/DataEngineering.Web/App_Data/
+
+# Local exports, IDE state, sync metadata and generated runtime data.
+/_backup*/
+/_DaxoraETL*.zip
+/.claude-sync/
+/.pc-manifest.txt
+**/logs/
+**/appsettings.Local.json
+*.pfx
+*.p12
+.env

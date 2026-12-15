@@ -1,0 +1,127 @@
+@page "/diagnostics"
+@inherits AppPage
+@inject DiagnosticsService DiagnosticsRunner
+@inject DisplayClock Clock
+@inject IJSRuntime JS
+
+<PageTitle>Diagnostics · Daxora ETL</PageTitle>
+<PageHeader Title="Diagnostics" Subtitle="Live checks of the metadata store, encryption, every enabled connection, the LLM and SMTP.">
+    @if (canRun) { <button class="btn primary" disabled="@Busy" @onclick="RunChecks">@(Busy ? "Running checks…" : "Run environment test")</button> }
+    @if (report is not null) { <button class="btn" @onclick="Download">Download report</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" />
+
+@if (!canRun)
+{
+    <p class="muted">Your role cannot run diagnostics.</p>
+}
+else if (report is null)
+{
+    <section class="panel"><p class="muted">Run the environment test to check each component. Connection checks contact the real systems and update each connection's last test result.</p></section>
+}
+else
+{
+    <div class="kpis">
+        <div class="kpi"><span>Healthy</span><b class="ok-text">@Count(CheckStatus.Healthy)</b></div>
+        <div class="kpi @(Count(CheckStatus.Failed) > 0 ? "kpi-bad" : "")"><span>Failed</span><b>@Count(CheckStatus.Failed)</b></div>
+        <div class="kpi"><span>Not configured</span><b>@Count(CheckStatus.NotConfigured)</b></div>
+        <div class="kpi"><span>Run ID</span><b class="mono">@report.CorrelationId</b><small>@Clock.Format(report.GeneratedAt, "yyyy-MM-dd HH:mm:ss") @Clock.Zone</small></div>
+    </div>
+
+    var problems = report.Checks.Where(c => c.Status is CheckStatus.Failed or CheckStatus.Warning).ToList();
+    <section class="panel">
+        <div class="panel-head">
+            <h2>@(problems.Count == 0 ? UiText.Tr("Everything checked is working") : UiText.F("{0} thing(s) need a look", problems.Count))</h2>
+            <label class="check small"><input type="checkbox" @bind="showAll" /> @UiText.Tr("Show all checks")</label>
+        </div>
+        <table class="data">
+            <thead><tr><th>@UiText.Tr("Area")</th><th>@UiText.Tr("Check")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Detail")</th><th class="right">@UiText.Tr("What to do")</th></tr></thead>
+            <tbody>
+                @foreach (var c in (showAll ? report.Checks : problems).OrderBy(c => c.Status == CheckStatus.Failed ? 0 : c.Status == CheckStatus.Warning ? 1 : 2))
+                {
+                    <tr><td class="small muted">@c.Category</td><td><b>@c.Name</b></td><td><StatusPill Kind="@Css(c.Status)" Text="@Label(c.Status)" /></td><td class="small">@c.Message</td>
+                        <td class="right nowrap">@if (Fix(c) is { } f) { <a class="btn small" href="@f.Href">@UiText.Tr(f.Label)</a> }</td></tr>
+                }
+            </tbody>
+        </table>
+        @if (problems.Count == 0 && !showAll) { <p class="muted small">@UiText.F("{0} checks passed. Tick “Show all checks” to see them.", report.Checks.Count)</p> }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>@UiText.Tr("Recent errors")</h2><span class="muted small">@UiText.Tr("From the audit trail; click a row for the full message.")</span></div>
+        @if (report.RecentFailures.Count == 0) { <p class="muted">No failed actions in the audit trail.</p> }
+        else
+        {
+            <table class="data compact">
+                <thead><tr><th>@UiText.Tr("When")</th><th>@UiText.Tr("What")</th><th>@UiText.Tr("Error")</th></tr></thead>
+                <tbody>
+                    @foreach (var e in Pager.Slice(report.RecentFailures.ToList(), page, 10))
+                    {
+                        var ee = e;
+                        var open = openRef == ee.CorrelationId + ee.At.Ticks;
+                        <tr style="cursor:pointer" @onclick="() => openRef = open ? null : ee.CorrelationId + ee.At.Ticks">
+                            <td class="nowrap small">@Clock.Format(ee.At, "dd MMM HH:mm")</td>
+                            <td class="small"><b>@ee.Target</b><div class="muted">@ee.Action · @ee.Actor</div></td>
+                            <td class="small">@(open ? ee.Details : Short(ee.Details))@if (open) { <div class="muted mono">ref @ee.CorrelationId</div> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <Pager Total="report.RecentFailures.Count" Page="page" PageChanged="p => page = p" Size="10" />
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    DiagnosticReport? report;
+    bool canRun, showAll;
+    int page = 1;
+    string? openRef;
+    /// <summary>The message with run ids and repeated wording left out, so the row stays one line.</summary>
+    static string Short(string d)
+    {
+        var x = System.Text.RegularExpressions.Regex.Replace(d ?? "", @"^run [0-9a-f]{32}\s*", "");
+        var i = x.IndexOf("Exception: ", StringComparison.Ordinal);
+        if (i >= 0) x = x[(i + 11)..];
+        return x.Length > 110 ? x[..110] + "…" : x;
+    }
+    static (string Label, string Href)? Fix(CheckResult c) => c.Status is CheckStatus.Healthy ? null : c.Category switch
+    {
+        "Connections" => ("Open Data Sources", "/data-sources"),
+        "Runtime" when c.Name.StartsWith("Agent") => ("Runtime Settings", "/admin/runtime"),
+        "Runtime" => ("Open Runs", "/runs?status=Failed"),
+        "Services" when c.Name == "SMTP" => ("Email Settings", "/admin/email"),
+        "Services" when c.Name.Contains("LLM") => ("LLM Settings", "/admin/llm"),
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null) canRun = (await AuthState).User.Can(Permission.RunDiagnostics);
+    }
+
+    async Task RunChecks() => await Run(async () => report = await DiagnosticsRunner.RunAsync());
+
+    int Count(CheckStatus s) => report?.Checks.Count(c => c.Status == s) ?? 0;
+
+    async Task Download()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+        });
+        await JS.InvokeVoidAsync("bide.download", $"diagnostics-{report!.CorrelationId}.json", "application/json", json);
+    }
+
+    static string Css(CheckStatus s) => s switch { CheckStatus.Healthy => "ok", CheckStatus.Failed => "bad", CheckStatus.Warning => "warn", _ => "muted" };
+
+    static string Label(CheckStatus s) => s switch
+    {
+        CheckStatus.NotConfigured => "Not configured",
+        CheckStatus.NotAvailable => "Not available",
+        _ => s.ToString()
+    };
+}

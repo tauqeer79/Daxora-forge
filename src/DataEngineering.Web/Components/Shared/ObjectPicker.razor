@@ -1,0 +1,74 @@
+@* Pick a source connection and several objects from its discovery list. *@
+@inject ConnectionAppService Connections
+
+<div class="form-grid">
+    <label>Source connection
+        <select value="@ConnectionId" @onchange="Changed">
+            <option value="@Guid.Empty">Select a source</option>
+            @foreach (var c in sources) { <option value="@c.Id">@c.Display</option> }
+        </select>
+    </label>
+    <label>Filter objects<input type="search" @bind="filter" @bind:event="oninput" placeholder="Type to filter" disabled="@(objects.Count == 0)" /></label>
+</div>
+@if (error is not null) { <Notice Text="@error" Error="true" /> }
+@if (loading) { <p class="muted">Discovering objects…</p> }
+else if (objects.Count > 0)
+{
+    <div class="pick-list">
+        <label class="check"><input type="checkbox" checked="@(Selected.Count == objects.Count)" @onchange="@(e => All((bool)e.Value!))" /> <b>Select all (@objects.Count)</b></label>
+        @foreach (var o in objects.Where(o => filter.Length == 0 || o.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)))
+        {
+            var obj = o;
+            <label class="check"><input type="checkbox" checked="@Selected.Contains(obj.Path)" @onchange="@(e => Toggle(obj.Path, (bool)e.Value!))" />
+                @obj.Path <small>@obj.Kind@(obj.RowCount is null ? "" : $" · {obj.RowCount:N0} rows")</small></label>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid ConnectionId { get; set; }
+    [Parameter] public EventCallback<Guid> ConnectionIdChanged { get; set; }
+    [Parameter] public HashSet<string> Selected { get; set; } = [];
+    [Parameter] public EventCallback SelectionChanged { get; set; }
+
+    List<ConnectionView> sources = [];
+    List<CatalogObject> objects = [];
+    string filter = "";
+    string? error;
+    bool loading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { sources = (await Connections.ListSourcesAsync()).Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList(); }
+        catch (AppException ex) { error = ex.Message; }
+    }
+
+    async Task Changed(ChangeEventArgs e)
+    {
+        ConnectionId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        Selected.Clear();
+        objects.Clear();
+        error = null;
+        await ConnectionIdChanged.InvokeAsync(ConnectionId);
+        if (ConnectionId == Guid.Empty) return;
+        loading = true;
+        try { objects = (await Connections.DiscoverAsync(ConnectionId)).Objects.ToList(); }
+        catch (AppException ex) { error = ex.Message; }
+        finally { loading = false; }
+        if (objects.Count == 1) Selected.Add(objects[0].Path);
+        await SelectionChanged.InvokeAsync();
+    }
+
+    async Task Toggle(string path, bool on)
+    {
+        if (on) Selected.Add(path); else Selected.Remove(path);
+        await SelectionChanged.InvokeAsync();
+    }
+
+    async Task All(bool on)
+    {
+        Selected.Clear();
+        if (on) foreach (var o in objects) Selected.Add(o.Path);
+        await SelectionChanged.InvokeAsync();
+    }
+}

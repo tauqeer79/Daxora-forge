@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>DataEngineering.Connectors</RootNamespace><AssemblyName>DataEngineering.Connectors</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DataEngineering.Domain\DataEngineering.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.5.1" />
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+    <!-- Loaded by reflection (DbProviderFactory / Parquet API), so the code does not bind to their compile-time surface. -->
+    <PackageReference Include="Npgsql" Version="8.0.5" />
+    <PackageReference Include="MySqlConnector" Version="2.3.7" />
+    <PackageReference Include="Snappier" Version="1.3.1" />
+    <PackageReference Include="System.Data.Odbc" Version="8.0.1" />
+    <PackageReference Include="Parquet.Net" Version="4.23.5" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <!-- Kafka and Event Hubs (Kafka endpoint); ships librdkafka for Windows and Linux. -->
+    <PackageReference Include="Confluent.Kafka" Version="2.5.3" />
+  </ItemGroup>
+</Project>

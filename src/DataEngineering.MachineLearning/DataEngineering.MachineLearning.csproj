@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure machine learning (frames, learners, AutoML, forecasting): no storage, no web. Shared by the web app (Data IQ)
+       and the Runtime agent, so training can run on an agent server. -->
+  <PropertyGroup><RootNamespace>DataEngineering.Intelligence</RootNamespace><AssemblyName>DataEngineering.MachineLearning</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Snappier" Version="1.3.1" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="automl_engine.py" LogicalName="automl_engine.py" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataEngineering.Intelligence" />
+    <InternalsVisibleTo Include="DataEngineering.Agent" />
+    <InternalsVisibleTo Include="DataEngineering.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DataEngineering.Domain\DataEngineering.Domain.csproj" />
+  </ItemGroup>
+</Project>

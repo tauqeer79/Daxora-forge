@@ -1,0 +1,406 @@
+@page "/scenarios"
+@inherits AppPage
+@implements IDisposable
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Domain.Scheduling
+@inject DataEngineering.Application.Platform.ProjectService ProjectsSvc
+@inject ScenarioAppService ScenarioSvc
+@inject PipelineAppService Pipelines
+@inject DisplayClock Clock
+
+<PageTitle>Scenarios · Daxora ETL</PageTitle>
+<PageHeader Title="Scenarios" Subtitle="Run several pipelines in order, for example customers, then orders, then the sales model. Each step can wait for the previous one to succeed or to pass its quality checks. Get one email at the end.">
+    @if (canManage && form is null && auto is null) { <button class="btn" @onclick="OpenAuto">⚙ Build run order automatically</button> <button class="btn primary" @onclick="New">+ New scenario</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (auto is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Build the run order from dependencies</h2><button class="btn ghost" @onclick="() => auto = null">Cancel</button></div>
+        <p class="small muted">A pipeline that reads another pipeline's destination table runs after it; otherwise dimensions load before facts, facts before aggregates. Each step runs if the previous one succeeded.</p>
+        <div class="inline-form small"><button class="btn small ghost" @onclick="@(() => auto.Ids = pipelines.Where(p => p.Pipeline.DeployedVersion is not null).Select(p => p.Pipeline.Id).ToHashSet())">All deployed</button>
+            <button class="btn small ghost" @onclick="@(() => auto.Ids.Clear())">None</button> <span class="muted">@auto.Ids.Count selected</span></div>
+        <div class="ql-objects">
+            @foreach (var p in pipelines)
+            {
+                var id = p.Pipeline.Id;
+                <label class="check"><input type="checkbox" checked="@auto.Ids.Contains(id)" @onchange="@(e => { if ((bool)e.Value!) auto.Ids.Add(id); else auto.Ids.Remove(id); })" /> @p.Pipeline.Name <small class="muted">@p.Pipeline.Target.Table</small></label>
+            }
+        </div>
+        <div class="form-grid">
+            <label>Name<input @bind="auto.Name" /></label>
+            <label>Start<select @bind="auto.When"><option value="nightly">Nightly</option><option value="manual">Only when I click Run</option></select></label>
+            @if (auto.When == "nightly") { <label>At<input type="time" @bind="auto.At" /></label> }
+            <label class="check"><input type="checkbox" @bind="auto.Replace" /> Turn off these pipelines' own schedules (so nothing runs twice)</label>
+        </div>
+        <div class="actions"><button class="btn primary" disabled="@(Busy || auto.Ids.Count == 0)" @onclick="BuildAuto">Build scenario</button></div>
+        @foreach (var n in auto.Notes) { <p class="small muted">@n</p> }
+    </section>
+}
+
+@if (form is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>@(form.Id is null ? "New scenario" : "Edit scenario")</h2><button class="btn ghost" @onclick="() => form = null">Cancel</button></div>
+        <div class="form-grid">
+            <label>Name<input @bind="form.Name" placeholder="Nightly sales refresh" /></label>
+            <label>Description<input @bind="form.Description" placeholder="Optional" /></label>
+        </div>
+
+        <b class="small">Steps (run top to bottom)</b>
+        <ol class="scenario-steps">
+            @for (var i = 0; i < form.Steps.Count; i++)
+            {
+                var ix = i;
+                var st = form.Steps[ix];
+                <li>
+                    @if (ix > 0)
+                    {
+                        <select aria-label="@UiText.Tr("Run when")" class="cond" value="@st.Condition" @onchange="@(e => st.Condition = Enum.Parse<ScenarioCondition>(e.Value!.ToString()!))">
+                            <option value="@ScenarioCondition.AfterSuccess">↓ if the previous step succeeded</option>
+                            <option value="@ScenarioCondition.AfterCleanQuality">↓ if it succeeded and passed every quality rule</option>
+                            <option value="@ScenarioCondition.Always">↓ always (even if it failed)</option>
+                        </select>
+                    }
+                    <div class="inline-form">
+                        <span class="step-no">@(ix + 1)</span>
+                        <select aria-label="@UiText.Tr("Pipeline")" value="@st.PipelineId" @onchange="@(e => st.PipelineId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty)">
+                            <option value="@Guid.Empty">Choose a pipeline</option>
+                            @foreach (var p in pipelines) { <option value="@p.Pipeline.Id">@p.Pipeline.Name @(p.Pipeline.DeployedVersion is { } d ? $"(deployed v{d})" : "(not deployed)")</option> }
+                        </select>
+                        <button class="btn small ghost" title="Move up" disabled="@(ix == 0)" @onclick="() => Move(ix, -1)">↑</button>
+                        <button class="btn small ghost" title="Move down" disabled="@(ix == form.Steps.Count - 1)" @onclick="() => Move(ix, 1)">↓</button>
+                        <button class="btn small ghost" title="Remove" @onclick="() => form.Steps.RemoveAt(ix)">✕</button>
+                    </div>
+                </li>
+            }
+        </ol>
+        <button class="btn small" disabled="@(form.Steps.Count >= ScenarioAppService.MaxSteps)" @onclick="@(() => form.Steps.Add(new ScenarioStep()))">+ Add pipeline</button>
+
+        <div class="form-grid" style="margin-top:1rem">
+            <label>Start
+                <select @bind="preset" @bind:after="ApplyPreset">
+                    <option value="manual">Only when I click Run</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekdays">Weekdays (Mon–Fri)</option>
+                    <option value="sunthu">Sun–Thu</option>
+                    <option value="hourly">Hourly</option>
+                    <option value="custom">Custom (cron)</option>
+                </select>
+            </label>
+            @if (preset is "daily" or "weekdays" or "sunthu") { <label>At (HH:mm)<input type="time" @bind="time" @bind:after="ApplyPreset" /></label> }
+            @if (preset == "hourly") { <label>Minute past the hour<input type="number" min="0" max="59" @bind="minute" @bind:after="ApplyPreset" /></label> }
+            @if (preset != "manual")
+            {
+                <label>Cron <small>minute hour day month weekday</small><input class="mono" @bind="form.Cron" @bind:after="Refresh" disabled="@(preset != "custom")" /></label>
+                <label>Time zone<select @bind="form.TimeZone" @bind:after="Refresh">@foreach (var z in zones) { <option value="@z">@z</option> }</select></label>
+            }
+            <label>Email me
+                <select @bind="form.Alert">
+                    <option value="@ScenarioAlert.OnFailure">When it fails</option>
+                    <option value="@ScenarioAlert.Always">Every time it ends</option>
+                    <option value="@ScenarioAlert.Never">Never</option>
+                </select>
+            </label>
+            <label>Extra recipients<input @bind="form.Recipients" placeholder="ops@company.com, bi@company.com" /></label>
+            <label class="check"><input type="checkbox" @bind="form.Enabled" /> Enabled</label>
+        </div>
+        @if (preset != "manual")
+        {
+            <div class="preview-times small">
+                @if (previewError is not null) { <span class="bad-text">@previewError</span> }
+                else { <b>@Cron.Describe(form.Cron)</b><span>· next starts:</span> @foreach (var t in preview) { <span class="chip">@Clock.Format(t)</span> } }
+            </div>
+        }
+        <p class="small muted">Scheduled starts run each pipeline's deployed version. Run now in Development runs the latest saved version. Email uses Admin › Email Settings.</p>
+        <div class="actions">
+            <button class="btn primary" disabled="@(Busy || form.Steps.Count == 0 || form.Steps.Any(s => s.PipelineId == Guid.Empty) || (preset != "manual" && previewError is not null))" @onclick="Save">Save scenario</button>
+        </div>
+    </section>
+}
+
+@if (items.Count == 0 && form is null && !Ready) { <Loading /> }
+@if (items.Count == 0 && form is null && Ready)
+{
+    <EmptyState Icon="flow" Title="No scenarios yet" Text="Chain pipelines that depend on each other: load dimensions first, then facts, then refresh models. Steps run one after another and stop when one fails.">
+        @if (canManage) { <button class="btn primary" @onclick="New">+ New scenario</button> }
+    </EmptyState>
+}
+
+@if (items.Count > 0)
+{
+    <section class="panel">
+        <div class="toolbar">
+            <input type="search" placeholder="@UiText.Tr("Search scenarios or their pipelines")" @bind="search" @bind:event="oninput" />
+            <select aria-label="@UiText.Tr("Status")" @bind="statusFilter">
+                <option value="">@UiText.Tr("All")</option>
+                <option value="failed">@UiText.Tr("Last run failed")</option>
+                <option value="running">@UiText.Tr("Running")</option>
+                <option value="ok">@UiText.Tr("Last run succeeded")</option>
+                <option value="never">@UiText.Tr("Never run")</option>
+                <option value="scheduled">@UiText.Tr("Scheduled")</option>
+                <option value="manual">@UiText.Tr("On demand only")</option>
+                <option value="disabled">@UiText.Tr("Disabled")</option>
+            </select>
+            @if (projects.Count > 0)
+            {
+                <select aria-label="@UiText.Tr("Project")" @bind="projectFilter">
+                    <option value="">@UiText.Tr("All projects")</option>
+                    @foreach (var pr in projects.Values.OrderBy(x => x.Name)) { <option value="@pr.Id">@pr.Name</option> }
+                    <option value="none">@UiText.Tr("Shared (no project)")</option>
+                </select>
+            }
+            <span class="muted small push">@UiText.F("{0} of {1}", Shown.Count, items.Count)</span>
+        </div>
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th></th><th>@UiText.Tr("Scenario")</th><th>@UiText.Tr("Project")</th><th class="right">@UiText.Tr("Steps")</th><th>@UiText.Tr("Schedule")</th><th>@UiText.Tr("Next run")</th><th>@UiText.Tr("Last run")</th><th class="right">@UiText.Tr("Actions")</th></tr></thead>
+            <tbody>
+            @foreach (var s in Pager.Slice(Shown, Math.Min(page, Math.Max(1, (Shown.Count + size - 1) / size)), size))
+            {
+                var sc = s;
+                var open = expanded.Contains(sc.Id) || sc.LastStatus == ScenarioStatus.Running;
+                <tr>
+                    <td><button class="btn small ghost" aria-expanded="@(open ? "true" : "false")" title="@UiText.Tr("Show steps and recent runs")" @onclick="() => { if (!expanded.Add(sc.Id)) expanded.Remove(sc.Id); }">@(open ? "▾" : "▸")</button></td>
+                    <td><b>@sc.Name</b>@if (sc.Description.Length > 0) { <div class="muted small">@sc.Description</div> }</td>
+                    <td class="small">@(sc.ProjectId is { } pid && projects.TryGetValue(pid, out var pj) ? pj.Name : UiText.Tr("Shared"))</td>
+                    <td class="right">@sc.Steps.Count</td>
+                    <td class="small">@(sc.Cron.Length == 0 ? UiText.Tr("On demand") : $"{Cron.Describe(sc.Cron)} ({sc.TimeZone})")@(sc.Enabled ? "" : " · " + UiText.Tr("disabled"))</td>
+                    <td class="small nowrap">@(sc.Cron.Length > 0 && sc.Enabled ? Clock.Format(sc.NextRunAt) : "—")</td>
+                    <td>@Pill(sc)</td>
+                    <td class="right nowrap">
+                @if (sc.LastStatus == ScenarioStatus.Running)
+                {
+                    <button class="btn small" disabled="@(!canRun || Busy)" @onclick="() => Stop(sc)">■ Stop</button>
+                }
+                else
+                {
+                    <button class="btn small primary" disabled="@(!canRun || Busy)" title="@(canRun ? "" : "Your role cannot run pipelines")" @onclick="() => RunNow(sc)">▶ Run now</button>
+                }
+                @if (canManage)
+                {
+                    <button class="btn small" disabled="@(sc.LastStatus == ScenarioStatus.Running)" title="@(sc.LastStatus == ScenarioStatus.Running ? "Stop it first" : "")" @onclick="() => Edit(sc)">Edit</button>
+                    @if (confirmDelete == sc.Id) { <button class="btn small danger" @onclick="() => Delete(sc)">Confirm delete</button> }
+                    else { <button class="btn small ghost" disabled="@(sc.LastStatus == ScenarioStatus.Running)" @onclick="() => confirmDelete = sc.Id">Delete</button> }
+                }
+                    </td>
+                </tr>
+                @if (open)
+                {
+                    <tr class="sc-detail"><td></td><td colspan="7">
+        @if (sc.Description.Length > 0) { <p class="muted small">@sc.Description</p> }
+        <div class="scenario-flow">
+            @for (var i = 0; i < sc.Steps.Count; i++)
+            {
+                var st = sc.Steps[i];
+                var cls = sc.LastStatus == ScenarioStatus.Running && sc.CurrentStep == i ? "active" : sc.LastStatus == ScenarioStatus.Running && i < sc.CurrentStep ? "done" : "";
+                @if (i > 0) { <span class="arrow" title="@CondText(st.Condition)">@CondShort(st.Condition)</span> }
+                <a class="fnode @cls" href="/pipelines/@st.PipelineId"><b>@(i + 1). @st.PipelineName</b></a>
+            }
+        </div>
+        <p class="small muted">
+            @(sc.Cron.Length == 0 ? "Starts only on demand." : $"{Cron.Describe(sc.Cron)} ({sc.TimeZone})" + (sc.Enabled ? $" · next {Clock.Format(sc.NextRunAt)}" : " · disabled"))
+            · Email: @(sc.Alert switch { ScenarioAlert.Always => "every time", ScenarioAlert.OnFailure => "on failure", _ => "off" })
+        </p>
+        @{ var execs = (sc.Current is null ? Enumerable.Empty<ScenarioExecution>() : [sc.Current]).Concat(sc.History).Take(5).ToList(); }
+        @if (execs.Count > 0)
+        {
+            <details open="@(sc.LastStatus == ScenarioStatus.Running)">
+                <summary class="small">Recent runs</summary>
+                <table class="data">
+                    <thead><tr><th>Started</th><th>Trigger</th><th>Result</th><th>Steps</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in execs)
+                        {
+                            <tr>
+                                <td class="nowrap">@Clock.Format(e.StartedAt)</td>
+                                <td class="small">@e.Trigger</td>
+                                <td><StatusPill Kind="@Kind(e.Status)" Text="@e.Status.ToString()" /></td>
+                                <td class="small">
+                                    @foreach (var r in e.Steps)
+                                    {
+                                        <div>@if (r.Index > 0) { <b>@r.Index. @r.Pipeline</b><text>: </text> }@r.Outcome
+                                            @if (r.RunId is { } rid) { <text> · </text><a href="/runs/@rid">run</a> }</div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </details>
+        }
+                    </td></tr>
+                }
+            }
+            </tbody>
+        </table></div>
+        @if (Shown.Count == 0) { <p class="muted small">@UiText.Tr("Nothing matches your search.")</p> }
+        <Pager Total="Shown.Count" Page="@Math.Min(page, Math.Max(1, (Shown.Count + size - 1) / size))" PageChanged="p => page = p" Size="size" SizeChanged_="n => size = n" />
+    </section>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<Scenario> items = [];
+    string search = "", statusFilter = "", projectFilter = "";
+    readonly HashSet<Guid> expanded = [];
+    int page = 1, size = 25;
+    Dictionary<Guid, Project> projects = [];
+    List<Scenario> Shown => items.Where(sc =>
+        (search.Trim().Length == 0 || sc.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || sc.Description.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
+            || sc.Steps.Any(st => st.PipelineName.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)))
+        && (statusFilter switch
+        {
+            "failed" => sc.LastStatus == ScenarioStatus.Failed,
+            "running" => sc.LastStatus == ScenarioStatus.Running,
+            "ok" => sc.LastStatus == ScenarioStatus.Succeeded,
+            "never" => sc.History.Count == 0 && sc.Current is null,
+            "scheduled" => sc.Cron.Length > 0 && sc.Enabled,
+            "manual" => sc.Cron.Length == 0,
+            "disabled" => !sc.Enabled,
+            _ => true,
+        })
+        && (projectFilter == "" || (projectFilter == "none" ? sc.ProjectId is null : sc.ProjectId?.ToString() == projectFilter)))
+        .OrderBy(sc => sc.Name).ToList();
+    List<PipelineSummary> pipelines = [];
+    List<string> zones = [];
+    bool canManage, canRun;
+    Guid? confirmDelete;
+    System.Threading.Timer? timer;
+
+    sealed class Form
+    {
+        public Guid? Id; public string Name = ""; public string Description = ""; public List<ScenarioStep> Steps = [];
+        public string Cron = ""; public string TimeZone = "Asia/Dubai"; public bool Enabled = true; public ScenarioAlert Alert = ScenarioAlert.OnFailure; public string Recipients = "";
+    }
+    Form? form;
+    string preset = "manual";
+    TimeOnly time = new(2, 0);
+    int minute;
+    IReadOnlyList<DateTimeOffset> preview = [];
+    string? previewError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r)
+        {
+            canManage = RolePermissions.Has(r, Permission.ManageSchedules);
+            canRun = RolePermissions.Has(r, Permission.RunPipelines);
+        }
+        zones = TimeZoneInfo.GetSystemTimeZones().Select(z => z.Id).Order().ToList();
+        await Load();
+        // Running scenarios advance on the server every ~20 s; refresh the view while one is running.
+        timer = new System.Threading.Timer(async _ =>
+        {
+            if (form is not null || !items.Any(i => i.LastStatus == ScenarioStatus.Running)) return;
+            try { items = (await ScenarioSvc.ListAsync()).ToList(); await InvokeAsync(StateHasChanged); } catch { /* next tick */ }
+        }, null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+    }
+
+    public void Dispose() => timer?.Dispose();
+
+    async Task Load() => await Run(async () =>
+    {
+        items = (await ScenarioSvc.ListAsync()).ToList();
+        try { projects = (await ProjectsSvc.VisibleAsync()).ToDictionary(x => x.Id); } catch (AppException) { }
+        pipelines = (await Pipelines.ListAsync()).ToList();
+    });
+
+    sealed class AutoForm { public HashSet<Guid> Ids = []; public string Name = "Warehouse load"; public string When = "nightly"; public TimeOnly At = new(2, 0); public bool Replace = true; public List<string> Notes = []; }
+    AutoForm? auto;
+
+    void OpenAuto() => auto = new AutoForm { Ids = pipelines.Where(p => p.Pipeline.DeployedVersion is not null).Select(p => p.Pipeline.Id).ToHashSet() };
+
+    async Task BuildAuto()
+    {
+        var a = auto!;
+        if (await Run(async () =>
+        {
+            var (sc, notes) = await ScenarioSvc.BuildFromDependenciesAsync(a.Name, a.Ids.ToList(), a.When == "nightly" ? $"{a.At.Minute} {a.At.Hour} * * *" : "", Clock.Zone, a.Replace);
+            a.Notes = notes.ToList();
+            Ok($"Scenario '{sc.Name}' built with {sc.Steps.Count} step(s): {string.Join(" → ", sc.Steps.Select(x => x.PipelineName))}.");
+        }))
+        { var m = Message; var keep = a.Notes; auto = null; await Load(); Ok(m!); if (keep.Count > 0) Ok(m + " " + string.Join(" ", keep)); }
+    }
+
+    void New()
+    {
+        form = new Form { TimeZone = Clock.Zone, Steps = [new ScenarioStep()] };
+        preset = "manual";
+        ApplyPreset();
+    }
+
+    void Edit(Scenario s)
+    {
+        form = new Form
+        {
+            Id = s.Id, Name = s.Name, Description = s.Description, Cron = s.Cron, TimeZone = s.TimeZone, Enabled = s.Enabled, Alert = s.Alert, Recipients = s.AlertRecipients,
+            Steps = s.Steps.Select(x => new ScenarioStep { PipelineId = x.PipelineId, PipelineName = x.PipelineName, Condition = x.Condition }).ToList()
+        };
+        preset = s.Cron.Length == 0 ? "manual" : "custom";
+        Refresh();
+    }
+
+    void Move(int i, int d)
+    {
+        var j = i + d;
+        (form!.Steps[i], form.Steps[j]) = (form.Steps[j], form.Steps[i]);
+    }
+
+    void ApplyPreset()
+    {
+        if (form is null) return;
+        form.Cron = preset switch
+        {
+            "manual" => "",
+            "daily" => $"{time.Minute} {time.Hour} * * *",
+            "weekdays" => $"{time.Minute} {time.Hour} * * 1-5",
+            "sunthu" => $"{time.Minute} {time.Hour} * * 0-4",
+            "hourly" => $"{Math.Clamp(minute, 0, 59)} * * * *",
+            _ => form.Cron.Length == 0 ? "0 2 * * *" : form.Cron,
+        };
+        Refresh();
+    }
+
+    void Refresh()
+    {
+        if (form is null || form.Cron.Length == 0) { preview = []; previewError = null; return; }
+        try { preview = ScheduleAppService.Preview(form.Cron, form.TimeZone); previewError = preview.Count == 0 ? "This schedule never fires." : null; }
+        catch (AppException ex) { previewError = ex.Message; preview = []; }
+    }
+
+    async Task Save()
+    {
+        var f = form!;
+        if (await Run(() => ScenarioSvc.SaveAsync(new ScenarioInput(f.Id, f.Name, f.Description, f.Steps, f.Cron, f.TimeZone, f.Enabled, f.Alert, f.Recipients)), "Scenario saved."))
+        {
+            form = null;
+            var keep = Message;
+            await Load();
+            Ok(keep!);
+        }
+    }
+
+    async Task RunNow(Scenario s)
+    {
+        if (await Run(() => ScenarioSvc.RunNowAsync(s.Id), $"'{s.Name}' started. Steps advance automatically; this page refreshes while it runs."))
+        { var keep = Message; await Load(); Ok(keep!); }
+    }
+
+    async Task Stop(Scenario s) { await Run(() => ScenarioSvc.StopAsync(s.Id), "Scenario stopped."); await Load(); }
+
+    async Task Delete(Scenario s) { confirmDelete = null; await Run(() => ScenarioSvc.DeleteAsync(s.Id)); await Load(); }
+
+    static string Kind(ScenarioStatus s) => s switch { ScenarioStatus.Succeeded => "ok", ScenarioStatus.Failed => "bad", ScenarioStatus.Running => "info", _ => "muted" };
+
+    RenderFragment Pill(Scenario s) => s.LastStatus == ScenarioStatus.Idle ? (_ => { }) : @<StatusPill Kind="@Kind(s.LastStatus)" Text="@(s.LastStatus == ScenarioStatus.Running ? $"Running step {s.CurrentStep + 1} of {s.Steps.Count}" : $"Last: {s.LastStatus}")" />;
+
+    static string CondShort(ScenarioCondition c) => c switch { ScenarioCondition.AfterCleanQuality => "→ ✓ quality →", ScenarioCondition.Always => "→ always →", _ => "→ on success →" };
+    static string CondText(ScenarioCondition c) => c switch
+    {
+        ScenarioCondition.AfterCleanQuality => "Runs if the previous step succeeded and passed every quality rule",
+        ScenarioCondition.Always => "Runs even if the previous step failed",
+        _ => "Runs if the previous step succeeded"
+    };
+}

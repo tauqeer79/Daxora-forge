@@ -1,0 +1,178 @@
+@page "/catalog/item"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@inject SettingsAppService ClsSettings
+@inject CatalogAppService CatalogSvc
+@inject DisplayClock Clock
+
+<PageTitle>@(item?.Name ?? "Catalog") · Daxora ETL</PageTitle>
+<PageHeader Title="@(item?.Name ?? "Catalog item")" Subtitle="@(item is null ? "" : $"{item.ConnectionName} · {item.ObjectPath} ({item.ConnectorKey})")">
+    <a class="btn ghost" href="/catalog">← Catalog</a>
+    @if (item is not null && canManage)
+    {
+        <button class="btn" disabled="@Busy" @onclick="RefreshColumns" title="@UiText.Tr("Read the column list through the connector")">@UiText.Tr("Refresh columns")</button>
+        <button class="btn" disabled="@Busy" @onclick="Draft" title="@UiText.Tr("Ask the configured local LLM to draft descriptions from metadata only; you approve before anything is published")">@UiText.Tr("AI draft descriptions")</button>
+        <button class="btn primary" disabled="@Busy" @onclick="Save">@UiText.Tr("Save")</button>
+    }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (item is not null)
+{
+    @if (item.Entry is { DraftAt: { } draftAt } dr)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Draft descriptions awaiting approval")</h2><span class="small muted">@dr.DraftBy · @Clock.Format(draftAt)</span></div>
+            <p class="muted small">@UiText.Tr("Drafted by AI from column names, types and profile rates (no row values). Not published until approved; approving fills only empty column descriptions.")</p>
+            @if (!string.IsNullOrEmpty(dr.DraftDescription)) { <p><b>@UiText.Tr("Object:")</b> @dr.DraftDescription</p> }
+            <ul class="tight">@foreach (var c in dr.DraftColumns) { <li><b>@c.Name</b>: @c.Description</li> }</ul>
+            @if (canManage)
+            {
+                <button class="btn primary small" disabled="@Busy" @onclick="() => Resolve(true)">@UiText.Tr("Approve and publish")</button>
+                <button class="btn ghost small" disabled="@Busy" @onclick="() => Resolve(false)">@UiText.Tr("Discard")</button>
+            }
+        </section>
+    }
+    <div class="two-col">
+        <section class="panel">
+            <h2>@UiText.Tr("About")</h2>
+            <div class="form-grid">
+                <label>@UiText.Tr("Display name")<input @bind="edit.DisplayName" placeholder="@item.ObjectPath" disabled="@(!canManage)" /></label>
+                <label>@UiText.Tr("Owner")<input @bind="edit.Owner" placeholder="@UiText.Tr("Person or team accountable for this data")" disabled="@(!canManage)" /></label>
+                <label class="span-2">@UiText.Tr("Description")<textarea rows="3" @bind="edit.Description" placeholder="@UiText.Tr("What this data is, where it comes from, and how it should be used")" disabled="@(!canManage)"></textarea></label>
+                <label>@UiText.Tr("Classification")
+                    <select @bind="edit.Classification" disabled="@(!canManage)">@foreach (var k in Enum.GetValues<DataClassification>()) { <option value="@k">@ClassificationLabels.Label(k, clsScheme)</option> }</select>
+                </label>
+                <label>@UiText.Tr("Tags (comma separated)")<input @bind="edit.TagText" placeholder="@UiText.Tr("sales, finance, gold")" disabled="@(!canManage)" /></label>
+                <label class="check span-2"><input type="checkbox" @bind="edit.Certified" disabled="@(!canManage)" /> Certified: a trusted, documented source for reporting
+                    @if (item.Entry?.Certified == true) { <small>by @item.Entry.CertifiedBy</small> }</label>
+            </div>
+            @if (item.Entry is { } en) { <p class="muted small">Last edited by @(en.UpdatedBy.Length > 0 ? en.UpdatedBy : "—") @Clock.Format(en.UpdatedAt)@(en.LastScannedAt is { } ls ? $" · columns read {Clock.Format(ls)}" : "")</p> }
+        </section>
+
+        <section class="panel">
+            <h2>@UiText.Tr("Facts")</h2>
+            <dl class="status-list">
+                <dt>@UiText.Tr("Connection")</dt><dd>@item.ConnectionName <span class="muted small">@item.ConnectorKey</span></dd>
+                <dt>@UiText.Tr("Columns")</dt><dd>@item.Columns.Count @(item.SensitiveColumns > 0 ? $"· {item.SensitiveColumns} sensitive" : "")</dd>
+                <dt>@UiText.Tr("Profile")</dt><dd>@if (item.Profile is { } p) { <a href="/profiling/@p.Id">@Clock.Format(p.ProfiledAt, "dd MMM yyyy HH:mm")</a> <span class="muted small">@p.RowsScanned.ToString("N0") rows@(p.IsComplete ? "" : " (sample)") · @p.DuplicatePct.ToString("0.#")% duplicate rows</span> } else { <span class="muted">@UiText.Tr("Not profiled.") <a href="/profiling">@UiText.Tr("Profile it")</a> @UiText.Tr("for types, nulls and sensitivity.")</span> }</dd>
+                <dt>@UiText.Tr("Used by")</dt><dd>@if (item.UsedBy.Count == 0) { <span class="muted">@UiText.Tr("No pipeline")</span> }
+                    @foreach (var u in item.UsedBy) { <div><span class="chip">@u.Usage</span> <a href="/pipelines/@u.Pipeline.Id">@u.Pipeline.Name</a>@(u.Pipeline.DeployedVersion is { } d ? $" · deployed v{d}" : "")</div> }</dd>
+                <dt>@UiText.Tr("Freshness")</dt><dd>@if (item.Health.LastLoadedAt is { } la) { <span>@item.Freshness</span> <span class="muted small">by @item.Health.LoadedBy, @((item.Health.RowsLastLoad ?? 0).ToString("N0")) rows</span> } else { <span class="muted">@item.Freshness</span> }</dd>
+                <dt>@UiText.Tr("Quality")</dt><dd>@(item.Health.QualityScore is { } qs ? $"{qs:0.#}% of rules passed in the last load" : "no quality rules ran on the last load")</dd>
+                <dt>@UiText.Tr("Rows")</dt><dd>@(item.Health.RowCount is { } rc ? $"{rc:N0} (source metadata at last scan)" : "unknown (scan the connection)")</dd>
+                <dt>@UiText.Tr("Relationships")</dt><dd>@if (item.Health.Relationships.Count == 0) { <span class="muted">@UiText.Tr("None used by pipelines yet")</span> }
+                    @foreach (var r in item.Health.Relationships) { <div class="small">@r.Columns → <b>@r.OtherObject</b> <span class="muted">(@r.Via)</span></div> }</dd>
+                <dt>@UiText.Tr("Lineage")</dt><dd><a href="/lineage">@UiText.Tr("Column lineage")</a> @UiText.Tr("for the pipelines above")</dd>
+            </dl>
+        </section>
+    </div>
+
+    <section class="panel">
+        <h2>@UiText.Tr("Columns")</h2>
+        @if (cols.Count == 0) { <p class="muted">@UiText.Tr("No columns known yet. Use \"Refresh columns\" or profile the object.")</p> }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>@UiText.Tr("Column")</th><th>@UiText.Tr("Type")</th><th class="right">@UiText.Tr("Nulls")</th><th class="right">@UiText.Tr("Distinct")</th><th>@UiText.Tr("Sensitive")</th><th>@UiText.Tr("Description")</th><th>@UiText.Tr("Tags")</th></tr></thead>
+                <tbody>
+                    @foreach (var c in cols)
+                    {
+                        var col = c;
+                        <tr>
+                            <td><b>@col.Name</b></td>
+                            <td class="small mono">@col.Type</td>
+                            <td class="right small">@(col.NullPct is { } n ? $"{n:0.#}%" : item.Profile is not null ? "not profiled" : "—")</td>
+                            <td class="right small">@(col.Distinct?.ToString("N0") ?? "—")</td>
+                            <td>
+                                <select aria-label="@UiText.Tr("Sensitive")" value="@(col.Sensitive is null ? "" : col.Sensitive.Value ? "yes" : "no")" disabled="@(!canManage)" @onchange="e => SetSensitive(col, e.Value)">
+                                    <option value="">@(col.FromProfile ? "Yes (profiler)" : "No (profiler)")</option>
+                                    <option value="yes">@UiText.Tr("Yes")</option><option value="no">@UiText.Tr("No")</option>
+                                </select>
+                            </td>
+                            <td><input value="@col.Description" disabled="@(!canManage)" @onchange="e => col.Description = e.Value?.ToString() ?? string.Empty" /></td>
+                            <td><input value="@col.TagText" placeholder="@UiText.Tr("pii, key")" disabled="@(!canManage)" @onchange="e => col.TagText = e.Value?.ToString() ?? string.Empty" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="muted small">@UiText.Tr("Sensitive columns never have their values sent to the LLM. The profiler flags names, emails, phone and ID numbers; an explicit Yes or No here overrides it.")</p>
+        }
+    </section>
+}
+
+@code {
+    string clsScheme = "Standard";
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!first) return;
+        var sc = (await ClsSettings.BrandingAsync()).ClassificationScheme;
+        if (sc != clsScheme) { clsScheme = sc; StateHasChanged(); }
+    }
+
+    [SupplyParameterFromQuery(Name = "c")] public Guid ConnectionId { get; set; }
+    [SupplyParameterFromQuery(Name = "o")] public string? ObjectPath { get; set; }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+
+    CatalogItem? item;
+    bool canManage;
+
+    sealed class Edit
+    {
+        public string DisplayName = "", Description = "", Owner = "", TagText = "";
+        public DataClassification Classification;
+        public bool Certified;
+    }
+    sealed class ColEdit
+    {
+        public string Name = "", Type = "", Description = "", TagText = "";
+        public double? NullPct; public long? Distinct;
+        public bool? Sensitive; public bool FromProfile;
+    }
+    Edit edit = new();
+    List<ColEdit> cols = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canManage = RolePermissions.Has(r, Permission.ManageCatalog);
+        await Load();
+    }
+
+    async Task Load() => await Run(async () =>
+    {
+        item = await CatalogSvc.GetAsync(ConnectionId, ObjectPath ?? string.Empty) ?? throw new NotFoundException("This object is not in the catalog.");
+        var e = item.Entry;
+        edit = new Edit { DisplayName = e?.DisplayName ?? "", Description = e?.Description ?? "", Owner = e?.Owner ?? "", TagText = string.Join(", ", e?.Tags ?? []),
+                          Classification = e?.Classification ?? DataClassification.Unclassified, Certified = e?.Certified ?? false };
+        var explicitSensitive = (e?.Columns ?? []).ToDictionary(c => c.Name, c => c.Sensitive, StringComparer.OrdinalIgnoreCase);
+        cols = item.Columns.Select(c => new ColEdit { Name = c.Name, Type = c.Type, NullPct = c.NullPct, Distinct = c.Distinct, Description = c.Description,
+            TagText = string.Join(", ", c.Tags), FromProfile = c.SensitiveFromProfile, Sensitive = explicitSensitive.GetValueOrDefault(c.Name) }).ToList();
+    });
+
+    static void SetSensitive(ColEdit c, object? v) => c.Sensitive = v?.ToString() switch { "yes" => true, "no" => false, _ => null };
+
+    static List<string> Split(string s) => s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    async Task Save()
+    {
+        var e = new CatalogEdit(edit.DisplayName, edit.Description, edit.Owner, Split(edit.TagText), edit.Classification, edit.Certified,
+            cols.Select(c => new CatalogColumn { Name = c.Name, Description = c.Description, Tags = Split(c.TagText), Sensitive = c.Sensitive }).ToList());
+        if (await Run(() => CatalogSvc.SaveAsync(ConnectionId, ObjectPath!, e), "Saved.")) { var m = Message; await Load(); Ok(m!); }
+    }
+
+    async Task Draft()
+    {
+        if (await Run(() => CatalogSvc.DraftDescriptionsAsync(ConnectionId, ObjectPath!), "Draft ready for review.")) { var m = Message; await Load(); Ok(m!); }
+    }
+
+    async Task Resolve(bool approve)
+    {
+        if (await Run(() => CatalogSvc.ResolveDraftAsync(ConnectionId, ObjectPath!, approve), approve ? "Descriptions published." : "Draft discarded.")) { var m = Message; await Load(); Ok(m!); }
+    }
+
+    async Task RefreshColumns()
+    {
+        if (await Run(() => CatalogSvc.RefreshColumnsAsync(ConnectionId, ObjectPath!), "Columns read from the source.")) { var m = Message; await Load(); Ok(m!); }
+    }
+}

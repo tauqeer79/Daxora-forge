@@ -1,0 +1,280 @@
+@page "/admin/runtime"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject SettingsAppService Settings
+@inject DataEngineering.Application.Pipelines.AgentAppService Agents
+@inject DisplayClock Clock
+@inject NavigationManager Nav
+@inject DataEngineering.Web.Auth.AgentPackageService Packages
+@inject DataEngineering.Application.Operations.WebInstanceService WebServers
+@inject StorageInfo Storage
+
+<PageTitle>@UiText.Tr("Runtime Settings · Daxora ETL")</PageTitle>
+<PageHeader Title="Runtime Settings" Subtitle="Runtime agents, execution defaults, environment and retention." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>@UiText.Tr("Runtime agents")</h2>
+        @if (!adding) { <button class="btn primary" @onclick="StartAdd">@UiText.Tr("+ Add an agent")</button> }
+    </div>
+    <p class="muted small">@UiText.Tr("This web server includes a built-in agent, so pipelines run without installing anything. Add agents to run more pipelines at the same time, to run next to databases in other networks, or to keep Production runs on their own servers.")</p>
+    @if (adding)
+    {
+        <div class="agent-add">
+            <div class="form-grid">
+                <label>@UiText.Tr("Agent name")<input @bind="newAgentName" placeholder="etl-prod-01" /><small>@UiText.Tr("Letters, digits, dot, dash, underscore.")</small></label>
+                <label>@UiText.Tr("Runs on")
+                    <select @bind="target" @bind:after="TargetChanged">
+                        <option value="@DataEngineering.Web.Auth.AgentTarget.Windows">@UiText.Tr("Windows server (service)")</option>
+                        <option value="@DataEngineering.Web.Auth.AgentTarget.Linux">@UiText.Tr("Linux server (systemd)")</option>
+                        <option value="@DataEngineering.Web.Auth.AgentTarget.Docker">@UiText.Tr("Docker / Kubernetes")</option>
+                    </select></label>
+                <label>@UiText.Tr("Pool (optional)")<input @bind="newPool" placeholder="@UiText.Tr("any (no pool)")" /><small>@UiText.Tr("Pipelines with this runtime pool run only on agents in it.")</small></label>
+                <label>@UiText.Tr("Folder for CSV exports")<input @bind="outputRoot" /></label>
+                <label class="span-2">@UiText.Tr("Daxora ETL address the agent calls")<input @bind="controlUrl" />
+                    <small>@(UrlProblem ?? "The address users open Daxora ETL at, as seen from the agent's server (Admin › Runtime Settings › Public address sets the default).")</small></label>
+            </div>
+            <div class="actions">
+                <button class="btn primary" disabled="@(Busy || !packageOk || UrlProblem is not null)" title="@(packageOk ? "" : packageReason)" @onclick="CreateWithInstaller">@UiText.Tr("Create agent and download installer")</button>
+                <button class="btn" disabled="@Busy" @onclick="Register" title="@UiText.Tr("Register only and show the token, for a manual install")">@UiText.Tr("Create agent, show token only")</button>
+                <button class="btn ghost" @onclick="() => adding = false">@UiText.Tr("Cancel")</button>
+            </div>
+            @if (!packageOk) { <p class="small warn-text">@packageReason</p> }
+            else
+            {
+                <p class="small muted">@InstallHint The download works once, for you, within 15 minutes, and contains the agent's access token: keep it like a password and delete it after installing.</p>
+            }
+        </div>
+    }
+    @if (issuedToken is not null)
+    {
+        <div class="token-box">
+            <b>Token for @issuedFor (shown once, copy it now):</b>
+            <code>@issuedToken</code>
+            <p class="small">@UiText.Tr("Put it in the agent's") <code>appsettings.json</code> @UiText.Tr("on the server that will run it:")</p>
+            <pre>@AgentConfig</pre>
+            <p class="small">@UiText.Tr("Then start the agent:") <code>dotnet DataEngineering.Runtime.dll</code> @UiText.Tr("for a console, or install it as a Windows service:")
+            <code>sc.exe create BIDataEngineeringAgent binPath= "C:\BI\Agent\DataEngineering.Runtime.exe" start= auto</code></p>
+            <p class="small"><b>@UiText.Tr("Testing on this PC?")</b> @UiText.Tr("In the solution folder run") <code>START-LOCAL-AGENT.cmd @issuedToken</code>
+                (or in Visual Studio set <i>DataEngineering.Runtime</i> @UiText.Tr("as a second startup project and paste the token into its launch profile). Queued runs start within seconds.")</p>
+            <button class="btn small" @onclick="() => issuedToken = null">@UiText.Tr("I have copied it")</button>
+        </div>
+    }
+    @if (agents.Count == 0)
+    {
+        <p class="muted">@UiText.Tr("No agents registered. Pipelines can be designed, but runs stay queued until an agent is online.")</p>
+    }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>@UiText.Tr("Agent")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Pool")</th><th>@UiText.Tr("Host")</th><th>@UiText.Tr("Last seen")</th><th>@UiText.Tr("Token")</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var a in agents)
+                {
+                    var row = a;
+                    <tr class="@(row.IsRevoked ? "row-disabled" : "")">
+                        <td><b>@row.Name</b><div class="muted small">registered by @row.CreatedBy</div></td>
+                        <td>@if (row.IsRevoked) { <StatusPill Kind="muted" Text="Revoked" /> } else if (row.IsOnline) { <StatusPill Ok="true" Text="Online" /> } else { <StatusPill Kind="warn" Text="Offline" /> }</td>
+                        <td>@if (row.IsRevoked) { <span class="muted small">@row.Pool</span> } else {
+                            <input class="small" style="width:120px" value="@row.Pool" placeholder="@UiText.Tr("any (no pool)")" @onchange="@(e => SetPool(row, e.Value?.ToString() ?? string.Empty))" /> }</td>
+                        <td class="small">@row.Host<div class="muted">@row.Os @(row.Version.Length > 0 ? "· v" + row.Version : "")</div>@if (row.CanTrain) { <div class="muted">@UiText.Tr("Also trains Data IQ models")</div> }</td>
+                        <td class="small">@Clock.Format(row.LastSeenAt, "yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="mono small">…@row.TokenHint</td>
+                        <td class="right">@if (!row.IsRevoked) { <button class="btn small ghost" @onclick="() => Revoke(row)">@UiText.Tr("Revoke")</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p class="muted small">@UiText.Tr("Pools route runs: a pipeline with runtime pool \"production\" runs only on agents in that pool; pipelines without a pool run on any agent. Use them to keep QA and Production runtimes apart.")</p>
+    <p class="muted small">@UiText.Tr("Agents call the web app over HTTPS and never accept inbound connections. A run lease carries the connection secrets that run needs, in memory only.")</p>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>@UiText.Tr("Web servers")</h2><button class="btn small ghost" @onclick="LoadWebServers">@UiText.Tr("Refresh")</button></div>
+    @if (webServers.Count == 0) { <p class="muted small">@UiText.Tr("No web server has reported yet; this list fills within 30 seconds of start-up.")</p> }
+    else
+    {
+        <table class="data compact">
+            <thead><tr><th>@UiText.Tr("Server")</th><th>@UiText.Tr("Version")</th><th>@UiText.Tr("Started")</th><th>@UiText.Tr("Last seen")</th><th>@UiText.Tr("Scheduler")</th><th>@UiText.Tr("Same data folder")</th></tr></thead>
+            <tbody>@foreach (var w in webServers)
+            {
+                <tr><td><b>@w.Machine</b>@if (w.Id == WebServers.ThisId) { <span class="chip">@UiText.Tr("this server")</span> }<div class="muted small"><code>@w.Id</code></div></td>
+                    <td>@w.Version</td><td class="small">@Clock.Format(w.StartedAt)</td><td class="small">@Clock.Format(w.LastSeen)</td>
+                    <td>@(w.RunsScheduler ? UiText.Tr("runs it") : UiText.Tr("standby"))</td>
+                    <td>@if (w.SeesSameDataFolder is { } same) { <StatusPill Kind="@(same ? "ok" : "bad")" Text="@(same ? "Yes" : "No")" /> } else { <span class="muted">—</span> }</td></tr>
+            }</tbody>
+        </table>
+    }
+    <p class="muted small">@UiText.F("Metadata: {0}. To run several web servers behind a load balancer: use the SQL Server metadata store, point every server at one shared data folder, and turn on sticky sessions (screens keep a live connection to one server). One server runs the scheduler; another takes over within a minute if it stops.", Storage.Provider)</p>
+</section>
+
+@if (runtime is not null && application is not null)
+{
+    <div class="two-col">
+        <section class="panel">
+            <h2>@UiText.Tr("Execution defaults")</h2>
+            <div class="form-grid">
+                <label>@UiText.Tr("Batch size (rows)")<input type="number" @bind="runtime.DefaultBatchSize" /></label>
+                <label>@UiText.Tr("Max pipelines running at once (all agents)")<input type="number" min="1" max="64" @bind="runtime.MaxConcurrency" /><small>@UiText.Tr("Protects your source databases when many schedules fire together. Each agent also has its own limit (Agent:MaxParallelRuns, default 4).")</small></label>
+                <label>@UiText.Tr("Command timeout (seconds)")<input type="number" @bind="runtime.CommandTimeoutSeconds" /></label>
+                <label>@UiText.Tr("Retries per failed step")<input type="number" @bind="runtime.MaxRetries" /></label>
+                <label>@UiText.Tr("Delay between retries (seconds)")<input type="number" @bind="runtime.RetryDelaySeconds" /></label>
+            </div>
+            <h2>@UiText.Tr("Retention")</h2>
+            <div class="form-grid">
+                <label>@UiText.Tr("Run history (days)")<input type="number" @bind="runtime.RunHistoryRetentionDays" /></label>
+                <label>@UiText.Tr("Audit trail (days)")<input type="number" @bind="runtime.AuditRetentionDays" /><small>@UiText.Tr("Purged daily. Minimum 30.")</small></label>
+            </div>
+            <div class="actions"><button class="btn primary" disabled="@Busy" @onclick="SaveRuntime">@UiText.Tr("Save runtime settings")</button></div>
+        </section>
+        <section class="panel">
+            <h2>@UiText.Tr("Python steps and notebooks")</h2>
+            <label class="check"><input type="checkbox" @bind="python.Enabled" /> @UiText.Tr("Allow Python steps and Python notebook cells")</label>
+            <label class="check"><input type="checkbox" @bind="python.AdministratorsOnly" /> @UiText.Tr("Only administrators can add or change Python code")
+                <small>@UiText.Tr("Recommended. Python runs with the service account's rights; others can still run and preview code an administrator saved.")</small></label>
+            <small>@UiText.Tr("Code runs in a separate Python process on the agents (and on this server for previews and notebooks): only the modules below can be imported; eval, exec, open and double-underscore attributes are refused; network connections and files outside the step's work folder are blocked; the time limit stops it, and memory is capped (a job object on Windows, a resource limit on Linux). These guards reduce mistakes and misuse but are not a security boundary: run agents under a low-privilege account.")</small>
+            <div class="form-grid">
+                <label>@UiText.Tr("Python on this server")<input @bind="python.Executable" placeholder="@DataEngineering.Transformations.Steps.PythonOptions.DefaultExecutable" /><small>@UiText.Tr("Agents use Agent:PythonPath in their settings. Python 3.10+ with pandas.")</small></label>
+                <label>@UiText.Tr("Time limit (seconds)")<input type="number" @bind="python.TimeoutSeconds" /></label>
+                <label>@UiText.Tr("Memory limit (MB)")<input type="number" @bind="python.MaxMemoryMb" /><small>@UiText.Tr("0 = no limit.")</small></label>
+            </div>
+            <label>@UiText.Tr("Modules code may import")<input value="@string.Join(", ", python.AllowedModules)" @onchange="@(e => python.AllowedModules = (e.Value?.ToString() ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList())" />
+                <small>@UiText.Tr("Plus the lib_* modules of the Code library. Modules that reach the system, files or network (os, sys, subprocess, socket, requests…) cannot be added.")</small></label>
+            <div class="actions">
+                <button class="btn" disabled="@Busy" @onclick="TestPython">@UiText.Tr("Test on this server")</button>
+                <button class="btn primary" disabled="@Busy" @onclick="SavePython">@UiText.Tr("Save Python settings")</button>
+            </div>
+        </section>
+        <section class="panel">
+            <h2>@UiText.Tr("Environment")</h2>
+            <label>@UiText.Tr("This installation is")
+                <select @bind="application.EnvironmentName">@foreach (var e in ApplicationSettings.Environments) { <option value="@e">@e</option> }</select>
+                <small>@UiText.Tr("Shown in the header of every page and in alerts, so Production is never mistaken for QA.")</small>
+            </label>
+            <label class="check"><input type="checkbox" @bind="application.RequireDeployApproval" /> @UiText.Tr("Deploys need a second person's approval (QA and Production; rollbacks stay immediate)")</label>
+            <label>@UiText.Tr("Display time zone")
+                <select @bind="application.TimeZone">
+                    @foreach (var z in zones) { <option value="@z">@z</option> }
+                </select>
+            </label>
+            <label>@UiText.Tr("Public address") <small>@UiText.Tr("Used for links in alert emails and SSO redirects, e.g. https://de.corp.local")</small>
+                <input @bind="application.PublicUrl" placeholder="https://de.corp.local" /></label>
+            <div class="actions"><button class="btn primary" disabled="@Busy" @onclick="SaveApplication">@UiText.Tr("Save environment")</button></div>
+        </section>
+    </div>
+}
+
+@code {
+    RuntimeSettings? runtime;
+    ApplicationSettings? application;
+    PythonSettings python = new();
+    List<string> zones = [];
+
+    List<RuntimeAgent> agents = [];
+    string newAgentName = "";
+    string? issuedToken, issuedFor;
+
+    string AgentConfig => "{\n  \"Agent\": {\n    \"ControlPlaneUrl\": \"" + Nav.BaseUri.TrimEnd('/') + "\",\n    \"Token\": \"" + issuedToken + "\",\n    \"Name\": \"" + issuedFor + "\",\n    \"OutputRoot\": \"output\"\n  }\n}";
+
+    async Task LoadAgents() => await Run(async () => agents = (await Agents.ListAsync()).ToList());
+
+    bool adding, packageOk;
+    string packageReason = "", newPool = "", outputRoot = "", controlUrl = "";
+    DataEngineering.Web.Auth.AgentTarget target = DataEngineering.Web.Auth.AgentTarget.Windows;
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+
+    string InstallHint => target switch
+    {
+        DataEngineering.Web.Auth.AgentTarget.Linux => "Copy the unzipped folder to the server and run sudo ./install.sh.",
+        DataEngineering.Web.Auth.AgentTarget.Docker => "Unzip and run docker compose up -d --build (or build the image and pass agent.env as a Secret).",
+        _ => "Copy the unzipped folder to the server, right-click install.cmd and choose Run as administrator.",
+    };
+
+    string? UrlProblem => !Uri.TryCreate(controlUrl.Trim(), UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")
+        ? "Enter the full address, e.g. https://etl.corp.local"
+        : u.Scheme == "http" && !u.IsLoopback ? "Agents only connect over https (connection secrets travel to them); use the https address." : null;
+
+    void StartAdd()
+    {
+        adding = true;
+        (packageOk, packageReason) = Packages.Availability();
+        controlUrl = application?.PublicUrl is { Length: > 0 } pu ? pu : Nav.BaseUri.TrimEnd('/');
+        TargetChanged();
+    }
+
+    void TargetChanged() => outputRoot = DataEngineering.Web.Auth.AgentPackageService.DefaultOutputRoot(target, newAgentName.Length > 0 ? newAgentName : "agent");
+
+    async Task CreateWithInstaller()
+    {
+        DataEngineering.Application.Pipelines.AgentRegistration? reg = null;
+        var me = AuthState is null ? "" : (await AuthState).User.Identity?.Name ?? "";
+        if (!await Run(async () =>
+        {
+            reg = await Agents.RegisterAsync(newAgentName);
+            if (newPool.Trim().Length > 0) await Agents.SetPoolAsync(reg.Agent.Id, newPool.Trim());
+        })) return;
+        // The suggested folder was filled in before the name was typed: use the agent's name in it.
+        var output = outputRoot.Trim() == DataEngineering.Web.Auth.AgentPackageService.DefaultOutputRoot(target, "agent")
+            ? DataEngineering.Web.Auth.AgentPackageService.DefaultOutputRoot(target, reg!.Agent.Name) : outputRoot.Trim();
+        var ticket = await Packages.CreateTicketAsync(reg!.Agent.Name, reg.Token, controlUrl.Trim(), output, me, target);
+        adding = false; newAgentName = ""; newPool = "";
+        await LoadAgents();
+        Ok($"Agent '{reg.Agent.Name}' created. The installer is downloading; it appears as Online here once installed. {InstallHint}");
+        Nav.NavigateTo($"/admin/agent-package/{ticket}", forceLoad: true);
+    }
+
+    async Task Register()
+    {
+        DataEngineering.Application.Pipelines.AgentRegistration? reg = null;
+        if (await Run(async () => reg = await Agents.RegisterAsync(newAgentName)))
+        {
+            issuedToken = reg!.Token;
+            issuedFor = reg.Agent.Name;
+            newAgentName = "";
+            await LoadAgents();
+        }
+    }
+
+    async Task SetPool(RuntimeAgent a, string pool)
+    {
+        if (await Run(() => Agents.SetPoolAsync(a.Id, pool))) { await LoadAgents(); Ok(pool.Trim().Length == 0 ? $"'{a.Name}' now takes only pipelines without a pool." : $"'{a.Name}' now serves pool '{pool.Trim().ToLowerInvariant()}'."); }
+    }
+
+    async Task Revoke(RuntimeAgent a)
+    {
+        if (await Run(() => Agents.RevokeAsync(a.Id)))
+        {
+            await LoadAgents();
+            Ok($"Agent '{a.Name}' revoked. It can no longer take or report runs.");
+        }
+    }
+
+    IReadOnlyList<DataEngineering.Application.Operations.WebInstance> webServers = [];
+    async Task LoadWebServers() => await Run(async () => webServers = await WebServers.ListAsync());
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await LoadAgents();
+        await LoadWebServers();
+        zones = TimeZoneInfo.GetSystemTimeZones().Select(z => z.Id).Order().ToList();
+        await Load();
+        if (application is not null && !zones.Contains(application.TimeZone)) zones.Insert(0, application.TimeZone);
+    }
+
+    async Task Load() => await Run(async () => { var v = await Settings.GetAsync(); runtime = v.Settings.Runtime; application = v.Settings.Application; python = v.Settings.Python; });
+
+    async Task SavePython() => await Run(() => Settings.SavePythonAsync(python), python.Enabled ? "Python steps are on." : "Python settings saved (Python steps are off).");
+    async Task TestPython()
+    {
+        HealthResult? r = null;
+        if (await Run(async () => r = await Settings.TestPythonAsync(python)) && r is not null) { if (r.Success) Ok(r.Message); else Fail(r.Message); }
+    }
+
+    async Task SaveRuntime() => await Run(() => Settings.SaveRuntimeAsync(runtime!), "Runtime settings saved.");
+
+    async Task SaveApplication() => await Run(() => Settings.SaveApplicationAsync(application!), "Environment saved. Reload the page to see the new header and time zone.");
+}

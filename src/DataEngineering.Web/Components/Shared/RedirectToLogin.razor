@@ -1,0 +1,9 @@
+@attribute [AllowAnonymous]
+@inject NavigationManager Nav
+@code {
+    protected override void OnInitialized()
+    {
+        var path = "/" + Nav.ToBaseRelativePath(Nav.Uri);
+        Nav.NavigateTo($"/login?returnUrl={Uri.EscapeDataString(path)}", forceLoad: true);
+    }
+}

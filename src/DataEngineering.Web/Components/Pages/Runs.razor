@@ -1,0 +1,94 @@
+@page "/runs"
+@inherits AppPage
+@implements IDisposable
+@using DataEngineering.Application.Pipelines
+@inject RunAppService RunService
+@inject DisplayClock Clock
+
+<PageTitle>Runs · Daxora ETL</PageTitle>
+<PageHeader Title="Runs" Subtitle="Every execution with its version, agent, row counts and outcome. Refreshes while runs are active." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<div class="kpis">
+    <div class="kpi"><span>@UiText.Tr("Queued / running")</span><b>@items.Count(r => r.Status is RunStatus.Queued or RunStatus.Running)</b></div>
+    <div class="kpi"><span>@UiText.Tr("Succeeded today")</span><b class="ok-text">@Today.Count(r => r.Status == RunStatus.Succeeded)</b></div>
+    <div class="kpi @(Today.Any(r => r.Status == RunStatus.Failed) ? "kpi-bad" : "")"><span>@UiText.Tr("Failed today")</span><b>@Today.Count(r => r.Status == RunStatus.Failed)</b></div>
+    <div class="kpi"><span>@UiText.Tr("Rows written today")</span><b>@Today.Sum(r => r.RowsWritten).ToString("N0")</b></div>
+</div>
+
+<section class="panel">
+    <div class="toolbar">
+        <input type="search" placeholder="@UiText.Tr("Pipeline, agent or requester")" @bind="search" @bind:event="oninput" />
+        <select aria-label="@UiText.Tr("Status")" @bind="statusFilter">
+            <option value="">@UiText.Tr("All statuses")</option>
+            @foreach (var s in Enum.GetValues<RunStatus>()) { <option value="@s">@UiText.Tr(s.ToString())</option> }
+        </select>
+        @if (PipelineFilter is not null) { <a class="btn small" href="/runs">@UiText.Tr("Clear pipeline filter")</a> }
+        <span class="muted small push">@UiText.F("{0} runs · times in {1}", Filtered.Count(), Clock.Zone)</span>
+    </div>
+    @if (items.Count == 0 && !Ready) { <Loading /> }
+    @if (items.Count == 0 && Ready)
+    {
+        <p class="muted">@UiText.Tr("No runs yet. Start one from") <a href="/pipelines">@UiText.Tr("Pipelines")</a>.</p>
+    }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>@UiText.Tr("Queued")</th><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Step")</th><th class="right">@UiText.Tr("Read")</th><th class="right">@UiText.Tr("Written")</th><th class="right">@UiText.Tr("Rejected")</th><th class="right">@UiText.Tr("Duration")</th><th>@UiText.Tr("Agent")</th></tr></thead>
+            <tbody>
+                @foreach (var r in Filtered.Take(shown))
+                {
+                    <tr>
+                        <td class="nowrap"><a href="/runs/@r.Id">@Clock.Format(r.QueuedAt, "MM-dd HH:mm:ss")</a><div class="muted small clip" title="@r.Trigger · @r.RequestedBy">@r.Trigger · @r.RequestedBy</div></td>
+                        <td><a href="/pipelines/@r.PipelineId">@r.PipelineName</a> <span class="muted small">v@(r.Version)</span></td>
+                        <td><RunStatusPill Status="r.Status" />@if (r.CancelRequested && !r.IsFinished) { <span class="muted small"> @UiText.Tr("cancelling")</span> }
+                            @if (r.MaxAttempts > 1) { <div class="muted small">@UiText.F("attempt {0}/{1}", r.Attempt, r.MaxAttempts)</div> }</td>
+                        <td class="small">@(r.IsFinished ? Short(r.Error) : r.CurrentStep)</td>
+                        <td class="right">@r.RowsRead.ToString("N0")</td>
+                        <td class="right">@r.RowsWritten.ToString("N0")</td>
+                        <td class="right @(r.RowsRejected > 0 ? "warn-text" : "")">@r.RowsRejected.ToString("N0")</td>
+                        <td class="right nowrap">@Format(r.Duration)</td>
+                        <td class="small">@r.AgentName</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Filtered.Count() > shown) { <p class="small" style="margin-top:.6rem"><button class="btn small ghost" @onclick="() => shown += 100">@UiText.F("Show more ({0} of {1})", shown, Filtered.Count())</button></p> }
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "pipeline")] public Guid? PipelineFilter { get; set; }
+    List<RunRecord> items = [];
+    string search = "", statusFilter = "";
+    Timer? timer;
+    int ticking;
+
+    IEnumerable<RunRecord> Today => items.Where(r => r.QueuedAt > DateTimeOffset.UtcNow.AddHours(-24));
+
+    int shown = 100;   // the first 100 rows draw fast; the rest come on request
+    IEnumerable<RunRecord> Filtered => items.Where(r =>
+        (statusFilter == "" || r.Status.ToString() == statusFilter)
+        && (search.Length == 0 || r.PipelineName.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || r.AgentName.Contains(search, StringComparison.OrdinalIgnoreCase) || r.RequestedBy.Contains(search, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Load();
+        timer = new Timer(async _ =>
+        {
+            if (!items.Any(r => !r.IsFinished) || Interlocked.Exchange(ref ticking, 1) == 1) return;
+            try { await InvokeAsync(async () => { await Load(); StateHasChanged(); }); }
+            finally { Interlocked.Exchange(ref ticking, 0); }
+        }, null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+    }
+
+    async Task Load() => await Run(async () => items = (await RunService.ListAsync(PipelineFilter, 300)).ToList());
+
+    public static string Format(TimeSpan? d) => d is null ? "—" : d.Value.TotalSeconds < 60 ? $"{d.Value.TotalSeconds:N1} s" : d.Value.TotalHours < 1 ? $"{(int)d.Value.TotalMinutes}m {d.Value.Seconds:00}s" : $"{(int)d.Value.TotalHours}h {d.Value.Minutes:00}m";
+
+    static string Short(string s) => s.Length > 90 ? s[..90] + "…" : s;
+
+    public void Dispose() => timer?.Dispose();
+}

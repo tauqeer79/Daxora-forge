@@ -1,0 +1,239 @@
+@page "/runs/{Id:guid}"
+@inherits AppPage
+@implements IDisposable
+@using DataEngineering.Application.Pipelines
+@inject RunAppService RunService
+@inject DisplayClock Clock
+@inject NavigationManager Nav
+@inject RunFixService Fixes
+
+<PageTitle>Run · Daxora ETL</PageTitle>
+
+@if (detail is null && !Ready) { <Loading /> }
+@if (detail is { } d)
+{
+    var r = d.Run;
+    <PageHeader Title="@UiText.F("{0} · run", r.PipelineName)" Subtitle="@UiText.F("Version {0} · {1} by {2} · queued {3} {4}", r.Version, r.Trigger, r.RequestedBy, Clock.Format(r.QueuedAt, "yyyy-MM-dd HH:mm:ss"), Clock.Zone)">
+        <a class="btn" href="/pipelines/@r.PipelineId">@UiText.Tr("Open pipeline")</a>
+        @if (r.Status is RunStatus.Failed or RunStatus.Cancelled && canRun) { <button class="btn" disabled="@Busy" @onclick="Retry">↻ @UiText.Tr("Retry")</button> }
+        @if (!r.IsFinished && canRun) { <button class="btn danger" disabled="@(Busy || r.CancelRequested)" @onclick="Cancel">@UiText.Tr(r.CancelRequested ? "Cancelling…" : "Cancel run")</button> }
+    </PageHeader>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+    @if (explanation is { } ex)
+    {
+        <section class="panel explain explain-@ex.Tone.ToString().ToLowerInvariant()">
+            <h2>@UiText.Tr("What happened")</h2>
+            <p class="explain-head">@UiText.Sentence(ex.Head)</p>
+            @if (ex.Points.Count > 0)
+            {
+                <ul>@foreach (var pt in ex.Points) { <li class="tone-@pt.Tone.ToString().ToLowerInvariant()">@UiText.Sentence(pt)</li> }</ul>
+            }
+            <p class="small muted">@UiText.Tr("Worked out from this run’s numbers, its log and the pipeline’s recent runs (no AI).")</p>
+        </section>
+    }
+    @if (fixes.Count > 0 && r.IsFinished)
+    {
+        <section class="panel fix-panel">
+            <div class="panel-head"><h2>🛠 @UiText.Tr("Suggested fixes")</h2><span class="small muted">@UiText.Tr("Applying saves a new version, deploys it and re-runs")</span></div>
+            @foreach (var f in fixes)
+            {
+                var fx = f;
+                <div class="fix-row">
+                    <div><b>@f.Title</b><div class="small">@f.Explanation</div><div class="small muted">Change: @f.Change</div></div>
+                    <div class="nowrap">
+                    @if (f.CanApply)
+                    {
+                        <button class="btn small" disabled="@(Busy || previewLoading || !canEdit)" title="See the output on sample rows after this fix, before applying it" @onclick="() => PreviewFix(fx)">@if (previewLoading && previewFor == fx.Id) { <span class="spinner"></span> }@UiText.Tr("Preview")</button>
+                        <button class="btn primary small" disabled="@(Busy || !canEdit)" title="@(canEdit ? "" : "Your role cannot change pipelines")" @onclick="() => ApplyFix(fx)">@UiText.Tr("Apply & re-run")</button>
+                    }
+                    else { <a class="btn small" href="@f.Link">Open</a> }
+                    </div>
+                </div>
+                @if (previewFor == fx.Id && previewLoading)
+                {
+                    <div class="fix-preview muted small"><span class="spinner"></span>@UiText.Tr("Running the fix on sample rows…")</div>
+                }
+                else if (previewFor == fx.Id)
+                {
+                    <div class="fix-preview">
+                        @if (previewError is not null) { <p class="small bad-text">The preview could not run: @previewError</p> }
+                        else if (preview is { } pv)
+                        {
+                            <p class="small">After this fix, the first @pv.Rows.Count row(s) the pipeline would load:</p>
+                            <div class="table-scroll"><table class="data compact">
+                                <thead><tr>@foreach (var c in pv.Columns) { <th>@c.Name</th> }</tr></thead>
+                                <tbody>@foreach (var row in pv.Rows) { <tr>@foreach (var v in row) { <td class="small">@(v is null ? "NULL" : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture))</td> }</tr> }</tbody>
+                            </table></div>
+                        }
+                    </div>
+                }
+            }
+        </section>
+    }
+    @if (NoAgent == "1" && r.Status == RunStatus.Queued)
+    {
+        <div class="notice bad">No Runtime agent is online, so this run waits in the queue. The built-in agent starts with the web app; if it is off, check <a href="/admin/runtime">Runtime Settings</a>, or start <code>START-LOCAL-AGENT.cmd</code> from the solution folder. The run starts by itself once an agent connects.</div>
+    }
+
+    <div class="kpis five">
+        <div class="kpi"><span>@UiText.Tr("Status")</span><b><RunStatusPill Status="r.Status" /></b><small>@(r.IsFinished ? "" : r.CurrentStep)</small></div>
+        <div class="kpi"><span>@UiText.Tr("Rows read")</span><b>@r.RowsRead.ToString("N0")</b></div>
+        <div class="kpi"><span>@UiText.Tr("Rows written")</span><b class="ok-text">@r.RowsWritten.ToString("N0")</b>
+            <small>@(r.RowsUpdated > 0 || r.RowsInserted != r.RowsWritten && r.RowsInserted > 0 ? $"{r.RowsInserted:N0} inserted · {r.RowsUpdated:N0} updated" : "")</small></div>
+        <div class="kpi @(r.RowsRejected > 0 ? "kpi-warn" : "")"><span>@UiText.Tr("Rows rejected")</span><b>@r.RowsRejected.ToString("N0")</b></div>
+        <div class="kpi"><span>@UiText.Tr("Duration")</span><b>@Runs.Format(r.Duration)</b><small>@(r.Duration is { TotalSeconds: > 0.5 } dur ? $"{r.RowsRead / dur.TotalSeconds:N0} rows/s" : "")</small></div>
+    </div>
+
+    @if (r.Error.Length > 0)
+    {
+        <div class="notice @(r.Status == RunStatus.Cancelled ? "" : "bad")">@r.Error<div class="small muted">@(r.FailedStep.Length > 0 ? $"Failed during: {r.FailedStep} · " : "")Diagnostics reference @r.DiagnosticsRef</div></div>
+    }
+
+    <section class="panel">
+        <h2>@UiText.Tr("Execution")</h2>
+        <dl class="status-list">
+            <dt>@UiText.Tr("Run ID")</dt><dd class="mono">@r.Id.ToString("N")</dd>
+            <dt>@UiText.Tr("Agent")</dt><dd>@(r.AgentName.Length > 0 ? r.AgentName : UiText.Tr("not yet assigned"))</dd>
+            <dt>@UiText.Tr("Attempt")</dt><dd>@UiText.F("{0} of {1}", r.Attempt, r.MaxAttempts) @if (r.RetryOfRunId is { } prev) { <span class="muted small">· retry of <a href="/runs/@prev">@prev.ToString("N")[..8]</a></span> }
+                @if (r.Status == RunStatus.Queued && r.NotBefore > DateTimeOffset.UtcNow) { <span class="muted small">· starts after @Clock.Format(r.NotBefore, "HH:mm:ss")</span> }</dd>
+            @if (r.WatermarkColumn is not null)
+            {
+                <dt>@UiText.Tr("Watermark")</dt><dd>@r.WatermarkColumn: <span class="mono">@(r.WatermarkFrom ?? "none")</span> → <span class="mono">@(r.WatermarkTo ?? (r.IsFinished ? "unchanged" : "…"))</span></dd>
+            }
+            <dt>@UiText.Tr("Started")</dt><dd>@Clock.Format(r.StartedAt, "yyyy-MM-dd HH:mm:ss")</dd>
+            <dt>@UiText.Tr("Ended")</dt><dd>@Clock.Format(r.EndedAt, "yyyy-MM-dd HH:mm:ss")</dd>
+        </dl>
+    </section>
+
+    @if (r.Metrics is { } metrics)
+    {
+        <ExecutionPlanView Run="r" Metrics="metrics" />
+    }
+    else if (r.IsFinished && r.Status != RunStatus.Cancelled && r.StartedAt is not null)
+    {
+        <p class="small muted">@UiText.Tr("No execution plan: this run was made by an agent older than 1.63.")</p>
+    }
+
+    @if (r.Drift.Count > 0)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Source schema changes")</h2><a href="/schema-drift">Schema Drift</a></div>
+            <ul class="tight">@foreach (var c in r.Drift) { <li class="@(c.Breaking ? "bad-text" : "")">@c</li> }</ul>
+        </section>
+    }
+
+    @if (r.Reconciliation is { Count: > 0 } rec)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>Reconciliation <StatusPill Ok="@r.ReconcilePassed" Text="@(r.ReconcilePassed == true ? "Matched" : "Difference found")" /></h2>
+                <span class="small muted">Destination measured before the load and again before commit</span></div>
+            <ul class="recon">@foreach (var line in rec) { <li class="@(line.Contains("MISMATCH") ? "bad-text" : "")">@line</li> }</ul>
+        </section>
+    }
+
+    @if (r.Quality.Count > 0)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>Data quality <small class="muted">score @(r.QualityScore?.ToString("0") ?? "—")%</small></h2><a href="/data-quality">Data Quality</a></div>
+            <QualityResultsTable Results="r.Quality" />
+        </section>
+    }
+
+    <section class="panel">
+        <h2>@UiText.Tr("Log") <small class="muted">@UiText.F("{0} entries", d.Log.Count)</small></h2>
+        <table class="data log">
+            <tbody>
+                @foreach (var e in d.Log)
+                {
+                    <tr class="log-@e.Level.ToString().ToLowerInvariant()"><td class="nowrap mono small">@Clock.Format(e.At, "HH:mm:ss.fff")</td><td class="small">@e.Level</td><td>@e.Message</td></tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+else
+{
+    <Notice Text="@Message" Error="MessageIsError" />
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery] public string? NoAgent { get; set; }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    RunDetail? detail;
+    bool canRun;
+    Timer? timer;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null) { canRun = (await AuthState).User.Can(Permission.RunPipelines); canEdit = (await AuthState).User.Can(Permission.ManagePipelines); }
+        fixesLoaded = false; fixes = [];
+        await Run(Load);   // the first read shows the loader; the timer's refreshes below stay silent
+        timer?.Dispose();
+        timer = new Timer(async _ =>
+        {
+            if (detail?.Run.IsFinished == true) return;
+            await InvokeAsync(async () => { await Load(); StateHasChanged(); });
+        }, null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
+    }
+
+    List<RunFix> fixes = [];
+    bool canEdit, fixesLoaded;
+    RunExplanation? explanation;
+    bool explanationFinal;
+    string? previewFor, previewError;
+    OutputPreview? preview;
+    bool previewLoading;
+
+    async Task PreviewFix(RunFix f)
+    {
+        previewFor = f.Id; preview = null; previewError = null; previewLoading = true;
+        UiBusy.Begin();
+        try { preview = await Fixes.PreviewAsync(Id, f.Id); }
+        catch (AppException ex) { previewError = ex.Message; }
+        finally { previewLoading = false; UiBusy.End(); }
+    }
+
+    async Task ApplyFix(RunFix f)
+    {
+        FixOutcome? o = null;
+        if (await Run(async () => o = await Fixes.ApplyAsync(Id, f.Id), null) && o is not null)
+        {
+            Ok(o.Message);
+            if (o.RunId is { } nr) Nav.NavigateTo($"/runs/{nr}");
+            else { fixes = []; fixesLoaded = false; await Load(); }
+        }
+    }
+
+    async Task Load()
+    {
+        try
+        {
+            detail = await RunService.GetAsync(Id);
+            if (explanation is null || !detail.Run.IsFinished || explanationFinal != detail.Run.IsFinished)
+            { explanation = await Fixes.ExplainAsync(Id); explanationFinal = detail.Run.IsFinished; }
+            if (!fixesLoaded && detail.Run.IsFinished && (detail.Run.Status != RunStatus.Succeeded || detail.Run.RowsRejected > 0))
+            {
+                fixesLoaded = true;
+                fixes = (await Fixes.SuggestAsync(Id)).ToList();
+            }
+        }
+        catch (AppException ex) { Fail(ex.Message); }
+    }
+
+    async Task Retry()
+    {
+        RunRecord? next = null;
+        if (await Run(async () => next = await RunService.RetryAsync(Id)))
+            Nav.NavigateTo($"/runs/{next!.Id}");
+    }
+
+    async Task Cancel()
+    {
+        if (await Run(() => RunService.CancelAsync(Id), "Cancellation requested. The agent stops at the next batch and rolls back the target."))
+            await Load();
+    }
+
+    public void Dispose() => timer?.Dispose();
+}

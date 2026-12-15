@@ -1,0 +1,96 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@layout AuthLayout
+@inject AuthService Auth
+@inject SettingsAppService SettingsService
+@inject NavigationManager Nav
+@inject IConfiguration Config
+@inject IWebHostEnvironment HostEnv
+
+<PageTitle>@UiText.T("signin.submit") · Daxora ETL</PageTitle>
+
+<div class="ax">
+    <aside class="ax-brand" aria-label="@UiText.Tr("About Daxora ETL")">
+        <div class="lx-grid"></div>
+        <div class="lx-orb a"></div><div class="lx-orb b"></div>
+        <a class="ax-logo" href="/"><img src="img/logo-mark-white.svg" alt="" width="34" height="34" /><em class="wm">Daxora <b>ETL</b></em></a>
+        <div class="ax-pitch">
+            <h2>Raw data in.<br /><span>Trusted answers out.</span></h2>
+            <img class="ax-flow" src="img/flow-anim.svg" alt="" width="600" height="440" />
+            <ul class="ax-points">
+                <li><Icon Name="sparkles" Size="16" /> Describe pipelines and steps in plain words</li>
+                <li><Icon Name="sigma" Size="16" /> Daily, weekly and monthly totals that stay live</li>
+                <li><Icon Name="shield" Size="16" /> Checked, versioned and audited loads</li>
+            </ul>
+        </div>
+        <small class="ax-foot">Secrets stay encrypted on your servers · AI never runs SQL</small>
+    </aside>
+
+    <section class="ax-main">
+        <div class="ax-top">
+            <a class="ax-back" href="/">← Daxora ETL</a>
+            <details class="ax-lang">
+                <summary><Icon Name="globe" Size="15" /> @UiLanguages.Get(UiText.Lang).NativeName</summary>
+                <ul>
+                    @foreach (var l in UiLanguages.All)
+                    {
+                        if (l.Available) { <li><a href="@($"/culture?c={l.Code}&r={Uri.EscapeDataString("/login" + QueryTail)}")" class="@(l.Code == UiText.Lang ? "on" : "")">@l.NativeName <small>@l.Name</small></a></li> }
+                        else { <li><span class="off" dir="@(l.RightToLeft ? "rtl" : "ltr")">@l.NativeName</span> <small>@UiText.T("signin.soon")</small></li> }
+                    }
+                </ul>
+            </details>
+        </div>
+
+        <div class="ax-card">
+            <div class="ax-org">
+                @if (org.LogoDataUrl.Length > 0) { <img src="@org.LogoDataUrl" alt="@org.Name" /> }
+                else if (org.Initials.Length > 0) { <span class="ax-initials">@org.Initials</span> }
+                else { <img src="img/favicon.svg" alt="" /> }
+                @if (org.Name.Length > 0) { <b>@org.Name</b> }
+            </div>
+            <h1>@UiText.T("signin.title")</h1>
+            <p class="muted">@UiText.T("signin.subtitle")</p>
+            @if (org.LoginMessage.Length > 0) { <div class="ax-notice"><Icon Name="info" Size="15" /> @org.LoginMessage</div> }
+            @if (HttpsBlocked) { <Notice Text="@UiText.Tr("This server accepts sign-ins over HTTPS only. Open it with https://, or, on a trusted network without TLS, set DataEngineering:RequireHttps to false.")" Error="true" /> }
+            @if (!string.IsNullOrEmpty(Error)) { <Notice Text="@Error" Error="true" /> }
+            @if (SignedOut == "1") { <Notice Text="@UiText.T("signin.signedout")" /> }
+            <form method="post" action="/auth/login">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="@(ReturnUrl ?? "/overview")" />
+                <label>@UiText.T("signin.username")<span class="ax-field"><Icon Name="users" Size="16" /><input name="userName" autocomplete="username" required autofocus /></span></label>
+                <label>@UiText.T("signin.password")<span class="ax-field"><Icon Name="lock" Size="16" /><input id="pw" name="password" type="password" autocomplete="current-password" required />
+                    <button type="button" class="ax-show" data-toggle-password="pw">@UiText.T("signin.show")</button></span></label>
+                <button type="submit" class="btn primary wide ax-submit">@UiText.T("signin.submit") →</button>
+            </form>
+            @if (oidc || saml || windows)
+            {
+                <div class="ax-or"><span>@UiText.T("signin.or")</span></div>
+                @if (oidc) { <a class="btn wide" href="@($"/auth/sso/start?returnUrl={Uri.EscapeDataString(ReturnUrl ?? "/overview")}")"><Icon Name="lock" Size="15" /> @UiText.T("signin.sso", Config["Authentication:Oidc:DisplayName"] ?? "SSO")</a> }
+                @if (saml) { <a class="btn wide" href="@($"/auth/saml/start?returnUrl={Uri.EscapeDataString(ReturnUrl ?? "/overview")}")"><Icon Name="lock" Size="15" /> @UiText.T("signin.sso", Config["Authentication:Saml:DisplayName"] ?? "SAML")</a> }
+                @if (windows) { <a class="btn wide" href="@($"/auth/windows?returnUrl={Uri.EscapeDataString(ReturnUrl ?? "/overview")}")">@UiText.T("signin.windows")</a> }
+            }
+            <p class="muted small ax-help">@UiText.T("signin.lockout")@(org.SupportText.Length > 0 ? " " + org.SupportText : "")</p>
+        </div>
+    </section>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpCtx { get; set; }
+    bool HttpsBlocked => HttpCtx is { Request.IsHttps: false } && Config.GetValue("DataEngineering:RequireHttps", !HostEnv.IsDevelopment());
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery] public string? SignedOut { get; set; }
+    OrganizationSettings org = new();
+    bool oidc, saml, windows;
+
+    string QueryTail => ReturnUrl is { Length: > 0 } r ? "?returnUrl=" + Uri.EscapeDataString(r) : "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await Auth.NeedsSetupAsync()) { Nav.NavigateTo("/setup", forceLoad: true); return; }
+        oidc = Config.GetValue<bool>("Authentication:Oidc:Enabled");
+        saml = (Config.GetSection("Authentication:Saml").Get<DataEngineering.Web.Auth.SamlOptions>() ?? new()).IsUsable;
+        windows = Config.GetValue<bool>("Authentication:Windows:Enabled");
+        org = await SettingsService.BrandingAsync();
+    }
+}

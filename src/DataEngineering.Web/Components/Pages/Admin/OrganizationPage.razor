@@ -1,0 +1,196 @@
+@page "/admin/organization"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject SettingsAppService SettingsService
+@inject UserAppService UserService
+@inject DataEngineering.Application.Operations.BiCatalogService Bi
+@inject NavigationManager Nav
+
+<PageTitle>@UiText.Tr("Organisation · Daxora ETL")</PageTitle>
+<PageHeader Title="Organisation" Subtitle="Who this installation belongs to: name and logo on the sign-in page, regional defaults, contacts and the notice users see before signing in." >
+    <a class="btn ghost" href="/admin/users">@UiText.Tr("Users & roles")</a>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (org is not null)
+{
+    <StatTiles Tiles="@Tiles()" />
+
+    <div class="org-layout">
+        <div>
+            <section class="panel">
+                <h2>@UiText.Tr("Profile")</h2>
+                <div class="form-grid">
+                    <label>@UiText.Tr("Organisation name")<input @bind="org.Name" @bind:event="oninput" maxlength="120" placeholder="@UiText.Tr("e.g. Emirates Retail Group")" /></label>
+                    <label>@UiText.Tr("Initials")<input @bind="org.ShortName" @bind:event="oninput" maxlength="3" placeholder="@(org.Initials.Length > 0 ? org.Initials : "ERG")" /><small>@UiText.Tr("Shown when there is no logo.")</small></label>
+                    <label>@UiText.Tr("Industry")<input @bind="org.Industry" placeholder="@UiText.Tr("e.g. Retail, Banking, Government")" /></label>
+                    <label>@UiText.Tr("Country")<input @bind="org.Country" /></label>
+                    <label>@UiText.Tr("Contact e-mail")<input type="email" @bind="org.ContactEmail" placeholder="data-team@company.ae" /><small>@UiText.Tr("For people who need access or help.")</small></label>
+                    <label>@UiText.Tr("Currency")<input @bind="org.Currency" maxlength="3" placeholder="AED" /></label>
+                </div>
+                <h3 class="small">@UiText.Tr("Logo")</h3>
+                <div class="org-logo-row">
+                    <span class="org-logo">@if (org.LogoDataUrl.Length > 0) { <img src="@org.LogoDataUrl" alt="Logo" /> } else { <b>@(org.Initials.Length > 0 ? org.Initials : "?")</b> }</span>
+                    <InputFile OnChange="UploadLogo" accept=".png,.jpg,.jpeg,.svg" disabled="@Busy" aria-label="@UiText.Tr("Logo file")" />
+                    @if (org.LogoDataUrl.Length > 0) { <button class="btn small ghost" @onclick="() => org.LogoDataUrl = string.Empty">@UiText.Tr("Remove logo")</button> }
+                </div>
+                <p class="muted small">@UiText.Tr("PNG, JPEG or SVG up to 200 KB; a square image works best. SVGs with scripts are refused.")</p>
+            </section>
+
+            <section class="panel">
+                <h2>@UiText.Tr("Regional defaults")</h2>
+                <div class="form-grid">
+                    <label>@UiText.Tr("Interface language")
+                        <select @bind="org.DefaultLanguage">
+                            @foreach (var l in UiLanguages.All) { <option value="@l.Code" disabled="@(!l.Available)">@l.Name@(l.Name != l.NativeName ? $" · {l.NativeName}" : "")@(l.Available ? "" : " (coming soon)")</option> }
+                        </select>
+                        <small>@UiText.Tr("English and Arabic are available; the others will appear as they are translated. Users can pick their own language in the header and on the sign-in page.")</small></label>
+                    <label>@UiText.Tr("First day of the week")
+                        <select @bind="org.WeekStart">@foreach (var w in Enum.GetValues<WeekStart>()) { <option value="@w">@w</option> }</select>
+                        <small>@UiText.Tr("Default for new weekly rolling aggregates.")</small></label>
+                    <label>@UiText.Tr("Date format")
+                        <select @bind="org.DateFormat">@foreach (var f in OrganizationSettings.DateFormats) { <option value="@f">@f · @DateTime.Today.ToString(f)</option> }</select></label>
+                    <label>@UiText.Tr("Data classification labels")
+                        <select @bind="org.ClassificationScheme">
+                            <option value="Standard">@UiText.Tr("Standard (Public, Internal, Confidential, Restricted)")</option>
+                            <option value="DubaiData">@UiText.Tr("Dubai Data Law (Open, Shared, Confidential, Secret)")</option>
+                        </select><small>@UiText.Tr("How table classifications are named in the catalog, the compliance map and exports.")</small></label>
+                    <label>@UiText.Tr("Time zone")<input value="@timeZone" disabled /><small>@UiText.Tr("Set with the environment on") <a href="/admin/runtime">@UiText.Tr("Runtime settings")</a>.</small></label>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>@UiText.Tr("Official holiday dates")</h2>
+                <p class="small muted">@UiText.Tr("Islamic holidays are calculated with the Umm al-Qura calendar. Once the official dates are announced (after moon sighting, or when the Cabinet moves a holiday), enter them here: they take precedence in IS_UAE_HOLIDAY, UAE_HOLIDAY_NAME, working-day counts and the Gulf calendar columns of rolling aggregates, on the next run. To cancel a calculated holiday, add its date and untick \"Holiday\".")</p>
+                @if (org.HolidayOverrides.Count > 0)
+                {
+                    <table class="data compact">
+                        <thead><tr><th>@UiText.Tr("Date")</th><th>@UiText.Tr("Name")</th><th>@UiText.Tr("Holiday")</th><th>@UiText.Tr("Calculated calendar says")</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var h in org.HolidayOverrides)
+                            {
+                                var hh = h;
+                                <tr><td><input type="date" @bind="hh.Date" /></td>
+                                    <td><input @bind="hh.Name" placeholder="@UiText.Tr("e.g. Eid al-Fitr")" maxlength="60" /></td>
+                                    <td><input type="checkbox" @bind="hh.IsHoliday" /></td>
+                                    <td class="small muted">@(DataEngineering.Transformations.Expressions.GulfCalendar.HolidayName(hh.Date) ?? "working day")@(DataEngineering.Transformations.Expressions.GulfCalendar.IsWeekend(hh.Date) ? " · weekend" : "")</td>
+                                    <td><button class="btn small ghost" @onclick="() => org.HolidayOverrides.Remove(hh)">@UiText.Tr("Remove")</button></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                <button class="btn small" @onclick="AddHoliday">@UiText.Tr("+ Add a date")</button>
+            </section>
+
+            <section class="panel">
+                <h2>@UiText.Tr("Sign-in page")</h2>
+                <label>@UiText.Tr("Notice above the sign-in form")<textarea rows="2" maxlength="300" @bind="org.LoginMessage" @bind:event="oninput" placeholder="@UiText.Tr("e.g. Authorised staff only. Activity is recorded.")"></textarea></label>
+                <label>@UiText.Tr("Help text under the form")<textarea rows="2" maxlength="300" @bind="org.SupportText" @bind:event="oninput" placeholder="e.g. Need access? Write to data-team@company.ae."></textarea></label>
+            </section>
+
+            <section class="panel">
+                <h2>@UiText.Tr("BI tools (NxtBI and others)")</h2>
+                <p class="small muted">@UiText.Tr("BI tools read the published summary tables straight from your warehouse with their own database account. This key lets them list which tables exist, their columns and how fresh they are. It is read-only, and no passwords or data rows are shared through it. Choose what is listed with \"Publish to BI tools\" on each rolling aggregate.")</p>
+                @if (biKey is not null)
+                {
+                    <div class="token-box"><b>@UiText.Tr("BI key (shown once, copy it now):")</b> <code>@biKey</code>
+                        <p class="small">@UiText.Tr("Catalog address:") <code>@CatalogUrl</code> @UiText.Tr("with the header") <code>Authorization: Bearer &lt;key&gt;</code></p>
+                        <button class="btn small" @onclick="() => biKey = null">@UiText.Tr("I have copied it")</button></div>
+                }
+                else if (bi?.IsSet == true)
+                {
+                    <p class="small">Key …@bi.Hint created by @bi.CreatedBy@(bi.LastUsedAt is { } lu ? $"; last used {lu:dd MMM HH:mm} UTC" : "; not used yet"). Catalog: <code>@CatalogUrl</code></p>
+                }
+                <div class="actions">
+                    <button class="btn" disabled="@Busy" @onclick="CreateBiKey">@(bi?.IsSet == true ? "Replace the key" : "Create a BI key")</button>
+                    @if (bi?.IsSet == true) { <button class="btn ghost" disabled="@Busy" @onclick="RevokeBiKey">@UiText.Tr("Revoke")</button> }
+                </div>
+            </section>
+
+            <div class="actions"><button class="btn primary" disabled="@Busy" @onclick="Save">@UiText.Tr("Save organisation")</button>
+                <a class="btn ghost" href="/login" target="_blank">@UiText.Tr("Open the sign-in page")</a></div>
+        </div>
+
+        <aside class="panel org-preview">
+            <h2>@UiText.Tr("Sign-in preview")</h2>
+            <div class="org-preview-card">
+                <div class="ax-org">
+                    @if (org.LogoDataUrl.Length > 0) { <img src="@org.LogoDataUrl" alt="" /> }
+                    else if (org.Initials.Length > 0) { <span class="ax-initials">@org.Initials</span> }
+                    else { <img src="img/favicon.svg" alt="" /> }
+                    @if (org.Name.Length > 0) { <b>@org.Name</b> }
+                </div>
+                <h3>@UiText.Tr("Welcome back")</h3>
+                <p class="muted small">@UiText.Tr("Sign in to your data workspace")</p>
+                @if (org.LoginMessage.Length > 0) { <div class="ax-notice"><Icon Name="info" Size="14" /> @org.LoginMessage</div> }
+                <div class="org-fake-input"></div><div class="org-fake-input"></div>
+                <div class="org-fake-btn">@UiText.Tr("Sign in →")</div>
+                @if (org.SupportText.Length > 0) { <p class="muted small">@org.SupportText</p> }
+            </div>
+            <h3 class="small">@UiText.Tr("Also set up")</h3>
+            <ul class="org-links">
+                <li><a href="/admin/users"><Icon Name="users" Size="15" /> @UiText.Tr("Users and roles")</a></li>
+                <li><a href="/admin/runtime"><Icon Name="cpu" Size="15" /> @UiText.Tr("Environment, time zone, public address")</a></li>
+                <li><a href="/admin/email"><Icon Name="mail" Size="15" /> @UiText.Tr("E-mail for alerts")</a></li>
+                <li><a href="/admin/llm"><Icon Name="sparkles" Size="15" /> @UiText.Tr("AI model connections")</a></li>
+                <li><a href="/admin/audit"><Icon Name="list" Size="15" /> @UiText.Tr("Audit trail")</a></li>
+            </ul>
+        </aside>
+    </div>
+}
+
+@code {
+    OrganizationSettings? org;
+    string timeZone = "";
+    List<UserView> users = [];
+    string environment = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Run(async () =>
+        {
+            var s = (await SettingsService.GetAsync()).Settings;
+            org = s.Organization;
+            timeZone = s.Application.TimeZone;
+            environment = s.Application.EnvironmentName;
+            users = (await UserService.ListAsync()).ToList();
+        });
+    }
+
+    IReadOnlyList<StatTiles.Tile> Tiles() =>
+    [
+        new("users", users.Count(u => !u.IsDisabled).ToString(), "active users"),
+        new("shield", users.Count(u => u.Role == AppRole.Administrator && !u.IsDisabled).ToString(), "administrators"),
+        new("cpu", environment, "environment"),
+        new("globe", UiLanguages.Get(org?.DefaultLanguage).Name, "language"),
+    ];
+
+    async Task UploadLogo(InputFileChangeEventArgs e)
+    {
+        var f = e.File;
+        var mime = Path.GetExtension(f.Name).ToLowerInvariant() switch { ".png" => "image/png", ".jpg" or ".jpeg" => "image/jpeg", ".svg" => "image/svg+xml", _ => "" };
+        if (mime.Length == 0) { Fail("Logo must be a PNG, JPEG or SVG image."); return; }
+        if (f.Size > OrganizationSettings.MaxLogoBytes) { Fail("Logo: at most 200 KB."); return; }
+        await Run(async () =>
+        {
+            await using var s = f.OpenReadStream(OrganizationSettings.MaxLogoBytes);
+            using var ms = new MemoryStream();
+            await s.CopyToAsync(ms);
+            org!.LogoDataUrl = $"data:{mime};base64,{Convert.ToBase64String(ms.ToArray())}";
+        }, "Logo loaded. Save to apply it.");
+    }
+
+    BiAccessSettings? bi;
+    string? biKey;
+    string CatalogUrl => (application?.PublicUrl is { Length: > 0 } pu ? pu.TrimEnd('/') : Nav.BaseUri.TrimEnd('/')) + "/api/bi/v1/datasets";
+    ApplicationSettings? application;
+
+    protected override async Task OnParametersSetAsync() => await Run(async () => { bi = await Bi.StatusAsync(); application = (await SettingsService.GetAsync()).Settings.Application; });
+
+    async Task CreateBiKey() { if (await Run(async () => biKey = await Bi.CreateKeyAsync(), "BI key created. The previous key, if any, no longer works.")) bi = await Bi.StatusAsync(); }
+    async Task RevokeBiKey() { if (await Run(() => Bi.RevokeKeyAsync(), "BI key revoked.")) { bi = await Bi.StatusAsync(); biKey = null; } }
+
+    void AddHoliday() => org!.HolidayOverrides.Add(new HolidayOverride { Date = DateTime.Today, Name = "Eid al-Fitr" });
+
+    async Task Save() => await Run(() => SettingsService.SaveOrganizationAsync(org!), "Organisation saved. The sign-in page shows the new details.");
+}

@@ -1,0 +1,202 @@
+@page "/schedules"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Domain.Scheduling
+@inject ScheduleAppService ScheduleSvc
+@inject PipelineAppService Pipelines
+@inject DisplayClock Clock
+
+<PageTitle>Schedules · Daxora ETL</PageTitle>
+<PageHeader Title="Schedules" Subtitle="Run a pipeline's deployed version on a timetable. A schedule never starts a run while the previous one is still queued or running.">
+    @if (canManage && form is null) { <button class="btn primary" @onclick="New">+ New schedule</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (form is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>@(form.Id is null ? "New schedule" : "Edit schedule")</h2><button class="btn ghost" @onclick="() => form = null">Cancel</button></div>
+        <div class="form-grid">
+            <label>Pipeline
+                <select @bind="form.PipelineId">
+                    <option value="@Guid.Empty">Choose a pipeline</option>
+                    @foreach (var p in pipelines) { <option value="@p.Pipeline.Id">@p.Pipeline.Name @(p.Pipeline.DeployedVersion is { } d ? $"(deployed v{d})" : "(not deployed)")</option> }
+                </select>
+            </label>
+            <label>Time zone
+                <select @bind="form.TimeZone" @bind:after="Refresh">@foreach (var z in zones) { <option value="@z">@z</option> }</select>
+            </label>
+            <label>Repeat
+                <select @bind="preset" @bind:after="ApplyPreset">
+                    <option value="daily">Daily</option>
+                    <option value="weekdays">Weekdays (Mon–Fri)</option>
+                    <option value="sunthu">Sun–Thu</option>
+                    <option value="hourly">Hourly</option>
+                    <option value="every">Every N minutes</option>
+                    <option value="everyh">Every N hours</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="custom">Custom (cron)</option>
+                </select>
+            </label>
+            @if (preset is "daily" or "weekdays" or "sunthu" or "monthly")
+            {
+                <label>At (HH:mm)<input type="time" @bind="time" @bind:after="ApplyPreset" /></label>
+            }
+            @if (preset == "monthly") { <label>Day of month<input type="number" min="1" max="31" @bind="dayOfMonth" @bind:after="ApplyPreset" /></label> }
+            @if (preset == "hourly") { <label>Minute past the hour<input type="number" min="0" max="59" @bind="minute" @bind:after="ApplyPreset" /></label> }
+            @if (preset == "everyh") { <label>Every (hours)<select @bind="everyHours" @bind:after="ApplyPreset">@foreach (var h in new[] { 2, 3, 4, 6, 8, 12 }) { <option value="@h">@h</option> }</select></label> <label>Minute past the hour<input type="number" min="0" max="59" @bind="minute" @bind:after="ApplyPreset" /></label> }
+            @if (preset == "every") { <label>Every (minutes)<select @bind="everyMinutes" @bind:after="ApplyPreset">@foreach (var m in new[] { 5, 10, 15, 20, 30 }) { <option value="@m">@m</option> }</select></label> }
+            <label>Cron expression <small>minute hour day month weekday</small>
+                <input class="mono" @bind="form.Cron" @bind:after="Refresh" disabled="@(preset != "custom")" />
+            </label>
+            <label>Note<input @bind="form.Note" placeholder="Optional, e.g. after the nightly ERP close" /></label>
+            <label class="check"><input type="checkbox" @bind="form.Enabled" /> Enabled</label>
+        </div>
+        <div class="preview-times small">
+            @if (previewError is not null) { <span class="bad-text">@previewError</span> }
+            else
+            {
+                <b>@Cron.Describe(form.Cron)</b><span>· next runs:</span>
+                @foreach (var t in preview) { <span class="chip">@Format(t, form.TimeZone)</span> }
+            }
+        </div>
+        <div class="actions">
+            <button class="btn primary" disabled="@(Busy || form.PipelineId == Guid.Empty || previewError is not null)" @onclick="Save">Save schedule</button>
+        </div>
+    </section>
+}
+
+<section class="panel">
+    @if (items.Count == 0 && !Ready) { <Loading /> }
+    @if (items.Count == 0 && Ready)
+    {
+        <p class="muted">No schedules yet. @(canManage ? "Create one to run a deployed pipeline automatically." : "")</p>
+    }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>Pipeline</th><th>When</th><th>Next run (@Clock.Zone)</th><th>Last time due</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var v in items)
+                {
+                    var s = v.Schedule;
+                    <tr>
+                        <td><a href="/pipelines/@s.PipelineId">@s.PipelineName</a> <span class="muted small">@(v.DeployedVersion is { } d ? $"deployed v{d}" : "")</span>
+                            @if (s.Note.Length > 0) { <div class="muted small">@s.Note</div> }</td>
+                        <td>@v.Description<div class="muted small mono">@s.Cron · @s.TimeZone</div></td>
+                        <td class="nowrap">@(s.Enabled ? Clock.Format(s.NextRunAt) : "—")</td>
+                        <td class="small">@if (s.LastFiredAt is not null) { <span class="nowrap">@Clock.Format(s.LastFiredAt)</span>
+                                <div class="@(s.LastOutcome.StartsWith("Queued") ? "" : "warn-text")">@s.LastOutcome
+                                    @if (s.LastRunId is { } rid && s.LastOutcome.StartsWith("Queued")) { <text> · </text><a href="/runs/@rid">view run</a> }</div> } else { <span class="muted">Not yet</span> }</td>
+                        <td>@if (!s.Enabled) { <StatusPill Kind="muted" Text="Disabled" /> }
+                            else if (v.Problem is not null) { <StatusPill Kind="warn" Text="Will skip" /><div class="muted small">@v.Problem</div> }
+                            else { <StatusPill Ok="true" Text="Active" /> }</td>
+                        <td class="right nowrap">
+                            @if (canManage)
+                            {
+                                <button class="btn small" @onclick="() => Edit(s)">Edit</button>
+                                <button class="btn small" @onclick="() => Toggle(s)">@(s.Enabled ? "Disable" : "Enable")</button>
+                                @if (confirmDelete == s.Id) { <button class="btn small danger" @onclick="() => Delete(s)">Confirm delete</button> }
+                                else { <button class="btn small ghost" @onclick="() => confirmDelete = s.Id">Delete</button> }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p class="muted small">The scheduler checks every 20 seconds. If the server was down at a scheduled time, the schedule runs once when it is back, not once per missed time.</p>
+</section>
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<ScheduleView> items = [];
+    List<PipelineSummary> pipelines = [];
+    List<string> zones = [];
+    bool canManage;
+    Guid? confirmDelete;
+
+    sealed class Form { public Guid? Id; public Guid PipelineId; public string Cron = "0 2 * * *"; public string TimeZone = "Asia/Dubai"; public bool Enabled = true; public string Note = ""; }
+    Form? form;
+    string preset = "daily";
+    TimeOnly time = new(2, 0);
+    int minute, everyHours = 4, everyMinutes = 15, dayOfMonth = 1;
+    IReadOnlyList<DateTimeOffset> preview = [];
+    string? previewError;
+    string defaultZone = "Asia/Dubai";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canManage = RolePermissions.Has(r, Permission.ManageSchedules);
+        zones = TimeZoneInfo.GetSystemTimeZones().Select(z => z.Id).Order().ToList();
+        defaultZone = Clock.Zone;
+        await Load();
+    }
+
+    async Task Load() => await Run(async () =>
+    {
+        items = (await ScheduleSvc.ListAsync()).ToList();
+        pipelines = (await Pipelines.ListAsync()).ToList();
+    });
+
+    void New()
+    {
+        form = new Form { TimeZone = defaultZone, PipelineId = pipelines.FirstOrDefault(p => p.Pipeline.DeployedVersion is not null)?.Pipeline.Id ?? Guid.Empty };
+        preset = "daily"; time = new(2, 0);
+        ApplyPreset();
+    }
+
+    void Edit(PipelineSchedule s)
+    {
+        form = new Form { Id = s.Id, PipelineId = s.PipelineId, Cron = s.Cron, TimeZone = s.TimeZone, Enabled = s.Enabled, Note = s.Note };
+        preset = "custom";
+        Refresh();
+    }
+
+    void ApplyPreset()
+    {
+        if (form is null) return;
+        form.Cron = preset switch
+        {
+            "daily" => $"{time.Minute} {time.Hour} * * *",
+            "weekdays" => $"{time.Minute} {time.Hour} * * 1-5",
+            "sunthu" => $"{time.Minute} {time.Hour} * * 0-4",
+            "hourly" => $"{Math.Clamp(minute, 0, 59)} * * * *",
+            "every" => $"*/{everyMinutes} * * * *",
+            "everyh" => $"{Math.Clamp(minute, 0, 59)} */{everyHours} * * *",
+            "monthly" => $"{time.Minute} {time.Hour} {Math.Clamp(dayOfMonth, 1, 31)} * *",
+            _ => form.Cron,
+        };
+        Refresh();
+    }
+
+    void Refresh()
+    {
+        if (form is null) return;
+        try { preview = ScheduleAppService.Preview(form.Cron, form.TimeZone); previewError = preview.Count == 0 ? "This schedule never fires." : null; }
+        catch (AppException ex) { previewError = ex.Message; preview = []; }
+    }
+
+    string Format(DateTimeOffset t, string zone)
+    {
+        try { return TimeZoneInfo.ConvertTime(t, TimeZoneInfo.FindSystemTimeZoneById(zone)).ToString("ddd dd MMM HH:mm"); }
+        catch { return t.ToString("u"); }
+    }
+
+    async Task Save()
+    {
+        var f = form!;
+        if (await Run(() => ScheduleSvc.SaveAsync(new ScheduleInput(f.Id, f.PipelineId, f.Cron, f.TimeZone, f.Enabled, f.Note)), "Schedule saved."))
+        {
+            form = null;
+            var keep = Message;
+            await Load();
+            Ok(keep!);
+        }
+    }
+
+    async Task Toggle(PipelineSchedule s) { await Run(() => ScheduleSvc.SetEnabledAsync(s.Id, !s.Enabled)); await Load(); }
+
+    async Task Delete(PipelineSchedule s) { confirmDelete = null; await Run(() => ScheduleSvc.DeleteAsync(s.Id)); await Load(); }
+}

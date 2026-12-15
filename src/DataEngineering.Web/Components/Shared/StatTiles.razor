@@ -1,0 +1,13 @@
+<div class="stat-tiles">
+    @foreach (var t in Tiles)
+    {
+        <div class="stat-tile @t.Tone">
+            <span class="st-ico"><Icon Name="@t.Icon" Size="20" /></span>
+            <div><b>@t.Value</b><small>@UiText.Tr(t.Label)</small></div>
+        </div>
+    }
+</div>
+@code {
+    public sealed record Tile(string Icon, string Value, string Label, string Tone = "");
+    [Parameter] public IReadOnlyList<Tile> Tiles { get; set; } = [];
+}

@@ -1,0 +1,96 @@
+@page "/backfills"
+@inherits AppPage
+@using DataEngineering.Application.Operations
+@inject BackfillAppService Backfills
+@using DataEngineering.Application.Pipelines
+@inject DisplayClock Clock
+@inject PipelineAppService Pipelines
+@inject NavigationManager Nav
+
+<PageTitle>Backfills · Daxora ETL</PageTitle>
+<PageHeader Title="Backfills" Subtitle="Reload a past date range of a table, one partition (day, week, month or year) per run, several at a time.">
+    @if (canRun) { <button class="btn primary" @onclick="() => { form = !form; }">+ @UiText.Tr("New backfill")</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+@if (form)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>@UiText.Tr("New backfill")</h2><button class="btn ghost" @onclick="() => form = false">@UiText.Tr("Cancel")</button></div>
+        <div class="form-grid">
+            <label>@UiText.Tr("Pipeline")
+                <select @bind="pipelineId">
+                    <option value="@Guid.Empty">@UiText.Tr("Choose")</option>
+                    @foreach (var p in pipes.OrderBy(p => p.Pipeline.Name)) { <option value="@p.Pipeline.Id">@p.Pipeline.Name@(string.IsNullOrEmpty(p.Pipeline.PartitionColumn) ? " — " + UiText.Tr("no partition column") : $" ({p.Pipeline.PartitionColumn})")</option> }
+                </select></label>
+            <label>@UiText.Tr("Partition size")<select @bind="grain">@foreach (var g in Enum.GetValues<PartitionGrain>()) { <option value="@g">@g</option> }</select></label>
+            <label>@UiText.Tr("From (inclusive)")<input type="date" @bind="from" /></label>
+            <label>@UiText.Tr("To (exclusive)")<input type="date" @bind="to" /></label>
+            <label>@UiText.Tr("Partitions at a time")<input type="number" min="1" max="8" @bind="parallel" /></label>
+        </div>
+        @if (Selected is { } sp && string.IsNullOrEmpty(sp.Pipeline.PartitionColumn))
+        {
+            <div class="notice warn small">@UiText.Tr("This pipeline has no partition column yet, so Daxora ETL does not know which date column a range means.") <a href="/pipelines/@sp.Pipeline.Id#load-policy">@UiText.Tr("Set it in the pipeline's Load policy")</a></div>
+        }
+        <div class="actions">
+            <button class="btn primary" disabled="@(Busy || Selected is null || string.IsNullOrEmpty(Selected.Pipeline.PartitionColumn))" @onclick="Start">@if (Busy) { <span class="spinner"></span> }@UiText.Tr("Start backfill")</button>
+        </div>
+        <p class="muted small">@UiText.Tr("Each partition is deleted and reloaded inside its own transaction, so the rest of the table is untouched.")</p>
+    </section>
+}
+@if (list is not null)
+{
+    @if (list.Count == 0 && !form) { <EmptyState Icon="clock" Title="No backfills yet" Text="Pick a pipeline and a date range to reload. The pipeline needs a partition column (a date column of its output), set under Load policy.">@if (canRun) { <button class="btn primary" @onclick="() => form = true">+ @UiText.Tr("New backfill")</button> }</EmptyState> }
+    else
+    {
+        <section class="panel">
+            <table class="data">
+                <thead><tr><th>Pipeline</th><th>Range</th><th>Partitions</th><th>Progress</th><th>Status</th><th class="right">Rows written</th><th>Started</th></tr></thead>
+                <tbody>
+                    @foreach (var v in list)
+                    {
+                        <tr>
+                            <td><a href="/backfills/@v.Backfill.Id"><b>@v.Backfill.PipelineName</b></a><div class="small muted">by @v.Backfill.CreatedBy · v@v.Backfill.Version</div></td>
+                            <td class="small">@v.Backfill.PartitionColumn @v.Backfill.From.ToString("yyyy-MM-dd") → @v.Backfill.To.ToString("yyyy-MM-dd")</td>
+                            <td>@v.Partitions.Count × @v.Backfill.Grain.ToString().ToLowerInvariant()</td>
+                            <td style="min-width:10rem"><BackfillBar View="v" /></td>
+                            <td><BackfillPill Status="v.Backfill.Status" /></td>
+                            <td class="right">@v.RowsWritten.ToString("N0")</td>
+                            <td class="small">@Clock.Format(v.Backfill.CreatedAt)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+}
+@code {
+    List<BackfillView>? list;
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    bool canRun, form;
+    List<PipelineSummary> pipes = [];
+    Guid pipelineId;
+    PartitionGrain grain = PartitionGrain.Month;
+    DateTime from = new(DateTime.Today.Year, 1, 1), to = DateTime.Today.AddDays(1);
+    int parallel = 2;
+    PipelineSummary? Selected => pipes.FirstOrDefault(p => p.Pipeline.Id == pipelineId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null) canRun = (await AuthState).User.Can(Permission.RunPipelines);
+        await Run(async () =>
+        {
+            list = (await Backfills.ListAsync()).ToList();
+            pipes = (await Pipelines.ListAsync()).Where(p => !p.Pipeline.IsDisabled).ToList();
+        });
+    }
+
+    async Task Start()
+    {
+        if (await Run(async () => await Backfills.StartAsync(pipelineId, from, to, grain, parallel), UiText.Tr("Backfill started. Its runs appear below and on Runs.")))
+        {
+            form = false;
+            list = (await Backfills.ListAsync()).ToList();
+        }
+    }
+}

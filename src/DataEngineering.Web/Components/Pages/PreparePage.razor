@@ -1,0 +1,194 @@
+@page "/prepare/{Id:guid}"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Transformations.Steps
+@inject PipelineAppService Pipelines
+@inject DataEngineering.Application.Operations.DeploymentAppService DeploySvc
+@inject DataEngineering.Application.Governance.SensitiveDataService Sensitive
+@inject NavigationManager Nav
+
+<PageTitle>Prepare · @(model?.Name) · Daxora ETL</PageTitle>
+@if (model is not null)
+{
+    <PageHeader Title="@($"Prepare: {model.Name}")" Subtitle="Click a column header or a cell: suggestions are read from the data. Each click adds a step you can see and undo; Save makes a new version.">
+        <a class="btn ghost" href="/pipelines/@Id">Open designer</a>
+        <button class="btn" disabled="@(Busy || model.Steps.Count == baseSteps)" @onclick="Undo">↶ Undo</button>
+        <button class="btn primary" disabled="@(Busy || !dirty)" @onclick="Save">Save</button>
+    </PageHeader>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+    <div class="prep-recipe">
+        <span class="small muted">Steps</span>
+        @if (model.Steps.Count == 0) { <span class="small muted">none yet: the grid shows the mapped source columns</span> }
+        @for (var i = 0; i < model.Steps.Count; i++)
+        {
+            var ix = i;
+            var s = model.Steps[ix];
+            <span class="prep-step @(s.Enabled ? "" : "off") @(ix >= baseSteps ? "new" : "")" title="@s.Describe()">@(ix + 1). @(string.IsNullOrWhiteSpace(s.Name) ? s.Kind.ToString() : s.Name)
+                <button title="Remove this step" @onclick="() => RemoveStep(ix)">✕</button></span>
+        }
+        @if (dupRows > 0) { <button class="btn small" @onclick="@(() => Add(Prepare.Dedupe()))">Remove @dupRows duplicate row(s)</button> }
+    </div>
+
+    <div class="prep-wrap">
+        <section class="panel prep-grid">
+            @if (preview is null) { <p class="muted">Reading a preview…</p> }
+            else
+            {
+                <div class="small muted" style="margin-bottom:6px">@preview.Rows.Count rows previewed of @preview.SourceRowsRead.ToString("N0") read · @preview.Columns.Count columns@(preview.Rejections.Count > 0 ? $" · {preview.Rejections.Count} rejected" : "")</div>
+                <div class="table-scroll prep-table">
+                    <table class="data compact">
+                        <thead>
+                            <tr>
+                                @for (var c = 0; c < preview.Columns.Count; c++)
+                                {
+                                    var ci = c;
+                                    var col = preview.Columns[ci];
+                                    var p = profiles[ci];
+                                    <th class="@(selCol == ci ? "sel" : "")" @onclick="() => SelectColumn(ci, null)">
+                                        <div class="ph-name">@col.Name</div>
+                                        <div class="ph-type">@TypeName(col.Type)@(p.LooksLike is null ? "" : $" · looks like {p.LooksLike}")</div>
+                                        <div class="ph-bar" title="@($"{p.Rows - p.Empty} filled, {p.Empty} empty, {p.Distinct} distinct")"><i style="width:@(p.Rows == 0 ? 0 : 100 * (p.Rows - p.Empty) / p.Rows)%"></i></div>
+                                    </th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in preview.Rows.Take(120))
+                            {
+                                var row = r;
+                                <tr>
+                                    @for (var c = 0; c < row.Length; c++)
+                                    {
+                                        var ci = c;
+                                        <td class="@(selCol == ci ? "sel" : "") @(row[ci] is null ? "empty" : "")" @onclick="() => SelectColumn(ci, row[ci])">@Show(row[ci])</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <aside class="panel prep-side">
+            @if (selCol is int sc && preview is not null && sc < preview.Columns.Count)
+            {
+                var col = preview.Columns[sc];
+                var p = profiles[sc];
+                <div class="panel-head"><h2>@col.Name</h2><span class="chip">@TypeName(col.Type)</span></div>
+                <p class="small muted">@(p.Rows - p.Empty) filled · @p.Empty empty · @p.Distinct distinct@(p.LooksLike is null ? "" : $" · looks like {p.LooksLike}")</p>
+                @if (p.Top.Count > 0) { <EChart Option="TopChart(p)" Height="@($"{Math.Max(120, p.Top.Count * 22 + 30)}px")" OnClick="TopClicked" /> }
+                @if (masked.Contains(col.Name, StringComparer.OrdinalIgnoreCase)) { <p class="mask-note small">🔒 Sensitive column: values are hidden, so value-based suggestions are off.</p> }
+                @if (clicked is not null) { <p class="small">Selected value: <b>@Show(clicked)</b></p> }
+                @foreach (var g in actions.GroupBy(x => x.Group))
+                {
+                    <div class="prep-group">@g.Key</div>
+                    @foreach (var act in g) { var aa = act; <button class="prep-action" @onclick="() => Add(aa.Step)">@aa.Label</button> }
+                }
+                <div class="prep-group">Rename</div>
+                <div class="inline-form"><input @bind="renameTo" placeholder="New name" /><button class="btn small" disabled="@string.IsNullOrWhiteSpace(renameTo)" @onclick="@(() => { Add(Prepare.Rename(col.Name, renameTo.Trim())); renameTo = ""; })">Rename</button></div>
+                @if (col.Type.Type == CanonicalType.String)
+                {
+                    <div class="prep-group">Find and replace</div>
+                    <div class="inline-form"><input @bind="find" placeholder="Find" style="width:7rem" /><input @bind="replaceWith" placeholder="Replace with" style="width:7rem" />
+                        <button class="btn small" disabled="@string.IsNullOrEmpty(find)" @onclick="@(() => { Add(Prepare.FindReplace(col.Name, find, replaceWith)); find = replaceWith = ""; })">Replace</button></div>
+                }
+            }
+            else
+            {
+                <EmptyState Icon="sparkles" Title="Click a column or a cell" Text="Suggestions appear here: clean, fill empty values, parse dates and numbers, split, filter on a value, extract date parts and more." />
+            }
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    PipelineDefinition? model;
+    OutputPreview? preview;
+    List<ColumnProfileLite> profiles = [];
+    List<PrepareAction> actions = [];
+    int? selCol;
+    object? clicked;
+    int baseSteps, dupRows;
+    bool dirty;
+    string renameTo = "", find = "", replaceWith = "";
+
+    protected override async Task OnInitializedAsync() => await Run(async () =>
+    {
+        model = await Pipelines.GetAsync(Id);
+        baseSteps = model.Steps.Count;
+        await Refresh();
+    });
+
+    async Task Refresh()
+    {
+        (preview, masked) = await Sensitive.ApplyAsync(model!, await Pipelines.PreviewOutputAsync(model!, 400));
+        profiles = preview.Columns.Select((c, i) => Prepare.Profile(c, preview.Rows.Select(r => r[i]).ToList())).ToList();
+        dupRows = preview.Rows.Count - preview.Rows.Select(r => string.Join("\u001f", r.Select(v => v?.ToString()))).Distinct().Count();
+        if (selCol is int s && s < preview.Columns.Count) Suggest(s); else { selCol = null; actions = []; }
+    }
+
+    void SelectColumn(int c, object? value) { selCol = c; clicked = value; Suggest(c); }
+
+    // A masked column only offers actions that do not depend on its values (suggestions read from •••• would be wrong).
+    void Suggest(int c) => actions = masked.Contains(preview!.Columns[c].Name, StringComparer.OrdinalIgnoreCase)
+        ? Prepare.Suggest(preview.Columns[c], [], null, preview.Columns).Where(a => a.Group == "Column").ToList()
+        : Prepare.Suggest(preview.Columns[c], preview.Rows.Select(r => r[c]).ToList(), clicked, preview.Columns);
+    IReadOnlyList<string> masked = [];
+
+    async Task Add(StepDefinition step)
+    {
+        var name = preview?.Columns.ElementAtOrDefault(selCol ?? -1)?.Name;
+        model!.Steps.Add(step);
+        var ok = await Run(async () =>
+        {
+            var flow = PipelineAppService.AnalyzeFlow(model);
+            if (!flow.Ok) throw new ValidationException(string.Join(" ", flow.Errors));
+            clicked = null;
+            await Refresh();
+            // Keep the same column selected when it still exists (it may have been renamed or removed).
+            selCol = name is null ? null : preview!.Columns.ToList().FindIndex(x => x.Name == name) is var i && i >= 0 ? i : null;
+            if (selCol is int s) Suggest(s); else actions = [];
+            dirty = true;
+        });
+        if (!ok) model.Steps.Remove(step);
+    }
+
+    async Task Undo() { if (model!.Steps.Count > baseSteps) { model.Steps.RemoveAt(model.Steps.Count - 1); dirty = true; await Run(Refresh); } }
+    async Task RemoveStep(int i) { model!.Steps.RemoveAt(i); if (i < baseSteps) baseSteps--; dirty = true; await Run(Refresh); }
+
+    async Task Save()
+    {
+        SaveResult? r = null;
+        var live = false;
+        if (await Run(async () => { r = await Pipelines.SaveAsync(model!); live = await DeploySvc.AutoDeployAsync(r, "auto-deployed on save from Prepare (Development)"); }, null) && r is not null)
+        {
+            Ok(r.NewVersion ? $"Saved as version {r.Version}{(live ? ", now live" : "")}." : "Saved (no change to what runs).");
+            model = r.Pipeline; baseSteps = model.Steps.Count; dirty = false;
+        }
+    }
+
+    object TopChart(ColumnProfileLite p) => new
+    {
+        grid = new { left = 8, right = 36, top = 4, bottom = 4, containLabel = true },
+        xAxis = new { type = "value", show = false },
+        yAxis = new { type = "category", inverse = true, data = p.Top.Select(t => t.Value.Length > 22 ? t.Value[..21] + "…" : t.Value).ToList(), axisTick = new { show = false }, axisLine = new { show = false } },
+        tooltip = new { trigger = "axis", axisPointer = new { type = "shadow" } },
+        series = new object[] { new { type = "bar", data = p.Top.Select(t => new { value = t.Count, id = t.Value }).ToList(), barMaxWidth = 14, itemStyle = new { borderRadius = new[] { 0, 4, 4, 0 }, color = "#0e9f4f" }, label = new { show = true, position = "right", fontSize = 10 } } },
+    };
+
+    Task TopClicked((string Id, string Type) e)
+    {
+        if (selCol is int c) { clicked = e.Id; Suggest(c); }
+        return Task.CompletedTask;
+    }
+
+    static string TypeName(ColumnType t) => t.Type switch
+    {
+        CanonicalType.String => "text", CanonicalType.Int32 or CanonicalType.Int64 => "whole number", CanonicalType.Decimal or CanonicalType.Double => "number",
+        CanonicalType.Date => "date", CanonicalType.DateTime or CanonicalType.DateTimeOffset => "date-time", CanonicalType.Boolean => "yes/no", var x => x.ToString().ToLowerInvariant(),
+    };
+    static string Show(object? v) => v switch { null => "∅", DateTime d => d.ToString(d.TimeOfDay == TimeSpan.Zero ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm"), string s when s.Length > 60 => s[..60] + "…", _ => v.ToString() ?? "" };
+}

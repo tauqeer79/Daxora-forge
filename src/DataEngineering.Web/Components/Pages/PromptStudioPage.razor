@@ -1,0 +1,253 @@
+@page "/prompts"
+@page "/prompts/{Id:guid}"
+@inherits AppPage
+@using DataEngineering.Application.GenAi
+@using DataEngineering.Application.Pipelines
+@inject PromptStudioService Studio
+@inject SettingsAppService SettingsService
+@inject PipelineAppService Pipelines
+@inject NavigationManager Nav
+
+<PageTitle>Prompt Studio · Daxora ETL</PageTitle>
+<PageHeader Title="Prompt Studio" Subtitle="Write a prompt over your columns, test it on sample rows (sensitive columns stay masked), compare two models, then use it as a pipeline step. Every answer is checked the same way the pipeline checks it.">
+    @if (canEdit) { <button class="btn primary" @onclick="New">+ New prompt</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<div class="lib-layout">
+    <section class="panel">
+        <h2>Prompts</h2>
+        @if (prompts.Count == 0)
+        {
+            <p class="muted small">@UiText.Tr("None yet. A prompt asks a language model the same question about every row, for example to sort comments into categories or pull fields out of free text, and becomes a pipeline step once it works.")</p>
+            <p class="small"><b>@UiText.Tr("Examples")</b></p>
+            <ul class="small ps-examples">
+                <li>@UiText.Tr("Classify customer comments: Complaint, Praise or Question")</li>
+                <li>@UiText.Tr("Read a free-text address and return area, building and unit")</li>
+                <li>@UiText.Tr("Translate an Arabic description to English")</li>
+                <li>@UiText.Tr("Give a one-line summary of a long note")</li>
+            </ul>
+            <p class="muted small">@UiText.Tr("Prompts work best on text columns (comments, descriptions, notes). For numbers and categories, rules or SQL steps are faster and exact.")</p>
+        }
+        <ul class="run-list">
+            @foreach (var p in prompts)
+            {
+                var pp = p;
+                <li class="@(edit?.Id == pp.Id ? "sel" : "")"><a href="/prompts/@pp.Id"><b>@pp.Name</b><small>@pp.Output · @pp.ObjectPath</small></a></li>
+            }
+        </ul>
+    </section>
+
+    @if (edit is not null)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@(isNew ? "New prompt" : edit.Name)</h2>
+                @if (canEdit && !isNew) { if (confirmDelete) { <button class="btn small danger" @onclick="Delete">Confirm delete</button> } else { <button class="btn small ghost" @onclick="() => confirmDelete = true">Delete</button> } }</div>
+            @if (models.Count == 0) { <p class="warn-text small">No model is configured. An administrator can add one in Admin › LLM Settings.</p> }
+            <div class="form-grid">
+                <label>Name<input @bind="edit.Name" placeholder="e.g. Feedback type" /></label>
+                <label>Output name<input @bind="edit.OutputName" placeholder="ai" /><small>Columns: @string.Join(", ", OutputColumns())</small></label>
+            </div>
+            <DatasetPicker OnPicked="Picked" Current="@(edit.ConnectionId == Guid.Empty ? null : DatasetPicker.Key(edit.ConnectionId, edit.ObjectPath))" />
+            @if (columns.Count > 0)
+            {
+                <div class="chips small" style="margin:8px 0">
+                    <span class="muted">Insert a column:</span>
+                    @foreach (var c in columns) { var cc = c; <button class="chip-btn" @onclick="() => Insert(cc)">{{@cc}}</button> }
+                </div>
+            }
+            <label>Prompt (one record at a time; columns as {{Column}})
+                <textarea class="sql-box" rows="6" @bind="edit.Template" placeholder="Customer wrote: {{review}} (rating {{rating}}). What kind of feedback is this?"></textarea></label>
+            <label>Guidance for the model <small class="muted">(optional)</small><input @bind="edit.Instructions" placeholder="e.g. Late delivery counts as a complaint even when polite." /></label>
+            <div class="ps-answer">
+                <span class="small"><b>Answer is</b></span>
+                @foreach (var o in Enum.GetValues<PromptOutput>())
+                {
+                    var oo = o;
+                    <label class="check"><input type="radio" name="out" checked="@(edit.Output == oo)" @onchange="() => edit.Output = oo" /> @(oo switch { PromptOutput.Label => "one label from a list", PromptOutput.Fields => "named fields", _ => "free text" })</label>
+                }
+            </div>
+            @if (edit.Output != PromptOutput.Text)
+            {
+                <label>@(edit.Output == PromptOutput.Label ? "Allowed labels" : "Field names") <small class="muted">(comma-separated)</small>
+                    <input value="@string.Join(", ", edit.Labels)" @onchange="SetLabels"
+                           placeholder="@(edit.Output == PromptOutput.Label ? "Complaint, Praise, Question" : "order_no, amount, delivery_date")" /></label>
+            }
+            <div class="inline-form">
+                <label>Model<select @bind="modelKey">@foreach (var m in models) { <option value="@Key(m.Id)">@m.Label</option> }</select></label>
+                <label>Compare with<select @bind="compareKey"><option value="">(no comparison)</option>@foreach (var m in models) { <option value="@Key(m.Id)">@m.Label</option> }</select></label>
+                <label>Rows<select @bind="rows"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></label>
+                <div class="ps-actions">
+                    <button class="btn primary" disabled="@(Busy || edit.ConnectionId == Guid.Empty || models.Count == 0)" @onclick="TestRun">@(Busy ? "Running…" : "▶ Test on sample rows")</button>
+                    @if (canEdit) { <button class="btn" disabled="@Busy" @onclick="Save">Save</button> }
+                </div>
+            </div>
+            @if (!isNew && canEdit)
+            {
+                <div class="inline-form">
+                    <select aria-label="@UiText.Tr("Pipeline")" @bind="pipeId"><option value="@Guid.Empty">Add to a pipeline…</option>@foreach (var p in pipelines) { <option value="@p.Pipeline.Id">@p.Pipeline.Name</option> }</select>
+                    <button class="btn" disabled="@(Busy || pipeId == Guid.Empty)" @onclick="AddToPipeline">Add as a step</button>
+                    <span class="muted small">The pipeline needs the columns the prompt uses; each distinct prompt text is sent once per run.</span>
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@if (result is not null)
+{
+    var r = result;
+    <section class="panel">
+        <div class="panel-head"><h2>Test on @r.Inputs.Count row(s)</h2></div>
+        <StatTiles Tiles="@(Tiles(r))" />
+        @if (r.MaskedValues > 0) { <p class="small mask-note">🔒 @r.MaskedValues sensitive value(s) were masked before being sent.</p> }
+        @if (r.A.Error is not null) { <p class="bad-text small">@r.A.Model: @r.A.Error</p> }
+        @if (r.B?.Error is not null) { <p class="bad-text small">@r.B.Model: @r.B.Error</p> }
+        <div class="table-scroll">
+            <table class="data compact">
+                <thead><tr>
+                    @foreach (var c in r.UsedColumns) { <th>@c</th> }
+                    @foreach (var o in r.OutputColumns) { <th class="ai-col">@o<div class="muted small">@r.A.Model</div></th> }
+                    @if (r.B is not null) { foreach (var o in r.OutputColumns) { <th class="ai-col b">@o<div class="muted small">@r.B.Model</div></th> } }
+                </tr></thead>
+                <tbody>
+                    @for (var i = 0; i < r.Inputs.Count; i++)
+                    {
+                        var row = i;
+                        var differs = r.B is not null && !r.A.Outputs[row].SequenceEqual(r.B.Outputs[row]);
+                        <tr class="@(differs ? "differs" : "")" title="@r.Rendered[row]">
+                            @foreach (var v in r.Inputs[row]) { <td class="small">@Short(v)</td> }
+                            @foreach (var v in r.A.Outputs[row]) { <td class="small ai-col">@if (!r.A.Valid[row]) { <span class="bad-text">no valid answer</span> } else { @v }</td> }
+                            @if (r.B is not null) { foreach (var v in r.B.Outputs[row]) { <td class="small ai-col b">@if (!r.B.Valid[row]) { <span class="bad-text">no valid answer</span> } else { @v }</td> } }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="muted small">Hover a row to see the exact prompt. Answers that don't fit the format (unknown label, missing fields, too long) count as invalid and would be empty in a pipeline. Token counts here are estimates; Admin › AI usage has the provider's counts.</p>
+    </section>
+}
+
+@if (edit is not null && !isNew) { <Discussion ObjectType="prompt" ObjectId="@edit.Id.ToString()" ObjectName="@edit.Name" ProjectId="edit.ProjectId" Link="@($"/prompts/{edit.Id}")" /> }
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    bool canEdit, isNew, confirmDelete;
+    List<PromptTemplate> prompts = [];
+    List<ModelConnection> models = [];
+    List<PipelineSummary> pipelines = [];
+    PromptTemplate? edit;
+    List<string> columns = [];
+    string modelKey = "", compareKey = "";
+    int rows = 5;
+    PromptTestResult? result;
+    Guid pipeId;
+
+    static string Key(Guid? id) => id?.ToString() ?? "default";
+    static Guid? FromKey(string k) => Guid.TryParse(k, out var g) ? g : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Run(async () =>
+        {
+            prompts = (await Studio.ListAsync()).ToList();
+            models = (await SettingsService.ModelConnectionsAsync()).ToList();
+            pipelines = (await Pipelines.ListAsync()).ToList();
+        });
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        result = null; confirmDelete = false;
+        if (Id is { } id)
+        {
+            await Run(async () => { edit = Clone(await Studio.GetAsync(id)); isNew = false; });
+            if (edit is not null) { modelKey = Key(edit.ProfileId); await LoadColumns(); }
+        }
+    }
+
+    static PromptTemplate Clone(PromptTemplate p) => System.Text.Json.JsonSerializer.Deserialize<PromptTemplate>(System.Text.Json.JsonSerializer.Serialize(p))!;
+
+    void New()
+    {
+        edit = new PromptTemplate { Name = "", OutputName = "ai", Output = PromptOutput.Label, Labels = ["Complaint", "Praise", "Question"] };
+        isNew = true; result = null; columns = []; modelKey = models.FirstOrDefault() is { } m ? Key(m.Id) : "";
+    }
+
+    async Task Picked((Guid Connection, string Path) d)
+    {
+        edit!.ConnectionId = d.Connection; edit.ObjectPath = d.Path;
+        await LoadColumns();
+    }
+
+    async Task LoadColumns()
+    {
+        if (edit is null || edit.ConnectionId == Guid.Empty) return;
+        await Run(async () => columns = (await Studio.ColumnsAsync(edit.ConnectionId, edit.ObjectPath)).ToList());
+    }
+
+    void SetLabels(ChangeEventArgs e) => edit!.Labels = (e.Value?.ToString() ?? "").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+
+    void Insert(string c) => edit!.Template = (edit.Template ?? "").TrimEnd() + (string.IsNullOrWhiteSpace(edit.Template) ? "" : " ") + "{{" + c + "}}";
+
+    IEnumerable<string> OutputColumns()
+    {
+        var p = string.IsNullOrWhiteSpace(edit?.OutputName) ? "ai" : edit!.OutputName.Trim();
+        return edit!.Output switch
+        {
+            PromptOutput.Label => [$"{p}_label", $"{p}_model"],
+            PromptOutput.Fields => edit.Labels.Select(l => $"{p}_{l}").Append($"{p}_model"),
+            _ => [$"{p}_answer", $"{p}_model"],
+        };
+    }
+
+    async Task TestRun()
+    {
+        edit!.ProfileId = FromKey(modelKey);
+        await Run(async () => result = await Studio.TestAsync(edit, rows, FromKey(compareKey), compareKey.Length > 0));
+    }
+
+    async Task Save()
+    {
+        edit!.ProfileId = FromKey(modelKey);
+        PromptTemplate? saved = null;
+        if (await Run(async () => saved = await Studio.SaveAsync(edit), "Prompt saved."))
+        {
+            prompts = (await Studio.ListAsync()).ToList();
+            if (isNew) Nav.NavigateTo($"/prompts/{saved!.Id}");
+        }
+    }
+
+    async Task Delete()
+    {
+        if (await Run(() => Studio.DeleteAsync(edit!.Id), "Prompt deleted.")) { var m = Message; edit = null; prompts = (await Studio.ListAsync()).ToList(); Nav.NavigateTo("/prompts"); Ok(m!); }
+    }
+
+    async Task AddToPipeline()
+    {
+        SaveResult? r = null;
+        if (await Run(async () => r = await Studio.AddToPipelineAsync(edit!.Id, pipeId)))
+            Ok($"Added to '{r!.Pipeline.Name}' as an AI prompt step; compiled version {r.Version}. Preview it in the designer.");
+    }
+
+    static List<StatTiles.Tile> Tiles(PromptTestResult r)
+    {
+        var t = new List<StatTiles.Tile>
+        {
+            new("check", $"{r.A.ValidCount}/{r.Inputs.Count}", $"valid · {r.A.Model}", r.A.ValidCount == r.Inputs.Count ? "ok" : "warn"),
+            new("clock", $"{r.A.Seconds:0.0} s", $"≈ {r.A.ApproxTokens:N0} tokens", ""),
+        };
+        if (r.B is { } b)
+        {
+            t.Add(new("check", $"{b.ValidCount}/{r.Inputs.Count}", $"valid · {b.Model}", b.ValidCount == r.Inputs.Count ? "ok" : "warn"));
+            t.Add(new("clock", $"{b.Seconds:0.0} s", $"≈ {b.ApproxTokens:N0} tokens", ""));
+            var agree = Enumerable.Range(0, r.Inputs.Count).Count(i => r.A.Outputs[i].SequenceEqual(b.Outputs[i]));
+            t.Add(new("shuffle", $"{agree}/{r.Inputs.Count}", "rows where both agree", agree == r.Inputs.Count ? "ok" : ""));
+        }
+        return t;
+    }
+
+    static string? Short(string? v) => v is null ? null : v.Length > 120 ? v[..120] + "…" : v;
+}

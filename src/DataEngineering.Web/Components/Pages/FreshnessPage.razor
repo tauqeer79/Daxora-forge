@@ -1,0 +1,122 @@
+@page "/freshness"
+@inherits AppPage
+@implements IDisposable
+@inject FreshnessService Fresh
+@inject DisplayClock Clock
+@using DataEngineering.Application.Pipelines
+@inject RunAppService RunService
+@inject NavigationManager Nav
+
+<PageTitle>Freshness · Daxora ETL</PageTitle>
+<PageHeader Title="Data freshness" Subtitle="Is every destination table up to date? Each pipeline's last successful load against its freshness target. Set the target in the pipeline under Load policy.">
+    <button class="btn" disabled="@Busy" @onclick="Load">↻ Refresh</button>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<StatTiles Tiles="@([
+    new("bell", Count(FreshnessState.Stale).ToString(), "Stale", "bad"),
+    new("clock", Count(FreshnessState.Due).ToString(), "Due soon", "warn"),
+    new("check", Count(FreshnessState.Fresh).ToString(), "Fresh", "good"),
+    new("x", Count(FreshnessState.Never).ToString(), "Never loaded"),
+    new("info", Count(FreshnessState.NoTarget).ToString(), "No target")])" />
+
+<section class="panel">
+    @if (rows.Count == 0 && !Ready) { <Loading /> }
+    @if (rows.Count == 0 && Ready)
+    {
+        <EmptyState Icon="clock" Title="No pipelines yet" Text="Create a pipeline, give it a freshness target, and it appears here." />
+    }
+    else
+    {
+        <div class="toolbar">
+            <input type="search" placeholder="@UiText.Tr("Search table or pipeline")" @bind="search" @bind:event="oninput" @bind:after="() => page = 1" />
+            <select aria-label="@UiText.Tr("Status")" @bind="stateFilter" @bind:after="() => page = 1">
+                <option value="">@UiText.Tr("All")</option>
+                <option value="problems">@UiText.Tr("Stale or due soon")</option>
+                <option value="Stale">@UiText.Tr("Stale")</option>
+                <option value="Due">@UiText.Tr("Due soon")</option>
+                <option value="Fresh">@UiText.Tr("Fresh")</option>
+                <option value="Never">@UiText.Tr("Never loaded")</option>
+                <option value="NoTarget">@UiText.Tr("No target")</option>
+            </select>
+            <select aria-label="@UiText.Tr("Sort")" @bind="sort">
+                <option value="">@UiText.Tr("Most urgent first")</option>
+                <option value="old">@UiText.Tr("Oldest load first")</option>
+                <option value="name">@UiText.Tr("Destination")</option>
+            </select>
+            <span class="muted small push">@UiText.F("{0} of {1}", Shown.Count, rows.Count)</span>
+        </div>
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th></th><th>Destination</th><th>Pipeline</th><th>Target</th><th>Last successful load</th><th>Rows</th><th>Reconciled</th><th>Status</th><th class="right">@UiText.Tr("Actions")</th></tr></thead>
+            <tbody>
+                @foreach (var r in Pager.Slice(Shown, Math.Min(page, Math.Max(1, (Shown.Count + size - 1) / size)), size))
+                {
+                    <tr class="fresh-@r.State.ToString().ToLowerInvariant()">
+                        <td><span class="dot dot-@Dot(r.State)" title="@r.State"></span></td>
+                        <td class="mono small">@r.Destination</td>
+                        <td><a href="/pipelines/@r.PipelineId">@r.Pipeline</a></td>
+                        <td class="small nowrap">@(r.TargetHours is { } h ? "every " + FreshnessService.Hours(h) : "—")</td>
+                        <td class="nowrap">@if (r.LastSuccessAt is { } t) { <a href="/runs/@r.LastSuccessRunId">@Clock.Format(t)</a><div class="muted small">@FreshnessService.Ago(r.Age!.Value) ago</div> } else { <span class="muted">never</span> }</td>
+                        <td class="right">@(r.LastSuccessAt is null ? "—" : r.LastRowsWritten.ToString("N0"))</td>
+                        <td>@(r.LastReconcilePassed switch { true => "✓ matched", false => "⚠ difference", _ => "—" })</td>
+                        <td class="small"><StatusPill Kind="@Pill(r.State)" Text="@Label(r.State)" /><div class="muted">@r.Note</div>
+                            @if (r.LastStatus == RunStatus.Failed && r.LastRunId is { } rid) { <a href="/runs/@rid">open last run</a> }</td>
+                        <td class="right nowrap">
+                            @if (canRun) { <button class="btn small primary" disabled="@Busy" title="@UiText.Tr("Load it now")" @onclick="() => RunNow(r.PipelineId)">▶ @UiText.Tr("Run")</button> }
+                            <a class="btn small" href="/pipelines/@r.PipelineId#load-policy" title="@UiText.Tr("Set how old the data may get (Load policy › Freshness target)")">@UiText.Tr(r.TargetHours is null ? "Set target" : "Change target")</a>
+                            @if (r.LastRunId is { } lr) { <a class="btn small ghost" href="/runs/@lr">@UiText.Tr("Last run")</a> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table></div>
+        <Pager Total="Shown.Count" Page="@Math.Min(page, Math.Max(1, (Shown.Count + size - 1) / size))" PageChanged="p => page = p" Size="size" SizeChanged_="n => size = n" />
+    }
+    <p class="muted small">Fresh: loaded within the target. Due soon: past 80% of it. Stale: past it; one email goes to the alert recipients until the next successful load. Checked every 20 seconds by the scheduler.</p>
+</section>
+
+@code {
+    List<FreshnessRow> rows = [];
+    string search = "", stateFilter = "", sort = "";
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    bool canRun;
+    async Task RunNow(Guid id)
+    {
+        RunNowResult? r = null;
+        if (await Run(async () => r = await RunService.RunNowAsync(id))) Nav.NavigateTo($"/runs/{r!.Run.Id}{(r.Warning is null ? "" : "?noagent=1")}");
+    }
+    int page = 1, size = 50;
+    static int Urgency(FreshnessState s) => s switch { FreshnessState.Stale => 0, FreshnessState.Due => 1, FreshnessState.Never => 2, FreshnessState.Fresh => 3, _ => 4 };
+    List<FreshnessRow> Shown
+    {
+        get
+        {
+            var q = rows.Where(r => (search.Trim().Length == 0 || r.Destination.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || r.Pipeline.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
+                && (stateFilter == "" || (stateFilter == "problems" ? r.State is FreshnessState.Stale or FreshnessState.Due : r.State.ToString() == stateFilter)));
+            return (sort switch
+            {
+                "old" => q.OrderBy(r => r.LastSuccessAt ?? DateTimeOffset.MinValue),
+                "name" => q.OrderBy(r => r.Destination),
+                _ => q.OrderBy(r => Urgency(r.State)).ThenBy(r => r.LastSuccessAt ?? DateTimeOffset.MinValue),
+            }).ToList();
+        }
+    }
+    System.Threading.Timer? timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null) canRun = (await AuthState).User.Can(Permission.RunPipelines);
+        await Load();
+        timer = new System.Threading.Timer(async _ => { try { rows = (await Fresh.BoardAsync()).ToList(); await InvokeAsync(StateHasChanged); } catch { } }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+    }
+
+    public void Dispose() => timer?.Dispose();
+
+    async Task Load() => await Run(async () => rows = (await Fresh.BoardAsync()).ToList());
+
+    int Count(FreshnessState s) => rows.Count(r => r.State == s);
+    static string Dot(FreshnessState s) => s switch { FreshnessState.Stale => "bad", FreshnessState.Due => "warn", FreshnessState.Fresh => "ok", FreshnessState.Never => "bad", _ => "muted" };
+    static string Pill(FreshnessState s) => s switch { FreshnessState.Stale or FreshnessState.Never => "bad", FreshnessState.Due => "warn", FreshnessState.Fresh => "ok", _ => "muted" };
+    static string Label(FreshnessState s) => s switch { FreshnessState.Due => "Due soon", FreshnessState.NoTarget => "No target", FreshnessState.Never => "Never loaded", _ => s.ToString() };
+}

@@ -1,0 +1,211 @@
+@page "/ask"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@using DataEngineering.Application.Pipelines
+@inject AskService Ask
+@inject ConnectionAppService Connections
+
+<PageTitle>Ask your data · Daxora ETL</PageTitle>
+<PageHeader Title="Ask your data" Subtitle="Ask in plain English. The answer always comes from a reviewed, approved query: the AI only picks which one and fills its filters. It never writes SQL.">
+    <div class="seg">
+        <button class="btn @(tab == "ask" ? "primary" : "ghost")" @onclick="@(() => tab = "ask")">Ask</button>
+        <button class="btn @(tab == "manage" ? "primary" : "ghost")" @onclick="@(() => tab = "manage")">Manage questions (@queries.Count)</button>
+    </div>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (tab == "ask")
+{
+    <section class="panel ask-box">
+        <div class="inline-form">
+            <input class="ask-input" placeholder="e.g. Top 5 emirates by revenue in 2024" @bind="question" @bind:event="oninput" @onkeydown="@(async e => { if (e.Key == "Enter") await Go(); })" maxlength="500" />
+            <button class="btn primary" disabled="@(Busy || string.IsNullOrWhiteSpace(question))" @onclick="Go">Ask</button>
+        </div>
+        @if (Examples.Count > 0)
+        {
+            <div class="chips">@foreach (var ex in Examples) { <button class="chip-btn" @onclick="@(async () => { question = ex; await Go(); })">@ex</button> }</div>
+        }
+        @if (!queries.Any(q => q.Approved)) { <p class="small muted">No approved queries yet. Open <b>Manage questions</b> to add one.</p> }
+    </section>
+
+    @if (answer is not null)
+    {
+        <section class="panel">
+            @if (answer.Query is null)
+            {
+                <p><b>I can't answer that with an approved query.</b> @answer.NoMatch</p>
+                <p class="small muted">@answer.How. Ask a data engineer to add an approved query for it.</p>
+            }
+            else
+            {
+                <div class="answer-head">
+                    <div><b>@answer.Query.Name</b> <span class="muted small">approved by @answer.Query.ApprovedBy</span>
+                        <div class="small">@answer.How@(answer.Filters.Count > 0 ? $", with {string.Join(", ", answer.Filters.Select(f => $"{f.Key} {Op(answer.Query, f.Key)} {f.Value}"))}" : "").
+                            @answer.Rows.Count row(s)@(answer.Truncated ? $" (first {AskProtocol.MaxRead:N0} source rows read)" : "").</div></div>
+                </div>
+                @if (Chart is { } ch)
+                {
+                    <EChart Height="@($"{Math.Clamp(ch.Bars.Count * 26 + 60, 180, 620)}px")" Option="@(new
+                    {
+                        tooltip = new { trigger = "axis", axisPointer = new { type = "shadow" } },
+                        grid = new { left = 8, right = 48, top = 8, bottom = 8, containLabel = true },
+                        xAxis = new { type = "value", name = ch.Measure, splitLine = new { lineStyle = new { color = "#eef1f5" } } },
+                        yAxis = new { type = "category", inverse = true, data = ch.Bars.Select(b => b.Item1).ToList() },
+                        series = new object[] { new { type = "bar", name = ch.Measure, data = ch.Bars.Select(b => b.Item2).ToList(), barMaxWidth = 18, itemStyle = new { borderRadius = new[] { 0, 4, 4, 0 } }, label = new { show = ch.Bars.Count <= 15, position = "right", fontSize = 10 } } },
+                    })" />
+                }
+                <div class="table-scroll"><table class="data compact">
+                    <thead><tr>@foreach (var c in answer.Columns) { <th>@c</th> }</tr></thead>
+                    <tbody>@foreach (var r in answer.Rows.Take(200)) { <tr>@foreach (var v in r) { <td class="small">@Fmt(v)</td> }</tr> }</tbody>
+                </table></div>
+                <details class="small"><summary>The query that ran</summary><pre class="mono wrap">@(answer.Query.Sql ?? $"SELECT * FROM {answer.Query.ObjectPath}")</pre></details>
+            }
+        </section>
+    }
+}
+else
+{
+    @if (canManage && form is null) { <button class="btn primary" @onclick="New">+ New approved query</button> }
+    @if (form is not null)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@(form.Id is null ? "New query" : "Edit query")</h2><button class="btn ghost" @onclick="() => form = null">Cancel</button></div>
+            <div class="form-grid">
+                <label>Name<input @bind="form.Name" placeholder="Revenue by emirate and month" /></label>
+                <label>Connection<select @bind="form.ConnectionId"><option value="@Guid.Empty">Choose</option>@foreach (var c in conns) { <option value="@c.Id">@c.Display</option> }</select></label>
+                <label class="span-2">What it answers <small>in business words; questions are matched against this</small><input @bind="form.Description" placeholder="Monthly revenue (AED) and number of sales per emirate" /></label>
+                <label class="span-2">Example questions (one per line)<textarea rows="3" @bind="form.Examples" placeholder="Revenue in Dubai last year&#10;Which emirate sold the most in March 2024?"></textarea></label>
+                <label>Table or file <small>or leave empty and write a SELECT</small><input @bind="form.ObjectPath" placeholder="dbo.monthly_revenue_by_emirate" /></label>
+                <label>Sort by column<input @bind="form.SortColumn" placeholder="Revenue" /></label>
+                <label class="span-2">Read-only SELECT (optional)<textarea class="mono" rows="5" @bind="form.Sql" placeholder="SELECT Emirate, Month, SUM(Amount) AS Revenue FROM dbo.Fact_Sales GROUP BY Emirate, Month"></textarea></label>
+                <label class="check"><input type="checkbox" @bind="form.Desc" /> Sort descending</label>
+                <label>Default rows<input type="number" min="1" max="1000" @bind="form.Limit" /></label>
+            </div>
+            <b class="small">Filters the AI may set</b>
+            @foreach (var p in form.Params.ToList())
+            {
+                var prm = p;
+                <div class="inline-form">
+                    <input placeholder="Column" @bind="prm.Column" />
+                    <select aria-label="@UiText.Tr("Kind")" @bind="prm.Kind">@foreach (var k in Enum.GetValues<FilterKind>()) { <option value="@k">@(k switch { FilterKind.AtLeast => "≥ at least", FilterKind.AtMost => "≤ at most", FilterKind.Contains => "contains", _ => "= equals" })</option> }</select>
+                    <input placeholder="Allowed values (comma separated, optional)" value="@string.Join(", ", prm.AllowedValues)" @onchange="@(e => prm.AllowedValues = (e.Value?.ToString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList())" />
+                    <input placeholder="Meaning (optional)" @bind="prm.Description" />
+                    <button class="btn small ghost" @onclick="() => form.Params.Remove(prm)">✕</button>
+                </div>
+            }
+            <button class="btn small" @onclick="@(() => form.Params.Add(new QueryParameter()))">+ Filter</button>
+            <p class="small muted">Saving (or changing) a query clears its approval; a second person with deploy rights approves it. Administrators can approve their own.</p>
+            <div class="actions"><button class="btn primary" disabled="@Busy" @onclick="Save">Save</button></div>
+        </section>
+    }
+    <section class="panel">
+        @if (queries.Count == 0) { <p class="muted">No queries yet.</p> }
+        else
+        {
+            <div class="table-wrap"><table class="data fit">
+                <thead><tr><th style="width:38%">Query</th><th>Source</th><th>Filters</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var q in queries)
+                    {
+                        var qq = q;
+                        <tr>
+                            <td><b class="clamp-2" title="@q.Name">@q.Name</b><div class="muted small clamp-2" title="@q.Description">@q.Description</div></td>
+                            <td class="small mono wrap-any">@(q.Sql is null ? q.ObjectPath : "SELECT …")</td>
+                            <td class="small">@(q.Parameters.Count == 0 ? "—" : string.Join(", ", q.Parameters.Select(p => p.Column)))</td>
+                            <td>@if (q.Approved) { <StatusPill Ok="true" Text="Approved" /><div class="muted small">by @q.ApprovedBy</div> } else { <StatusPill Kind="warn" Text="Waiting for approval" /><div class="muted small">by @q.CreatedBy</div> }</td>
+                            <td class="right nowrap">
+                                @if (!q.Approved && canApprove) { <button class="btn small primary" disabled="@Busy" @onclick="() => Approve(qq)">Approve</button> }
+                                @if (canManage) { <button class="btn small" @onclick="() => Edit(qq)">Edit</button> <button class="btn small ghost" @onclick="() => Delete(qq)">Delete</button> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table></div>
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    string tab = "ask";
+    string question = "";
+    AskAnswer? answer;
+    List<ApprovedQuery> queries = [];
+    List<ConnectionView> conns = [];
+    bool canManage, canApprove;
+
+    sealed class Form
+    {
+        public Guid? Id; public string Name = ""; public string Description = ""; public string Examples = ""; public Guid ConnectionId; public string ObjectPath = ""; public string? Sql;
+        public List<QueryParameter> Params = []; public string? SortColumn; public bool Desc = true; public int Limit = 100;
+    }
+    Form? form;
+
+    List<string> Examples => queries.Where(q => q.Approved).SelectMany(q => q.ExampleQuestions.Take(2)).Take(6).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r)
+        {
+            canManage = RolePermissions.Has(r, Permission.ManagePipelines);
+            canApprove = RolePermissions.Has(r, Permission.DeployPipelines);
+        }
+        await Load();
+    }
+
+    async Task Load() => await Run(async () =>
+    {
+        queries = (await Ask.ListAsync()).ToList();
+        if (canManage) conns = (await Connections.ListSourcesAsync()).ToList();
+    });
+
+    async Task Go()
+    {
+        if (string.IsNullOrWhiteSpace(question)) return;
+        answer = null;
+        await Run(async () => answer = await Ask.AskAsync(question));
+    }
+
+    void New() => form = new Form { ConnectionId = conns.FirstOrDefault()?.Id ?? Guid.Empty };
+
+    void Edit(ApprovedQuery q) => form = new Form
+    {
+        Id = q.Id, Name = q.Name, Description = q.Description, Examples = string.Join("\n", q.ExampleQuestions), ConnectionId = q.ConnectionId, ObjectPath = q.ObjectPath, Sql = q.Sql,
+        Params = q.Parameters.Select(p => new QueryParameter { Column = p.Column, Kind = p.Kind, Description = p.Description, AllowedValues = p.AllowedValues.ToList() }).ToList(),
+        SortColumn = q.SortColumn, Desc = q.SortDescending, Limit = q.DefaultLimit
+    };
+
+    async Task Save()
+    {
+        var f = form!;
+        if (await Run(() => Ask.SaveAsync(new ApprovedQueryInput(f.Id, f.Name, f.Description, f.Examples.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            f.ConnectionId, f.ObjectPath, f.Sql, f.Params, f.SortColumn, f.Desc, f.Limit)), "Saved. It needs approval before questions can use it."))
+        { form = null; var m = Message; await Load(); Ok(m!); }
+    }
+
+    async Task Approve(ApprovedQuery q) { if (await Run(() => Ask.ApproveAsync(q.Id), $"'{q.Name}' approved.")) { var m = Message; await Load(); Ok(m!); } }
+    async Task Delete(ApprovedQuery q) { await Run(() => Ask.DeleteAsync(q.Id)); await Load(); }
+
+    static string Op(ApprovedQuery q, string col) => q.Parameters.FirstOrDefault(p => string.Equals(p.Column, col, StringComparison.OrdinalIgnoreCase))?.Kind switch
+    { FilterKind.AtLeast => "≥", FilterKind.AtMost => "≤", FilterKind.Contains => "contains", _ => "=" };
+
+    static string Fmt(object? v) => v switch { null => "", decimal d => d.ToString("N2"), double d => d.ToString("N2"), DateTime dt => dt.ToString(dt.TimeOfDay == TimeSpan.Zero ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm"), _ => v.ToString() ?? "" };
+
+    sealed record ChartData(string Dimension, string Measure, List<(string, decimal)> Bars, decimal Max);
+
+    /// <summary>A bar chart when the answer is one label column and a number column with at most 30 rows.</summary>
+    ChartData? Chart
+    {
+        get
+        {
+            if (answer?.Query is null || answer.Rows.Count is 0 or > 30) return null;
+            static bool Num(object? v) => v is int or long or decimal or double or float or short;
+            var numIx = Enumerable.Range(0, answer.Columns.Count).Where(i => answer.Rows.All(r => r[i] is null || Num(r[i])) && answer.Rows.Any(r => r[i] is not null)).ToList();
+            var labIx = Enumerable.Range(0, answer.Columns.Count).Where(i => !numIx.Contains(i)).ToList();
+            if (numIx.Count == 0 || labIx.Count == 0) return null;
+            var m = numIx[^1];
+            var bars = answer.Rows.Select(r => (string.Join(" · ", labIx.Take(2).Select(i => Fmt(r[i]))), r[m] is null ? 0m : Convert.ToDecimal(r[m]))).ToList();
+            return new(string.Join(" · ", labIx.Take(2).Select(i => answer.Columns[i])), answer.Columns[m], bars, bars.Max(b => Math.Abs(b.Item2)));
+        }
+    }
+}

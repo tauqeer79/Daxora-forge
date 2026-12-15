@@ -1,0 +1,79 @@
+@page "/models/new"
+@attribute [Authorize(Roles = "Administrator,DataEngineer")]
+@inherits AppPage
+@using DataEngineering.Application.Modeling
+@inject ModelAppService ModelService
+@inject NavigationManager Nav
+@inject ConnectionAppService Connections
+
+<PageTitle>New model · Daxora ETL</PageTitle>
+<PageHeader Title="New model" Subtitle="Choose source objects. They are profiled, relationships are measured from their values, and a draft model is built. AI analysis is a separate, optional step." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+<section class="panel">
+    <div class="form-grid">
+        <label>Model name<input @bind="name" placeholder="e.g. Used car sales" /></label>
+        <label>Description<input @bind="description" /></label>
+    </div>
+    <ObjectPicker @bind-ConnectionId="connectionId" Selected="selected" SelectionChanged="StateHasChanged" />
+    <div class="actions">
+        <button class="btn" disabled="@(selected.Count == 0)" @onclick="AddSelected">Add @selected.Count selected to the model</button>
+        <span class="muted small">Objects can come from several connections (for example one CSV upload per file).</span>
+    </div>
+    @if (basket.Count > 0)
+    {
+        <table class="data">
+            <thead><tr><th>Object</th><th>Connection</th><th></th></tr></thead>
+            <tbody>@foreach (var o in basket) { var item = o; <tr><td><b>@item.Path</b></td><td class="small">@item.ConnectionName</td><td class="right"><button class="btn small ghost" @onclick="() => basket.Remove(item)">Remove</button></td></tr> }</tbody>
+        </table>
+    }
+    <div class="actions">
+        <label class="inline">Rows to profile
+            <select @bind="sampleIndex">
+                @for (var i = 0; i < ProfilingAppService.SampleSizes.Length; i++)
+                {
+                    var s = ProfilingAppService.SampleSizes[i];
+                    <option value="@i">@(s is null ? "All rows (exact evidence)" : $"First {s:N0}")</option>
+                }
+            </select>
+        </label>
+        <label class="check"><input type="checkbox" @bind="reprofile" /> Re-profile objects that already have a profile</label>
+        <button class="btn primary" disabled="@(Busy || basket.Count == 0)" @onclick="Create">@(Busy ? "Profiling and measuring…" : $"Build model from {basket.Count} object(s)")</button>
+    </div>
+</section>
+@code {
+    [SupplyParameterFromQuery(Name = "c")] public Guid? StartConnection { get; set; }
+    [SupplyParameterFromQuery(Name = "o")] public string? StartObject { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (StartConnection is Guid c && !string.IsNullOrEmpty(StartObject))
+        {
+            connectionId = c;
+            selected.Add(StartObject);
+            await Run(AddSelected);
+            if (name.Length == 0) name = System.IO.Path.GetFileNameWithoutExtension(StartObject) + " model";
+        }
+    }
+
+    string name = "", description = "";
+    Guid connectionId;
+    HashSet<string> selected = [];
+    int sampleIndex = 3;
+    bool reprofile;
+    List<ObjectRef> basket = [];
+
+    async Task AddSelected()
+    {
+        var conn = await Connections.GetAsync(connectionId);
+        foreach (var path in selected)
+            if (!basket.Any(b => b.ConnectionId == connectionId && b.Path == path)) basket.Add(new ObjectRef(connectionId, conn.Name, path));
+        selected.Clear();
+    }
+
+    async Task Create()
+    {
+        DataModel? m = null;
+        if (await Run(async () => m = await ModelService.CreateAsync(name, description, basket, ProfilingAppService.SampleSizes[sampleIndex], reprofile)))
+            Nav.NavigateTo($"/models/{m!.Id}");
+    }
+}

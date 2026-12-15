@@ -1,0 +1,115 @@
+@page "/impact"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@inject ImpactService Impact
+@inject DataEngineering.Intelligence.DataIqService DataIq
+@inject NavigationManager Nav
+
+<PageTitle>Impact analysis · Daxora ETL</PageTitle>
+<PageHeader Title="Impact analysis" Subtitle="Before you change or drop a table or column: which pipelines, destination tables, scenarios and models depend on it. Read from the pipeline designs, following each destination table downstream." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <div class="form-grid three">
+        <label>Table, file or API object
+            <select value="@objKey" @onchange="ObjectChanged">
+                <option value="">Choose…</option>
+                @foreach (var o in objects) { <option value="@Key(o)">@o.ConnectionName · @o.ObjectPath (@o.Roles)</option> }
+            </select></label>
+        <label>Column <small>optional: leave empty for the whole object</small>
+            <select @bind="column">
+                <option value="">Whole object</option>
+                @foreach (var c in Selected?.Columns ?? []) { <option value="@c">@c</option> }
+            </select></label>
+        <div class="actions" style="align-self:end"><button class="btn primary" disabled="@(Busy || Selected is null)" @onclick="Analyze">Analyze impact</button></div>
+    </div>
+</section>
+
+@if (report is not null)
+{
+    var r = report;
+    <section class="panel">
+        <div class="impact-summary @(r.Pipelines.Count == 0 ? "ok" : r.Breaking > 0 ? "bad" : "warn")">
+            @if (r.Pipelines.Count == 0)
+            {
+                <b>✓ Nothing depends on @Target(r).</b> <span>No pipeline reads it@(r.Column is null ? "" : " or this column").</span>
+            }
+            else
+            {
+                <b>@r.Pipelines.Count pipeline(s) depend on @Target(r)</b>
+                <span>@r.Pipelines.Count(p => p.Depth == 1) directly, @r.Pipelines.Count(p => p.Depth > 1) downstream ·
+                    @r.Pipelines.Count(p => p.Deployed) deployed · @r.Pipelines.Count(p => p.Scheduled) scheduled
+                    @if (r.Scenarios.Count > 0) { <text> · in scenarios: @string.Join(", ", r.Scenarios)</text> }</span>
+            }
+        </div>
+        @if (models.Count > 0)
+        {
+            <p class="small"><b>Data IQ models trained on it:</b> @string.Join(", ", models)</p>
+        }
+        @if (r.Pipelines.Count > 0)
+        {
+            <table class="data">
+                <thead><tr><th>Pipeline</th><th>How it depends</th><th>Affected output columns</th><th>Steps that use it</th><th>Quality rules</th><th>Writes to</th></tr></thead>
+                <tbody>
+                    @foreach (var p in r.Pipelines.OrderBy(p => p.Depth).ThenBy(p => p.Pipeline))
+                    {
+                        <tr>
+                            <td style="padding-left:@((p.Depth - 1) * 1.4 + 0.5)rem">@(p.Depth > 1 ? "↳ " : "")<a href="/pipelines/@p.PipelineId">@p.Pipeline</a>
+                                <div class="small">@if (p.Deployed) { <span class="chip">deployed</span> } @if (p.Scheduled) { <span class="chip">scheduled</span> }</div></td>
+                            <td class="small">@p.How</td>
+                            <td class="small">@(p.AffectedOutputs.Count == 0 ? "—" : string.Join(", ", p.AffectedOutputs))</td>
+                            <td class="small">@if (p.Steps.Count == 0) { <span class="muted">—</span> } else { @foreach (var s in p.Steps.Take(6)) { <div>@s</div> } }</td>
+                            <td class="small">@(p.QualityRules.Count == 0 ? "—" : string.Join(", ", p.QualityRules))</td>
+                            <td class="small mono">@p.Destination</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="muted small">Downstream: a pipeline that reads a destination table written by an affected pipeline is listed under it (up to @ImpactService.MaxDepth levels). Free-text SQL query sources are not parsed and are not included.</p>
+        }
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "conn")] public Guid? QConn { get; set; }
+    [SupplyParameterFromQuery(Name = "path")] public string? QPath { get; set; }
+    [SupplyParameterFromQuery(Name = "col")] public string? QCol { get; set; }
+
+    List<ImpactObject> objects = [];
+    string objKey = "";
+    string column = "";
+    ImpactReport? report;
+    List<string> models = [];
+
+    static string Key(ImpactObject o) => $"{o.ConnectionId:N}|{o.ObjectPath}";
+    ImpactObject? Selected => objects.FirstOrDefault(o => Key(o) == objKey);
+    static string Target(ImpactReport r) => r.Column is null ? $"{r.Object.ObjectPath}" : $"{r.Object.ObjectPath}.{r.Column}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Run(async () => objects = (await Impact.ObjectsAsync()).ToList());
+        if (QConn is { } c && !string.IsNullOrEmpty(QPath))
+        {
+            var o = objects.FirstOrDefault(x => x.ConnectionId == c && ImpactService.Norm(x.ObjectPath) == ImpactService.Norm(QPath));
+            if (o is not null) { objKey = Key(o); column = QCol ?? ""; await Analyze(); }
+        }
+    }
+
+    void ObjectChanged(ChangeEventArgs e) { objKey = e.Value?.ToString() ?? ""; column = ""; report = null; }
+
+    async Task Analyze()
+    {
+        var o = Selected;
+        if (o is null) return;
+        await Run(async () =>
+        {
+            report = await Impact.AnalyzeAsync(o.ConnectionId, o.ObjectPath, column);
+            var tables = report.DownstreamTables.Append((o.ConnectionId, o.ObjectPath)).Select(t => (t.Item1, ImpactService.Norm(t.Item2))).ToHashSet();
+            models = (await DataIq.ModelsAsync()).Where(m => m.Stage != DataEngineering.Intelligence.ModelStage.Archived
+                    && tables.Contains((m.TrainedOn.ConnectionId, ImpactService.Norm(m.TrainedOn.ObjectPath)))
+                    && (string.IsNullOrEmpty(column) || m.Model.Features.Any(f => report.Pipelines.Any(p => p.AffectedOutputs.Contains(f.Column, StringComparer.OrdinalIgnoreCase)) || string.Equals(f.Column, column, StringComparison.OrdinalIgnoreCase)) || string.Equals(m.Target, column, StringComparison.OrdinalIgnoreCase)))
+                .Select(m => $"{m.Name} v{m.Version} ({m.Stage})").ToList();
+            Nav.NavigateTo($"/impact?conn={o.ConnectionId}&path={Uri.EscapeDataString(o.ObjectPath)}&col={Uri.EscapeDataString(column)}", replace: true);
+        });
+    }
+}

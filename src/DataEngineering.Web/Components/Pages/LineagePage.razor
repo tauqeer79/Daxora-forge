@@ -1,0 +1,57 @@
+@page "/lineage"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject PipelineAppService Pipelines
+
+<PageTitle>Lineage · Daxora ETL</PageTitle>
+<PageHeader Title="Lineage" Subtitle="Column-level lineage of what actually runs: read from each pipeline's current package, written by the compiler." />
+<Notice Text="@Message" Error="MessageIsError" />
+
+<section class="panel">
+    <div class="toolbar">
+        <input type="search" placeholder="Find a column, e.g. FactSales.NetAmount or ORDERS.AMOUNT" @bind="search" @bind:event="oninput" @bind:after="() => page = 1" />
+        <select aria-label="@UiText.Tr("Pipeline")" @bind="pipelineFilter" @bind:after="() => page = 1">
+            <option value="">All pipelines</option>
+            @foreach (var p in rows.Select(r => r.Pipeline).DistinctBy(p => p.Id).OrderBy(p => p.Name)) { <option value="@p.Id">@p.Name</option> }
+        </select>
+        <span class="muted small push">@Filtered.Count() edges</span>
+    </div>
+    @if (rows.Count == 0) { <p class="muted">No compiled pipelines yet.</p> }
+    else
+    {
+        <div class="table-wrap"><table class="data compact">
+            <thead><tr><th>@UiText.Tr("From (source column)")</th><th>@UiText.Tr("What happens to it")</th><th>@UiText.Tr("To (destination column)")</th><th>@UiText.Tr("Pipeline")</th></tr></thead>
+            <tbody>
+            @foreach (var group in Pager.Slice(Groups, Math.Min(page, Math.Max(1, (Groups.Count + size - 1) / size)), size))
+            {
+                var first = group.First();
+                var ops = first.Edge.Operations.ToList();
+                <tr>
+                    <td>@foreach (var e in group) { var (tb, col) = Split(e.Edge.From); <div title="@e.Edge.From"><b class="@(Hit(e.Edge.From) ? "hit" : "")">@col</b> <span class="muted small">@tb</span></div> }</td>
+                    <td class="small">@foreach (var op in ops.Take(3)) { <span class="chip">@op</span> }@if (ops.Count > 3) { <span class="chip" title="@string.Join(" · ", ops.Skip(3))">+@(ops.Count - 3)</span> }</td>
+                    <td>@{ var (tt, tc) = Split(first.Edge.To); }<div title="@first.Edge.To"><b class="@(Hit(first.Edge.To) ? "hit" : "")">@tc</b> <span class="muted small">@tt</span></div></td>
+                    <td class="small nowrap"><a href="/pipelines/@first.Pipeline.Id">@first.Pipeline.Name</a> <span class="muted">v@(first.Version)</span></td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+        <Pager Total="Groups.Count" Page="@Math.Min(page, Math.Max(1, (Groups.Count + size - 1) / size))" PageChanged="p => page = p" Size="size" SizeChanged_="n => size = n" />
+    }
+</section>
+
+@code {
+    List<PipelineAppService.LineageRow> rows = [];
+    string search = "", pipelineFilter = "";
+    int page = 1, size = 25;
+    List<IGrouping<string, PipelineAppService.LineageRow>> Groups => Filtered.GroupBy(r => r.Edge.To).ToList();
+    /// <summary>"Conn.schema.table.Column" → (table part, column): the column is what people look for.</summary>
+    static (string Table, string Column) Split(string full) { var i = full.LastIndexOf('.'); return i <= 0 ? ("", full) : (full[..i], full[(i + 1)..]); }
+
+    IEnumerable<PipelineAppService.LineageRow> Filtered => rows.Where(r =>
+        (pipelineFilter == "" || r.Pipeline.Id.ToString() == pipelineFilter)
+        && (search.Length == 0 || r.Edge.From.Contains(search, StringComparison.OrdinalIgnoreCase) || r.Edge.To.Contains(search, StringComparison.OrdinalIgnoreCase)));
+
+    bool Hit(string s) => search.Length > 0 && s.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync() => await Run(async () => rows = (await Pipelines.LineageAsync()).ToList());
+}

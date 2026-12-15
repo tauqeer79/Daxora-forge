@@ -1,0 +1,44 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div id="@_id" class="echart @Class" style="height:@Height;width:100%"></div>
+
+@code {
+    /// <summary>An ECharts option object (anonymous types and dictionaries serialise to the JSON ECharts expects).</summary>
+    [Parameter, EditorRequired] public object? Option { get; set; }
+    [Parameter] public string Height { get; set; } = "320px";
+    [Parameter] public string? Class { get; set; }
+    /// <summary>Clicked item: the data item's id (or name) and its data type ("node", "edge", …).</summary>
+    [Parameter] public EventCallback<(string Id, string Type)> OnClick { get; set; }
+
+    public string ElementId => _id;
+    readonly string _id = "ec-" + Guid.NewGuid().ToString("N")[..10];
+    string? _last;
+    DotNetObjectReference<EChart>? _ref;
+
+    static readonly System.Text.Json.JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Option is null) return;
+        var json = System.Text.Json.JsonSerializer.Serialize(Option, Json);
+        if (json == _last && !firstRender) return;
+        _last = json;
+        _ref ??= OnClick.HasDelegate ? DotNetObjectReference.Create(this) : null;
+        try { await JS.InvokeVoidAsync("dfCharts.render", _id, json, _ref); }
+        catch (JSDisconnectedException) { }
+    }
+
+    [JSInvokable]
+    public Task OnChartClick(string id, string type) => OnClick.InvokeAsync((id, type));
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("dfCharts.dispose", _id); } catch (JSDisconnectedException) { } catch (InvalidOperationException) { }
+        _ref?.Dispose();
+    }
+}

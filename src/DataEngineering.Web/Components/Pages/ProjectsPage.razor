@@ -1,0 +1,143 @@
+@page "/projects"
+@inherits AppPage
+@using DataEngineering.Application.Platform
+@inject ProjectService Projects
+@inject NavigationManager Nav
+@inject DataEngineering.Intelligence.SampleProjectService Sample
+
+<PageTitle>Projects · Daxora ETL</PageTitle>
+<PageHeader Title="Projects" Subtitle="Everything starts in a project: open one and its data, preparation, outputs and models are on one canvas, with the menu limited to it. Members see the project's items; everyone else does not.">
+    @if (canCreate) { <a class="btn primary" href="/projects/new">+ New project</a> <button class="btn ghost" disabled="@Busy" @onclick="() => creating = !creating">Quick create</button> <button class="btn ghost" data-testid="create-sample" disabled="@Busy" title="@UiText.Tr("Three small files taken through load, clean, a warehouse model and a prediction. A simple example to learn from.")" @onclick="CreateSample">@UiText.Tr("Create sample project")</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (creating)
+{
+    <section class="panel">
+        <div class="inline-form wrap">
+            <label>Name<input @bind="name" placeholder="Sales DWH" maxlength="80" /></label>
+            <label style="flex:1">Description<input @bind="description" placeholder="What this project is for" maxlength="500" /></label>
+            <label>Colour<input type="color" @bind="color" /></label>
+            <button class="btn primary" disabled="@(Busy || string.IsNullOrWhiteSpace(name))" @onclick="Create">Create</button>
+            <button class="btn ghost" @onclick="() => creating = false">Cancel</button>
+        </div>
+        <p class="small muted">You become its owner. New pipelines, connections, charts and dashboards you create while the project is chosen in the top bar go into it.</p>
+    </section>
+}
+
+@if (list is not null)
+{
+    @if (list.Count == 0 && !creating)
+    {
+        <EmptyState Icon="folder" Title="No projects yet" Text="Create a project for each subject or team (for example 'Rain prediction'): its data, pipelines, outputs and models then live inside it.">
+            @if (canCreate) { <a class="btn primary" href="/projects/new">+ New project</a> <button class="btn ghost" data-testid="create-sample" disabled="@Busy" title="@UiText.Tr("Three small files taken through load, clean, a warehouse model and a prediction. A simple example to learn from.")" @onclick="CreateSample">@UiText.Tr("Create sample project")</button> }
+        </EmptyState>
+    }
+    <div class="proj-cards">
+        @foreach (var s in list)
+        {
+            <a class="proj-card" href="/projects/@s.Project.Id" style="--pc:@s.Project.Color">
+                <div class="pc-head">
+                    <span class="pc-icon"><Icon Name="@IconFor(s.Project.Name, s.Project.Description)" Size="22" /></span>
+                    <span class="pc-title"><b>@s.Project.Name</b><small class="muted">@(s.Project.Description.Length > 0 ? s.Project.Description : $"Created by {s.Project.CreatedBy}")</small></span>
+                    @if (s.MyRole is { } r) { <span class="chip" title="@ProjectRoles.Describe(r)">@ProjectRoles.Label(r)</span> }
+                </div>
+                <div class="pc-counts">
+                    <span title="Pipelines"><Icon Name="flow" Size="14" /><b>@s.Pipelines</b></span>
+                    <span title="Connections"><Icon Name="plug" Size="14" /><b>@s.Connections</b></span>
+                    <span title="Scenarios"><Icon Name="clock" Size="14" /><b>@s.Scenarios</b></span>
+                    <span title="Dashboards"><Icon Name="bars" Size="14" /><b>@s.Dashboards</b></span>
+                    <span title="Charts"><Icon Name="trend" Size="14" /><b>@s.Charts</b></span>
+                </div>
+                <div class="pc-foot">
+                    <span class="pc-people" aria-label="Members">
+                        @foreach (var m in s.Members.Take(6))
+                        {
+                            <span class="pc-avatar" style="background:@AvatarColor(m.UserName)" title="@($"{m.DisplayName} · {ProjectRoles.Label(m.Role)}")">@Initials(m.DisplayName, m.UserName)</span>
+                        }
+                        @if (s.Members.Count > 6) { <span class="pc-avatar more" title="@string.Join(", ", s.Members.Skip(6).Select(m => m.DisplayName))">+@(s.Members.Count - 6)</span> }
+                    </span>
+                    <span class="pc-open">Open <Icon Name="arrow-right" Size="14" /></span>
+                </div>
+            </a>
+        }
+        @if (shared > 0 || list.Count == 0)
+        {
+            <a class="proj-card shared" href="/flow" style="--pc:#64748b">
+                <div class="pc-head">
+                    <span class="pc-icon"><Icon Name="layers" Size="22" /></span>
+                    <span class="pc-title"><b>Shared space</b><small class="muted">Items outside any project. Open it to tidy them, or move them into a project from its Items tab.</small></span>
+                </div>
+                <div class="pc-counts"><span title="Items"><Icon Name="boxes" Size="14" /><b>@shared</b></span></div>
+                <span class="pc-open">Open <Icon Name="arrow-right" Size="14" /></span>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+
+    // Member circles: the initials of the display name (or the first letter of the username), on a colour chosen from the username.
+    static string Initials(string display, string user)
+    {
+        var parts = display.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2) return (char.ToUpperInvariant(parts[0][0]) + "" + char.ToUpperInvariant(parts[^1][0]));
+        var one = parts.Length == 1 ? parts[0] : user;
+        return one.Length == 0 ? "?" : char.ToUpperInvariant(one[0]).ToString();
+    }
+    static readonly string[] AvatarColors = ["#0e9f4f", "#2563eb", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#dc2626", "#65a30d"];
+    static string AvatarColor(string user) { var h = 0; unchecked { foreach (var c in user) h = h * 31 + c; } return AvatarColors[(h & 0x7fffffff) % AvatarColors.Length]; }
+    /// <summary>"All projects" in the menu: leave the open project, so the menu and the lists are no longer limited to it.</summary>
+    [SupplyParameterFromQuery(Name = "leave")] public int? Leave { get; set; }
+    List<ProjectSummary>? list;
+    int shared;
+    bool canCreate, creating;
+    string name = "", description = "", color = "#0e9f4f";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canCreate = RolePermissions.Has(r, Permission.ManagePipelines);
+        if (Leave == 1)
+        {
+            var scope = await Projects.ScopeAsync();
+            if (scope.Focus is not null) { await Projects.SetFocusAsync(null); Nav.NavigateTo("/projects", forceLoad: true); return; }
+        }
+        await Run(async () =>
+        {
+            list = (await Projects.SummariesAsync()).ToList();
+            shared = (await Projects.OpenableItemsAsync()).Count(i => i.ProjectId is null);
+        });
+    }
+
+    /// <summary>An icon that fits the subject, read from the name and description, so every card looks like what it is.</summary>
+    static string IconFor(string name, string description)
+    {
+        var t = (name + " " + description).ToLowerInvariant();
+        bool Has(params string[] w) => w.Any(t.Contains);
+        return Has("predict", "forecast", "model", "ml", "machine", "churn", "score", "ai ") ? "brain"
+            : Has("rain", "weather", "climate", "geo", "map", "location", "city", "region") ? "globe"
+            : Has("sales", "revenue", "finance", "price", "cost", "budget", "invoice", "order") ? "trend"
+            : Has("customer", "crm", "hr", "people", "employee", "member", "user") ? "users"
+            : Has("warehouse", "dwh", "lake", "sql", "database") ? "database"
+            : Has("market", "campaign", "launch", "growth") ? "rocket"
+            : Has("quality", "audit", "compliance", "risk", "security") ? "shield"
+            : Has("report", "dashboard", "kpi", "analytics", "bi ") ? "bars"
+            : Has("science", "experiment", "research", "lab") ? "flask"
+            : Has("iot", "sensor", "device", "telemetry", "energy") ? "cpu"
+            : Has("file", "excel", "csv", "upload") ? "file"
+            : "folder";
+    }
+
+    async Task CreateSample()
+    {
+        DataEngineering.Intelligence.SampleProjectResult? r = null;
+        if (await Run(async () => { r = await Sample.CreateAsync(runNow: true); await Projects.SetFocusAsync(r.Project.Id); }) && r is not null) Nav.NavigateTo("/flow", forceLoad: true);
+    }
+
+    async Task Create()
+    {
+        Project? p = null;
+        if (await Run(async () => p = await Projects.SaveAsync(null, name, description, color)) && p is not null) Nav.NavigateTo($"/projects/{p.Id}");
+    }
+}

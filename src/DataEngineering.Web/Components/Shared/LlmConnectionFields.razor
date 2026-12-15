@@ -1,0 +1,36 @@
+@* Fields of one model connection (the Default one or a named one). *@
+<div class="form-grid">
+    <label>Provider
+        <select @bind="Value.Provider">
+            @foreach (var p in LlmProviders.All) { <option value="@p">@LlmProviders.Label(p)</option> }
+        </select>
+        <small>@(Value.Provider switch
+        {
+            LlmProviders.Azure => "Endpoint: https://<resource>.openai.azure.com · Model: the deployment name.",
+            LlmProviders.Anthropic => "Endpoint: https://api.anthropic.com · Model: e.g. a Claude model id.",
+            _ => "Any server with /chat/completions: vLLM, Ollama, LM Studio, TGI, OpenAI, gateways.",
+        })</small>
+    </label>
+    <label>Endpoint<input @bind="Value.Endpoint" placeholder="@(Value.Provider == LlmProviders.Anthropic ? "https://api.anthropic.com" : Value.Provider == LlmProviders.Azure ? "https://acme.openai.azure.com" : "https://llm.corp.local/v1")" /></label>
+    <label>Model@(Value.Provider == LlmProviders.Azure ? " (deployment)" : "")<input @bind="Value.Model" placeholder="qwen2.5-32b-instruct" /></label>
+    <label>Embedding model <small class="muted">(optional, for knowledge-bank search by meaning)</small>
+        <input @bind="Value.EmbeddingModel" disabled="@(Value.Provider == LlmProviders.Anthropic)" placeholder="@(Value.Provider == LlmProviders.Anthropic ? "not available for Anthropic" : "e.g. text-embedding-3-small")" /></label>
+    <label>API key
+        <input type="password" autocomplete="new-password" value="@NewKey" @onchange="KeyChanged" placeholder="@(HasKey ? "Stored securely. Leave blank to keep it." : "Optional")" />
+        @if (HasKey) { <label class="check"><input type="checkbox" checked="@ClearKey" @onchange="e => ClearKeyChanged.InvokeAsync((bool)e.Value!)" /> Remove the stored key</label> }
+    </label>
+    <label>Timeout (seconds)<input type="number" @bind="Value.TimeoutSeconds" min="5" max="900" /></label>
+    <label>Price per 1M input tokens<input type="number" step="0.01" min="0" @bind="Value.InputPricePer1M" /><small>For the cost estimate on AI usage (0 = not priced).</small></label>
+    <label>Price per 1M output tokens<input type="number" step="0.01" min="0" @bind="Value.OutputPricePer1M" /></label>
+    <label>Monthly token budget<input type="number" min="0" step="1000" @bind="Value.MonthlyTokenBudget" /><small>0 = no limit. Calls are refused for the rest of the month once it is used.</small></label>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LlmSettings Value { get; set; } = default!;
+    [Parameter] public bool HasKey { get; set; }
+    [Parameter] public string NewKey { get; set; } = "";
+    [Parameter] public EventCallback<string> NewKeyChanged { get; set; }
+    [Parameter] public bool ClearKey { get; set; }
+    [Parameter] public EventCallback<bool> ClearKeyChanged { get; set; }
+    Task KeyChanged(ChangeEventArgs e) => NewKeyChanged.InvokeAsync(e.Value?.ToString() ?? "");
+}

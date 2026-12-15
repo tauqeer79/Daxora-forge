@@ -1,0 +1,86 @@
+@inherits LayoutComponentBase
+@inject SettingsAppService Settings
+@inject NavigationManager Nav
+
+<a class="skip-link" href="#main-content">@UiText.Tr("Skip to content")</a>
+<div class="app-shell">
+    <aside class="sidebar" aria-label="@UiText.Tr("Main navigation")">
+        <div class="side-top">
+            <button type="button" class="panel-btn" data-action="menu" title="@UiText.Tr("Hide the menu")" aria-label="@UiText.Tr("Hide the menu")"><Icon Name="panel" /></button>
+        <a class="side-brand" href="/projects" title="Daxora ETL"><i class="logo"><img src="img/logo-mark-white.svg" alt="" width="22" height="22" /></i><span class="brand-text"><b>Daxora<span> ETL</span></b><small>@UiText.Tr("Data engineering")</small></span></a>
+        </div>
+
+        <NavMenu />
+    </aside>
+    <section class="app-main">
+        <header class="app-top">
+            <button type="button" class="panel-btn menu-btn" data-action="menu" title="@UiText.Tr("Show the menu")" aria-label="@UiText.Tr("Show the menu")"><Icon Name="panel" /></button>
+            <span class="env env-@environment.ToLowerInvariant()">@UiText.Tr(environment)</span>
+            <AuthorizeView>
+                <Authorized>
+                    <details class="lang-switch">
+                        <summary title="@UiText.Tr("Language")"><Icon Name="globe" Size="15" /> @UiLanguages.Get(UiText.Lang).NativeName</summary>
+                        <ul>
+                            @foreach (var l in UiLanguages.All)
+                            {
+                                if (l.Available) { <li><a href="@($"/culture?c={l.Code}&r={Uri.EscapeDataString(CurrentPath)}")" class="@(l.Code == UiText.Lang ? "on" : "")" data-enhance-nav="false">@l.NativeName</a></li> }
+                                else { <li class="off">@l.NativeName <small>@UiText.T("signin.soon")</small></li> }
+                            }
+                            @if (UiText.Lang != "en") { <li class="note">@UiText.Tr("Pages are partly in English while the Arabic translation is completed.")</li> }
+                        </ul>
+                    </details>
+                    <CommandPalette />
+                    @if (context.User.Role() == AppRole.Administrator)
+                    {
+                        @* System administration lives here, not in the project sidebar. *@
+                        <details class="admin-menu">
+                            <summary title="@UiText.Tr("System administration")"><Icon Name="wrench" Size="15" /> <span>@UiText.Tr("Admin")</span></summary>
+                            <div class="admin-pop">
+                                @foreach (var g in Workspaces.Admin.Groups)
+                                {
+                                    <div class="admin-col"><small>@UiText.Tr(g.Label)</small>@foreach (var i in g.Items) { <a href="@i.Href"><Icon Name="@i.Icon" Size="14" /> @UiText.Tr(i.Label)</a> }</div>
+                                }
+                            </div>
+                        </details>
+                    }
+                    <AttentionBell />
+                    <InboxBell />
+                    <button type="button" class="btn small ghost theme-btn" data-action="theme" title="@UiText.Tr("Theme: follow the system, light or dark")" aria-label="@UiText.Tr("Theme: follow the system, light or dark")"><Icon Name="contrast" Size="15" /><span class="theme-label"></span></button>
+                    <ProjectSwitcher />
+                    <button type="button" class="btn small copilot-btn" data-action="copilot" title="@UiText.Tr("Copilot: say what you want to do")" aria-label="@UiText.Tr("Copilot: say what you want to do")"><Icon Name="sparkles" Size="15" /><span>@UiText.Tr("Copilot")</span></button>
+                    <div class="user-box">
+                        <a href="/account" title="Account and password">
+                            <b>@(context.User.FindFirst("display_name")?.Value ?? context.User.Identity?.Name)</b>
+                            <small>@UiText.Tr(RoleLabel(context.User))</small>
+                        </a>
+                        <form method="post" action="/auth/logout">
+                            <AntiforgeryToken />
+                            <button type="submit" class="btn small">@UiText.Tr("Sign out")</button>
+                        </form>
+                    </div>
+                </Authorized>
+            </AuthorizeView>
+        </header>
+        <AuthorizeView><Authorized><WorkspaceBar /></Authorized></AuthorizeView>
+        <main class="app-content" id="main-content" tabindex="-1">@Body</main>
+        <BusyIndicator />
+    </section>
+    <AuthorizeView><Authorized><CopilotPanel /></Authorized></AuthorizeView>
+</div>
+
+<div id="blazor-error-ui" class="notice bad">
+    @UiText.Tr("The connection to the server was lost.") <a href="" class="reload">@UiText.Tr("Reload")</a>
+</div>
+
+@code {
+    string environment = "Development";
+    string CurrentPath => "/" + Nav.ToBaseRelativePath(Nav.Uri);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { environment = await Settings.GetEnvironmentNameAsync(); } catch { /* header only */ }
+    }
+
+    static string RoleLabel(System.Security.Claims.ClaimsPrincipal p) =>
+        p.Role() is { } r ? UiText.Role(r) : "";
+}

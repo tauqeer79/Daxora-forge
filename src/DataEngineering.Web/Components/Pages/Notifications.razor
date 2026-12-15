@@ -1,0 +1,76 @@
+@page "/notifications"
+@inherits AppPage
+@inject NotificationAppService NotificationService
+@inject SettingsAppService Settings
+@inject DisplayClock Clock
+
+<PageTitle>Notifications · Daxora ETL</PageTitle>
+<PageHeader Title="Notifications" Subtitle="Every alert the platform tried to send, and whether the mail server accepted it." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <h2>What sends an alert</h2>
+    @if (smtp is null) { <p class="muted">Loading…</p> }
+    else if (!smtp.IsConfigured)
+    {
+        <div class="notice warn">SMTP is not configured, so no alerts are sent. @if (isAdmin) { <a href="/admin/email">Configure Email Settings</a> } else { <span>Ask an administrator to configure Email Settings.</span> }</div>
+    }
+    else
+    {
+        <dl class="status-list">
+            <dt>Recipients</dt><dd>@(smtp.Recipients.Length > 0 ? smtp.Recipients : "none set") <span class="muted small">plus each pipeline's own alert recipients</span></dd>
+            <dt>Failed runs</dt><dd><StatusPill Ok="@(smtp.NotifyOnFailure ? true : null)" Text="@(smtp.NotifyOnFailure ? (smtp.NotifyAfterRetries > 0 ? $"On, also after {smtp.NotifyAfterRetries} retries" : "On, when retries are used up") : "Off")" /></dd>
+            <dt>Successful runs</dt><dd><StatusPill Ok="@(smtp.NotifyOnSuccess ? true : null)" Text="@(smtp.NotifyOnSuccess ? "On" : "Off")" /></dd>
+            <dt>Agent offline</dt><dd><StatusPill Ok="@(smtp.NotifyOnRuntimeOffline ? true : null)" Text="@(smtp.NotifyOnRuntimeOffline ? "On, after 3 minutes without contact" : "Off")" /></dd>
+        </dl>
+        @if (isAdmin) { <a class="btn small" href="/admin/email">Change in Email Settings</a> }
+    }
+</section>
+
+<section class="panel">
+    <div class="toolbar">
+        <select aria-label="@UiText.Tr("Kind")" @bind="kind"><option value="">All kinds</option>@foreach (var k in Enum.GetValues<NotificationKind>()) { <option value="@k">@k</option> }</select>
+        <label class="check"><input type="checkbox" @bind="failedOnly" /> Not sent only</label>
+        <span class="muted small push">@Filtered.Count() alerts · times in @Clock.Zone</span>
+    </div>
+    @if (!Filtered.Any()) { <p class="muted">No alerts yet.</p> }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>When</th><th>Kind</th><th>Subject</th><th>To</th><th>Result</th></tr></thead>
+            <tbody>
+                @foreach (var n in Filtered)
+                {
+                    <tr>
+                        <td class="nowrap">@Clock.Format(n.At)</td>
+                        <td><span class="chip">@n.Kind</span></td>
+                        <td>@n.Subject @if (n.RunId is { } id) { <a class="small" href="/runs/@id">run</a> }</td>
+                        <td class="small">@n.Recipients</td>
+                        <td>@if (n.Sent) { <StatusPill Ok="true" Text="Sent" /> } else { <StatusPill Ok="false" Text="Not sent" /><div class="small bad-text">@n.Error</div> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<NotificationRecord> items = [];
+    SmtpSettings? smtp;
+    string kind = "";
+    bool failedOnly, isAdmin;
+
+    IEnumerable<NotificationRecord> Filtered => items.Where(n => (kind == "" || n.Kind.ToString() == kind) && (!failedOnly || !n.Sent));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null) isAdmin = (await AuthState).User.Role() == AppRole.Administrator;
+        await Run(async () =>
+        {
+            items = (await NotificationService.ListAsync()).ToList();
+            smtp = await Settings.GetAlertPolicyAsync();
+        });
+    }
+}

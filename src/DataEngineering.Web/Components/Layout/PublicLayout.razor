@@ -1,0 +1,12 @@
+@inherits LayoutComponentBase
+
+<header class="public-top">
+    <a class="brand" href="/"><img class="brand-tile" src="img/favicon.svg" alt="" width="34" height="34" /><em class="wm">Daxora <b>ETL</b></em><span>Data engineering</span></a>
+    <nav>
+        <AuthorizeView>
+            <Authorized><a class="btn" href="/overview">@UiText.T("public.open")</a></Authorized>
+            <NotAuthorized><a class="btn primary" href="/login">@UiText.T("public.signin")</a></NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</header>
+<main>@Body</main>

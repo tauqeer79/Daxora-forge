@@ -1,0 +1,72 @@
+@page "/monitor"
+@inherits AppPage
+@using DataEngineering.Application.Platform
+@using DataEngineering.Application.Operations
+@inject OverviewService Overview
+@inject AttentionService Attention
+@inject DisplayClock Clock
+@* The Operations hub of the Monitor & Govern workspace: what is running, what failed, what needs a person, and the latest
+   runs, all in one view. The detailed pages (Runs, Monitoring, Freshness, Needs attention, …) stay as tabs above. *@
+<PageTitle>@UiText.Tr("Operations") · Daxora ETL</PageTitle>
+<PageHeader Title="@UiText.Tr("Operations")" Subtitle="@UiText.Tr("Runs, failures, freshness and what needs a person, in one place. Open a tab above for the detail.")">
+    <button class="btn" disabled="@Busy" @onclick="Load">↻ @UiText.Tr("Refresh")</button>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+@if (view is null) { if (!Ready) { <Loading /> } }
+else
+{
+    var problems = attention.Count(a => a.Level == AttentionLevel.Problem);
+    var waiting = attention.Count(a => a.Level == AttentionLevel.Waiting);
+    <div class="kpis five">
+        <a class="kpi kpi-i" href="/runs?status=Running"><Icon Name="play" Size="20" /><span>@UiText.Tr("Running now")</span><b>@view.Running</b><small>@UiText.F("{0} run(s) today", view.RunsToday)</small></a>
+        <a class="kpi kpi-i @(view.FailedToday > 0 ? "kpi-bad" : "")" href="/runs?status=Failed"><Icon Name="activity" Size="20" /><span>@UiText.Tr("Failed, 24 hours")</span><b>@view.FailedToday</b><small>@UiText.F("{0} of {1} finished runs", view.Succeeded7d, view.Finished7d)</small></a>
+        <a class="kpi kpi-i @(problems > 0 ? "kpi-bad" : "")" href="/attention"><Icon Name="bell" Size="20" /><span>@UiText.Tr("Needs attention")</span><b>@attention.Count</b><small>@UiText.F("{0} to fix · {1} waiting", problems, waiting)</small></a>
+        <a class="kpi kpi-i" href="/freshness"><Icon Name="clock" Size="20" /><span>@UiText.Tr("Rows written, 7 days")</span><b>@Compact(view.RowsWritten7d)</b><small>@UiText.F("{0} pipeline(s)", view.Pipelines)</small></a>
+        <a class="kpi kpi-i @(view.AgentsRegistered > 0 && view.AgentsOnline == 0 ? "kpi-bad" : "")" href="/diagnostics"><Icon Name="cpu" Size="20" /><span>@UiText.Tr("Runtime agents")</span><b>@view.AgentsOnline / @view.AgentsRegistered</b><small>@UiText.Tr("online / registered")</small></a>
+    </div>
+    <div class="two-col">
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Needs attention")</h2><a class="small" href="/attention">@UiText.Tr("All")</a></div>
+            @if (attention.Count == 0) { <p class="small muted">@UiText.Tr("Nothing needs a person right now.")</p> }
+            else
+            {
+                @foreach (var i in attention.OrderBy(a => a.Level).Take(8))
+                {
+                    <div class="fix-row">
+                        <div><span class="chip">@UiText.Tr(i.Area)</span> <b>@UiText.Tr(i.Title)</b><div class="small">@(i.DetailFormat is { } df ? UiText.Sentence(df, i.DetailArgs) : i.Detail)</div></div>
+                        <a class="btn small @(i.Action == "Fix it" ? "primary" : "")" href="@i.Link">@UiText.Tr(i.Action)</a>
+                    </div>
+                }
+            }
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Latest runs")</h2><a class="small" href="/runs">@UiText.Tr("All")</a></div>
+            @if (view.RecentRuns.Count == 0) { <p class="small muted">@UiText.Tr("No runs yet.")</p> }
+            else
+            {
+                <div>
+                    @foreach (var r in view.RecentRuns)
+                    {
+                        <div class="fix-row">
+                            <a href="/runs/@r.Id"><b>@r.PipelineName</b><small> · v@(r.Version) · @r.Trigger · @Clock.Format(r.QueuedAt, "dd MMM HH:mm")</small></a>
+                            <span class="pill @Tone(r.Status)">@UiText.Tr(r.Status.ToString())</span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    OverviewView? view;
+    List<AttentionItem> attention = [];
+    protected override Task OnInitializedAsync() => Load();
+    async Task Load() => await Run(async () =>
+    {
+        view = await Overview.GetAsync();
+        try { attention = (await Attention.ListAsync()).ToList(); } catch (AppException) { attention = []; }
+    });
+    static string Tone(RunStatus s) => s switch { RunStatus.Succeeded => "ok", RunStatus.Failed or RunStatus.Cancelled => "bad", RunStatus.Running or RunStatus.Queued => "warn", _ => "muted" };
+    static string Compact(long n) => n >= 1_000_000 ? $"{n / 1_000_000.0:0.#}M" : n >= 1_000 ? $"{n / 1_000.0:0.#}k" : n.ToString();
+}

@@ -1,0 +1,155 @@
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@inject DashboardMailService Mail
+@inject DisplayClock Clock
+
+<section class="panel dm-panel">
+    <div class="panel-head"><h2><Icon Name="mail" Size="18" /> E-mail this dashboard</h2>
+        <button class="btn small ghost" @onclick="OnClose">Close</button></div>
+    <p class="muted small">Recipients get the KPIs and each chart's figures (top @DigestRenderer.MaxRowsPerTile rows, with bars) in the e-mail, plus an Excel file with every tile's data. It is built with the schedule owner's access; sensitive columns are always masked.</p>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+    @if (!smtpReady) { <div class="next-step"><Icon Name="info" Size="16" /> E-mail is not set up yet. An administrator can set it up in <a href="/admin/email">Admin › Email Settings</a>; until then schedules are saved but nothing is sent.</div> }
+
+    @if (Dashboard.Subscriptions.Count > 0)
+    {
+        <table class="data compact">
+            <thead><tr><th>When</th><th>To</th><th>Owner</th><th>Last result</th><th>Next</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in Dashboard.Subscriptions)
+                {
+                    var ss = s;
+                    <tr class="@(ss.Enabled ? "" : "row-disabled")">
+                        <td>@DigestSchedule.Describe(ss)@(ss.Enabled ? "" : " (paused)")</td>
+                        <td class="small">@ss.Recipients</td>
+                        <td class="small">@ss.OwnerName</td>
+                        <td class="small @(ss.LastFailed ? "bad-text" : "")">@(ss.LastResult.Length > 0 ? ss.LastResult : "Not sent yet")@(ss.LastSentAt is { } at ? $" · {Clock.Format(at, "dd MMM HH:mm")}" : "")</td>
+                        <td class="small">@(next.TryGetValue(ss.Id, out var n) && n is { } nn && ss.Enabled ? Clock.Format(nn, "ddd dd MMM HH:mm") : "—")</td>
+                        <td class="right nowrap">
+                            @if (CanEdit)
+                            {
+                                <button class="btn small" disabled="@Busy" @onclick="() => SendNow(ss)">Send now</button>
+                                <button class="btn small ghost" @onclick="() => StartEdit(ss)">Edit</button>
+                                @if (confirmDelete == ss.Id) { <button class="btn small danger" @onclick="() => Delete(ss)">Confirm</button> }
+                                else { <button class="btn small ghost" @onclick="() => confirmDelete = ss.Id">Delete</button> }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else if (form is null) { <p class="muted small">No schedules yet.</p> }
+
+    @if (form is not null)
+    {
+        <h3 class="small">@(isNew ? "New schedule" : "Edit schedule")</h3>
+        <div class="form-grid">
+            <label class="span-2">Recipients<input @bind="form.Recipients" placeholder="ceo@company.ae, finance-team@company.ae" /><small>Up to @DashboardMailService.MaxRecipients addresses, separated by commas. Use a distribution list for larger groups.</small></label>
+            <label>How often
+                <select @bind="form.Frequency">@foreach (var f in Enum.GetValues<DigestFrequency>()) { <option value="@f">@f</option> }</select></label>
+            <label>Time (@tz)<input type="time" value="@($"{form.Hour:00}:{form.Minute:00}")" @onchange="SetTime" /></label>
+            @if (form.Frequency == DigestFrequency.Weekly)
+            {
+                <label>Day<select @bind="form.WeekDay">@foreach (var d in Week) { <option value="@d">@d</option> }</select></label>
+            }
+            else if (form.Frequency == DigestFrequency.Monthly)
+            {
+                <label>Day of the month<input type="number" min="1" max="28" @bind="form.MonthDay" /><small>1 to 28, so every month has it.</small></label>
+            }
+            else
+            {
+                <div class="span-2"><span class="small">Skip these days</span>
+                    <div class="dm-days">@foreach (var d in Week) { var dd = d; <label class="check small"><input type="checkbox" checked="@form.SkipDays.Contains(dd)" @onchange="@(e => ToggleDay(dd, (bool)e.Value!))" /> @dd.ToString()[..3]</label> }</div></div>
+            }
+            <label class="span-2">Message at the top (optional)<textarea rows="2" maxlength="500" @bind="form.Note" placeholder="e.g. Yesterday's sales and today's numbers so far."></textarea></label>
+            <label class="check"><input type="checkbox" @bind="form.ChartImages" /> Show charts as pictures (bar, line, pie and scatter tiles; the figures stay in a table under each picture)</label>
+            <label class="check"><input type="checkbox" @bind="form.AttachExcel" /> Attach an Excel file with every tile's data</label>
+            <label class="check"><input type="checkbox" @bind="form.Enabled" /> Active</label>
+        </div>
+        <div class="actions">
+            <button class="btn primary" disabled="@Busy" @onclick="Save">@(isNew ? "Create schedule" : "Save")</button>
+            <button class="btn" disabled="@Busy" @onclick="Preview">Preview</button>
+            <button class="btn ghost" @onclick="() => { form = null; preview = null; }">Cancel</button>
+        </div>
+        @if (preview is not null)
+        {
+            <p class="small muted">Subject: <b>@preview.Subject</b>@(preview.Excel is { } x ? $" · Excel attachment {x.Length / 1024.0:N0} KB" : "")@(preview.Failed > 0 ? $" · {preview.Failed} tile(s) not available" : "")</p>
+            <iframe class="dm-preview" sandbox="" srcdoc="@preview.PreviewHtml" title="E-mail preview"></iframe>
+        }
+    }
+    else if (CanEdit && Dashboard.Subscriptions.Count < DashboardMailService.MaxSubscriptions)
+    {
+        <button class="btn primary" @onclick="New">+ Add a schedule</button>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Dashboard Dashboard { get; set; } = default!;
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    static readonly DayOfWeek[] Week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+    DashboardSubscription? form;
+    bool isNew, smtpReady;
+    Guid? confirmDelete;
+    string tz = "";
+    DigestPreview? preview;
+    Dictionary<Guid, DateTimeOffset?> next = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Run(async () => (smtpReady, tz) = await Mail.StatusAsync());
+        await LoadNext();
+    }
+
+    async Task LoadNext()
+    {
+        next.Clear();
+        foreach (var s in Dashboard.Subscriptions) next[s.Id] = await Mail.NextAsync(s);
+    }
+
+    void New() { isNew = true; preview = null; form = new DashboardSubscription { Frequency = DigestFrequency.Daily, Hour = 7, SkipDays = [] }; }
+
+    void StartEdit(DashboardSubscription s)
+    {
+        isNew = false; preview = null;
+        form = new DashboardSubscription { Id = s.Id, Recipients = s.Recipients, Frequency = s.Frequency, Hour = s.Hour, Minute = s.Minute, WeekDay = s.WeekDay,
+            MonthDay = s.MonthDay, SkipDays = [.. s.SkipDays], AttachExcel = s.AttachExcel, ChartImages = s.ChartImages, Note = s.Note, Enabled = s.Enabled };
+    }
+
+    void SetTime(ChangeEventArgs e)
+    {
+        if (TimeOnly.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var t)) { form!.Hour = t.Hour; form.Minute = t.Minute; }
+    }
+
+    void ToggleDay(DayOfWeek d, bool skip) { form!.SkipDays.Remove(d); if (skip) form.SkipDays.Add(d); }
+
+    async Task Save()
+    {
+        DashboardSubscription? saved = null;
+        if (await Run(async () => saved = await Mail.SaveSubscriptionAsync(Dashboard.Id, form!)))
+        {
+            var msg = isNew ? $"Schedule created: {DigestSchedule.Describe(saved!)}." : "Schedule saved.";
+            form = null; preview = null;
+            await OnChanged.InvokeAsync();
+            await LoadNext();
+            Ok(msg);
+        }
+    }
+
+    async Task Preview() => await Run(async () => preview = await Mail.PreviewAsync(Dashboard.Id, form!));
+
+    async Task SendNow(DashboardSubscription s)
+    {
+        string? result = null;
+        if (await Run(async () => result = await Mail.SendNowAsync(Dashboard.Id, s.Id))) { await OnChanged.InvokeAsync(); Ok(result!); }
+        else await OnChanged.InvokeAsync();
+    }
+
+    async Task Delete(DashboardSubscription s)
+    {
+        if (await Run(() => Mail.DeleteSubscriptionAsync(Dashboard.Id, s.Id), "Schedule deleted.")) { confirmDelete = null; var m = Message; await OnChanged.InvokeAsync(); await LoadNext(); Ok(m!); }
+    }
+}

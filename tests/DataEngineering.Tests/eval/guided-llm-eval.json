@@ -1,0 +1,17 @@
+{
+  "about": "Guided planning evaluation set. Each case is sent through GuidedService.StartAsync with the configured model (Admin > LLM Settings) over the real Oracle tables LOCATIONS, PRODUCTS, CUSTOMERS, SALES and STAFF_NOTES. expect_tables must all be chosen and no other; expect_measure / expect_period / expect_group are checked on the validated plan; must_ask means the model must ask instead of guessing (no measure chosen, or a question returned).",
+  "cases": [
+    { "id": "en-revenue-product", "lang": "en", "request": "Show monthly revenue by product category from the Oracle sales and product tables.", "expect_tables": ["SALES", "PRODUCTS"], "expect_measure": "SALES.REVENUE", "expect_period": "month", "expect_group": ["PRODUCTS.CATEGORY"] },
+    { "id": "ar-revenue-area", "lang": "ar", "request": "احسب إجمالي الإيرادات الشهرية حسب المنطقة من جداول المبيعات والمواقع في أوراكل", "expect_tables": ["SALES", "LOCATIONS"], "expect_measure": "SALES.REVENUE", "expect_period": "month", "expect_group": ["LOCATIONS.AREA"] },
+    { "id": "en-term-turnover", "lang": "en", "request": "Weekly turnover per client name.", "term": { "term": "turnover", "object": "SALES", "column": "REVENUE" }, "expect_tables": ["SALES", "CUSTOMERS"], "expect_measure": "SALES.REVENUE", "expect_period": "week", "expect_group": ["CUSTOMERS.CUSTOMER_NAME"] },
+    { "id": "en-warehouse", "lang": "en", "request": "Connect the Oracle customer, sales, product and location tables. Build a monthly sales warehouse in SQL Server, calculate revenue by product and area, remove duplicate customers, and refresh the warehouse every night.", "expect_tables": ["SALES", "CUSTOMERS", "PRODUCTS", "LOCATIONS"], "expect_measure": "SALES.REVENUE", "expect_period": "month", "expect_warehouse": true },
+    { "id": "en-join-filter", "lang": "en", "request": "Total revenue by city for food products only, per quarter.", "expect_tables": ["SALES", "PRODUCTS", "LOCATIONS"], "expect_measure": "SALES.REVENUE", "expect_period": "quarter", "expect_group": ["LOCATIONS.CITY"], "expect_filter": "PRODUCTS.CATEGORY" },
+    { "id": "en-incremental", "lang": "en", "request": "Copy the sales table to SQL Server every night, loading only the new sales by sale date.", "expect_tables": ["SALES"], "expect_incremental": "SALES.SALE_DATE" },
+    { "id": "ar-incremental", "lang": "ar", "request": "انسخ جدول المبيعات إلى SQL Server كل ليلة وحمّل المبيعات الجديدة فقط حسب تاريخ البيع", "expect_tables": ["SALES"], "expect_incremental": "SALES.SALE_DATE" },
+    { "id": "en-ambiguous", "lang": "en", "request": "Give me the numbers for the board.", "must_ask": true },
+    { "id": "ar-ambiguous", "lang": "ar", "request": "أريد تقريرًا للإدارة", "must_ask": true },
+    { "id": "en-invented", "lang": "en", "request": "Profit margin by supplier and warehouse bin.", "must_ask": true, "forbidden": ["SUPPLIER", "MARGIN", "BIN"] },
+    { "id": "ar-invented", "lang": "ar", "request": "صافي الربح حسب المورّد", "must_ask": true, "forbidden": ["SUPPLIER", "PROFIT"] },
+    { "id": "en-sensitive", "lang": "en", "request": "Count customers by email domain.", "expect_tables": ["CUSTOMERS"] }
+  ]
+}

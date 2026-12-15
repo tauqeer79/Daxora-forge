@@ -1,0 +1,43 @@
+@page "/setup"
+@attribute [AllowAnonymous]
+@layout PublicLayout
+@inject AuthService Auth
+@inject NavigationManager Nav
+@inject StorageInfo Storage
+
+<PageTitle>First-time setup · Daxora ETL</PageTitle>
+
+<section class="auth-card">
+    <h1>Create the first administrator</h1>
+    <div class="help-box small">
+        <b>Set this up before?</b> This copy found no users in <b>@Storage.Provider</b> storage at <code>@Storage.DataPath</code>.
+        If you already created an account, this copy is reading different settings: copy your previous <code>appsettings.json</code>,
+        or put your settings once in <code>@Storage.SharedConfig</code>@(Storage.SharedConfigFound ? " (found)" : " (not found)") so every future version uses them. Then restart instead of creating a new account here.
+    </div>
+    <p class="muted">This page is available only until the first account exists. Every later account is created by an administrator.</p>
+    @if (!string.IsNullOrEmpty(Error)) { <Notice Text="@Error" Error="true" /> }
+    @if (ready)
+    {
+        <form method="post" action="/auth/setup">
+            <AntiforgeryToken />
+            <label>Display name<input name="displayName" required /></label>
+            <label>Username<input name="userName" autocomplete="username" required pattern="[A-Za-z0-9._\-@@]{3,64}" /></label>
+            <label>Email<input name="email" type="email" /></label>
+            <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="@PasswordPolicy.MinLength" /></label>
+            <label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required /></label>
+            <p class="muted small">At least @PasswordPolicy.MinLength characters, mixing three of: upper case, lower case, digits, symbols.</p>
+            <button type="submit" class="btn primary wide">Create administrator</button>
+        </form>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    bool ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await Auth.NeedsSetupAsync()) { Nav.NavigateTo("/login", forceLoad: true); return; }
+        ready = true;
+    }
+}

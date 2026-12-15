@@ -1,0 +1,129 @@
+@implements IDisposable
+@using DataEngineering.Application.Platform
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Application.Governance
+@inject NavigationManager Nav
+@inject PipelineAppService Pipelines
+@inject CatalogAppService Catalog
+@inject CopilotContext Copilot
+@inject IJSRuntime JS
+@* Ctrl+K (or the search button): find a page, a pipeline, a dataset, a tool or a project action by typing a few letters.
+   Lists come from the same services as the pages, so they already respect the project chosen and the person's role. *@
+<button type="button" class="btn small ghost pal-btn" @onclick="Open" title="@UiText.Tr("Search pages, pipelines, datasets and tools (Ctrl+K)")" aria-label="@UiText.Tr("Search")"><Icon Name="search" Size="15" /><span class="pal-hint">@UiText.Tr("Search")<kbd>Ctrl K</kbd></span></button>
+@if (open)
+{
+    <div class="pal-back" @onclick="Close">
+        <div class="pal" role="dialog" aria-modal="true" aria-label="@UiText.Tr("Search")" @onclick:stopPropagation>
+            <div class="pal-in"><Icon Name="search" Size="16" /><input @ref="box" @bind="q" @bind:event="oninput" @onkeyup="Key" placeholder="@UiText.Tr("Type a page, pipeline, dataset, tool or action…")" aria-label="@UiText.Tr("Search")" autocomplete="off" /><kbd>Esc</kbd></div>
+            @if (loading) { <p class="small muted pal-note"><span class="spinner"></span> @UiText.Tr("Reading pipelines and datasets…")</p> }
+            <ul class="pal-list" role="listbox">
+                @{ var shown = Results; }
+                @for (var n = 0; n < shown.Count; n++)
+                {
+                    var r = shown[n]; var i = n;
+                    <li role="option" aria-selected="@(i == sel ? "true" : "false")" class="@(i == sel ? "on" : "")" @onmouseenter="() => sel = i" @onclick="() => Go(r)">
+                        <Icon Name="@r.Icon" Size="15" /><span class="pal-label">@r.Label<small>@r.Hint</small></span><span class="pal-kind">@UiText.Tr(r.Kind)</span>
+                    </li>
+                }
+                @if (shown.Count == 0 && !loading) { <li class="pal-empty muted small">@UiText.Tr("Nothing matches. Try a page name, a pipeline, a table or \"new pipeline\".")</li> }
+            </ul>
+            <p class="pal-foot small muted">↑↓ @UiText.Tr("choose") · Enter @UiText.Tr("open") · Esc @UiText.Tr("close")</p>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    sealed record Hit(string Kind, string Label, string Hint, string Icon, string? Href, string? Command = null, int Rank = 0);
+    bool open, loading, loaded, focusNext;
+    string q = "";
+    int sel;
+    ElementReference box;
+    AppRole? role;
+    List<Hit> fixedHits = [], dynamicHits = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null) role = (await AuthState).User.Role();
+        var isAdmin = role == AppRole.Administrator;
+        fixedHits = [];
+        foreach (var w in Workspaces.All)
+        {
+            if (w.Key == Workspaces.AdminKey && !isAdmin) continue;
+            foreach (var g in w.Groups) foreach (var i in g.Items.Where(i => Workspaces.Visible(i, role)))
+                fixedHits.Add(new(i.Advanced ? "Tool" : "Page", UiText.Tr(i.Label), $"{UiText.Tr(w.Label)} › {UiText.Tr(g.Label)}", i.Icon, i.Href, Rank: i.Advanced ? 2 : 1));
+        }
+        fixedHits.Add(new("Page", UiText.Tr("Projects"), UiText.Tr("All projects"), "folder", "/projects", Rank: 1));
+        fixedHits.Add(new("Page", UiText.Tr("Learning guide"), "", "book", "/guide", Rank: 2));
+        if (role is { } r && RolePermissions.Has(r, Permission.ManagePipelines))
+        {
+            fixedHits.Add(new("Action", UiText.Tr("New pipeline"), UiText.Tr("Prepare, transform and load data"), "plus", "/pipelines/new"));
+            fixedHits.Add(new("Action", UiText.Tr("Add data"), UiText.Tr("Connect a database, file or API"), "plug", "/data-sources?new=1"));
+            fixedHits.Add(new("Action", UiText.Tr("New project"), UiText.Tr("Start a project from its data"), "folder", "/projects/new"));
+            fixedHits.Add(new("Action", UiText.Tr("Train a model"), UiText.Tr("Experiments on a table"), "flask", null, "Train a model to predict "));
+        }
+        if (role is { } rr && RolePermissions.Has(rr, Permission.RunPipelines))
+            fixedHits.Add(new("Action", UiText.Tr("Run everything"), UiText.Tr("Run the project's scenario"), "play", null, "Run all"));
+        fixedHits.Add(new("Action", UiText.Tr("Ask the copilot"), UiText.Tr("Say what you want to do"), "sparkles", null, ""));
+    }
+
+    List<Hit> Results
+    {
+        get
+        {
+            var words = q.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            IEnumerable<Hit> all = fixedHits.Concat(dynamicHits);
+            if (words.Length == 0) return all.Where(h => h.Kind is "Action" or "Page").Take(10).ToList();
+            return all.Where(h => words.All(w => h.Label.Contains(w, StringComparison.OrdinalIgnoreCase) || h.Hint.Contains(w, StringComparison.OrdinalIgnoreCase) || h.Kind.Contains(w, StringComparison.OrdinalIgnoreCase)))
+                      .OrderBy(h => h.Label.StartsWith(words[0], StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenBy(h => h.Rank).ThenBy(h => h.Label).Take(12).ToList();
+        }
+    }
+
+    public async Task Open()
+    {
+        open = true; q = ""; sel = 0; focusNext = true;
+        StateHasChanged();
+        if (!loaded) await LoadAsync();
+    }
+
+    async Task LoadAsync()
+    {
+        loading = true; StateHasChanged();
+        dynamicHits = [];
+        try { foreach (var p in await Pipelines.ListAsync()) dynamicHits.Add(new("Pipeline", p.Pipeline.Name, p.SourceName, "flow", $"/pipelines/{p.Pipeline.Id}", Rank: 3)); } catch (Exception) { }
+        try { foreach (var c in await Catalog.ListAsync()) dynamicHits.Add(new("Dataset", c.ObjectPath, c.ConnectionName, "table", $"/catalog/item?c={c.ConnectionId}&o={Uri.EscapeDataString(c.ObjectPath)}", Rank: 4)); } catch (Exception) { }
+        loading = false; loaded = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!focusNext) return;
+        focusNext = false;
+        try { await box.FocusAsync(); } catch (Exception) { }
+    }
+
+    void Close() => open = false;
+
+    async Task Key(KeyboardEventArgs e)
+    {
+        var n = Results.Count;
+        switch (e.Key)
+        {
+            case "Escape": Close(); break;
+            case "ArrowDown": if (n > 0) sel = (sel + 1) % n; break;
+            case "ArrowUp": if (n > 0) sel = (sel - 1 + n) % n; break;
+            case "Enter": if (n > 0) await Go(Results[Math.Clamp(sel, 0, n - 1)]); break;
+            default: sel = 0; break;
+        }
+    }
+
+    async Task Go(Hit h)
+    {
+        Close();
+        if (h.Href is not null) { Nav.NavigateTo(h.Href); return; }
+        if (h.Command is not null) Copilot.Open(h.Command, h.Command.Length > 0 && !h.Command.EndsWith(' '));
+        await Task.CompletedTask;
+    }
+
+    public void Dispose() { }
+}

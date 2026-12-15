@@ -1,0 +1,37 @@
+@using DataEngineering.Application.Operations
+@inject RecommendationService Recommendations
+
+@* Opportunities (not failures): measured performance advice, quality gaps, models without drift retraining, unused keys. *@
+<details class="panel fold" id="recommendations" open="@(items is { Count: > 0 })">
+    <summary><h2 style="display:inline">💡 @UiText.Tr("Recommendations") @if (items is not null) { <small class="muted">@items.Count</small> }</h2></summary>
+    <p class="small muted">@UiText.Tr("Improvements backed by measurements: nothing here is broken, and nothing is changed from here. Each item opens where the change is reviewed, previewed and applied.")</p>
+    @if (error is not null) { <p class="small warn-text">@error</p> }
+    else if (items is null) { <p class="small muted">@UiText.Tr("Loading…")</p> }
+    else if (items.Count == 0) { <p class="small muted">@UiText.Tr("No recommendations right now.")</p> }
+    else
+    {
+        @foreach (var g in items.GroupBy(i => i.Area))
+        {
+            <h3 class="small">@UiText.Tr(g.Key) <small class="muted">@g.Count()</small></h3>
+            @foreach (var i in g)
+            {
+                <div class="fix-row">
+                    <div><b>@i.Title</b><div class="small">@i.Evidence</div></div>
+                    <a class="btn small" href="@i.Link">@UiText.Tr(i.Action)</a>
+                </div>
+            }
+        }
+    }
+</details>
+
+@code {
+    [Parameter] public Guid? ProjectId { get; set; }
+    IReadOnlyList<Recommendation>? items;
+    string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try { items = await Recommendations.ListAsync(ProjectId); error = null; }
+        catch (AppException ex) { error = ex.Message; }
+    }
+}

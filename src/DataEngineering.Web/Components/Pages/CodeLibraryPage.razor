@@ -1,0 +1,201 @@
+@page "/library"
+@inherits AppPage
+@using DataEngineering.Application.Code
+@inject CodeLibraryService Library
+@inject DisplayClock Clock
+@inject NotebookService Notebooks
+@inject ConnectionAppService Connections
+@inject NavigationManager Nav
+
+<PageTitle>Code library · Daxora ETL</PageTitle>
+<PageHeader Title="Code library" Subtitle="Reusable Python modules for Python steps and notebooks (import lib_name), and SQL snippets to paste into SQL steps. Shared, or kept inside the project chosen in the top bar.">
+    @if (canEdit)
+    {
+        <button class="btn" @onclick="() => New(CodeLanguage.Sql)">+ SQL snippet</button>
+        <button class="btn primary" @onclick="() => New(CodeLanguage.Python)">+ Python module</button>
+    }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<div class="lib-layout">
+    <section class="panel">
+        @if (list.Count == 0 && !Ready) { <Loading /> }
+        @if (list.Count == 0 && Ready) { <EmptyState Icon="code" Title="Nothing here yet" Text="Add a Python module (for example lib_cleaning with helper functions) or a SQL snippet your team reuses." /> }
+        @foreach (var g in list.GroupBy(s => s.Language))
+        {
+            <div class="prep-group">@(g.Key == CodeLanguage.Python ? "Python modules" : "SQL snippets")</div>
+            <ul class="proj-items">
+                @foreach (var s in g)
+                {
+                    var ss = s;
+                    <li class="@(edit?.Id == ss.Id ? "sel" : "")"><a href="" @onclick="() => Open(ss)" @onclick:preventDefault><b>@ss.Name</b></a>
+                        <span class="small muted">@(ss.ProjectId is null ? "shared" : "project") · @ss.UpdatedBy</span></li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="panel">
+        @if (edit is null)
+        {
+            <h2>@UiText.Tr("Write it once, use it in every pipeline")</h2>
+            <p class="small">@UiText.Tr("Keep the logic your team repeats here, so a rule is defined in one place and every pipeline uses the same version.")</p>
+            <div class="lib-guide">
+                <div>
+                    <b>@UiText.Tr("SQL snippets")</b>
+                    <p class="small muted">@UiText.Tr("Written against input: the rows arriving at the step where you use it, from whatever table that pipeline reads. A snippet is not tied to a table or schema; it only needs the columns it names to exist there.")</p>
+                </div>
+                <div>
+                    <b>@UiText.Tr("Python modules")</b>
+                    <p class="small muted">@UiText.Tr("Helper functions that Python steps and notebooks import (import lib_uae), then apply to a column: df['Mobile'] = df['Mobile'].map(lib_uae.clean_mobile).")</p>
+                </div>
+            </div>
+            @if (canEdit)
+            {
+                <h3 class="small">@UiText.Tr("Start from an example")</h3>
+                <div class="chips">
+                    @foreach (var t in Templates)
+                    {
+                        var tt = t;
+                        <button class="chip-btn" @onclick="() => FromTemplate(tt)">@(tt.Lang == CodeLanguage.Python ? "🐍" : "▤") @UiText.Tr(tt.Title)</button>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <div class="form-grid">
+                <label>Name<input @bind="edit.Name" disabled="@(!canEdit)" placeholder="@(edit.Language == CodeLanguage.Python ? "lib_cleaning" : "Monthly revenue by emirate")" />
+                    @if (edit.Language == CodeLanguage.Python) { <small>Imported as <code>import @(edit.Name.Length > 0 ? edit.Name : "lib_name")</code>. Starts with lib_.</small> }</label>
+                <label>Description<input @bind="edit.Description" disabled="@(!canEdit)" /></label>
+            </div>
+            <label>@(edit.Language == CodeLanguage.Python ? "Python" : "SQL")
+                <textarea rows="18" class="mono sql-box" spellcheck="false" @bind="edit.Code" disabled="@(!canEdit)"></textarea></label>
+            @if (edit.Language == CodeLanguage.Python)
+            {
+                <div class="lib-note small"><b>@UiText.Tr("How to use it")</b> @UiText.Tr("In a Python step or notebook cell: import the module by its name, then apply a function to a column, e.g. df['Mobile'] = df['Mobile'].map(lib_uae.clean_mobile). Only allowed modules and other lib_ modules can be imported; no files, network, eval or exec. Pipelines keep the copy they were saved with; save the pipeline again to pick up a change.")</div>
+            }
+            else
+            {
+                <div class="lib-note small">
+                    <b>@UiText.Tr("Which table does it run on?")</b>
+                    @UiText.Tr("None until you use it. In a pipeline's SQL step, input is the rows of that pipeline at that point; in a notebook, input is the notebook's sample. Use column names, not schema.table names, so the same snippet works on any table that has those columns. One SELECT … FROM input; joins and sub-queries are done with Lookup steps instead. Snippets are copied: changing one later does not change pipelines already using it.")
+                </div>
+                @if (!isNew)
+                {
+                    <div class="inline-form" style="margin-top:8px">
+                        <b class="small">@UiText.Tr("Try it on a table")</b>
+                        <select aria-label="@UiText.Tr("Connection")" value="@tryConn" @onchange="TryConnChanged"><option value="@Guid.Empty">@UiText.Tr("Connection")</option>@foreach (var c in conns) { <option value="@c.Id">@c.Name</option> }</select>
+                        <select aria-label="@UiText.Tr("Table")" @bind="tryPath" disabled="@(tryObjects.Count == 0)"><option value="">@(tryLoading ? UiText.Tr("Reading the list of tables…") : UiText.Tr("Table"))</option>@foreach (var o in tryObjects) { <option value="@o">@o</option> }</select>
+                        <button class="btn small" disabled="@(Busy || tryPath.Length == 0)" @onclick="TryIt">@UiText.Tr("Open in a notebook")</button>
+                    </div>
+                }
+            }
+            @if (canEdit)
+            {
+                <div class="actions">
+                    @if (!isNew) { <button class="btn ghost" disabled="@Busy" @onclick="Delete">Delete</button> }
+                    <button class="btn primary" disabled="@Busy" @onclick="Save">Save</button>
+                </div>
+            }
+            @if (!isNew) { <p class="small muted">Updated @Clock.Format(edit.UpdatedAt) by @edit.UpdatedBy.</p> }
+        }
+    </section>
+</div>
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<CodeSnippet> list = [];
+    CodeSnippet? edit;
+    bool isNew, canEdit, tryLoading;
+    List<ConnectionView> conns = [];
+    List<string> tryObjects = [];
+    Guid tryConn;
+    string tryPath = "";
+
+    sealed record Template(string Title, CodeLanguage Lang, string Name, string Description, string Code);
+    static readonly Template[] Templates =
+    [
+        new("UAE mobile numbers", CodeLanguage.Python, "lib_uae_phone", "Cleans UAE mobile numbers to +9715XXXXXXXX",
+            "\"\"\"UAE mobile numbers: '050 123 4567', '+971501234567', '00971-50-1234567' -> '+971501234567'.\"\"\"\nimport re\n\n\ndef clean_mobile(value):\n    if value is None:\n        return None\n    d = re.sub(r\"\\D\", \"\", str(value))\n    if d.startswith(\"00971\"):\n        d = d[5:]\n    elif d.startswith(\"971\"):\n        d = d[3:]\n    d = d.lstrip(\"0\")\n    return \"+971\" + d if len(d) == 9 and d.startswith(\"5\") else None\n"),
+        new("Emirates ID check", CodeLanguage.Python, "lib_uae_id", "Formats and checks Emirates ID numbers (784-YYYY-NNNNNNN-C)",
+            "\"\"\"Emirates ID: '784198712345671' or '784-1987-1234567-1' -> '784-1987-1234567-1', or None when invalid (Luhn check).\"\"\"\nimport re\n\n\ndef clean_emirates_id(value):\n    if value is None:\n        return None\n    d = re.sub(r\"\\D\", \"\", str(value))\n    if len(d) != 15 or not d.startswith(\"784\"):\n        return None\n    total = 0\n    for i, ch in enumerate(reversed(d)):\n        n = int(ch) * (2 if i % 2 else 1)\n        total += n - 9 if n > 9 else n\n    if total % 10:\n        return None\n    return f\"{d[:3]}-{d[3:7]}-{d[7:14]}-{d[14]}\"\n"),
+        new("Name normalising (Arabic and English)", CodeLanguage.Python, "lib_names", "Trims, fixes spacing and case, unifies Arabic letter forms",
+            "\"\"\"Names: trims, single spaces, Title Case for English, unified Arabic letter forms (أ إ آ -> ا, ة -> ه, ى -> ي).\"\"\"\nimport re\n\n\ndef clean_name(value):\n    if value is None:\n        return None\n    s = re.sub(r\"\\s+\", \" \", str(value)).strip()\n    if re.search(r\"[\\u0600-\\u06FF]\", s):\n        s = re.sub(\"[\\u0623\\u0625\\u0622]\", \"\\u0627\", s).replace(\"\\u0629\", \"\\u0647\").replace(\"\\u0649\", \"\\u064A\")\n        return s\n    return s.title()\n"),
+        new("Price bands", CodeLanguage.Python, "lib_bands", "Puts amounts into bands for reports",
+            "\"\"\"Price bands for reports.\"\"\"\n\n\ndef price_band(value):\n    if value is None:\n        return None\n    v = float(value)\n    if v < 1_000_000:\n        return \"Under 1M\"\n    if v < 5_000_000:\n        return \"1M-5M\"\n    return \"5M+\"\n"),
+        new("Valid rows filter", CodeLanguage.Sql, "Valid transactions", "Keeps rows with an id, a date and a positive value",
+            "SELECT *\nFROM input\nWHERE TransactionNumber IS NOT NULL\n  AND InstanceDate >= '2000-01-01'\n  AND TransValue > 0"),
+        new("Monthly totals", CodeLanguage.Sql, "Monthly totals", "Count and sum per month",
+            "SELECT DATE_TRUNC('month', InstanceDate) AS Month,\n       COUNT(*)        AS Transactions,\n       SUM(TransValue) AS TotalValue\nFROM input\nGROUP BY DATE_TRUNC('month', InstanceDate)\nORDER BY Month"),
+        new("Find duplicates", CodeLanguage.Sql, "Duplicate ids", "Ids that appear more than once",
+            "SELECT TransactionNumber, COUNT(*) AS Copies\nFROM input\nGROUP BY TransactionNumber\nHAVING COUNT(*) > 1\nORDER BY Copies DESC"),
+        new("Top 10 by value", CodeLanguage.Sql, "Top 10 areas by value", "The ten largest groups",
+            "SELECT Area, SUM(TransValue) AS TotalValue, COUNT(*) AS Transactions\nFROM input\nGROUP BY Area\nORDER BY TotalValue DESC\nLIMIT 10"),
+    ];
+
+    void FromTemplate(Template t)
+    {
+        isNew = true;
+        edit = new CodeSnippet { Language = t.Lang, Name = t.Name, Description = t.Description, Code = t.Code };
+    }
+
+    async Task TryConnChanged(ChangeEventArgs e)
+    {
+        tryConn = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        tryPath = ""; tryObjects = [];
+        if (tryConn == Guid.Empty) return;
+        tryLoading = true; StateHasChanged();
+        try { tryObjects = (await Connections.DiscoverAsync(tryConn)).Objects.Select(o => o.Path).OrderBy(o => o).ToList(); } catch (AppException ex) { Fail(ex.Message); }
+        tryLoading = false;
+        if (tryObjects.Count == 1) tryPath = tryObjects[0];
+    }
+
+    async Task TryIt()
+    {
+        Notebook? n = null;
+        var cells = new List<NotebookCell>
+        {
+            new() { Kind = NotebookCellKind.Note, Source = $"Trying '{edit!.Name}' from the code library on {tryPath}. If a column is not found, change the names in the cell to this table's columns." },
+            edit.Language == CodeLanguage.Sql ? new() { Kind = NotebookCellKind.Sql, Source = edit.Code } : new() { Kind = NotebookCellKind.Python, Source = $"import {edit.Name}\ndf.head(20)" },
+        };
+        if (await Run(async () => n = await Notebooks.SaveAsync(new Notebook { Name = $"Try {edit.Name}", ConnectionId = tryConn, ObjectPath = tryPath, SampleRows = 1000, Cells = cells })) && n is not null)
+            Nav.NavigateTo($"/notebooks/{n.Id}");
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Load();
+        try { conns = (await Connections.ListAsync(false)).Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList(); } catch (AppException) { }
+    }
+
+    async Task Load() => await Run(async () => list = (await Library.ListAsync()).ToList());
+
+    void New(CodeLanguage lang)
+    {
+        isNew = true;
+        edit = new CodeSnippet
+        {
+            Language = lang,
+            Name = lang == CodeLanguage.Python ? "lib_" : "",
+            Code = lang == CodeLanguage.Python
+                ? "\"\"\"Helpers shared by Python steps.\"\"\"\nimport re\n\n\ndef clean_phone(value):\n    \"\"\"+971 50 123 4567 -> 971501234567\"\"\"\n    if not isinstance(value, str):\n        return value\n    return re.sub(r\"\\D\", \"\", value)\n"
+                : "SELECT emirate, COUNT(*) AS orders, SUM(amount) AS revenue\nFROM input\nGROUP BY emirate\nORDER BY revenue DESC",
+        };
+    }
+
+    void Open(CodeSnippet s) { isNew = false; edit = new CodeSnippet { Id = s.Id, ProjectId = s.ProjectId, Name = s.Name, Language = s.Language, Description = s.Description, Code = s.Code, CreatedBy = s.CreatedBy, UpdatedBy = s.UpdatedBy, UpdatedAt = s.UpdatedAt }; }
+
+    async Task Save()
+    {
+        CodeSnippet? saved = null;
+        // Saving closes the editor and returns to the list; the saved item is highlighted there.
+        if (await Run(async () => saved = await Library.SaveAsync(edit!), "Saved.") && saved is not null) { var m = Message; edit = null; isNew = false; await Load(); Message = m; }
+    }
+
+    async Task Delete()
+    {
+        if (await Run(() => Library.DeleteAsync(edit!.Id), "Deleted. Pipelines keep the copy they were saved with.")) { edit = null; await Load(); }
+    }
+}

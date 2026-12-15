@@ -1,0 +1,113 @@
+@inherits LayoutComponentBase
+@inject SettingsAppService SettingsService
+
+@* The public site's frame (home and pricing): an announcement bar, a top menu with Solutions and Learn drop-downs, and a link footer.
+   Everything is plain HTML and CSS because these pages render statically: drop-downs open on hover or keyboard focus, and the
+   phone menu is a checkbox toggle. *@
+<a class="pn-bar" href="/#ai"><b>New</b> Describe a pipeline in one sentence and AI drafts every step. See how <Icon Name="arrow-right" Size="14" /></a>
+
+<header class="pn">
+    <a class="brand" href="/"><img class="brand-tile" src="img/favicon.svg" alt="" width="34" height="34" /><em class="wm">Daxora <b>ETL</b></em></a>
+    <input type="checkbox" id="pn-open" class="pn-toggle" aria-label="Menu" />
+    <label for="pn-open" class="pn-burger" aria-hidden="true"><i></i><i></i><i></i></label>
+    <nav class="pn-menu" aria-label="Site">
+        <a href="/#inside">Platform</a>
+        <a href="/#ai">AI</a>
+        <div class="pn-dd">
+            <button type="button" class="pn-dd-btn" aria-haspopup="true">Solutions <Icon Name="chevron-down" Size="14" /></button>
+            <div class="pn-panel pn-two">
+                <div>
+                    <span class="pn-group">Outcomes</span>
+                    @foreach (var l in Outcomes)
+                    {
+                        <a class="pn-item" href="@l.Href"><Icon Name="@l.Icon" Size="18" /><span><b>@l.Title</b><small>@l.Text</small></span></a>
+                    }
+                </div>
+                <div>
+                    <span class="pn-group">Industries</span>
+                    @foreach (var i in Industries)
+                    {
+                        <a class="pn-item pn-plain" href="/#uses">@i</a>
+                    }
+                </div>
+            </div>
+        </div>
+        <a href="/#integrations">Integrations</a>
+        <a href="/#rules">Security</a>
+        <a href="/pricing">Pricing</a>
+        <div class="pn-dd">
+            <button type="button" class="pn-dd-btn" aria-haspopup="true">Learn <Icon Name="chevron-down" Size="14" /></button>
+            <div class="pn-panel">
+                @foreach (var l in Learn)
+                {
+                    <a class="pn-item" href="@l.Href"><Icon Name="@l.Icon" Size="18" /><span><b>@l.Title</b><small>@l.Text</small></span></a>
+                }
+            </div>
+        </div>
+        <div class="pn-cta">
+            <AuthorizeView>
+                <Authorized><a class="btn lx-primary" href="/overview">Open workspace</a></Authorized>
+                <NotAuthorized>
+                    <a class="pn-login" href="/login">Log in</a>
+                    <a class="btn lx-primary" href="/login">Start free</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </nav>
+</header>
+
+<main>@Body</main>
+
+<footer class="pf">
+    <div class="pf-top">
+        <div class="pf-brand">
+            <a class="brand" href="/"><img class="brand-tile" src="img/favicon.svg" alt="" width="30" height="30" /><em class="wm">Daxora <b>ETL</b></em></a>
+            <p>From raw data to trusted answers. Secrets stay encrypted on your servers, and AI never runs SQL.</p>
+        </div>
+        @foreach (var col in FooterCols)
+        {
+            <div class="pf-col">
+                <span>@col.Title</span>
+                @foreach (var l in col.Links) { <a href="@l.Href">@l.Title</a> }
+            </div>
+        }
+    </div>
+    <div class="pf-bottom">
+        <span>© @DateTime.UtcNow.Year @(org.Name.Length > 0 ? org.Name : "Daxora ETL")</span>
+        <span>English · more languages coming</span>
+    </div>
+</footer>
+
+@code {
+    OrganizationSettings org = new();
+    protected override async Task OnInitializedAsync() => org = await SettingsService.BrandingAsync();
+
+    sealed record MenuLink(string Icon, string Title, string Text, string Href);
+    static readonly MenuLink[] Outcomes =
+    [
+        new("zap", "Load and clean data", "Any source to a scheduled, checked load", "/#trust"),
+        new("boxes", "Build a warehouse", "Star, snowflake or one wide table", "/#how"),
+        new("trend", "Predict and forecast", "AutoML, scoring and drift alerts", "/#inside"),
+        new("search", "Answer in plain English", "Ask your data, grounded in approved queries", "/#ai"),
+    ];
+    static readonly string[] Industries = ["Finance", "Healthcare", "Retail", "Education", "Government", "Energy"];
+    static readonly MenuLink[] Learn =
+    [
+        new("activity", "How it works", "Four steps from tables to a warehouse", "/#how"),
+        new("sparkles", "AI demos", "See prompts turn into pipelines", "/#ai"),
+        new("table", "Use cases", "What teams load first", "/#uses"),
+        new("shield", "Security", "The rules the platform never bends", "/#rules"),
+        new("file", "Guide", "Step-by-step help inside the app", "/guide"),
+        new("plug", "Contact sales", "Enterprise plans and on-premises setup", "/pricing#contact"),
+    ];
+
+    sealed record FootLink(string Title, string Href);
+    sealed record FootCol(string Title, FootLink[] Links);
+    static readonly FootCol[] FooterCols =
+    [
+        new("Product", [new("Platform", "/#inside"), new("AI", "/#ai"), new("Integrations", "/#integrations"), new("Pricing", "/pricing")]),
+        new("Solutions", [new("Load and clean data", "/#trust"), new("Build a warehouse", "/#how"), new("Predict and forecast", "/#inside"), new("Use cases", "/#uses")]),
+        new("Learn", [new("How it works", "/#how"), new("Guide", "/guide"), new("Security", "/#rules")]),
+        new("Company", [new("Contact sales", "/pricing#contact"), new("Log in", "/login")]),
+    ];
+}

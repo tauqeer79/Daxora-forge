@@ -1,0 +1,23 @@
+@implements IDisposable
+@using DataEngineering.Application.Collaboration
+@inject DiscussionService Discussions
+<a class="top-alert @(unread > 0 ? "bad" : "")" href="/inbox" title="@(unread > 0 ? $"{unread} unread mention(s) and replies" : "Inbox: mentions and replies")">
+    <Icon Name="mail" Size="16" /><span class="tl">@UiText.Tr("Inbox")</span>@if (unread > 0) { <span class="badge">@(unread > 99 ? "99+" : unread.ToString())</span> }
+</a>
+@code {
+    int unread;
+    Timer? timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Refresh();
+        timer = new Timer(async _ => { await InvokeAsync(async () => { await Refresh(); StateHasChanged(); }); }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+    }
+
+    async Task Refresh()
+    {
+        try { unread = await Discussions.UnreadAsync(); } catch (Exception) { unread = 0; }
+    }
+
+    public void Dispose() => timer?.Dispose();
+}

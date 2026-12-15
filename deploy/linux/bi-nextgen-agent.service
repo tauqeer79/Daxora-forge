@@ -1,0 +1,19 @@
+# /etc/systemd/system/bi-nextgen-agent.service — settings (token!) in /etc/bi-nextgen/agent.env, mode 600
+[Unit]
+Description=BI NextGen Runtime Agent
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/bi-nextgen/agent
+ExecStart=/usr/bin/dotnet /opt/bi-nextgen/agent/DataEngineering.Runtime.dll
+EnvironmentFile=/etc/bi-nextgen/agent.env
+User=binextgen
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/bi-nextgen-agent
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

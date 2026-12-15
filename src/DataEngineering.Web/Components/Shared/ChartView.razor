@@ -1,0 +1,128 @@
+@using DataEngineering.Application.Governance
+@inject ChartService Charts
+@inject IJSRuntime JS
+
+<div class="chart-wrap">
+@if (computing && result is not null) { <div class="chart-busy small muted"><span class="spinner"></span>@UiText.Tr("Updating…")</div> }
+@if (error is not null)
+{
+    <div class="chart-msg bad-text small">@error</div>
+}
+else if (result is null)
+{
+    <div class="chart-msg muted small" style="height:@(Height)px"><span class="spinner"></span>@UiText.Tr("Loading…")</div>
+}
+else if (Chart.Type == ChartType.Kpi || string.IsNullOrWhiteSpace(Chart.X))
+{
+    <div class="kpi-tile" style="height:@(Height)px"><b>@Compact(result.Kpi)</b><span>@result.KpiLabel</span>@if (result.Note is not null) { <small class="muted">@result.Note</small> }</div>
+}
+else if (Chart.Type == ChartType.Table)
+{
+    <div class="table-scroll" style="max-height:@(Height)px">
+        <table class="data compact">
+            <thead><tr>@foreach (var c in result.Columns) { <th>@c</th> }</tr></thead>
+            <tbody>@foreach (var r in result.Rows.Take(500)) { <tr>@foreach (var v in r) { <td class="@(v is decimal ? "right" : "")">@Fmt(v)</td> }</tr> }</tbody>
+        </table>
+    </div>
+}
+else
+{
+    <EChart @ref="ec" Option="result.Option" Height="@($"{Height}px")" OnClick="Clicked" Class="@(CanDrill ? "drillable" : null)" />
+    @if (result.Note is not null && ShowNote) { <div class="small muted">@result.Note</div> }
+}
+
+@if (result is not null && error is null && Tools)
+{
+    <div class="chart-tools">
+        @if (Chart.Type is not (ChartType.Kpi or ChartType.Table or ChartType.Map) && !string.IsNullOrWhiteSpace(Chart.X)) { <button class="btn small ghost" title="Download picture" @onclick="Png">PNG</button> }
+        <button class="btn small ghost" title="Download the numbers behind the chart" @onclick="Csv">CSV</button>
+    </div>
+}
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ChartDefinition Chart { get; set; } = default!;
+    [Parameter] public IReadOnlyList<ChartFilter>? Filters { get; set; }
+    [Parameter] public int Height { get; set; } = 300;
+    [Parameter] public int Refresh { get; set; }
+    [Parameter] public bool ShowNote { get; set; } = true;
+    [Parameter] public EventCallback<ChartResult> OnResult { get; set; }
+    /// <summary>Drill-down: the X column and the clicked category. Only raised for charts grouped by exact value.</summary>
+    [Parameter] public EventCallback<(string Column, string Value)> OnDrill { get; set; }
+    [Parameter] public bool Tools { get; set; } = true;
+
+    EChart? ec;
+
+    bool CanDrill => OnDrill.HasDelegate && !string.IsNullOrWhiteSpace(Chart.X) && Chart.Grain == ChartGrain.None
+        && Chart.Type is ChartType.Bar or ChartType.StackedBar or ChartType.HorizontalBar or ChartType.Line or ChartType.Area or ChartType.Pie or ChartType.Donut or ChartType.Funnel;
+
+    async Task Clicked((string Id, string Type) e)
+    {
+        if (!CanDrill || string.IsNullOrEmpty(e.Id) || e.Id == "(empty)") return;
+        await OnDrill.InvokeAsync((Chart.X!, e.Id));
+    }
+
+    string FileBase => string.Concat((string.IsNullOrWhiteSpace(Chart.Name) ? "chart" : Chart.Name).Select(ch => char.IsLetterOrDigit(ch) ? ch : '_'));
+
+    async Task Png()
+    {
+        if (ec is null) return;
+        try { await JS.InvokeVoidAsync("dfCharts.savePng", ec.ElementId, FileBase + ".png"); } catch (JSDisconnectedException) { }
+    }
+
+    async Task Csv()
+    {
+        if (result is null) return;
+        static string Q(object? v)
+        {
+            var t = v switch { null => "", decimal d => d.ToString(System.Globalization.CultureInfo.InvariantCulture), DateTime dt => dt.ToString("yyyy-MM-dd HH:mm:ss"), _ => v.ToString() ?? "" };
+            if (t.Length > 0 && "=+-@".Contains(t[0]) && v is not decimal) t = "'" + t;   // spreadsheet formula injection guard
+            return t.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + t.Replace("\"", "\"\"") + "\"" : t;
+        }
+        var sb = new System.Text.StringBuilder();
+        if (result.Columns.Count > 0)
+        {
+            sb.AppendLine(string.Join(",", result.Columns.Select(Q)));
+            foreach (var r in result.Rows) sb.AppendLine(string.Join(",", r.Select(Q)));
+        }
+        else sb.AppendLine(Q(result.KpiLabel) + "\n" + Q(result.Kpi));
+        try { await JS.InvokeVoidAsync("dfCharts.saveText", FileBase + ".csv", sb.ToString(), "text/csv"); } catch (JSDisconnectedException) { }
+    }
+
+    ChartResult? result;
+    string? error;
+    string? lastKey;
+    bool computing;
+    int lastRefresh;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Only what changes the numbers: renaming or saving the chart does not recompute it.
+        var node = System.Text.Json.JsonSerializer.SerializeToNode(Chart)!.AsObject();
+        foreach (var k in new[] { "Id", "Name", "Description", "CreatedBy", "CreatedAt", "UpdatedAt", "ProjectId" }) node.Remove(k);
+        var key = System.Text.Json.JsonSerializer.Serialize(new { Chart = node.ToJsonString(), Filters, Refresh });
+        if (key == lastKey) return;
+        var refresh = lastKey is not null && Refresh != lastRefresh;
+        lastKey = key; lastRefresh = Refresh;
+        error = null;
+        computing = true;
+        try
+        {
+            result = await Charts.RunAsync(Chart, Filters, refresh);
+            await OnResult.InvokeAsync(result);
+        }
+        catch (AppException ex) { error = ex.Message; result = null; }
+        finally { computing = false; }
+    }
+
+    public static string Compact(decimal? v) => v switch
+    {
+        null => "—",
+        >= 1_000_000_000 or <= -1_000_000_000 => $"{v / 1_000_000_000m:0.##}B",
+        >= 1_000_000 or <= -1_000_000 => $"{v / 1_000_000m:0.##}M",
+        >= 10_000 or <= -10_000 => $"{v / 1_000m:0.#}K",
+        _ => v.Value == Math.Round(v.Value) ? v.Value.ToString("N0") : v.Value.ToString("N2"),
+    };
+
+    static string Fmt(object? v) => v switch { null => "", decimal d => d == Math.Round(d) ? d.ToString("N0") : d.ToString("N2"), _ => v.ToString() ?? "" };
+}

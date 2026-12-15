@@ -1,0 +1,31 @@
+@implements IDisposable
+@using DataEngineering.Application.Operations
+@inject AttentionService Attention
+<a class="top-alert @(problems > 0 ? "bad" : waiting > 0 ? "warn" : "")" href="/attention"
+   title="@(problems + waiting > 0 ? UiText.Tr("Needs attention") + $": {problems + waiting}" : UiText.Tr("Needs attention"))">
+    <Icon Name="bell" Size="16" /><span class="tl">@UiText.Tr("Needs attention")</span>@if (problems + waiting > 0) { <span class="badge">@Show(problems + waiting)</span> }
+</a>
+@code {
+    int problems, waiting;
+    Timer? timer;
+    static string Show(int n) => n > 99 ? "99+" : n.ToString();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Refresh();
+        timer = new Timer(async _ => { await InvokeAsync(async () => { await Refresh(); StateHasChanged(); }); }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+    }
+
+    async Task Refresh()
+    {
+        try
+        {
+            var items = await Attention.ListAsync();
+            problems = items.Count(i => i.Level == AttentionLevel.Problem);
+            waiting = items.Count(i => i.Level == AttentionLevel.Waiting);
+        }
+        catch (Exception) { problems = waiting = 0; }
+    }
+
+    public void Dispose() => timer?.Dispose();
+}

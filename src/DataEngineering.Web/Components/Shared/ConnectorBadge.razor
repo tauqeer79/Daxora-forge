@@ -1,0 +1,51 @@
+@* Coloured badge that identifies a connector at a glance (no third-party logos: initials on the vendor-neutral colour). *@
+<span class="cbadge" style="--c:@Info.Color" title="@Info.Name">
+    @if (Info.Icon is not null) { <Icon Name="@Info.Icon" Size="@(Size - 10)" /> } else { <b>@Info.Short</b> }
+</span>
+@if (ShowName) { <span class="cbadge-name">@Info.Name</span> }
+@code {
+    [Parameter] public string Key { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 28;
+    [Parameter] public bool ShowName { get; set; }
+
+    public sealed record BadgeInfo(string Name, string Short, string Color, string? Icon = null);
+    BadgeInfo Info => For(Key);
+
+    public static BadgeInfo For(string key) => key switch
+    {
+        "sqlserver" => new("SQL Server", "SQL", "#c8262c"),
+        "oracle" => new("Oracle", "ORA", "#b5281d"),
+        "postgresql" => new("PostgreSQL", "PG", "#336791"),
+        "mysql" => new("MySQL / MariaDB", "MY", "#00758f"),
+        "odbc" => new("ODBC", "OD", "#5b6472", "plug"),
+        "dremio" => new("Dremio", "DR", "#2fb6b6"),
+        "csv" => new("CSV file", "CSV", "#1f8f4e", "file"),
+        "excel" => new("Excel workbook", "XLS", "#1d6f42", "table"),
+        "json" => new("JSON file", "{ }", "#b07d00"),
+        "parquet" => new("Parquet file", "PQ", "#6a4fc6", "layers"),
+        "rest" => new("REST API", "API", "#0b6fd1", "globe"),
+        "odata" => new("OData service", "OD", "#7a3fb0", "globe"),
+        "salesforce" => new("Salesforce", "SF", "#0b6fb3"),
+        "hubspot" => new("HubSpot", "HS", "#c2410c"),
+        "dynamics365" => new("Dynamics 365 / Dataverse", "D365", "#1f5fa8"),
+        "shopify" => new("Shopify", "SH", "#3f7a1c"),
+        "zendesk" => new("Zendesk", "ZD", "#03363d"),
+        "jira" => new("Jira Cloud", "JI", "#0b5cd5"),
+        "servicenow" => new("ServiceNow", "SN", "#1f6f54"),
+        "stripe" => new("Stripe", "ST", "#5b4bd6"),
+        "freshdesk" => new("Freshdesk", "FD", "#1f6f4a"),
+        "xero" => new("Xero", "XE", "#0b6fa4"),
+        "sap" => new("SAP", "SAP", "#0a5fa8"),
+        "netsuite" => new("NetSuite", "NS", "#33506b"),
+        "googleads" => new("Google Ads", "GAD", "#1a6f3a"),
+        "ga4" => new("Google Analytics 4", "GA4", "#b25b00"),
+        "odoo" => new("Odoo", "OD", "#714b67"),
+        "businesscentral" => new("Business Central", "BC", "#0f6e6e"),
+        "oraclefusion" => new("Oracle Fusion Cloud", "OFC", "#b5281d"),
+        "zohocrm" => new("Zoho CRM", "ZO", "#c0392b"),
+        "fabric" => new("Microsoft Fabric", "FAB", "#0f766e"),
+        "snowflake" => new("Snowflake", "SNW", "#1a7fb5"),
+        "csvexport" => new("CSV export folder", "OUT", "#3d7a5a", "download"),
+        _ => new(key, key.Length >= 3 ? key[..3].ToUpperInvariant() : key.ToUpperInvariant(), "#64748b"),
+    };
+}

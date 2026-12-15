@@ -1,0 +1,297 @@
+@page "/charts/edit"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@using DataEngineering.Application.Pipelines
+@inject ChartService Charts
+@inject ConnectionAppService Connections
+@inject NavigationManager Nav
+
+<PageTitle>@(chart.Name.Length > 0 ? chart.Name : "New chart") · Daxora ETL</PageTitle>
+<PageHeader Title="@(isNew ? "New chart" : chart.Name)" Subtitle="Pick a table, what to measure and how to group it. The preview updates as you change it.">
+    <a class="btn ghost" href="/charts">@UiText.Tr("All charts")</a>
+    @if (!isNew && canEdit) { <button class="btn ghost" @onclick="Delete">@UiText.Tr("Delete")</button> }
+    @if (canEdit) { <button class="btn primary" disabled="@Busy" @onclick="Save">@UiText.Tr("Save chart")</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+@if (loadingData)
+{
+    <div class="notice info"><span class="spinner"></span>@UiText.F("Reading {0}… A large file is read in full the first time; it is then kept for a few minutes, so changes to the chart are quick.", chart.ObjectPath)</div>
+}
+
+<div class="chart-editor">
+    <section class="panel ce-config">
+        <label>@UiText.Tr("Name")<input @bind="chart.Name" placeholder="@UiText.Tr("Revenue by emirate")" /></label>
+        <label>@UiText.Tr("Connection")
+            <select value="@chart.ConnectionId" @onchange="ConnChanged">
+                <option value="@Guid.Empty">@UiText.Tr("Choose")</option>
+                @foreach (var c in conns) { <option value="@c.Id">@c.Display</option> }
+            </select></label>
+        <label>@UiText.Tr("Table, file or endpoint")
+            <input list="ce-objects" value="@chart.ObjectPath" @onchange="PathChanged" placeholder="dbo.Fact_Sales" />
+            <datalist id="ce-objects">@foreach (var o in objects) { <option value="@o" /> }</datalist></label>
+
+        @if (cols.Count > 0)
+        {
+            <span class="small">@UiText.Tr("Chart type")</span>
+            <div class="ce-types">
+                @foreach (var t in Enum.GetValues<ChartType>())
+                {
+                    var tt = t;
+                    <button class="ce-type @(chart.Type == tt ? "sel" : "")" title="@tt" @onclick="@(() => { chart.Type = tt; if (tt == ChartType.Map) GuessMap(); Changed(); })">@TypeIcon(tt)<small>@TypeName(tt)</small></button>
+                }
+            </div>
+            @if (chart.Type != ChartType.Kpi)
+            {
+                <label>@(chart.Type == ChartType.Map ? UiText.Tr("Longitude column") : chart.Type == ChartType.Scatter ? "X (number)" : "Group by (X)")
+                    <select value="@(chart.X ?? "")" @onchange="@(e => { chart.X = Null(e.Value); AutoGrain(); Changed(); })">
+                        <option value="">@UiText.Tr("Choose")</option>
+                        @foreach (var c in cols) { <option value="@c.Name">@c.Name · @c.Kind.ToString().ToLowerInvariant()</option> }
+                    </select></label>
+                @if (!string.IsNullOrEmpty(chart.X) && chart.Type != ChartType.Map)
+                {
+                    <label>@UiText.Tr("Axis title shown")<input value="@chart.XTitle" placeholder="@chart.X" @onchange="@(e => { chart.XTitle = Null(e.Value); Changed(); })" /></label>
+                }
+                @if (Kind(chart.X) == ColumnKind.Date)
+                {
+                    <label>@UiText.Tr("Time grain")<select value="@chart.Grain" @onchange="@(e => { chart.Grain = Enum.Parse<ChartGrain>(e.Value!.ToString()!); Changed(); })">@foreach (var g in Enum.GetValues<ChartGrain>()) { <option value="@g">@(g == ChartGrain.None ? "Exact value" : g.ToString())</option> }</select></label>
+                }
+                @if (chart.Type is not (ChartType.Scatter or ChartType.Pie or ChartType.Donut or ChartType.Funnel))
+                {
+                    <label>@(chart.Type == ChartType.Heatmap ? "Y axis" : chart.Type == ChartType.Map ? UiText.Tr("Colour by (optional)") : "Break down by (optional)")
+                        <select value="@(chart.Series ?? "")" @onchange="@(e => { chart.Series = Null(e.Value); Changed(); })">
+                            <option value="">@UiText.Tr("None")</option>
+                            @foreach (var c in cols.Where(c => c.Kind != ColumnKind.Number || c.Distinct <= 30)) { <option value="@c.Name">@c.Name</option> }
+                        </select></label>
+                }
+            }
+            <span class="small">@(chart.Type == ChartType.Map ? UiText.Tr("Latitude column") : chart.Type == ChartType.Scatter ? "Y (number)" : "Measures")</span>
+            @foreach (var m in chart.Measures.ToList())
+            {
+                var mm = m;
+                <div class="inline-form">
+                    @if (chart.Type is not (ChartType.Scatter or ChartType.Map))
+                    {
+                        <select aria-label="@UiText.Tr("Aggregation")" value="@mm.Agg" @onchange="@(e => { mm.Agg = Enum.Parse<ChartAgg>(e.Value!.ToString()!); if (mm.Agg is not (ChartAgg.Count or ChartAgg.CountDistinct) && Kind(mm.Column) != ColumnKind.Number) mm.Column = cols.FirstOrDefault(c => c.Kind == ColumnKind.Number)?.Name; Changed(); })">
+                            @foreach (var a in Enum.GetValues<ChartAgg>()) { <option value="@a">@(a == ChartAgg.CountDistinct ? "Count distinct" : a == ChartAgg.Avg ? "Average" : a.ToString())</option> }
+                        </select>
+                    }
+                    <select aria-label="@UiText.Tr("Measure column")" value="@(mm.Column ?? "")" @onchange="@(e => { mm.Column = Null(e.Value); Changed(); })">
+                        @if (mm.Agg == ChartAgg.Count) { <option value="">rows</option> }
+                        @foreach (var c in cols.Where(c => mm.Agg is ChartAgg.Count or ChartAgg.CountDistinct || c.Kind == ColumnKind.Number)) { <option value="@c.Name">@c.Name</option> }
+                    </select>
+                    <input aria-label="@UiText.Tr("Label shown")" title="@UiText.Tr("Label shown in the legend, tooltip and axis")" style="width:11rem" value="@mm.Label" placeholder="@UiText.Tr("Label, e.g. Total value")" @onchange="@(e => { mm.Label = Null(e.Value); Changed(); })" />
+                    @if (chart.Measures.Count > 1) { <button class="btn small ghost" @onclick="@(() => { chart.Measures.Remove(mm); Changed(); })">✕</button> }
+                </div>
+            }
+            @if (chart.Measures.Count < 4 && chart.Type is not (ChartType.Kpi or ChartType.Pie or ChartType.Donut or ChartType.Scatter or ChartType.Heatmap or ChartType.Funnel or ChartType.Map) && string.IsNullOrEmpty(chart.Series))
+            {
+                <button class="btn small" @onclick="@(() => { chart.Measures.Add(new ChartMeasure { Agg = ChartAgg.Sum, Column = cols.FirstOrDefault(c => c.Kind == ColumnKind.Number)?.Name }); Changed(); })">@UiText.Tr("+ Measure")</button>
+            }
+
+            <span class="small">@UiText.Tr("Filters")</span>
+            @foreach (var f in chart.Filters.ToList())
+            {
+                var ff = f;
+                <div class="inline-form">
+                    <select aria-label="@UiText.Tr("Filter column")" value="@ff.Column" @onchange="@(e => { ff.Column = e.Value?.ToString() ?? ""; Changed(); })">@foreach (var c in cols) { <option value="@c.Name">@c.Name</option> }</select>
+                    <select aria-label="@UiText.Tr("Filter condition")" value="@ff.Op" @onchange="@(e => { ff.Op = Enum.Parse<FilterOp>(e.Value!.ToString()!); Changed(); })">@foreach (var o in Enum.GetValues<FilterOp>()) { <option value="@o">@OpName(o)</option> }</select>
+                    @if (ff.Op != FilterOp.NotEmpty)
+                    {
+                        <input list="@($"fv-{ff.Column}")" value="@ff.Value" @onchange="@(e => { ff.Value = e.Value?.ToString() ?? ""; Changed(); })" style="width:9rem" />
+                        <datalist id="@($"fv-{ff.Column}")">@foreach (var v in cols.FirstOrDefault(c => c.Name == ff.Column)?.TopValues ?? []) { <option value="@v" /> }</datalist>
+                    }
+                    <button class="btn small ghost" @onclick="@(() => { chart.Filters.Remove(ff); Changed(); })">✕</button>
+                </div>
+            }
+            <button class="btn small" @onclick="@(() => { chart.Filters.Add(new ChartFilter { Column = cols[0].Name }); Changed(); })">@UiText.Tr("+ Filter")</button>
+            <label class="check small" style="margin-top:.6rem" title="@BigTableHelp"><input type="checkbox" checked="@chart.AllowPartialData" @onchange="@(e => { chart.AllowPartialData = (bool)e.Value!; Changed(); })" /> Use only the first @ChartService.MaxRows.ToString("N0") rows of a larger table (a sample: totals will not cover the whole table)</label>
+
+            @if (chart.Type == ChartType.Map) { <p class="small muted" style="margin-top:.6rem">@UiText.Tr("Each row is a point (decimal degrees, up to 5,000). The street map is loaded from OpenStreetMap by the viewer's browser; without internet the points still show on a blank background.")</p> }
+            @if (chart.Type is not (ChartType.Kpi or ChartType.Scatter or ChartType.Map))
+            {
+                <div class="form-grid" style="margin-top:.6rem">
+                    <label class="check"><input type="checkbox" checked="@chart.SortByValue" @onchange="@(e => { chart.SortByValue = (bool)e.Value!; Changed(); })" /> @UiText.Tr("Sort by value")</label>
+                    <label class="check"><input type="checkbox" checked="@chart.Descending" @onchange="@(e => { chart.Descending = (bool)e.Value!; Changed(); })" /> @UiText.Tr("Descending")</label>
+                    <label class="check"><input type="checkbox" checked="@chart.ShowLabels" @onchange="@(e => { chart.ShowLabels = (bool)e.Value!; Changed(); })" /> @UiText.Tr("Show values")</label>
+                    <label>@UiText.Tr("Top N")<input type="number" min="1" max="500" value="@chart.TopN" @onchange="@(e => { chart.TopN = int.TryParse(e.Value?.ToString(), out var n) && n > 0 ? n : null; Changed(); })" placeholder="all" /></label>
+                </div>
+            }
+        }
+        else if (chart.ConnectionId != Guid.Empty && !string.IsNullOrWhiteSpace(chart.ObjectPath) && !Busy)
+        {
+            <p class="small muted">@UiText.Tr("No columns read yet.")</p>
+        }
+    </section>
+
+    <section class="panel ce-preview">
+        @if (cols.Count == 0)
+        {
+            <EmptyState Icon="bars" Title="Choose a table" Text="Pick a connection and a table, file or API endpoint on the left. Its columns appear and you can build the chart." />
+        }
+        else
+        {
+            <div class="panel-head"><h2>@(chart.Name.Length > 0 ? chart.Name : "Preview")</h2><span class="small muted">@chart.ObjectPath · @rowsInfo</span></div>
+            <ChartView Chart="preview" Height="420" Refresh="refresh" OnResult="Got" />
+            @if (last is not null && chart.Type is not (ChartType.Table or ChartType.Kpi))
+            {
+                <details class="small"><summary>Data behind the chart (@last.Rows.Count rows)</summary>
+                    <div class="table-scroll" style="max-height:260px"><table class="data compact"><thead><tr>@foreach (var c in last.Columns) { <th>@c</th> }</tr></thead>
+                        <tbody>@foreach (var r in last.Rows.Take(200)) { <tr>@foreach (var v in r) { <td>@v</td> }</tr> }</tbody></table></div>
+                </details>
+            }
+            @if (!isNew && canEdit)
+            {
+                <div class="inline-form" style="margin-top:.8rem">
+                    <span class="small">@UiText.Tr("Add to dashboard")</span>
+                    <select aria-label="@UiText.Tr("Dashboard")" @bind="dashId"><option value="@Guid.Empty">@UiText.Tr("New dashboard…")</option>@foreach (var d in dashboards) { <option value="@d.Id">@d.Name</option> }</select>
+                    <button class="btn small" disabled="@Busy" @onclick="AddToDashboard">@UiText.Tr("Add")</button>
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    /// <summary>Map charts: pick longitude / latitude columns from their names, and plot every point (no aggregation).</summary>
+    void GuessMap()
+    {
+        var autoName = chart.Measures.Count == 0 ? "" : $"{ChartEngine.MeasureLabel(chart.Measures[0])}{(chart.X is null ? "" : $" by {chart.X}")}";
+        if (chart.Name.Length == 0 || chart.Name == autoName) chart.Name = $"Map of {chart.ObjectPath}";
+        string? Find(string[] hints) => cols.Where(c => c.Kind == ColumnKind.Number).Select(c => c.Name)
+            .FirstOrDefault(n => hints.Any(h => n.Equals(h, StringComparison.OrdinalIgnoreCase))) ?? cols.Where(c => c.Kind == ColumnKind.Number).Select(c => c.Name)
+            .FirstOrDefault(n => hints.Any(h => n.Contains(h, StringComparison.OrdinalIgnoreCase)));
+        if (Find(["longitude", "lon", "lng", "long"]) is { } lon) chart.X = lon;
+        var lat = Find(["latitude", "lat"]);
+        chart.Measures = [new ChartMeasure { Agg = ChartAgg.Sum, Column = lat ?? chart.Measures.FirstOrDefault()?.Column }];
+        chart.Grain = ChartGrain.None;
+    }
+
+    const string BigTableHelp = "For large tables, chart a rolling aggregate (daily, weekly or monthly totals) instead of sampling.";
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    [SupplyParameterFromQuery(Name = "id")] public Guid? Id { get; set; }
+    [SupplyParameterFromQuery(Name = "conn")] public Guid? QConn { get; set; }
+    [SupplyParameterFromQuery(Name = "path")] public string? QPath { get; set; }
+
+    ChartDefinition chart = new();
+    ChartDefinition preview = new();
+    bool isNew = true, canEdit;
+    List<ConnectionView> conns = [];
+    List<string> objects = [];
+    List<ChartColumn> cols = [];
+    List<Dashboard> dashboards = [];
+    Guid dashId;
+    ChartResult? last;
+    int refresh;
+    string rowsInfo = "";
+    bool loadingData;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Run(async () =>
+        {
+            conns = (await Connections.ListAsync(false)).Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList();
+            dashboards = (await Charts.DashboardsAsync()).ToList();
+            if (Id is { } id && await Charts.GetAsync(id) is { } existing) { chart = existing; isNew = false; canEdit = canEdit && await Charts.CanEditAsync(existing.ProjectId); }
+            else if (QConn is { } c) { chart.ConnectionId = c; chart.ObjectPath = QPath ?? ""; }
+        });
+        // Reading the table can take a while (a large file is read in full), so the page shows first and the data follows.
+        loadingData = chart.ConnectionId != Guid.Empty;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !loadingData) return;
+        await Run(async () =>
+        {
+            await LoadObjects();
+            if (chart.ObjectPath.Length > 0) await LoadColumns(isNew);
+        });
+        loadingData = false;
+        Changed();
+        StateHasChanged();
+    }
+
+    async Task ConnChanged(ChangeEventArgs e)
+    {
+        chart.ConnectionId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        chart.ObjectPath = ""; cols = []; objects = [];
+        await Run(LoadObjects);
+        if (objects.Count == 1) { chart.ObjectPath = objects[0]; await Run(() => LoadColumns(true)); }
+        Changed();
+    }
+
+    async Task PathChanged(ChangeEventArgs e)
+    {
+        chart.ObjectPath = e.Value?.ToString()?.Trim() ?? "";
+        cols = [];
+        if (chart.ObjectPath.Length > 0) await Run(() => LoadColumns(true));
+        Changed();
+    }
+
+    async Task LoadObjects()
+    {
+        try { objects = (await Connections.DiscoverAsync(chart.ConnectionId)).Objects.Select(o => o.Path).ToList(); }
+        catch (AppException) { objects = []; }
+    }
+
+    async Task LoadColumns(bool suggest)
+    {
+        var (_, rows, c) = await Charts.DataAsync(chart.ConnectionId, chart.ObjectPath);
+        cols = c;
+        rowsInfo = rows.Count >= ChartService.MaxRows ? $"first {rows.Count:N0} rows" : $"{rows.Count:N0} rows";
+        if (!suggest) return;
+        // Smart start: a date by month if there is one, otherwise the most useful text column; sum of the first measure-like number.
+        var date = cols.FirstOrDefault(x => x.Kind == ColumnKind.Date);
+        var cat = cols.Where(x => x.Kind == ColumnKind.Text && x.Distinct is > 1 and <= 50).OrderBy(x => x.Distinct).FirstOrDefault();
+        var num = cols.FirstOrDefault(x => x.Kind == ColumnKind.Number && !System.Text.RegularExpressions.Regex.IsMatch(x.Name, "(^id$|_id$|Id$|year|code)", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        if (cat is not null) { chart.Type = ChartType.Bar; chart.X = cat.Name; chart.SortByValue = true; }
+        else if (date is not null) { chart.Type = ChartType.Line; chart.X = date.Name; chart.Grain = ChartGrain.Month; chart.Descending = false; }
+        chart.Measures = [num is null ? new ChartMeasure { Agg = ChartAgg.Count } : new ChartMeasure { Agg = ChartAgg.Sum, Column = num.Name }];
+        if (chart.Name.Length == 0) chart.Name = $"{ChartEngine.MeasureLabel(chart.Measures[0])}{(chart.X is null ? "" : $" by {chart.X}")}";
+    }
+
+    void AutoGrain() { if (Kind(chart.X) == ColumnKind.Date && chart.Grain == ChartGrain.None) chart.Grain = ChartGrain.Month; }
+
+    void Changed()
+    {
+        // A copy, so the preview re-runs only when the definition changed.
+        preview = System.Text.Json.JsonSerializer.Deserialize<ChartDefinition>(System.Text.Json.JsonSerializer.Serialize(chart))!;
+    }
+
+    void Got(ChartResult r) => last = r;
+
+    ColumnKind? Kind(string? col) => cols.FirstOrDefault(c => c.Name == col)?.Kind;
+    static string? Null(object? v) => string.IsNullOrWhiteSpace(v?.ToString()) ? null : v!.ToString();
+    static string OpName(FilterOp o) => o switch { FilterOp.Equals => "=", FilterOp.NotEquals => "≠", FilterOp.In => "is one of", FilterOp.AtLeast => "≥", FilterOp.AtMost => "≤", FilterOp.Contains => "contains", _ => "is not empty" };
+    static string TypeName(ChartType t) => t switch { ChartType.StackedBar => "Stacked", ChartType.HorizontalBar => "Bars →", ChartType.Kpi => "KPI", var x => x.ToString() };
+    static string TypeIcon(ChartType t) => t switch
+    {
+        ChartType.Bar => "▮▮", ChartType.StackedBar => "▤", ChartType.HorizontalBar => "☰", ChartType.Line => "〰", ChartType.Area => "◣", ChartType.Pie => "◔",
+        ChartType.Donut => "◎", ChartType.Scatter => "⁘", ChartType.Map => "📍", ChartType.Heatmap => "▦", ChartType.Kpi => "#", ChartType.Table => "▥", _ => "▼",
+    };
+
+    async Task Save()
+    {
+        if (await Run(async () => { chart = await Charts.SaveAsync(chart); }, "Chart saved."))
+        {
+            if (isNew) { isNew = false; Nav.NavigateTo($"/charts/edit?id={chart.Id}", replace: true); }
+        }
+    }
+
+    async Task Delete()
+    {
+        if (await Run(() => Charts.DeleteAsync(chart.Id))) Nav.NavigateTo("/charts");
+    }
+
+    async Task AddToDashboard()
+    {
+        await Run(async () =>
+        {
+            var d = dashId == Guid.Empty ? new Dashboard { Name = $"{chart.Name} dashboard" } : (await Charts.DashboardAsync(dashId))!;
+            d.Tiles.Add(new DashboardTile { ChartId = chart.Id, Width = chart.Type == ChartType.Kpi ? 3 : 6, Height = chart.Type == ChartType.Kpi ? 160 : 320 });
+            d = await Charts.SaveDashboardAsync(d);
+            Nav.NavigateTo($"/dashboards/{d.Id}");
+        });
+    }
+}

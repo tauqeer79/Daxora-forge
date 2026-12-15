@@ -1,0 +1,12 @@
+<div class="empty-state">
+    <div class="empty-ico"><Icon Name="@Icon" Size="34" /></div>
+    <h3>@UiText.Tr(Title)</h3>
+    @if (Text is not null) { <p class="muted">@UiText.Tr(Text)</p> }
+    @if (ChildContent is not null) { <div class="empty-actions">@ChildContent</div> }
+</div>
+@code {
+    [Parameter] public string Icon { get; set; } = "sparkles";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

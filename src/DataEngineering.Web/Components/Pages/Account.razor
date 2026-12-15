@@ -1,0 +1,44 @@
+@page "/account"
+@inherits AppPage
+@inject UserAppService Users
+
+<PageTitle>Account · Daxora ETL</PageTitle>
+<PageHeader Title="Your account" />
+<Notice Text="@Message" Error="MessageIsError" />
+
+<div class="two-col">
+    <section class="panel">
+        <h2>Role and permissions</h2>
+        <AuthorizeView>
+            <Authorized>
+                @{ var role = context.User.Role(); }
+                @if (role is { } r)
+                {
+                    <p><b>@UiText.Role(r)</b> — @UiText.RoleDescription(r)</p>
+                    <ul class="plain">
+                        @foreach (var p in RolePermissions.For(r)) { <li>✓ @UiText.Permission(p)</li> }
+                    </ul>
+                }
+            </Authorized>
+        </AuthorizeView>
+    </section>
+    <section class="panel">
+        <h2>Change password</h2>
+        <label>Current password<input type="password" @bind="current" autocomplete="current-password" /></label>
+        <label>New password<input type="password" @bind="next" autocomplete="new-password" /></label>
+        <label>Confirm new password<input type="password" @bind="confirm" autocomplete="new-password" /></label>
+        <p class="muted small">Changing your password ends every session, including this one, at the next page load.</p>
+        <button class="btn primary" disabled="@Busy" @onclick="Change">Change password</button>
+    </section>
+</div>
+
+@code {
+    string current = "", next = "", confirm = "";
+
+    async Task Change()
+    {
+        if (next != confirm) { Fail("The new passwords do not match."); return; }
+        if (await Run(() => Users.ChangeOwnPasswordAsync(current, next), "Password changed. You will be asked to sign in again with the new password."))
+            current = next = confirm = "";
+    }
+}

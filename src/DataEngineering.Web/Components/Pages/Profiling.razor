@@ -1,0 +1,86 @@
+@page "/profiling"
+@inherits AppPage
+@using DataEngineering.Application.Modeling
+@inject ProfilingAppService ProfilingService
+@inject DisplayClock Clock
+
+<PageTitle>Profiling · Daxora ETL</PageTitle>
+<PageHeader Title="Profiling" Subtitle="Measure your data before you load it.">
+    <Help>For each column: detected type, empty values, distinct values, min/max, likely keys and measures, outliers and duplicate rows. Profiles feed models, the catalog and AI suggestions. Large tables: start with a sample (first 100,000 rows); results from a sample are labelled as a lower bound.</Help>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (canProfile)
+{
+    <section class="panel">
+        <h2>Profile objects</h2>
+        <ObjectPicker @bind-ConnectionId="connectionId" Selected="selected" SelectionChanged="StateHasChanged" />
+        <div class="actions">
+            <label class="inline">Rows to read
+                <select @bind="sampleIndex">
+                    @for (var i = 0; i < ProfilingAppService.SampleSizes.Length; i++)
+                    {
+                        var s = ProfilingAppService.SampleSizes[i];
+                        <option value="@i">@(s is null ? "All rows (exact)" : $"First {s:N0}")</option>
+                    }
+                </select>
+            </label>
+            <button class="btn primary" disabled="@(Busy || selected.Count == 0)" @onclick="RunProfile">@(Busy ? "Profiling…" : $"Profile {selected.Count} object(s)")</button>
+        </div>
+
+    </section>
+}
+
+<section class="panel">
+    <h2>Profiles</h2>
+    @if (items.Count == 0 && !Ready) { <Loading /> }
+    @if (items.Count == 0 && Ready) { <EmptyState Icon="bars" Title="No profiles yet" Text="Choose a source connection above, tick the tables or files, and click Profile." /> }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>Object</th><th>Connection</th><th class="right">Rows</th><th class="right">Columns</th><th>Keys</th><th class="right">Duplicates</th><th>Profiled</th></tr></thead>
+            <tbody>
+                @foreach (var p in items)
+                {
+                    <tr>
+                        <td><a href="/profiling/@p.Id" class="with-badge"><ConnectorBadge Key="@p.ConnectorKey" Size="24" /><b>@p.ObjectPath</b></a></td>
+                        <td class="small">@p.ConnectionName</td>
+                        <td class="right">@p.RowsScanned.ToString("N0")@if (!p.IsComplete) { <span class="muted small"> sample</span> }</td>
+                        <td class="right">@p.Columns.Count</td>
+                        <td class="small">@string.Join(", ", p.Columns.Where(c => c.Is(ColumnFlags.PrimaryKeyCandidate)).Select(c => c.Name).Take(3))</td>
+                        <td class="right"><span class="@(p.DuplicatePct > 0.01 ? "warn-text" : "good-text")">@p.DuplicatePct.ToString("P1")</span></td>
+                        <td class="small">@Clock.Format(p.ProfiledAt) · @p.ProfiledBy</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<ObjectProfile> items = [];
+    Guid connectionId;
+    HashSet<string> selected = [];
+    int sampleIndex = 1;
+    bool canProfile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null) canProfile = (await AuthState).User.Can(Permission.ManagePipelines);
+        await Load();
+    }
+
+    async Task Load() => await Run(async () => items = (await ProfilingService.ListAsync()).GroupBy(p => p.Key).Select(g => g.First()).ToList());
+
+    async Task RunProfile()
+    {
+        IReadOnlyList<ObjectProfile>? done = null;
+        if (await Run(async () => done = await ProfilingService.ProfileAsync(connectionId, selected.ToList(), ProfilingAppService.SampleSizes[sampleIndex])))
+        {
+            await Load();
+            Ok($"Profiled {done!.Count} object(s): {done.Sum(p => p.RowsScanned):N0} rows in {done.Sum(p => p.Seconds):N1} s.");
+        }
+    }
+}

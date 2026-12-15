@@ -1,0 +1,133 @@
+@page "/admin/validation"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject ValidationService Validation
+@inject DisplayClock Clock
+
+<PageTitle>@UiText.Tr("Enterprise validation · Daxora ETL")</PageTitle>
+<PageHeader Title="Enterprise validation" Subtitle="What this installation has actually run: connectors, success rates, throughput, recovery, reconciliation and agent health, and what has never been exercised. A record of this installation's runs, not a certification.">
+    <select aria-label="@UiText.Tr("Period")" @bind="days" @bind:after="Load">
+        <option value="7">@UiText.Tr("Last 7 days")</option><option value="30">@UiText.Tr("Last 30 days")</option><option value="90">@UiText.Tr("Last 90 days")</option>
+    </select>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (report is null && !Ready) { <Loading /> }
+@if (report is { } r)
+{
+    <StatTiles Tiles="@([
+        new("play", r.Runs.ToString("N0"), "finished runs"),
+        new("check", Rate(r.Succeeded, r.Failed), "succeeded (cancelled runs excluded)"),
+        new("x", r.Failed.ToString("N0"), "failed", r.Failed > 0 ? "warn" : ""),
+        new("plug", r.Connectors.Count(c => c.Succeeded > 0).ToString("N0"), "connectors with a successful run")])" />
+
+    <section class="panel">
+        <h2>@UiText.Tr("Connectors")</h2>
+        <p class="small muted">@UiText.Tr("Runs that used each connector as source or destination. Throughput is the median of rows read per second over whole successful runs. Proven lists what successful runs did with it.")</p>
+        @if (r.Connectors.Count == 0) { <p class="muted">@UiText.Tr("No connections and no runs in this period.")</p> }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>@UiText.Tr("Connector")</th><th class="right">@UiText.Tr("Connections")</th><th class="right">@UiText.Tr("As source")</th><th class="right">@UiText.Tr("As destination")</th>
+                    <th class="right">@UiText.Tr("Success rate")</th><th class="right">@UiText.Tr("Rows written")</th><th class="right">@UiText.Tr("Rows/s (median)")</th><th>@UiText.Tr("Last success")</th><th>@UiText.Tr("Proven")</th></tr></thead>
+                <tbody>
+                    @foreach (var c in r.Connectors)
+                    {
+                        <tr>
+                            <td><b>@c.Name</b> <span class="small muted">@c.Category</span></td>
+                            <td class="right" title="@UiText.F("{0} tested OK, {1} failing, {2} never tested", c.ConnectionsTestedOk, c.ConnectionsFailingTest, c.ConnectionsNeverTested)">@c.Connections</td>
+                            <td class="right">@c.RunsAsSource</td>
+                            <td class="right">@c.RunsAsTarget</td>
+                            <td class="right @(c.Failed > 0 ? "bad-text" : "")">@(c.SuccessRate is { } s ? $"{s:0.#}% ({c.Succeeded}/{c.Succeeded + c.Failed})" : "—")</td>
+                            <td class="right">@Compact(c.RowsWritten)</td>
+                            <td class="right">@(c.MedianRowsPerSecond is { } v ? Compact((long)v) : "—")</td>
+                            <td class="small">@(c.LastSuccess is { } t ? Clock.Format(t, "dd MMM HH:mm") : UiText.Tr("never"))</td>
+                            <td class="small">@string.Join(", ", c.Proven.Select(Proven))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@UiText.Tr("Recovery and reconciliation")</h2>
+        <table class="data">
+            <tbody>
+                <tr><td>@UiText.Tr("Failed runs")</td><td class="right">@r.Recovery.FailedRuns</td></tr>
+                <tr><td>@UiText.Tr("Automatic retries that succeeded")</td><td class="right">@r.Recovery.RetriesSucceeded / @r.Recovery.Retries</td></tr>
+                <tr><td>@UiText.Tr("Runs whose agent stopped reporting")</td><td class="right">@r.Recovery.AgentLost</td></tr>
+                <tr><td>@UiText.Tr("Late successful results accepted (retry cancelled, nothing loaded twice)")</td><td class="right">@r.Recovery.LateResultsAccepted</td></tr>
+                <tr><td>@UiText.Tr("Runs stopped by schema drift")</td><td class="right">@r.Recovery.DriftStops</td></tr>
+                <tr><td>@UiText.Tr("Cancelled runs")</td><td class="right">@r.Recovery.Cancelled</td></tr>
+                <tr><td>@UiText.Tr("Reconciliation passed")</td><td class="right">@r.Reconciliation.Passed</td></tr>
+                <tr><td>@UiText.Tr("Reconciliation found a difference")</td><td class="right @(r.Reconciliation.Failed > 0 ? "bad-text" : "")">@r.Reconciliation.Failed</td></tr>
+                <tr><td>@UiText.Tr("Successful runs not reconciled")</td><td class="right">@r.Reconciliation.NotChecked</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <h2>@UiText.Tr("Agents")</h2>
+        @if (r.Agents.Count == 0) { <p class="muted">@UiText.Tr("No agents are registered.")</p> }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>@UiText.Tr("Agent")</th><th>@UiText.Tr("Version")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Last seen")</th><th class="right">@UiText.Tr("Runs")</th><th class="right">@UiText.Tr("Failed")</th><th class="right">@UiText.Tr("Stopped reporting")</th></tr></thead>
+                <tbody>
+                    @foreach (var a in r.Agents)
+                    {
+                        <tr>
+                            <td><b>@a.Name</b> <span class="small muted">@a.Host</span></td>
+                            <td class="small">@a.Version</td>
+                            <td class="@(a.Online ? "" : "bad-text")">@UiText.Tr(a.Revoked ? "Revoked" : a.Online ? "Online" : "Offline")</td>
+                            <td class="small">@(a.LastSeen is { } t ? Clock.Format(t, "dd MMM HH:mm") : UiText.Tr("never"))</td>
+                            <td class="right">@a.Runs</td>
+                            <td class="right @(a.Failed > 0 ? "bad-text" : "")">@a.Failed</td>
+                            <td class="right">@a.Lost</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@UiText.Tr("Not verified on this installation")</h2>
+        <p class="small muted">@UiText.Tr("Capabilities that the connectors you use declare, but that no successful run used in this period, and connections that were never tested or whose last test failed. Declared is not the same as verified.")</p>
+        @if (r.Unverified.Count == 0) { <p class="muted">@UiText.Tr("Every declared capability of the connectors in use was exercised by a successful run in this period.")</p> }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>@UiText.Tr("Connector")</th><th>@UiText.Tr("What")</th><th>@UiText.Tr("Why")</th></tr></thead>
+                <tbody>
+                    @foreach (var u in r.Unverified)
+                    {
+                        <tr>
+                            <td>@u.Connector</td>
+                            <td>@(u.Reason == UnverifiedReason.NotExercised ? UiText.Tr(u.What) : UiText.F("Connection {0}", u.What))</td>
+                            <td class="small">@(u.Reason switch
+                            {
+                                UnverifiedReason.NotExercised => UiText.F("Declared by the connector; no successful run used it in the last {0} days.", r.Days),
+                                UnverifiedReason.NeverTested => UiText.Tr("Never tested."),
+                                _ => u.At is { } t ? UiText.F("Last test failed on {0}.", Clock.Format(t, "dd MMM HH:mm")) : UiText.Tr("Last test failed.")
+                            })</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    int days = 30;
+    ValidationReport? report;
+
+    protected override async Task OnInitializedAsync() => await Load();
+    async Task Load() => await Run(async () => report = await Validation.ReportAsync(days));
+
+    static string Rate(int ok, int failed) => ok + failed == 0 ? "—" : $"{100.0 * ok / (ok + failed):0.#}%";
+    static string Proven(string p) => p.StartsWith("Write: ", StringComparison.Ordinal) ? UiText.F("Write: {0}", p["Write: ".Length..]) : UiText.Tr(p);
+    static string Compact(long n) => n >= 1_000_000_000 ? $"{n / 1e9:0.#}B" : n >= 1_000_000 ? $"{n / 1e6:0.#}M" : n >= 10_000 ? $"{n / 1e3:0.#}K" : n.ToString("N0");
+}

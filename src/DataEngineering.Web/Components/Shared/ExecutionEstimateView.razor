@@ -1,0 +1,59 @@
+@* The plan before a run: what the source will be asked for, the rows each stage is likely to handle, and the ways the pipeline can run. Every row figure names its basis. *@
+@using DataEngineering.Application.Pipelines
+<div class="plan-estimate">
+    <p class="small muted">@UiText.F("Estimated at {0} from the source database's statistics and optimizer; nothing was read or counted. \"Last run\" columns are measured.", Plan.At.ToLocalTime().ToString("HH:mm:ss"))</p>
+    @if (Plan.Warnings.Count > 0)
+    {
+        <ul class="warn-text small">@foreach (var w in Plan.Warnings) { <li>@w</li> }</ul>
+    }
+    @if (Plan.Recommendations.Count > 0)
+    {
+        <h3>@UiText.Tr("Recommendations")</h3>
+        <ul class="plan-summary">@foreach (var a in Plan.Recommendations) { <li>@a</li> }</ul>
+    }
+    <table class="data plan">
+        <thead><tr><th>@UiText.Tr("Stage")</th><th>@UiText.Tr("Where")</th><th class="right">@UiText.Tr("Estimated rows in")</th><th class="right">@UiText.Tr("Estimated rows out")</th>
+            <th>@UiText.Tr("Basis")</th><th class="right">@UiText.Tr("Held in memory")</th><th class="right">@UiText.Tr("Last run rows")</th><th class="right">@UiText.Tr("Last run time")</th><th>@UiText.Tr("Note")</th></tr></thead>
+        <tbody>
+            @foreach (var s in Plan.Stages)
+            {
+                <tr class="@(s.Warning ? "warn-text" : "")">
+                    <td>@s.Name <span class="chip">@UiText.Tr(s.Kind)</span></td>
+                    <td class="small">@UiText.Tr(s.Location)</td>
+                    <td class="right">@Rows(s.RowsIn, s.Basis)</td>
+                    <td class="right">@Rows(s.RowsOut, s.Basis)</td>
+                    <td class="small muted">@UiText.Tr(s.Basis)</td>
+                    <td class="right">@(s.HeldRows is { } h ? $"≤ {h:N0} {UiText.Tr("rows")}" : "")@if (s.HeldBytes is { } b) { <div class="small muted">≈ @RunMetricsSummary.Bytes(b)</div> }</td>
+                    <td class="right">@(s.LastRunRows?.ToString("N0") ?? "")</td>
+                    <td class="right">@(s.LastRunSeconds is { } t ? RunMetricsSummary.Secs(t) : "")</td>
+                    <td class="small muted">@s.Note</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (Plan.LastRunId is { } id) { <p class="small"><a href="/runs/@id">@UiText.Tr("Open the last measured run")</a></p> }
+    <h3>@UiText.Tr("Ways to run it")</h3>
+    <div class="plan-strategies">
+        @foreach (var s in Plan.Strategies)
+        {
+            <div class="plan-strategy @(s.Available ? "" : "off") @(s.Recommended ? "rec" : "")">
+                <div><b>@UiText.Tr(s.Title)</b>
+                    @if (s.Current) { <span class="chip">@UiText.Tr("current")</span> }
+                    @if (s.Recommended) { <span class="chip">@UiText.Tr("recommended")</span> }
+                    @if (!s.Available) { <span class="chip">@UiText.Tr("not available")</span> }</div>
+                <div class="small muted">@s.WhereItRuns</div>
+                <div class="small">@UiText.Tr("Benefit:") @s.Benefit</div>
+                <div class="small">@UiText.Tr("Cost:") @s.Cost</div>
+                @if (s.EstimatedSeconds is { } secs) { <div class="small">≈ @RunMetricsSummary.Secs(secs) <span class="muted">(@s.EstimateBasis)</span></div> }
+                @foreach (var a in s.Assumptions) { <div class="small muted">• @a</div> }
+                @foreach (var b in s.Blockers) { <div class="small warn-text">✕ @b</div> }
+            </div>
+        }
+    </div>
+    @if (Plan.Facts.Count > 0) { <ul class="small muted">@foreach (var f in Plan.Facts) { <li>@f</li> }</ul> }
+    @if (Plan.SourceIndexes.Count > 0) { <p class="small muted">@UiText.Tr("Source indexes:") @string.Join("; ", Plan.SourceIndexes)</p> }
+</div>
+@code {
+    [Parameter, EditorRequired] public ExecutionPlanEstimate Plan { get; set; } = default!;
+    static string Rows(long? n, string basis) => n is not { } v ? "?" : basis == "upper bound" ? $"≤ {v:N0}" : $"≈ {v:N0}";
+}

@@ -1,0 +1,24 @@
+@* Results of quality rules for one run or preview. Sample values are masked for users without sensitive-data access. *@
+@inject DataEngineering.Application.Governance.SensitiveDataService Sensitive
+<table class="data">
+    <thead><tr><th>Rule</th><th>Severity</th><th class="right">Checked</th><th class="right">Failed</th><th>Result</th><th>Detail</th></tr></thead>
+    <tbody>
+        @foreach (var q in Results)
+        {
+            <tr>
+                <td>@q.Name <span class="muted small">@QualityRulesEditor.KindLabel(q.Kind)</span></td>
+                <td><span class="chip">@q.Severity</span></td>
+                <td class="right">@q.Checked.ToString("N0")</td>
+                <td class="right">@q.Failed.ToString("N0") <span class="muted small">@(q.Checked > 0 && !DataEngineering.DataQuality.QualityEvaluator.IsLoadLevel(q.Kind) ? $"({q.FailedPercent:0.##}%)" : "")</span></td>
+                <td>@if (q.Passed) { <StatusPill Ok="true" Text="Passed" /> } else if (q.Severity == QualitySeverity.Fail) { <StatusPill Ok="false" Text="Failed" /> }
+                    else if (q.Severity is QualitySeverity.Reject or QualitySeverity.Quarantine) { <StatusPill Kind="warn" Text="@(q.Severity == QualitySeverity.Reject ? "Rows rejected" : "Rows quarantined")" /> } else { <StatusPill Kind="warn" Text="Warning" /> }</td>
+                <td class="small">@q.Detail @if (!q.Passed && q.Samples.Count > 0) { <div class="muted mono">e.g. @string.Join(" · ", canSee ? q.Samples : q.Samples.Select(x => DataEngineering.Application.Governance.SensitiveDataService.MaskValue(x)))</div> }</td>
+            </tr>
+        }
+    </tbody>
+</table>
+@code {
+    [Parameter] public IReadOnlyList<QualityResult> Results { get; set; } = [];
+    bool canSee;
+    protected override async Task OnInitializedAsync() => canSee = await Sensitive.CanSeeAsync();
+}

@@ -1,0 +1,54 @@
+@using System.Runtime.ExceptionServices
+@inherits ErrorBoundaryBase
+@inject NavigationManager Nav
+@inject ILogger<PageBoundary> Log
+@implements IDisposable
+@* One page failing (a bad link, an unexpected error in a page) shows a notice instead of dropping the whole connection.
+   Redirects raised during pre-rendering are let through, since those are how Blazor navigates. *@
+@if (CurrentException is null)
+{
+    @ChildContent
+}
+else
+{
+    <LayoutView Layout="typeof(Layout.MainLayout)">
+        <div class="page">
+            <h1>This page hit a problem</h1>
+            <p class="muted">@Friendly(CurrentException)</p>
+            <p><a class="btn primary" href="@Nav.Uri" data-enhance-nav="false">Try again</a> <a class="btn" href="/projects" data-enhance-nav="false">Projects</a></p>
+        </div>
+    </LayoutView>
+}
+
+@code {
+    [Parameter] public RouteData? RouteData { get; set; }
+    string? lastPath;
+
+    protected override Task OnErrorAsync(Exception ex)
+    {
+        if (ex is NavigationException) ExceptionDispatchInfo.Capture(ex).Throw();
+        Log.LogError(ex, "Page failed: {Path}", Nav.Uri);
+        return Task.CompletedTask;
+    }
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocation;
+
+    protected override void OnParametersSet()
+    {
+        // A new page (route or query) starts clean; the failed one is not kept on screen.
+        var path = Nav.Uri;
+        if (lastPath is not null && lastPath != path) Recover();
+        lastPath = path;
+    }
+
+    void OnLocation(object? s, LocationChangedEventArgs e) { if (CurrentException is not null) { Recover(); InvokeAsync(StateHasChanged); } }
+
+    static string Friendly(Exception ex) => ex switch
+    {
+        InvalidOperationException ioe when ioe.Message.Contains("Cannot parse", StringComparison.OrdinalIgnoreCase) => "The link carries a value this page cannot read. Open the page from the menu instead.",
+        DataEngineering.Application.AppException ae => ae.Message,
+        _ => "Something went wrong while showing this page. Try again, or go back to your projects.",
+    };
+
+    public void Dispose() => Nav.LocationChanged -= OnLocation;
+}

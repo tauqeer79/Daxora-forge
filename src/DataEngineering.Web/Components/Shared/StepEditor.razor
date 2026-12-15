@@ -1,0 +1,725 @@
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Transformations.Steps
+@using DataEngineering.Transformations.Expressions
+@inject PipelineAppService Pipelines
+@inject UiBusy UiBusy
+@inject ConnectionAppService Connections
+@inject SettingsAppService SettingsService
+
+@* Editor for one transformation step. Column lists come from the schema flowing INTO the step. *@
+<div class="step-editor">
+    <div class="form-grid">
+        <label>Step name<input @bind="Step.Name" @bind:after="Changed" disabled="@ReadOnly" placeholder="@Step.Kind" /></label>
+        <label class="check"><input type="checkbox" @bind="Step.Enabled" @bind:after="Changed" disabled="@ReadOnly" /> Enabled</label>
+    </div>
+
+    @switch (Step.Kind)
+    {
+        case StepKind.Sql:
+            <label>Query over the rows arriving at this step
+                <textarea rows="9" class="mono sql-box" spellcheck="false" @bind="Step.Expression" @bind:after="Changed" disabled="@ReadOnly"
+                          placeholder="SELECT Emirate, COUNT(*) AS Orders, SUM(Amount) AS Revenue&#10;FROM input&#10;WHERE Status <> 'Cancelled'&#10;GROUP BY Emirate&#10;HAVING SUM(Amount) > 1000&#10;ORDER BY Revenue DESC"></textarea>
+            </label>
+            <p class="small muted">One <code>SELECT … FROM input</code> over this step's input. It is translated into ordinary steps (shown below) and run by the pipeline engine, not by a database, so it works for any source and destination.
+                Supported: WHERE, GROUP BY, HAVING, ORDER BY, LIMIT/TOP, DISTINCT, CASE, aggregates (SUM, AVG, MIN, MAX, COUNT, COUNT(DISTINCT …)), window functions (ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, SUM/COUNT/AVG/MIN/MAX … OVER (PARTITION BY … ORDER BY …)), LIKE, BETWEEN, CAST and the expression functions.
+                For joins add a Lookup step first; for several stages add several SQL steps.</p>
+            <div class="small"><b>Columns here:</b> <span class="mono">@string.Join(", ", Input.Select(c => c.Name))</span></div>
+            @if (SqlPlan() is var (planSteps, planError))
+            {
+                @if (planError is not null) { <p class="small bad-text">@planError</p> }
+                else
+                {
+                    <details class="sql-plan" open><summary class="small"><b>Runs as @planSteps.Count step(s)</b></summary>
+                        <ol class="small mono">@foreach (var ps in planSteps) { <li>@ps.Describe()</li> }</ol></details>
+                }
+            }
+            break;
+
+        case StepKind.Python:
+            <label>Code
+                <textarea rows="12" class="mono sql-box" spellcheck="false" @bind="Step.Code" @bind:after="Changed" disabled="@ReadOnly"></textarea>
+            </label>
+            <p class="small muted">Define <code>transform(df)</code> and return the rows: a pandas DataFrame (or, with pandas off, a list of dictionaries). It gets every row arriving at this step at once (up to 5 million).
+                Import only the modules allowed in Runtime Settings and the Code library's <code>lib_*</code> modules (copied into the step when you save). No network, no files, no eval/exec.</p>
+            <div class="form-grid">
+                <label class="check"><input type="checkbox" @bind="Step.KeepInput" @bind:after="Changed" disabled="@ReadOnly" /> Keep the input columns (outputs below are added or replaced)</label>
+                <label class="check"><input type="checkbox" @bind="Step.UsePandas" @bind:after="Changed" disabled="@ReadOnly" /> Data as a pandas DataFrame</label>
+            </div>
+            <div class="small"><b>Columns here:</b> <span class="mono">@string.Join(", ", Input.Select(c => c.Name))</span></div>
+            <div class="prep-group">Output columns @(Step.KeepInput ? "added or replaced" : "returned")</div>
+            @foreach (var o in Step.Outputs.ToList())
+            {
+                var oo = o;
+                <div class="inline-form">
+                    <input value="@oo.Column" placeholder="column name" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Outputs, oo, oo with { Column = e.Value?.ToString()?.Trim() ?? "" }))" />
+                    <TypePicker Value="oo.Type" ValueChanged="@(v => Replace(Step.Outputs, oo, oo with { Type = v ?? ColumnType.Text() }))" Disabled="ReadOnly" />
+                    <button class="btn small ghost" disabled="@ReadOnly" @onclick="@(() => { Step.Outputs.Remove(oo); return Changed(); })">✕</button>
+                </div>
+            }
+            <button class="btn small" disabled="@ReadOnly" @onclick="@(() => { Step.Outputs.Add(new($"new_column_{Step.Outputs.Count + 1}", ColumnType.Text())); return Changed(); })">+ Output column</button>
+            @if (Step.Library.Count > 0) { <p class="small muted">Library modules saved with this step: @string.Join(", ", Step.Library.Keys)</p> }
+            break;
+
+        case StepKind.Score:
+            @if (Step.Model is { } sm)
+            {
+                <p class="small"><b>@sm.Label</b> · @sm.Algorithm · predicts @sm.Target (@sm.Task)@(sm.Trees.Count > 0 ? $" · {sm.Trees.Count} trees" : "")</p>
+                <label>Output name<input value="@Step.OutputColumn" disabled="@ReadOnly" @onchange="@(e => { Step.OutputColumn = e.Value?.ToString()?.Trim(); return Changed(); })" /></label>
+                <p class="small muted">Adds @string.Join(", ", sm.OutputNames(Step.OutputColumn ?? "")). Uses: @string.Join(", ", sm.Features.Select(f => f.Input).Distinct()). The model version is saved inside the pipeline; to change versions, use "🔮 Score with a model" again (it replaces this step). Each run records input and prediction distributions for model monitoring.</p>
+            }
+            else { <p class="warn-text small">No model attached. Remove this step and use "🔮 Score with a model".</p> }
+            break;
+
+        case StepKind.Area:
+            <p class="small muted">@UiText.Tr("Finds which zone each point falls in (for example its district, community or sales area) and adds the zone's properties as columns. Upload the zones as a GeoJSON file of polygons; it is kept with the pipeline.")</p>
+            <div class="inline-form">
+                <label>@UiText.Tr("Latitude column")<select value="@(Step.Columns.ElementAtOrDefault(0) ?? "")" disabled="@ReadOnly" @onchange="e => SetAreaColumn(0, e.Value?.ToString())">
+                    <option value="">@UiText.Tr("Choose")</option>@foreach (var n in NumberNames) { <option value="@n">@n</option> }</select></label>
+                <label>@UiText.Tr("Longitude column")<select value="@(Step.Columns.ElementAtOrDefault(1) ?? "")" disabled="@ReadOnly" @onchange="e => SetAreaColumn(1, e.Value?.ToString())">
+                    <option value="">@UiText.Tr("Choose")</option>@foreach (var n in NumberNames) { <option value="@n">@n</option> }</select></label>
+            </div>
+            @if (!ReadOnly) { <label class="btn small">📂 @UiText.Tr(string.IsNullOrEmpty(Step.AreaGeoJson) ? "Upload zones (.geojson)" : "Replace zones (.geojson)") <InputFile OnChange="AreaFile" accept=".geojson,.json" style="display:none" /></label> }
+            @if (areaError is not null) { <div class="small bad-text">@areaError</div> }
+            @if (AreaInfo is { } ai)
+            {
+                <p class="small">@ai.Zones.Count.ToString("N0") @UiText.Tr("zones loaded. Add these properties:")</p>
+                <div class="col-checks">@foreach (var pn in ai.PropertyNames)
+                {
+                    var prop = pn;
+                    <label class="check"><input type="checkbox" checked="@Step.AreaProperties.Contains(prop, StringComparer.OrdinalIgnoreCase)" disabled="@ReadOnly" @onchange="e => ToggleAreaProp(prop, (bool)e.Value!)" /> @prop</label>
+                }</div>
+            }
+            break;
+
+        case StepKind.Limit:
+            <label>Rows to keep<input type="number" min="1" value="@Step.Limit" disabled="@ReadOnly" @onchange="@(e => { Step.Limit = int.TryParse(e.Value?.ToString(), out var n) && n > 0 ? n : null; return Changed(); })" placeholder="1000" /></label>
+            <p class="small muted">Keeps the first rows in their current order and stops reading the rest. Put a Sort step before it for "top N".</p>
+            break;
+
+        case StepKind.Filter:
+        case StepKind.Rule:
+            <label>@(Step.Kind == StepKind.Filter ? "Keep rows where" : "Every row must satisfy")
+                <textarea rows="2" class="mono" @bind="Step.Expression" @bind:after="Changed" disabled="@ReadOnly" placeholder="[Price] > 0 AND Emirate IN ('Dubai', 'Sharjah')"></textarea>
+            </label>
+            @if (Step.Kind == StepKind.Rule)
+            {
+                <label>When a row fails
+                    <select @bind="Step.RuleAction" @bind:after="Changed" disabled="@ReadOnly">
+                        <option value="@OnConversionError.RejectRow">Reject the row (counted and logged)</option>
+                        <option value="@OnConversionError.FailRun">Fail the run</option>
+                    </select>
+                </label>
+            }
+            <ExpressionHelp Columns="Input" />
+            break;
+
+        case StepKind.Derive:
+            <div class="form-grid">
+                <label>New or replaced column<input @bind="Step.OutputColumn" @bind:after="Changed" disabled="@ReadOnly" placeholder="NetAmount" /></label>
+                <label>Type<TypePicker Value="Step.OutputType" ValueChanged="@(v => { Step.OutputType = v; return Changed(); })" AllowAuto="true" Disabled="ReadOnly" /></label>
+            </div>
+            <label>Expression
+                <textarea rows="3" class="mono" @bind="Step.Expression" @bind:after="Changed" disabled="@ReadOnly"
+                          placeholder="CASE WHEN [Discount] IS NULL THEN [Price] ELSE [Price] - [Discount] END"></textarea>
+            </label>
+            <ExpressionHelp Columns="Input" />
+            break;
+
+        case StepKind.Select:
+            <p class="small muted">Tick the columns to keep. Order follows the list.</p>
+            <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            break;
+
+        case StepKind.Rename:
+            @foreach (var r in Step.Renames.ToList())
+            {
+                var pair = r;
+                <div class="inline-form">
+                    <select aria-label="@UiText.Tr("From")" value="@pair.From" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Renames, pair, pair with { From = e.Value!.ToString()! }))">@foreach (var n in InputNames) { <option value="@n">@n</option> }</select>
+                    <span>→</span>
+                    <input value="@pair.To" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Renames, pair, pair with { To = e.Value!.ToString()! }))" />
+                    <button class="btn small ghost" disabled="@ReadOnly" @onclick="@(() => { Step.Renames.Remove(pair); return Changed(); })">✕</button>
+                </div>
+            }
+            <button class="btn small" disabled="@(ReadOnly || InputNames.Count == 0)" @onclick="@(() => { Step.Renames.Add(new(InputNames[0], InputNames[0] + "_new")); return Changed(); })">+ Rename a column</button>
+            break;
+
+        case StepKind.Convert:
+            @foreach (var c in Step.Converts.ToList())
+            {
+                var spec = c;
+                <div class="inline-form">
+                    <select aria-label="@UiText.Tr("Column")" value="@spec.Column" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Converts, spec, spec with { Column = e.Value!.ToString()! }))">@foreach (var n in InputNames) { <option value="@n">@n</option> }</select>
+                    <span>to</span>
+                    <TypePicker Value="spec.Type" ValueChanged="@(v => Replace(Step.Converts, spec, spec with { Type = v ?? ColumnType.Text() }))" Disabled="ReadOnly" />
+                    <input class="fmt" placeholder="date format" value="@spec.Format" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Converts, spec, spec with { Format = NullIfEmpty(e.Value) }))" />
+                    <button class="btn small ghost" disabled="@ReadOnly" @onclick="@(() => { Step.Converts.Remove(spec); return Changed(); })">✕</button>
+                </div>
+            }
+            <button class="btn small" disabled="@(ReadOnly || InputNames.Count == 0)" @onclick="@(() => { Step.Converts.Add(new(InputNames[0], ColumnType.Text(255))); return Changed(); })">+ Convert a column</button>
+            <p class="small muted">Values that do not convert reject the row (counted and logged).</p>
+            break;
+
+        case StepKind.Clean:
+            <ColumnChecks Available="TextNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            <div class="form-grid">
+                <label class="check"><input type="checkbox" @bind="Step.Trim" @bind:after="Changed" disabled="@ReadOnly" /> Trim spaces</label>
+                @foreach (var op in CleanOps.All)
+                {
+                    var o = op;
+                    <label class="check"><input type="checkbox" checked="@Step.CleanOptions.Contains(o)" disabled="@ReadOnly" @onchange="e => ToggleClean(o, (bool)e.Value!)" /> @UiText.Tr(CleanOps.Label(o))</label>
+                }
+                <label>Change case<select @bind="Step.Case" @bind:after="Changed" disabled="@ReadOnly">@foreach (var c in Enum.GetValues<TextCase>()) { <option value="@c">@c</option> }</select></label>
+                <label>Find<input @bind="Step.Find" @bind:after="Changed" disabled="@ReadOnly" /></label>
+                <label>Replace with<input @bind="Step.ReplaceWith" @bind:after="Changed" disabled="@ReadOnly" /></label>
+            </div>
+            break;
+
+        case StepKind.NullHandling:
+            <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            <div class="form-grid">
+                <label>When empty<select @bind="Step.NullAction" @bind:after="Changed" disabled="@ReadOnly">
+                    <option value="@NullAction.Replace">Replace with a value</option><option value="@NullAction.DropRow">Drop the row</option></select></label>
+                @if (Step.NullAction == NullAction.Replace) { <label>Value<input @bind="Step.NullValue" @bind:after="Changed" disabled="@ReadOnly" placeholder="0, Unknown, 1900-01-01…" /></label> }
+            </div>
+            break;
+
+        case StepKind.Split:
+            <div class="form-grid">
+                <label>Column<select value="@Step.Columns.FirstOrDefault()" disabled="@ReadOnly" @onchange="@(e => { Step.Columns = [e.Value!.ToString()!]; return Changed(); })">
+                    <option value="">Choose</option>@foreach (var n in TextNames) { <option value="@n">@n</option> }</select></label>
+                <label>Delimiter<input @bind="Step.Delimiter" @bind:after="Changed" disabled="@ReadOnly" placeholder="," /></label>
+            </div>
+            <label>Output columns (comma separated)<input value="@string.Join(", ", Step.OutputColumns)" disabled="@ReadOnly" @onchange="@(e => { Step.OutputColumns = Split(e.Value); return Changed(); })" placeholder="First_Name, Last_Name" /></label>
+            break;
+
+        case StepKind.Merge:
+            <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            <div class="form-grid">
+                <label>Separator<input @bind="Step.Delimiter" @bind:after="Changed" disabled="@ReadOnly" placeholder=" " /></label>
+                <label>New column<input @bind="Step.OutputColumn" @bind:after="Changed" disabled="@ReadOnly" /></label>
+            </div>
+            break;
+
+        case StepKind.Deduplicate:
+            <p class="small muted">Rows with the same values in these columns are duplicates. None ticked = whole row.</p>
+            <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            <label class="check"><input type="checkbox" @bind="Step.Fuzzy" @bind:after="Changed" disabled="@ReadOnly" /> @UiText.Tr("Fuzzy: also treat near matches as duplicates (spelling differences, Arabic/English variants)")</label>
+            @if (Step.Fuzzy)
+            {
+                <div class="inline-form">
+                    <label>@UiText.Tr("How similar")<select @bind="Step.FuzzyThreshold" @bind:after="Changed" disabled="@ReadOnly">
+                        <option value="0.85">@UiText.Tr("0.85 · loose (more matches)")</option><option value="0.9">@UiText.Tr("0.90 · balanced")</option><option value="0.95">@UiText.Tr("0.95 · strict")</option></select></label>
+                    <label>@UiText.Tr("Then")<select value="@(Step.FuzzyMark ? "mark" : "remove")" disabled="@ReadOnly" @onchange="SetFuzzyMode">
+                        <option value="remove">@UiText.Tr("Remove near-duplicates")</option><option value="mark">@UiText.Tr("Keep all rows, add match_group and match_score")</option></select></label>
+                </div>
+                <p class="small muted">@UiText.Tr("Values are compared after ignoring case, accents, spaces, punctuation, doubled letters and Arabic letter variants, so “Mohammed Al-Ali” matches “Mohamed Alali”. Tick the columns to compare (for example name and phone). Use “mark” first to review the groups in the preview.")</p>
+            }
+            <label class="check"><input type="checkbox" @bind="Step.KeepLast" @bind:after="Changed" disabled="@ReadOnly" /> Keep the last occurrence (default keeps the first; keeping last holds rows in memory)</label>
+            break;
+
+        case StepKind.Sort:
+            @foreach (var k in Step.SortKeys.ToList())
+            {
+                var key = k;
+                <div class="inline-form">
+                    <select aria-label="@UiText.Tr("Column")" value="@key.Column" disabled="@ReadOnly" @onchange="@(e => Replace(Step.SortKeys, key, key with { Column = e.Value!.ToString()! }))">@foreach (var n in InputNames) { <option value="@n">@n</option> }</select>
+                    <label class="check"><input type="checkbox" checked="@key.Descending" disabled="@ReadOnly" @onchange="@(e => Replace(Step.SortKeys, key, key with { Descending = (bool)e.Value! }))" /> descending</label>
+                    <button class="btn small ghost" disabled="@ReadOnly" @onclick="@(() => { Step.SortKeys.Remove(key); return Changed(); })">✕</button>
+                </div>
+            }
+            <button class="btn small" disabled="@(ReadOnly || InputNames.Count == 0)" @onclick="@(() => { Step.SortKeys.Add(new(InputNames[0])); return Changed(); })">+ Sort column</button>
+            break;
+
+        case StepKind.Aggregate:
+            <b class="small">Group by</b>
+            <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            <b class="small">Measures</b>
+            @foreach (var a in Step.Aggregates.ToList())
+            {
+                var agg = a;
+                <div class="inline-form">
+                    <select aria-label="@UiText.Tr("Function")" value="@agg.Function" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Aggregates, agg, agg with { Function = Enum.Parse<AggregateFunction>(e.Value!.ToString()!) }))">
+                        @foreach (var f in Enum.GetValues<AggregateFunction>()) { <option value="@f">@SchemaFlow.FunctionSql(f)</option> }</select>
+                    <span>of</span>
+                    <select aria-label="@UiText.Tr("Column")" value="@(agg.Column ?? "")" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Aggregates, agg, agg with { Column = NullIfEmpty(e.Value) }))">
+                        @if (agg.Function == AggregateFunction.Count) { <option value="">* (rows)</option> }
+                        @foreach (var n in InputNames) { <option value="@n">@n</option> }</select>
+                    <span>as</span>
+                    <input value="@agg.Output" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Aggregates, agg, agg with { Output = e.Value!.ToString()! }))" />
+                    <button class="btn small ghost" disabled="@ReadOnly" @onclick="@(() => { Step.Aggregates.Remove(agg); return Changed(); })">✕</button>
+                </div>
+            }
+            <button class="btn small" disabled="@ReadOnly" @onclick="@(() => { Step.Aggregates.Add(new($"Measure_{Step.Aggregates.Count + 1}", AggregateFunction.Sum, NumericNames.FirstOrDefault())); return Changed(); })">+ Measure</button>
+            break;
+
+        case StepKind.Lookup:
+        case StepKind.Union:
+            <div class="form-grid">
+                <label>@(Step.Kind == StepKind.Lookup ? "Look up in" : "Append rows from")
+                    <select value="@(Step.Other?.BranchId is { } lb ? "line:" + lb : (Step.Other?.ConnectionId ?? Guid.Empty).ToString())" disabled="@ReadOnly" @onchange="OtherConnection">
+                        <option value="@Guid.Empty">Choose a source connection</option>
+                        @if (Lines is { Count: > 0 })
+                        {
+                            <optgroup label="@UiText.Tr("This pipeline")">@foreach (var l in Lines) { <option value="@("line:" + l.Id)">@l.Name</option> }</optgroup>
+                            <optgroup label="@UiText.Tr("Connections")">@foreach (var c in sources) { <option value="@c.Id">@c.Display</option> }</optgroup>
+                        }
+                        else { @foreach (var c in sources) { <option value="@c.Id">@c.Display</option> } }
+                    </select>
+                </label>
+                <label>Object
+                    <select value="@(Step.Other?.ObjectPath ?? "")" disabled="@(ReadOnly || otherObjects.Count == 0 || Step.Other?.BranchId is not null)" @onchange="OtherObject">
+                        <option value="">@(Step.Other?.ObjectPath is { Length: > 0 } p ? p : "Choose")</option>
+                        @foreach (var o in otherObjects) { <option value="@o.Path">@o.Path</option> }
+                    </select>
+                </label>
+            </div>
+            @if (busy) { <p class="muted small">Reading columns…</p> }
+            @if (error is not null) { <Notice Text="@error" Error="true" /> }
+            @if (Step.Other is { Columns.Count: > 0 } opt)
+            {
+                <label class="check"><input type="checkbox" checked="@opt.Optional" disabled="@(ReadOnly || Step.Kind == StepKind.Lookup && Step.JoinType == JoinType.Inner)"
+                    @onchange="@(e => { opt.Optional = (bool)e.Value!; return Changed(); })" />
+                    Optional: if @opt.ObjectPath cannot be read at run time, skip it with a warning instead of failing the run
+                    @if (Step.Kind == StepKind.Lookup && Step.JoinType == JoinType.Inner) { <small>(not available for inner lookups, which would drop every row)</small> }</label>
+            }
+            @if (Step.Kind == StepKind.Lookup && Step.Other is { Columns.Count: > 0 } other)
+            {
+                <div class="form-grid">
+                    <label>Join<select @bind="Step.JoinType" @bind:after="Changed" disabled="@ReadOnly">
+                        <option value="@JoinType.Left">Left: keep rows without a match (NULLs)</option><option value="@JoinType.Inner">Inner: drop rows without a match</option></select></label>
+                </div>
+                <label class="check"><input type="checkbox" checked="@Step.Nearest" disabled="@(ReadOnly || Step.Fuzzy)" @onchange="SetNearest" /> @UiText.Tr("Match by nearest location (latitude/longitude) instead of equal keys")</label>
+                <label class="check"><input type="checkbox" checked="@Step.Fuzzy" disabled="@(ReadOnly || Step.Nearest)" @onchange="@(e => { Step.Fuzzy = (bool)e.Value!; return Changed(); })" /> @UiText.Tr("Match similar names, not only equal ones (spelling differences, Arabic/English variants)")</label>
+                <label class="check"><input type="checkbox" checked="@Step.IsAsOf()" disabled="@(ReadOnly || Step.Nearest || Step.Fuzzy)" @onchange="SetAsOf" /> @UiText.Tr("Point in time: use the value that was known at each row's date (for training data)")</label>
+                @if (Step.IsAsOf())
+                {
+                    <div class="inline-form" id="asof-columns">
+                        <label>@UiText.Tr("Date of each row")<select @bind="Step.AsOfLeft" @bind:after="Changed" disabled="@ReadOnly">@foreach (var n in WhenNames(Input.Select(c => (c.Name, c.Type.Type)))) { <option value="@n">@n</option> }</select></label>
+                        <label>@UiText.Tr("Date the value became known")<select @bind="Step.AsOfRight" @bind:after="Changed" disabled="@ReadOnly">@foreach (var n in WhenNames(other.Columns.Select(c => (c.Name, c.Type.Type)))) { <option value="@n">@n</option> }</select></label>
+                    </div>
+                    <p class="small muted">@UiText.Tr("Each row gets the latest version of the matching row dated at or before its own date. Later versions are never used, so a model cannot learn from values that were not known yet. Rows dated before the first version get no match.")</p>
+                }
+                @if (Step.Fuzzy)
+                {
+                    <div class="inline-form">
+                        <label>@UiText.Tr("How similar")<select @bind="Step.FuzzyThreshold" @bind:after="Changed" disabled="@ReadOnly">
+                            <option value="0.85">@UiText.Tr("0.85 · loose (more matches)")</option><option value="0.9">@UiText.Tr("0.90 · balanced")</option><option value="0.95">@UiText.Tr("0.95 · strict")</option></select></label>
+                    </div>
+                    <p class="small muted">@UiText.Tr("Each row gets the most similar row of the other table, with match_score (1 = the same after ignoring case, spaces, punctuation and letter variants). Check low scores in the preview before loading.")</p>
+                }
+                @if (Step.Nearest)
+                {
+                    <p class="small muted">@UiText.Tr("Each row gets the closest row of the other table by straight-line distance, for example each customer's nearest branch. First pair: latitude; second pair: longitude (decimal degrees).")</p>
+                    <div class="inline-form">
+                        <label>@UiText.Tr("Only within (km, optional)")<input type="number" step="any" min="0" value="@Step.MaxKm" disabled="@ReadOnly" style="width:7rem"
+                            @onchange="@(e => { Step.MaxKm = double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var km) ? km : null; return Changed(); })" /></label>
+                        <label>@UiText.Tr("Distance column")<input @bind="Step.DistanceColumn" @bind:after="Changed" disabled="@ReadOnly" style="width:9rem" /></label>
+                    </div>
+                }
+                <b class="small">@(Step.Nearest ? UiText.Tr("Coordinates") : "Match on")</b>
+                @foreach (var k in Step.Keys.ToList())
+                {
+                    var key = k;
+                    <div class="inline-form">
+                        @if (Step.Nearest) { <span class="small muted" style="width:5.5rem">@(Step.Keys.IndexOf(key) == 0 ? UiText.Tr("Latitude") : Step.Keys.IndexOf(key) == 1 ? UiText.Tr("Longitude") : UiText.Tr("(extra)"))</span> }
+                        <select aria-label="@UiText.Tr("Left")" value="@key.Left" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Keys, key, key with { Left = e.Value!.ToString()! }))">@foreach (var n in InputNames) { <option value="@n">@n</option> }</select>
+                        <span>=</span>
+                        <select aria-label="@UiText.Tr("Right")" value="@key.Right" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Keys, key, key with { Right = e.Value!.ToString()! }))">@foreach (var c in other.Columns) { <option value="@c.Name">@other.ObjectPath.@c.Name</option> }</select>
+                        <button class="btn small ghost" disabled="@ReadOnly" @onclick="@(() => { Step.Keys.Remove(key); return Changed(); })">✕</button>
+                    </div>
+                }
+                <button class="btn small" disabled="@ReadOnly" @onclick="@(() => { Step.Keys.Add(GuessKey(other)); return Changed(); })">+ Key pair</button>
+                <b class="small">Bring back</b>
+                <div class="col-checks">
+                    @foreach (var c in other.Columns)
+                    {
+                        var col = c;
+                        var chosen = Step.BringColumns.FirstOrDefault(b => b.Name == col.Name);
+                        <label class="check"><input type="checkbox" checked="@(chosen is not null)" disabled="@ReadOnly" @onchange="@(e => Bring(col, (bool)e.Value!))" />
+                            @col.Name <small>@col.Type</small>
+                            @if (chosen is not null) { <input class="alias" value="@chosen.Alias" placeholder="as" disabled="@ReadOnly" @onchange="@(e => Alias(chosen, e.Value))" /> }
+                        </label>
+                    }
+                </div>
+            }
+            @if (Step.Kind == StepKind.Union && Step.Other is { Columns.Count: > 0 } u)
+            {
+                <p class="small">Rows are appended after the main source. Columns are matched by name: @string.Join(", ", InputNames.Select(n => u.Columns.Any(c => string.Equals(c.Name, n, StringComparison.OrdinalIgnoreCase)) ? n : n + " (missing!)"))</p>
+            }
+            break;
+
+        case StepKind.Window:
+            <p class="small muted">Adds calculated columns to every row without removing rows: rank within a group, running totals, the previous value, moving averages or share of the group total.</p>
+            <b class="small">Per group (optional)</b> <span class="small muted">e.g. per customer; none ticked = all rows together</span>
+            <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            <b class="small">Order within each group</b> <span class="small muted">needed for rank, running and previous/next</span>
+            @foreach (var k in Step.SortKeys.ToList())
+            {
+                var key = k;
+                <div class="inline-form">
+                    <select aria-label="@UiText.Tr("Column")" value="@key.Column" disabled="@ReadOnly" @onchange="@(e => Replace(Step.SortKeys, key, key with { Column = e.Value!.ToString()! }))">@foreach (var n in InputNames) { <option value="@n">@n</option> }</select>
+                    <label class="check"><input type="checkbox" checked="@key.Descending" disabled="@ReadOnly" @onchange="@(e => Replace(Step.SortKeys, key, key with { Descending = (bool)e.Value! }))" /> descending</label>
+                    <button class="btn small ghost" disabled="@ReadOnly" @onclick="@(() => { Step.SortKeys.Remove(key); return Changed(); })">✕</button>
+                </div>
+            }
+            <button class="btn small" disabled="@(ReadOnly || InputNames.Count == 0)" @onclick="@(() => { Step.SortKeys.Add(new(InputNames[0])); return Changed(); })">+ Order column</button>
+            <b class="small">Calculations</b>
+            @foreach (var w in Step.Windows.ToList())
+            {
+                var win = w;
+                var needsCol = win.Function is not (WindowFunction.RowNumber or WindowFunction.Rank or WindowFunction.DenseRank or WindowFunction.RunningCount or WindowFunction.GroupCount);
+                var hasSize = win.Function is WindowFunction.Previous or WindowFunction.Next or WindowFunction.MovingAverage;
+                <div class="inline-form">
+                    <input value="@win.Output" placeholder="New column" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Windows, win, win with { Output = e.Value?.ToString()?.Trim() ?? "" }))" />
+                    <select aria-label="@UiText.Tr("Function")" value="@win.Function" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Windows, win, win with { Function = Enum.Parse<WindowFunction>(e.Value!.ToString()!) }))">
+                        @foreach (var f in Enum.GetValues<WindowFunction>()) { <option value="@f">@WindowName(f)</option> }
+                    </select>
+                    @if (needsCol)
+                    {
+                        <select aria-label="@UiText.Tr("Column")" value="@(win.Column ?? "")" disabled="@ReadOnly" @onchange="@(e => Replace(Step.Windows, win, win with { Column = NullIfEmpty(e.Value) }))">
+                            <option value="">Column</option>
+                            @foreach (var n in (win.Function is WindowFunction.Previous or WindowFunction.Next or WindowFunction.GroupMin or WindowFunction.GroupMax ? InputNames : NumericNames)) { <option value="@n">@n</option> }
+                        </select>
+                    }
+                    @if (hasSize)
+                    {
+                        <input type="number" min="1" max="1000" style="width:5.5rem" title="@(win.Function == WindowFunction.MovingAverage ? "Rows in the average" : "Rows back / ahead")"
+                               value="@(win.Size ?? (win.Function == WindowFunction.MovingAverage ? 3 : 1))" disabled="@ReadOnly"
+                               @onchange="@(e => Replace(Step.Windows, win, win with { Size = int.TryParse(e.Value?.ToString(), out var n) ? n : null }))" />
+                    }
+                    <button class="btn small ghost" disabled="@ReadOnly" @onclick="@(() => { Step.Windows.Remove(win); return Changed(); })">✕</button>
+                </div>
+            }
+            <button class="btn small" disabled="@ReadOnly" @onclick="@(() => { Step.Windows.Add(new($"Calc_{Step.Windows.Count + 1}", WindowFunction.RunningSum, NumericNames.FirstOrDefault())); return Changed(); })">+ Calculation</button>
+            <p class="small muted">Rows are held in memory for this step (up to 5 million).</p>
+            break;
+
+        case StepKind.AiEnrich:
+            <p class="small muted">The LLM reads a text column and adds new columns. Answers are checked (allowed labels, numbers in range); each distinct text is sent once per run. It never writes code or SQL.</p>
+            <div class="form-grid">
+                <label>What to find
+                    <select value="@Step.AiTask" disabled="@ReadOnly" @onchange="@(e => { Step.AiTask = Enum.Parse<AiTask>(e.Value!.ToString()!); if (string.IsNullOrWhiteSpace(Step.OutputColumn) || Enum.GetNames<AiTask>().Any(n => n.Equals(Step.OutputColumn, StringComparison.OrdinalIgnoreCase))) Step.OutputColumn = Step.AiTask.ToString().ToLowerInvariant(); return Changed(); })">
+                        <option value="@AiTask.Sentiment">Sentiment (Positive / Neutral / Negative + score)</option>
+                        <option value="@AiTask.Classify">Category (your own list)</option>
+                        <option value="@AiTask.Language">Language (en, ar, …)</option>
+                        <option value="@AiTask.Summarize">One-line summary</option>
+                        <option value="@AiTask.Standardize">Standardize values (dxb → Dubai, company names…)</option>
+                        <option value="@AiTask.Extract">Extract fields from text (order no, amount, date…)</option>
+                        <option value="@AiTask.Prompt">Your own prompt over several columns</option>
+                    </select></label>
+                @if (Step.AiTask != AiTask.Prompt)
+                {
+                <label>Text column
+                    <select value="@(Step.Columns.FirstOrDefault() ?? string.Empty)" disabled="@ReadOnly" @onchange="@(e => { Step.Columns = [e.Value!.ToString()!]; return Changed(); })">
+                        <option value="">Choose</option>
+                        @foreach (var c in Input.Where(c => c.Type.Type == CanonicalType.String)) { <option value="@c.Name">@c.Name</option> }
+                    </select></label>
+                }
+                else
+                {
+                    <label class="span-2">Prompt <small>one record at a time; columns as {{Column}}: @string.Join(" ", Input.Take(12).Select(c => "{{" + c.Name + "}}"))</small>
+                        <textarea class="sql-box" rows="4" disabled="@ReadOnly" @bind="Step.PromptTemplate" @bind:after="SyncPromptColumns"></textarea></label>
+                    <label>Answer is
+                        <select value="@Step.PromptOutput" disabled="@ReadOnly" @onchange="SetPromptOutput">
+                            <option value="@PromptOutput.Text">Free text</option>
+                            <option value="@PromptOutput.Label">One label from a list</option>
+                            <option value="@PromptOutput.Fields">Named fields</option>
+                        </select></label>
+                    @if (Step.PromptOutput != PromptOutput.Text)
+                    {
+                        <label>@(Step.PromptOutput == PromptOutput.Label ? "Labels" : "Fields") (comma separated)
+                            <input value="@string.Join(", ", Step.AiLabels)" disabled="@ReadOnly" @onchange="SetLabels" /></label>
+                    }
+                    <p class="small muted span-2">Tip: build and test prompts on sample rows in <a href="/prompts">Prompt Studio</a>, then add them here with one click.</p>
+                }
+                @if (connections.Count > 1)
+                {
+                    <label>Model connection
+                        <select value="@(Step.AiProfileId?.ToString() ?? "default")" disabled="@ReadOnly" @onchange="SetProfile">
+                            @foreach (var m in connections) { <option value="@(m.Id?.ToString() ?? "default")">@m.Label</option> }
+                        </select><small>All AI steps of a pipeline use the same connection.</small></label>
+                }
+                @if (Step.AiTask == AiTask.Standardize)
+                {
+                    <label class="span-2">Standard values (optional, comma separated) <small>leave empty to let the AI clean the value freely</small>
+                        <input value="@string.Join(", ", Step.AiLabels)" disabled="@ReadOnly" placeholder="Dubai, Abu Dhabi, Sharjah, Ajman, Umm Al Quwain, Ras Al Khaimah, Fujairah"
+                               @onchange="@(e => { Step.AiLabels = (e.Value?.ToString() ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(); return Changed(); })" /></label>
+                }
+                @if (Step.AiTask == AiTask.Extract)
+                {
+                    <label class="span-2">Fields to extract (comma separated, letters/digits/_)
+                        <input value="@string.Join(", ", Step.AiLabels)" disabled="@ReadOnly" placeholder="order_no, amount, delivery_date"
+                               @onchange="@(e => { Step.AiLabels = (e.Value?.ToString() ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(); return Changed(); })" /></label>
+                }
+                @if (Step.AiTask == AiTask.Classify)
+                {
+                    <label class="span-2">Categories (comma separated)
+                        <input value="@string.Join(", ", Step.AiLabels)" disabled="@ReadOnly" placeholder="Complaint, Question, Praise, Other"
+                               @onchange="@(e => { Step.AiLabels = (e.Value?.ToString() ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(); return Changed(); })" /></label>
+                }
+                <label>Output name <small>new columns start with this</small><input @bind="Step.OutputColumn" @bind:after="Changed" disabled="@ReadOnly" placeholder="@Step.AiTask.ToString().ToLowerInvariant()" /></label>
+                <label>When the model gives no valid answer
+                    <select value="@Step.AiOnFailure" disabled="@ReadOnly" @onchange="@(e => { Step.AiOnFailure = Enum.Parse<AiOnFailure>(e.Value!.ToString()!); return Changed(); })">
+                        <option value="@AiOnFailure.LeaveEmpty">Keep the row, leave the new columns empty</option>
+                        <option value="@AiOnFailure.RejectRow">Reject the row</option>
+                    </select></label>
+                <label class="span-2">Guidance for the model (optional)
+                    <input @bind="Step.AiInstructions" @bind:after="Changed" disabled="@ReadOnly" maxlength="1000" placeholder="e.g. Texts are used-car listings; complaints about price count as Negative." /></label>
+            </div>
+            <p class="small">Adds: <b>@string.Join(", ", AiEnrichProtocol.OutputColumns(Step).Select(c => c.Name))</b>. They load into the destination table like any other column.</p>
+            break;
+
+        case StepKind.Unpivot:
+            <p class="small muted">Tick the columns that become rows. Other columns are repeated on each row.</p>
+            <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            <div class="form-grid">
+                <label>Name column<input value="@Step.OutputColumns.ElementAtOrDefault(0)" disabled="@ReadOnly" @onchange="@(e => SetOut(0, e.Value))" placeholder="Attribute" /></label>
+                <label>Value column<input value="@Step.OutputColumns.ElementAtOrDefault(1)" disabled="@ReadOnly" @onchange="@(e => SetOut(1, e.Value))" placeholder="Value" /></label>
+            </div>
+            break;
+
+        case StepKind.Pivot:
+            <b class="small">Group by</b>
+            <ColumnChecks Available="InputNames" Selected="Step.Columns" Disabled="ReadOnly" Changed="Changed" />
+            <div class="form-grid three">
+                <label>Pivot column<select @bind="Step.PivotColumn" @bind:after="Changed" disabled="@ReadOnly"><option value="">Choose</option>@foreach (var n in InputNames) { <option value="@n">@n</option> }</select></label>
+                <label>Value column<select @bind="Step.ValueColumn" @bind:after="Changed" disabled="@ReadOnly"><option value="">Choose</option>@foreach (var n in InputNames) { <option value="@n">@n</option> }</select></label>
+                <label>Function<select @bind="Step.PivotFunction" @bind:after="Changed" disabled="@ReadOnly">@foreach (var f in Enum.GetValues<AggregateFunction>()) { <option value="@f">@SchemaFlow.FunctionSql(f)</option> }</select></label>
+            </div>
+            <label>Values that become columns (comma separated)<input value="@string.Join(", ", Step.PivotValues)" disabled="@ReadOnly" @onchange="@(e => { Step.PivotValues = Split(e.Value); return Changed(); })" placeholder="Dubai, Sharjah, Abu Dhabi" /></label>
+            break;
+    }
+</div>
+
+@code {
+    IReadOnlyList<string> NumberNames => Input.Where(c => c.Type.Type is CanonicalType.Double or CanonicalType.Decimal or CanonicalType.Int32 or CanonicalType.Int64).Select(c => c.Name).ToList();
+    string? areaError; string? areaParsedFor; GeoAreas? areaParsed;
+    GeoAreas? AreaInfo
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Step.AreaGeoJson)) return null;
+            if (!ReferenceEquals(areaParsedFor, Step.AreaGeoJson))
+            {
+                areaParsedFor = Step.AreaGeoJson;
+                try { areaParsed = GeoAreas.Parse(Step.AreaGeoJson); areaError = null; } catch (ArgumentException ex) { areaParsed = null; areaError = ex.Message; }
+            }
+            return areaParsed;
+        }
+    }
+    Task SetAreaColumn(int i, string? name)
+    {
+        while (Step.Columns.Count < 2) Step.Columns.Add("");
+        Step.Columns[i] = name ?? "";
+        return Changed();
+    }
+    Task ToggleAreaProp(string p, bool on) { Step.AreaProperties.RemoveAll(x => string.Equals(x, p, StringComparison.OrdinalIgnoreCase)); if (on) Step.AreaProperties.Add(p); return Changed(); }
+    async Task AreaFile(InputFileChangeEventArgs e)
+    {
+        areaError = null;
+        busy = true; UiBusy.Begin();
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(GeoAreas.MaxBytes));
+            var text = await reader.ReadToEndAsync();
+            var parsed = GeoAreas.Parse(text);
+            Step.AreaGeoJson = text;
+            // Keep chosen properties that still exist; otherwise suggest a name-like one.
+            Step.AreaProperties.RemoveAll(p => !parsed.PropertyNames.Contains(p, StringComparer.OrdinalIgnoreCase));
+            if (Step.AreaProperties.Count == 0 && parsed.PropertyNames.FirstOrDefault(n => n.Contains("name", StringComparison.OrdinalIgnoreCase)) is { } guess) Step.AreaProperties.Add(guess);
+            await Changed();
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException) { areaError = ex.Message; }
+        finally { busy = false; UiBusy.End(); }
+    }
+
+    Task SetNearest(ChangeEventArgs e)
+    {
+        Step.Nearest = (bool)e.Value!;
+        if (Step.Nearest && Step.Other is { } o)
+        {
+            // Pre-fill latitude/longitude pairs from column names when they look obvious.
+            string? Pick(IEnumerable<string> names, string[] hints) => names.FirstOrDefault(n => hints.Any(h => n.Equals(h, StringComparison.OrdinalIgnoreCase)))
+                ?? names.FirstOrDefault(n => hints.Any(h => n.Contains(h, StringComparison.OrdinalIgnoreCase)));
+            string[] latH = ["latitude", "lat"], lonH = ["longitude", "lon", "lng", "long"];
+            var left = InputNames.ToList(); var right = o.Columns.Select(c => c.Name).ToList();
+            if (Step.Keys.Count != 2 && Pick(left, latH) is { } l1 && Pick(left, lonH) is { } l2 && Pick(right, latH) is { } r1 && Pick(right, lonH) is { } r2)
+                Step.Keys = [new(l1, r1), new(l2, r2)];
+        }
+        return Changed();
+    }
+
+    /// <summary>Date and number columns, dates first: the only kinds a point-in-time lookup can compare.</summary>
+    static IEnumerable<string> WhenNames(IEnumerable<(string Name, CanonicalType Type)> cols) =>
+        cols.Where(c => c.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset or CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double)
+            .OrderBy(c => c.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset ? 0 : 1).Select(c => c.Name);
+
+    Task SetAsOf(ChangeEventArgs e)
+    {
+        if ((bool)e.Value! && Step.Other is { } o)
+        {
+            Step.AsOfLeft = WhenNames(Input.Select(c => (c.Name, c.Type.Type))).FirstOrDefault() ?? "";
+            Step.AsOfRight = WhenNames(o.Columns.Select(c => (c.Name, c.Type.Type))).FirstOrDefault() ?? "";
+            // An empty choice still turns the mode on, so the step reports what is missing instead of silently doing a plain lookup.
+            if (Step.AsOfLeft.Length == 0) Step.AsOfLeft = "?";
+            if (Step.AsOfRight.Length == 0) Step.AsOfRight = "?";
+        }
+        else { Step.AsOfLeft = null; Step.AsOfRight = null; }
+        return Changed();
+    }
+
+    Task ToggleClean(string op, bool on) { Step.CleanOptions.Remove(op); if (on) Step.CleanOptions.Add(op); return Changed(); }
+
+    Task SetFuzzyMode(ChangeEventArgs e) { Step.FuzzyMark = e.Value?.ToString() == "mark"; return Changed(); }
+
+    [Parameter, EditorRequired] public StepDefinition Step { get; set; } = default!;
+    [Parameter] public IReadOnlyList<FlowColumn> Input { get; set; } = [];
+
+    (IReadOnlyList<StepDefinition> Steps, string? Error) SqlPlan()
+    {
+        if (string.IsNullOrWhiteSpace(Step.Expression)) return ([], "Write a SELECT … FROM input query.");
+        try { return (SqlStep.Expand(Step.Expression, Input.Select(c => c.Name).ToList()), null); }
+        catch (SqlStepException ex) { return ([], ex.Message); }
+    }
+    [Parameter] public bool ReadOnly { get; set; }
+    /// <summary>Branch steps: the pipeline's other lines a Lookup/Union may read (main line and other branches); null for main-line steps.</summary>
+    [Parameter] public IReadOnlyList<(Guid Id, string Name, IReadOnlyList<FlowColumn> Columns)>? Lines { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    List<ModelConnection> connections = [];
+
+    Task SyncPromptColumns() { Step.Columns = AiEnrichProtocol.Placeholders(Step.PromptTemplate).ToList(); return Changed(); }
+    Task SetPromptOutput(ChangeEventArgs e) { Step.PromptOutput = Enum.Parse<PromptOutput>(e.Value!.ToString()!); return Changed(); }
+    Task SetLabels(ChangeEventArgs e) { Step.AiLabels = (e.Value?.ToString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(); return Changed(); }
+    Task SetProfile(ChangeEventArgs e) { Step.AiProfileId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : null; return Changed(); }
+
+    List<ConnectionView> sources = [];
+    List<CatalogObject> otherObjects = [];
+    bool busy;
+    string? error;
+
+    IReadOnlyList<string> InputNames => Input.Select(c => c.Name).ToList();
+    IReadOnlyList<string> TextNames => Input.Where(c => c.Type.Type == CanonicalType.String).Select(c => c.Name).ToList();
+    IReadOnlyList<string> NumericNames => Input.Where(c => c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double).Select(c => c.Name).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Step.Kind == StepKind.AiEnrich)
+            try { connections = (await SettingsService.ModelConnectionsAsync()).ToList(); } catch (AppException) { }
+        if (Step.Kind is StepKind.Lookup or StepKind.Union)
+        {
+            try { sources = (await Connections.ListSourcesAsync()).Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList(); }
+            catch (AppException ex) { error = ex.Message; }
+            if (Step.Other is { ConnectionId: var id } && id != Guid.Empty) await LoadObjects(id);
+        }
+    }
+
+    Task Changed() => OnChanged.InvokeAsync();
+
+    static string WindowName(WindowFunction f) => f switch
+    {
+        WindowFunction.RowNumber => "Row number (1, 2, 3…)",
+        WindowFunction.Rank => "Rank (ties share, gaps after)",
+        WindowFunction.DenseRank => "Dense rank (ties share, no gaps)",
+        WindowFunction.RunningSum => "Running total",
+        WindowFunction.RunningCount => "Running count",
+        WindowFunction.Previous => "Previous row's value",
+        WindowFunction.Next => "Next row's value",
+        WindowFunction.MovingAverage => "Moving average",
+        WindowFunction.GroupSum => "Group total",
+        WindowFunction.GroupCount => "Group row count",
+        WindowFunction.GroupAvg => "Group average",
+        WindowFunction.GroupMin => "Group minimum",
+        WindowFunction.GroupMax => "Group maximum",
+        WindowFunction.PercentOfGroup => "% of group total",
+        _ => f.ToString()
+    };
+
+    Task Replace<T>(List<T> list, T old, T now)
+    {
+        var i = list.IndexOf(old);
+        if (i >= 0) list[i] = now;
+        return Changed();
+    }
+
+    static string? NullIfEmpty(object? v) => string.IsNullOrWhiteSpace(v?.ToString()) ? null : v!.ToString()!.Trim();
+    static List<string> Split(object? v) => (v?.ToString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    Task SetOut(int i, object? v)
+    {
+        while (Step.OutputColumns.Count < 2) Step.OutputColumns.Add("");
+        Step.OutputColumns[i] = v?.ToString()?.Trim() ?? "";
+        return Changed();
+    }
+
+    async Task OtherConnection(ChangeEventArgs e)
+    {
+        if (e.Value?.ToString() is { } v && v.StartsWith("line:") && Guid.TryParse(v[5..], out var lineId) && Lines?.FirstOrDefault(l => l.Id == lineId) is { Name: not null } line)
+        {
+            // Another line of this pipeline: its output columns, read from this run (no connection).
+            Step.Other = new OtherSource { BranchId = lineId, ObjectPath = line.Name, ConnectionName = UiText.Tr("this pipeline"), Columns = line.Columns.Select(c => new ForeignColumn(c.Name, c.Type)).ToList() };
+            Step.Keys.Clear(); Step.BringColumns.Clear(); otherObjects.Clear();
+            await Changed();
+            return;
+        }
+        var id = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        Step.Other = id == Guid.Empty ? null : new OtherSource { ConnectionId = id };
+        Step.Keys.Clear();
+        Step.BringColumns.Clear();
+        otherObjects.Clear();
+        if (id != Guid.Empty) await LoadObjects(id);
+        if (otherObjects.Count == 1) await OtherObject(new ChangeEventArgs { Value = otherObjects[0].Path });
+        await Changed();
+    }
+
+    async Task LoadObjects(Guid id)
+    {
+        busy = true; error = null;
+        try { otherObjects = (await Connections.DiscoverAsync(id)).Objects.ToList(); }
+        catch (AppException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    async Task OtherObject(ChangeEventArgs e)
+    {
+        var path = e.Value?.ToString() ?? "";
+        if (Step.Other is null || path.Length == 0) return;
+        busy = true; error = null;
+        try
+        {
+            Step.Other = await Pipelines.DescribeOtherAsync(Step.Other.ConnectionId, path);
+            Step.Keys.Clear();
+            Step.BringColumns.Clear();
+            if (Step.Kind == StepKind.Lookup) Step.Keys.Add(GuessKey(Step.Other));
+        }
+        catch (AppException ex) { error = ex.Message; }
+        finally { busy = false; }
+        await Changed();
+    }
+
+    /// <summary>Suggests the first pair of columns with the same name, else the first column of each side.</summary>
+    KeyPair GuessKey(OtherSource other)
+    {
+        foreach (var n in InputNames)
+            if (other.Columns.FirstOrDefault(c => string.Equals(c.Name, n, StringComparison.OrdinalIgnoreCase)) is { } m) return new(n, m.Name);
+        return new(InputNames.FirstOrDefault() ?? "", other.Columns.First().Name);
+    }
+
+    Task Bring(ForeignColumn col, bool on)
+    {
+        Step.BringColumns.RemoveAll(b => b.Name == col.Name);
+        if (on)
+        {
+            var clash = InputNames.Contains(col.Name, StringComparer.OrdinalIgnoreCase);
+            Step.BringColumns.Add(new ForeignColumn(col.Name, col.Type, clash ? $"{Path.GetFileNameWithoutExtension(Step.Other!.ObjectPath)}_{col.Name}" : null));
+        }
+        return Changed();
+    }
+
+    Task Alias(ForeignColumn chosen, object? v)
+    {
+        var i = Step.BringColumns.IndexOf(chosen);
+        if (i >= 0) Step.BringColumns[i] = chosen with { Alias = NullIfEmpty(v) };
+        return Changed();
+    }
+}

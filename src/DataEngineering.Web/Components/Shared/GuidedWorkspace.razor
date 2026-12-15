@@ -1,0 +1,1272 @@
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Compiler
+@using DataEngineering.Transformations.Steps
+@inject GuidedService Guided
+@inject ProjectService Projects
+@inject PipelineAppService Pipelines
+@inject NavigationManager Nav
+@inject DisplayClock Clock
+@inject IJSRuntime JS
+@implements IDisposable
+
+@* The guided data engineering workspace: one request in plain words, then Connect → Understand → Prepare → Publish → Automate →
+   Monitor in this one place, with a side panel for whatever is selected. Every button calls the same services the Advanced pages
+   use; the draft only remembers where the person is and what they approved. Nothing is created or written without an approval. *@
+
+@if (d is null)
+{
+    <section class="guide-ask gw-ask">
+        <h2>@UiText.Tr("What would you like to do with your data?")</h2>
+        <p class="small muted">@UiText.Tr("Describe it in your own words. The workspace reads your request, finds the matching tables, and walks you through each stage. Nothing is created or written until you approve it.")</p>
+        @if (CanEdit)
+        {
+            <form @onsubmit="Start" @onsubmit:preventDefault>
+                <input class="input" @bind="ask" @bind:event="oninput" placeholder="@UiText.Tr("e.g. take my sales data, combine it with customer information, clean duplicates, calculate monthly revenue, save it in SQL Server and refresh every night")" aria-label="@UiText.Tr("What would you like to do with your data?")" />
+                <button type="submit" class="btn primary" disabled="@(busy || ask.Trim().Length < 3)"><Icon Name="sparkles" Size="14" /> @UiText.Tr("Start")</button>
+            </form>
+            <div class="examples">
+                @foreach (var ex in Examples)
+                {
+                    var e = ex;
+                    <button type="button" class="btn small ghost" @onclick="@(() => { ask = e; })">@UiText.Tr(e)</button>
+                }
+            </div>
+        }
+        else { <p class="small">@UiText.Tr("Starting a task needs the Editor role in this project and the Data engineer role.")</p> }
+        <p class="small muted gw-ai"><Icon Name="sparkles" Size="12" /> @UiText.Tr(aiReady ? "Requests in English or Arabic are read by the AI model, then checked against your real tables and columns; it never runs anything itself." : "English requests are read by the built-in reader. Arabic requests need the AI model (Admin › LLM Settings).")</p>
+        @if (busy) { <p class="small muted gw-busy" aria-live="polite">@UiText.Tr(busyText)</p> }
+        @if (error is not null) { <p class="notice bad" role="alert">@UiText.Server(error)</p> }
+        @if (CanEdit && editable.Count > 0)
+        {
+            <details class="gw-drafts">
+                <summary><b>@UiText.Tr("Change an existing pipeline")</b> <small class="muted">· @UiText.F("{0} pipeline(s) you can change", editable.Count)</small></summary>
+                <p class="small muted">@UiText.Tr("Opens its current design here. Saving makes a new version; the running version stays until the new one is deployed.")</p>
+                @foreach (var x in editable.Take(12))
+                {
+                    var ps = x;
+                    <div class="gw-draft">
+                        <div class="gw-draft-main"><b>@ps.Pipeline.Name</b><small class="muted">@UiText.F("version {0}", ps.Pipeline.CurrentVersion) · @ps.Pipeline.Target.Table</small></div>
+                        <button type="button" class="btn small" disabled="@busy" @onclick="@(() => OpenPipeline(ps.Pipeline.Id))">@UiText.Tr("Change")</button>
+                    </div>
+                }
+            </details>
+        }
+        <details class="gw-drafts">
+            <summary><b>@UiText.Tr("Business definitions")</b> <small class="muted">· @UiText.F("{0} saved", terms.Count)</small></summary>
+            <p class="small muted">@UiText.Tr("What your words mean in this project's data, so requests are not asked again. Only these approved definitions are used.")</p>
+            @foreach (var t in terms)
+            {
+                var tm = t;
+                <div class="gw-draft">
+                    <div class="gw-draft-main"><b>“@tm.Term”</b><small class="muted">@UiText.Tr(TermKind(tm.Kind)) · @tm.Object.@tm.Column@(tm.Kind == "Rule" ? $" {tm.Operator} {tm.Value}" : "") · @tm.ApprovedBy</small></div>
+                    @if (CanEdit) { <button type="button" class="btn small ghost" title="@UiText.Tr("Remove")" disabled="@busy" @onclick="@(() => DeleteTerm(tm))"><Icon Name="trash" Size="13" /></button> }
+                </div>
+            }
+            @if (CanEdit)
+            {
+                <div class="gw-add">
+                    <input class="input" placeholder="@UiText.Tr("word, e.g. revenue")" @bind="termWord" aria-label="@UiText.Tr("Word")" />
+                    <select class="input" @bind="termKind" aria-label="@UiText.Tr("Meaning")"><option value="Measure">@UiText.Tr("an amount to total")</option><option value="Attribute">@UiText.Tr("something to group by")</option></select>
+                    <input class="input" placeholder="@UiText.Tr("table, e.g. sales")" @bind="termObject" aria-label="@UiText.Tr("Table")" />
+                    <input class="input" placeholder="@UiText.Tr("column, e.g. net_amount")" @bind="termColumn" aria-label="@UiText.Tr("Column")" />
+                    <button type="button" class="btn small" disabled="@(busy || termWord.Trim().Length == 0 || termColumn.Trim().Length == 0)" @onclick="SaveTerm"><Icon Name="plus" Size="13" /> @UiText.Tr("Save")</button>
+                </div>
+            }
+        </details>
+        @if (drafts.Count > 0)
+        {
+            <div class="gw-drafts">
+                <h3>@UiText.Tr("Continue where you left off")</h3>
+                @foreach (var x in drafts.Take(6))
+                {
+                    var dr = x;
+                    <div class="gw-draft">
+                        <div class="gw-draft-main">
+                            <b>@dr.Title</b>
+                            <small class="muted">@UiText.Tr(dr.Stage.ToString()) · @UiText.Server(GuidedService.NextAction(dr)) · @dr.OwnerName · @Clock.Format(dr.UpdatedAt)</small>
+                        </div>
+                        <button type="button" class="btn small" @onclick="@(() => Open(dr.Id))">@UiText.Tr(dr.PipelineId is null ? "Continue" : "Open")</button>
+                        @if (CanEdit && dr.PipelineId is null) { <button type="button" class="btn small ghost" title="@UiText.Tr("Discard")" @onclick="@(() => Discard(dr))"><Icon Name="trash" Size="13" /></button> }
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}
+else
+{
+    var reached = Reached(d);
+    <section class="panel gw" aria-label="@UiText.Tr("Guided workspace")">
+        <div class="gw-head">
+            <div class="gw-title">
+                <button type="button" class="btn small ghost" @onclick="Close" title="@UiText.Tr("Back to the overview")"><Icon Name="chevron" Size="14" /></button>
+                <div><h2>@d.Title</h2><small class="muted">“@d.Request”</small></div>
+            </div>
+            <div class="gw-tools">
+                <label class="check small"><input type="checkbox" checked="@advanced" @onchange="ToggleAdvanced" /> @UiText.Tr("Advanced")</label>
+                @if (d.PipelineId is { } pid) { <a class="btn small" href="/pipelines/@pid"><Icon Name="flow" Size="13" /> @UiText.Tr("Open in the designer")</a> }
+                @if (CanEdit && d.PipelineId is null) { <button type="button" class="btn small ghost" @onclick="@(() => Discard(d))"><Icon Name="trash" Size="13" /> @UiText.Tr("Discard")</button> }
+            </div>
+        </div>
+        <nav class="gw-stages" aria-label="@UiText.Tr("Stages")">
+            @foreach (var st in GuidedService.Stages)
+            {
+                var s = st; var i = (int)s; var open = i <= reached;
+                <button type="button" class="@(s == view ? "on" : "") @(i < reached ? "done" : "") @(open ? "" : "locked")" disabled="@(!open)" @onclick="@(() => ShowStage(s))" aria-current="@(s == view ? "step" : null)">
+                    <span class="n">@(i < reached ? "✓" : (i + 1).ToString())</span><b>@UiText.Tr(s.ToString())</b><small>@StageDetail(s)</small>
+                </button>
+            }
+        </nav>
+        @if (error is not null) { <div class="notice bad" role="alert"><span>@UiText.Server(error)</span>@if (stale) { <button type="button" class="btn small" @onclick="@(() => Open(d.Id))">@UiText.Tr("Reload")</button> }</div> }
+        @if (info is not null) { <div class="notice good" role="status"><span>@info</span></div> }
+        @if (busy) { <p class="small muted gw-busy" aria-live="polite">@UiText.Tr(busyText)</p> }
+
+        <div class="gw-body">
+            <div class="gw-main">
+                @switch (view)
+                {
+                    case GuidedStage.Connect:
+                        <h3>@UiText.Tr("Connect: which data?")</h3>
+                        @if (d.Intent.Planner == "ai")
+                        {
+                            <p class="small gw-ai"><Icon Name="sparkles" Size="12" /> @UiText.Tr("Understood by the AI model and checked against your real tables:") <b>@d.Intent.Objective</b></p>
+                        }
+                        @if (d.Dropped.Count > 0)
+                        {
+                            <div class="notice warn"><span><b>@UiText.Tr("Left out because it does not exist in your data:")</b><ul class="gw-list small">@foreach (var x in d.Dropped) { <li>@UiText.Server(x)</li> }</ul></span></div>
+                        }
+                        @if (d.Sources.Count > 0)
+                        {
+                            <div class="gw-chips">
+                                @foreach (var s in d.Sources)
+                                {
+                                    var sc = s;
+                                    <button type="button" class="chip @(focus == sc ? "on" : "")" @onclick="@(() => Focus(sc))"><Icon Name="@(IsFile(sc.ObjectPath) ? "file" : "table")" Size="12" /> @sc.Name <small class="muted">· @sc.ConnectionName</small></button>
+                                }
+                            </div>
+                        }
+                        else { <p class="muted">@UiText.Tr("No table or file is chosen yet. Tick what the task should start from.")</p> }
+                        @foreach (var q in d.Questions.Where(q => q.Contains("table") || q.Contains("file"))) { <p class="gw-q"><Icon Name="info" Size="13" /> @UiText.Server(q)</p> }
+                        @foreach (var w in d.Warnings) { <p class="gw-q"><Icon Name="info" Size="13" /> @UiText.Server(w) @UiText.Tr("You choose the destination under Publish.")</p> }
+                        <div class="gw-catalog">
+                            <div class="gw-catalog-head">
+                                <input class="input" placeholder="@UiText.Tr("Find a table or file")" @bind="catalogFilter" @bind:event="oninput" aria-label="@UiText.Tr("Find a table or file")" />
+                                <a class="btn small" href="/data-sources?new=1&returnUrl=@Uri.EscapeDataString($"/projects/{ProjectId}?draft={d.Id}")"><Icon Name="upload" Size="13" /> @UiText.Tr("Upload a file or add a connection")</a>
+                            </div>
+                            @if (catalog is null) { <p class="small muted">@UiText.Tr("Reading your connections…")</p> }
+                            else if (catalog.Count == 0) { <p class="small muted">@UiText.Tr("No readable connection exists in this project yet. Add one above.")</p> }
+                            else
+                            {
+                                <div class="gw-catalog-list">
+                                    @foreach (var g in catalog.Where(c => CatalogMatch(c)).GroupBy(c => c.Source.ConnectionName).Take(12))
+                                    {
+                                        <div class="gw-conn"><b>@g.Key</b>
+                                            @foreach (var e in g.Take(60))
+                                            {
+                                                var entry = e;
+                                                if (entry.Kind == "error") { <small class="text-bad">@UiText.Server(entry.Note)</small> continue; }
+                                                var on = d.Sources.Any(s => Same(s, entry.Source));
+                                                <label class="check small"><input type="checkbox" checked="@on" disabled="@(!CanEdit)" @onchange="@(ev => ToggleSource(entry.Source, ev.Value is true))" />
+                                                    <Icon Name="@(IsFile(entry.Source.ObjectPath) ? "file" : "table")" Size="12" /> @entry.Source.Name
+                                                    @if (entry.RowCount is { } rc) { <small class="muted">· @rc.ToString("N0") @UiText.Tr("rows")</small> }
+                                                    @if (entry.ColumnCount is { } cc) { <small class="muted">· @cc @UiText.Tr("columns")</small> }
+                                                </label>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="gw-actions">
+                            <button type="button" class="btn primary" disabled="@(busy || !CanEdit || d.Sources.Count == 0)" @onclick="Understand"><Icon Name="search" Size="14" /> @UiText.Tr(d.Understood ? "Profile again" : "Understand the data")</button>
+                            @if (d.Understood) { <button type="button" class="btn" @onclick="@(() => ShowStage(GuidedStage.Understand))">@UiText.Tr("Next: Understand")</button> }
+                        </div>
+                        break;
+
+                    case GuidedStage.Understand:
+                        <h3>@UiText.Tr("Understand: what the data looks like")</h3>
+                        <p class="small muted">@UiText.Tr("Measured on the rows that were scanned, never estimated. Relationships are proposed from matching values; approve the ones the plan should join on.")</p>
+                        <div class="table-scroll"><table class="data compact">
+                            <thead><tr><th>@UiText.Tr("Object")</th><th>@UiText.Tr("Rows")</th><th>@UiText.Tr("Columns")</th><th>@UiText.Tr("Key")</th><th>@UiText.Tr("Duplicate rows")</th><th>@UiText.Tr("Date")</th><th>@UiText.Tr("Measures")</th></tr></thead>
+                            <tbody>
+                                @foreach (var f in d.Findings)
+                                {
+                                    var fd = f;
+                                    <tr class="@(focus == fd ? "on" : "")" @onclick="@(() => Focus(fd))" style="cursor:pointer">
+                                        <td>@Stem(fd.Object)</td><td>@fd.Rows.ToString("N0")</td><td>@fd.Columns</td>
+                                        <td>@(fd.Key ?? "—")</td><td class="@(fd.DuplicatePct > 0 ? "text-bad" : "")">@fd.DuplicatePct.ToString("P1")</td>
+                                        <td>@(fd.DateColumn ?? "—")</td><td>@(fd.MeasureColumns.Count == 0 ? "—" : string.Join(", ", fd.MeasureColumns.Take(3)))</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table></div>
+                        <h4>@UiText.Tr("Relationships")</h4>
+                        @if (d.Relationships.Count == 0) { <p class="small muted">@UiText.Tr(d.Sources.Count > 1 ? "No matching key values were found between these objects. You can still combine them in the designer later." : "One object only; nothing to relate.")</p> }
+                        else
+                        {
+                            <div class="gw-rels">
+                                @foreach (var r in d.Relationships)
+                                {
+                                    var rel = r;
+                                    <div class="gw-rel @(rel.Status.ToLowerInvariant()) @(focus == rel ? "on" : "")" @onclick="@(() => Focus(rel))">
+                                        <div class="gw-rel-main">
+                                            <b>@Stem(rel.FromObject).@rel.FromColumn <Icon Name="arrow-right" Size="12" /> @Stem(rel.ToObject).@rel.ToColumn</b>
+                                            <small class="muted">@Evidence(rel)</small>
+                                            @if (rel.Status != "Accepted" && rel.Reasons.Count > 0) { <small class="@(rel.Verdict == "Strong" ? "muted" : "text-bad")">@UiText.Server(rel.Reasons[0])</small> }
+                                        </div>
+                                        @if (rel.Verdict.Length > 0) { <span class="pill @(rel.Verdict == "Strong" ? "ok" : rel.Verdict == "Weak" ? "bad" : "warn")" title="@UiText.Tr("Measured on the data")">@UiText.Tr(VerdictName(rel.Verdict))</span> }
+                                        <span class="pill @(rel.Status == "Accepted" ? "ok" : rel.Status == "Rejected" ? "bad" : "warn")">@UiText.Tr(rel.Status)</span>
+                                        @if (CanEdit)
+                                        {
+                                            @if (rel.Status != "Accepted") { <button type="button" class="btn small" disabled="@busy" @onclick:stopPropagation @onclick="@(() => AskDecide(rel))">@UiText.Tr("Approve")</button> }
+                                            @if (rel.Status != "Rejected") { <button type="button" class="btn small ghost" disabled="@busy" @onclick:stopPropagation @onclick="@(() => Decide(rel, false))">@UiText.Tr("Reject")</button> }
+                                        }
+                                    </div>
+                                    @if (reasonFor == rel.Id)
+                                    {
+                                        <div class="gw-confirm" @onclick:stopPropagation>
+                                            <b>@UiText.Tr("This join is not proven by the data")</b>
+                                            <ul class="gw-list small">@foreach (var why in rel.Reasons) { <li>@UiText.Server(why)</li> }</ul>
+                                            <label class="small">@UiText.Tr("Why is it right? (recorded with your name)")<input class="input" @bind="reasonText" @bind:event="oninput" placeholder="@UiText.Tr("e.g. duplicates are removed before the join")" /></label>
+                                            <button type="button" class="btn small primary" disabled="@(busy || reasonText.Trim().Length < 10)" @onclick="@(() => Decide(rel, true, reasonText))">@UiText.Tr("Approve with this reason")</button>
+                                            <button type="button" class="btn small ghost" @onclick="@(() => reasonFor = null)">@UiText.Tr("Cancel")</button>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                        @Clarifications()
+                        @if (d.Sources.Count > 1 && d.EditingPipelineId is null)
+                        {
+                            <div class="gw-radios" role="radiogroup" aria-label="@UiText.Tr("Result")">
+                                <span class="small">@UiText.Tr("Result")</span>
+                                <label class="check small"><input type="radio" name="gw-shape" checked="@(!d.Intent.Warehouse)" disabled="@(!CanEdit || busy)" @onchange="@(() => SetShape(false, d.Shape))" /> @UiText.Tr("One combined table")</label>
+                                <label class="check small"><input type="radio" name="gw-shape" checked="@(d.Intent.Warehouse && (d.Shape != "Snowflake" || !advanced))" disabled="@(!CanEdit || busy)" @onchange="@(() => SetShape(true, "Star"))" /> @UiText.Tr(advanced ? "Warehouse: star (dimensions and a fact)" : "A small warehouse: reference tables, a transactions table and a summary")</label>
+                                @if (advanced) { <label class="check small"><input type="radio" name="gw-shape" checked="@(d.Intent.Warehouse && d.Shape == "Snowflake")" disabled="@(!CanEdit || busy)" @onchange="@(() => SetShape(true, "Snowflake"))" /> @UiText.Tr("Warehouse: snowflake (each table its own dimension)")</label> }
+                            </div>
+                        }
+                        <div class="gw-actions">
+                            <button type="button" class="btn primary" disabled="@(busy || !CanEdit)" @onclick="Propose"><Icon Name="flow" Size="14" /> @UiText.Tr(d.Design is null ? "Prepare the steps" : "Rebuild the steps")</button>
+                            @if (d.Design is not null) { <button type="button" class="btn" @onclick="@(() => ShowStage(GuidedStage.Prepare))">@UiText.Tr("Next: Prepare")</button> }
+                        </div>
+                        break;
+
+                    case GuidedStage.Prepare:
+                        <h3>@UiText.Tr(d.EditingPipelineId is null ? "Prepare: the proposed plan" : "Prepare: the change to your pipeline")</h3>
+                        @Clarifications()
+                        @if (d.Plan.Count > 0)
+                        {
+                            <p class="small muted">@UiText.F("{0} pipelines, loaded in this order. Select one to see and change its steps.", d.Plan.Count)</p>
+                            <div class="gw-deps" role="list" aria-label="@UiText.Tr("Pipelines and their order")">
+                                @foreach (var lvl in d.Plan.GroupBy(i => i.Level).OrderBy(g => g.Key))
+                                {
+                                    <div class="gw-level" role="listitem">
+                                        <small class="muted">@UiText.Tr(lvl.Key == 0 ? "First, together" : lvl.Key == 1 ? "Then" : "Finally")</small>
+                                        @foreach (var it0 in lvl)
+                                        {
+                                            var it = it0;
+                                            <button type="button" class="gw-node step @(selItem == it.Id ? "on" : "") @(it.Warnings.Count > 0 ? "warn" : "")" @onclick="@(() => SelectItem(it.Id))">
+                                                <small>@UiText.Tr(RoleName(it.Role))</small><b>@(advanced ? it.Name : it.Design.Target.Table)</b><small class="muted">@string.Join(", ", it.Reads.Take(3))</small>
+                                            </button>
+                                        }
+                                    </div>
+                                    @if (lvl.Key < d.Plan.Max(i => i.Level)) { <div class="gw-arrow" aria-hidden="true"></div> }
+                                }
+                            </div>
+                        }
+                        @if (d.EditingPipelineId is not null && d.Impact.Count > 0)
+                        {
+                            <div class="notice warn"><span><b>@UiText.Tr("What this change affects")</b><ul class="gw-list small">@foreach (var x in d.Impact) { <li>@UiText.Server(x)</li> }</ul></span></div>
+                        }
+                        @if (comparison is { } cmp)
+                        {
+                            <div class="gw-kpis">
+                                <div><small>@UiText.Tr("Rows now")</small><b>@cmp.BeforeRows.ToString("N0")</b></div>
+                                <div><small>@UiText.Tr("Rows after the change")</small><b>@cmp.AfterRows.ToString("N0")</b></div>
+                                <div><small>@UiText.Tr("Columns")</small><b>@(cmp.SameColumns ? UiText.Tr("unchanged") : string.Join(", ", cmp.ColumnChanges.Take(4)))</b></div>
+                                <div><small>@UiText.Tr("Source rows compared")</small><b>@cmp.SourceRows.ToString("N0")</b></div>
+                            </div>
+                        }
+                        @if (CurDesign is null) { <p class="muted">@UiText.Tr(d.Plan.Count > 0 ? "Select a pipeline above." : "No plan yet. Go back to Understand and choose Prepare the steps.")</p> }
+                        else
+                        {
+                            var def = CurDesign; var flow = Flow(def);
+                            <div class="gw-plan">
+                                <div class="gw-node src"><small>@UiText.Tr("Source")</small><b>@(d.Sources.FirstOrDefault(s => s.ConnectionId == def.Source.ConnectionId && s.ObjectPath == def.Source.ObjectPath)?.Name ?? def.Source.ObjectPath)</b><small class="muted">@def.Columns.Count(c => c.Include) @UiText.Tr("columns")</small></div>
+                                @for (var i = 0; i < def.Steps.Count; i++)
+                                {
+                                    var step = def.Steps[i]; var idx = i; var errs = flow.Steps.Count > idx ? flow.Steps[idx].Errors : [];
+                                    <div class="gw-arrow" aria-hidden="true"></div>
+                                    <div class="gw-node step @(step.Enabled ? "" : "off") @(focus == step ? "on" : "") @(errs.Count > 0 ? "bad" : "")" @onclick="@(() => Focus(step))" role="button" tabindex="0" @onkeydown="@(e => { if (e.Key is "Enter" or " ") Focus(step); })">
+                                        <small>@UiText.Tr(step.Kind.ToString()) @(idx + 1)</small><b>@step.Name</b><small class="muted">@step.Describe()</small>
+                                        @if (errs.Count > 0) { <small class="text-bad">@errs[0]</small> }
+                                    </div>
+                                }
+                                <div class="gw-arrow" aria-hidden="true"></div>
+                                <div class="gw-node dst @(def.Target.ConnectionId == Guid.Empty ? "warn" : "")"><small>@UiText.Tr("Destination")</small><b>@(def.Target.ConnectionId == Guid.Empty ? UiText.Tr("Not chosen yet") : $"{def.Target.Schema}.{def.Target.Table}")</b><small class="muted">@WriteLabel(def)</small></div>
+                                <div class="gw-arrow" aria-hidden="true"></div>
+                                <div class="gw-node auto"><small>@UiText.Tr("Automation")</small><b>@RefreshLabel(d)</b></div>
+                                <div class="gw-arrow" aria-hidden="true"></div>
+                                <div class="gw-node val"><small>@UiText.Tr("Validation")</small><b>@UiText.F("{0} rule(s)", def.QualityRules.Count)</b><small class="muted">@(def.QualityRules.Count == 0 ? UiText.Tr("add rules under Publish") : string.Join(", ", def.QualityRules.Take(2).Select(r => r.Name)))</small></div>
+                            </div>
+                            var notes = (SelItem?.Notes ?? []).Concat(d.PlanNotes.Where(n => !n.StartsWith("destination:") && !n.StartsWith("schema:"))).Distinct().ToList();
+                            @if (notes.Count > 0)
+                            {
+                                <details class="gw-notes" open><summary>@UiText.Tr("Why these steps")</summary><ul>@foreach (var n in notes) { <li>@n</li> }</ul></details>
+                            }
+                            @foreach (var w in d.Warnings.Concat(SelItem?.Warnings ?? []).Distinct()) { <p class="notice warn"><span><Icon Name="info" Size="13" /> @UiText.Server(w)</span></p> }
+                            <div class="gw-actions">
+                                @if (d.EditingPipelineId is not null) { <button type="button" class="btn" disabled="@busy" @onclick="Compare"><Icon Name="activity" Size="14" /> @UiText.Tr("Compare with the running version")</button> }
+                                @if (CanEdit && Editing)
+                                {
+                                    <div class="gw-add">
+                                        <select class="input" @bind="addKind" aria-label="@UiText.Tr("Add a step")">
+                                            <option value="">@UiText.Tr("Add a step…")</option>
+                                            <option value="Filter">@UiText.Tr("Filter rows")</option>
+                                            <option value="Deduplicate">@UiText.Tr("Remove duplicate rows")</option>
+                                            <option value="Clean">@UiText.Tr("Clean text")</option>
+                                            <option value="Sort">@UiText.Tr("Sort")</option>
+                                            <option value="Limit">@UiText.Tr("Keep the first N rows")</option>
+                                        </select>
+                                        @if (addKind == "Filter") { <input class="input" placeholder="@UiText.Tr("e.g. [amount] > 0")" @bind="addExpr" aria-label="@UiText.Tr("Filter expression")" /> }
+                                        @if (addKind == "Limit") { <input class="input num" type="number" min="1" @bind="addLimit" aria-label="@UiText.Tr("Rows")" /> }
+                                        <button type="button" class="btn small" disabled="@(busy || addKind.Length == 0)" @onclick="AddStep"><Icon Name="plus" Size="13" /> @UiText.Tr("Add")</button>
+                                    </div>
+                                }
+                                <button type="button" class="btn" disabled="@busy" @onclick="@(() => Preview(null))"><Icon Name="table" Size="14" /> @UiText.Tr("Preview the result")</button>
+                                @if (!d.PlanApproved && CanEdit && Editing) { <button type="button" class="btn primary" disabled="@(busy || !flow.Ok || d.Clarifications.Any(q => q.Answer is null && q.Kind is "measure" or "exclude" or "key"))" @onclick="Approve"><Icon Name="check" Size="14" /> @UiText.Tr(d.Plan.Count > 0 ? "Approve all pipelines" : "Approve this plan")</button> }
+                                @if (d.PlanApproved) { <span class="pill ok">@UiText.Tr("Plan approved")</span> <button type="button" class="btn" @onclick="@(() => ShowStage(GuidedStage.Publish))">@UiText.Tr("Next: Publish")</button> }
+                            </div>
+                            @if (preview is not null) { @PreviewTable(preview, previewLabel) }
+                        }
+                        break;
+
+                    case GuidedStage.Publish:
+                        <h3>@UiText.Tr("Publish: where the result goes")</h3>
+                        @Clarifications()
+                        @if (d.Plan.Count > 0)
+                        {
+                            <div class="gw-form">
+                                <label>@UiText.Tr("Destination connection")
+                                    <select class="input" @bind="destId" disabled="@(!CanEdit || !NewTask)">
+                                        <option value="@Guid.Empty">@UiText.Tr("Choose…")</option>
+                                        @foreach (var c in destinations) { <option value="@c.Id">@c.Display</option> }
+                                    </select>
+                                </label>
+                                @if (Dest is { } wdc && !wdc.ConnectorKey.StartsWith("csv")) { <label>@UiText.Tr("Schema")<input class="input" @bind="destSchema" disabled="@(!CanEdit || !NewTask)" /></label> }
+                            </div>
+                            <div class="table-scroll"><table class="data compact">
+                                <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Output table")</th><th>@UiText.Tr("How rows are written")</th></tr></thead>
+                                <tbody>
+                                    @foreach (var it0 in d.Plan.OrderBy(i => i.Level))
+                                    {
+                                        var it = it0;
+                                        <tr><td>@UiText.Tr(RoleName(it.Role)) <small class="muted">@(advanced ? it.Name : "")</small></td>
+                                            <td>@if (CanEdit && NewTask) { <input class="input" value="@(whTables.GetValueOrDefault(it.Id) ?? it.Design.Target.Table)" @onchange="@(e => whTables[it.Id] = e.Value?.ToString() ?? "")" aria-label="@UiText.Tr("Output table")" /> } else { @it.Design.Target.Table }</td>
+                                            <td>@WriteLabel(it.Design)</td></tr>
+                                    }
+                                </tbody>
+                            </table></div>
+                            @if (CanEdit && NewTask)
+                            {
+                                <div class="gw-actions"><button type="button" class="btn" disabled="@(busy || destId == Guid.Empty)" @onclick="SaveWarehouseDestination"><Icon Name="check" Size="14" /> @UiText.Tr("Save the destination for all tables")</button></div>
+                                @if (d.PlanApproved && !d.DestinationConfirmed && d.Plan.All(i => i.Design.Target.ConnectionId != Guid.Empty))
+                                {
+                                    <div class="gw-confirm">
+                                        <b>@UiText.Tr("Before anything is written")</b>
+                                        <p>@UiText.F("Running these pipelines will create or change {0} table(s) in {1}:", d.Plan.Count, Dest?.Name ?? "")</p>
+                                        <ul class="gw-list small">@foreach (var it in d.Plan.OrderBy(i => i.Level)) { <li>@($"{it.Design.Target.Schema}.{it.Design.Target.Table}") · @WriteLabel(it.Design)</li> }</ul>
+                                        <p class="small muted">@UiText.Tr("Row counts appear only after a real run; nothing is estimated here.")</p>
+                                        <button type="button" class="btn primary" disabled="@busy" @onclick="ConfirmDestination"><Icon Name="shield" Size="14" /> @UiText.Tr("I approve these tables")</button>
+                                    </div>
+                                }
+                            }
+                            @if (d.DestinationConfirmed) { <div class="gw-actions"><span class="pill ok">@UiText.Tr("Destination approved")</span> <button type="button" class="btn" @onclick="@(() => ShowStage(GuidedStage.Automate))">@UiText.Tr("Next: Automate")</button></div> }
+                        }
+                        else if (d.Design is null) { <p class="muted">@UiText.Tr("Prepare the steps first.")</p> }
+                        else
+                        {
+                            var outCols = Flow(d.Design).Final;
+                            <div class="gw-form">
+                                <label>@UiText.Tr("Destination connection")
+                                    <select class="input" @bind="destId" disabled="@(!CanEdit || !NewTask)">
+                                        <option value="@Guid.Empty">@UiText.Tr("Choose…")</option>
+                                        @foreach (var c in destinations) { <option value="@c.Id">@c.Display</option> }
+                                    </select>
+                                </label>
+                                @if (Dest is { } dc && !dc.ConnectorKey.StartsWith("csv"))
+                                {
+                                    <label>@UiText.Tr("Schema")<input class="input" @bind="destSchema" disabled="@(!CanEdit || !NewTask)" /></label>
+                                }
+                                <label>@UiText.Tr("Output table")<input class="input" @bind="destTable" disabled="@(!CanEdit || !NewTask)" /></label>
+                                <label>@UiText.Tr("How rows are written")
+                                    <select class="input" @bind="destMode" disabled="@(!CanEdit || !NewTask)">
+                                        <option value="Replace">@UiText.Tr("Replace the table on every run")</option>
+                                        <option value="Append">@UiText.Tr("Add the rows to what is there")</option>
+                                        @if (Dest?.Capabilities.HasFlag(ConnectorCapabilities.Upsert) == true) { <option value="Upsert">@UiText.Tr(advanced ? "Update rows in place on a key (upsert)" : "Update existing records, add new ones")</option> }
+                                    </select>
+                                </label>
+                                @if (destMode == "Upsert")
+                                {
+                                    <div class="gw-cols"><span class="small">@UiText.Tr("Key columns")</span>
+                                        @foreach (var c in outCols) { var col = c.Name; <label class="check small"><input type="checkbox" checked="@destKeys.Contains(col)" disabled="@(!CanEdit)" @onchange="@(e => { if (e.Value is true) destKeys.Add(col); else destKeys.Remove(col); })" /> @col</label> }
+                                    </div>
+                                    <label class="check"><input type="checkbox" @bind="destIncremental" disabled="@(!CanEdit)" /> @UiText.Tr(advanced ? "Read only new or changed rows (incremental)" : "Process only new and changed records")</label>
+                                    @if (destIncremental)
+                                    {
+                                        <label>@UiText.Tr(advanced ? "Last-modified column (watermark)" : "Column that records when a row last changed")
+                                            <select class="input" @bind="destWatermark" disabled="@(!CanEdit)">
+                                                <option value="">@UiText.Tr("Choose…")</option>
+                                                @foreach (var c in d.Design.Columns.Where(c => c.Include && c.TargetType.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset or CanonicalType.Int64 or CanonicalType.Int32)) { <option value="@c.TargetName">@c.TargetName</option> }
+                                            </select>
+                                        </label>
+                                    }
+                                }
+                                <div class="gw-rules"><span class="small">@UiText.Tr("Quality rules")</span>
+                                    @foreach (var r in d.Design.QualityRules)
+                                    {
+                                        var rule = r;
+                                        <div class="gw-rule"><b>@rule.Name</b> <small class="muted">@UiText.Tr(rule.Kind.ToString()) · @string.Join(", ", rule.Columns) · @UiText.Tr(rule.Severity.ToString())</small>
+                                            @if (CanEdit && NewTask) { <button type="button" class="btn small ghost" @onclick="@(() => { d.Design.QualityRules.Remove(rule); dirty = true; })" title="@UiText.Tr("Remove")"><Icon Name="x" Size="12" /></button> }
+                                        </div>
+                                    }
+                                    @if (CanEdit && NewTask)
+                                    {
+                                        <div class="gw-add">
+                                            <select class="input" @bind="ruleKind"><option value="NotNull">@UiText.Tr("Must not be empty")</option><option value="Unique">@UiText.Tr("Must be unique")</option><option value="Range">@UiText.Tr("Must be in a range")</option></select>
+                                            <select class="input" @bind="ruleColumn"><option value="">@UiText.Tr("Column…")</option>@foreach (var c in outCols) { <option value="@c.Name">@c.Name</option> }</select>
+                                            @if (ruleKind == "Range") { <input class="input num" placeholder="@UiText.Tr("min")" @bind="ruleMin" /> <input class="input num" placeholder="@UiText.Tr("max")" @bind="ruleMax" /> }
+                                            <select class="input" @bind="ruleSeverity"><option value="Warn">@UiText.Tr("Warn")</option><option value="Fail">@UiText.Tr("Fail the run")</option><option value="Reject">@UiText.Tr("Reject the row")</option></select>
+                                            <button type="button" class="btn small" disabled="@(ruleColumn.Length == 0)" @onclick="AddRule"><Icon Name="plus" Size="13" /> @UiText.Tr("Add rule")</button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                            @if (CanEdit && Editing)
+                            {
+                                @if (NewTask) {
+                                <div class="gw-actions">
+                                    <button type="button" class="btn" disabled="@(busy || destId == Guid.Empty || destTable.Trim().Length == 0)" @onclick="SaveDestination"><Icon Name="check" Size="14" /> @UiText.Tr("Save the destination")</button>
+                                </div>
+                                }
+                                @if (!dirty && d.Design.Target.ConnectionId != Guid.Empty && d.PlanApproved && !d.DestinationConfirmed)
+                                {
+                                    <div class="gw-confirm">
+                                        <b>@UiText.Tr("Before anything is written")</b>
+                                        <p>@UiText.F("Running this pipeline will create or change the table {0} in {1}, writing {2} column(s) ({3}). {4}", $"{d.Design.Target.Schema}.{d.Design.Target.Table}", Dest?.Name ?? "", outCols.Count, WriteLabel(d.Design), d.Design.Target.WriteMode == WriteMode.Replace ? UiText.Tr("Any rows already in that table are replaced on every run.") : "")</p>
+                                        <p class="small muted">@UiText.Tr("Row counts appear only after a real run; nothing is estimated here.")</p>
+                                        <button type="button" class="btn primary" disabled="@busy" @onclick="ConfirmDestination"><Icon Name="shield" Size="14" /> @UiText.Tr("I approve this destination")</button>
+                                    </div>
+                                }
+                                @if (!d.PlanApproved) { <p class="notice warn"><span>@UiText.Tr("Approve the plan under Prepare before confirming the destination.")</span></p> }
+                            }
+                            @if (d.DestinationConfirmed) { <div class="gw-actions"><span class="pill ok">@UiText.Tr("Destination approved")</span> <button type="button" class="btn" @onclick="@(() => ShowStage(GuidedStage.Automate))">@UiText.Tr("Next: Automate")</button></div> }
+                        }
+                        break;
+
+                    case GuidedStage.Automate:
+                        <h3>@UiText.Tr("Automate: how often it refreshes")</h3>
+                        <div class="gw-form">
+                            <div class="gw-radios" role="radiogroup" aria-label="@UiText.Tr("Refresh")">
+                                @foreach (var opt in new[] { GuidedRefresh.None, GuidedRefresh.Nightly, GuidedRefresh.Weekly, GuidedRefresh.Hourly })
+                                {
+                                    var o = opt;
+                                    <label class="check"><input type="radio" name="gw-refresh" checked="@(refresh == o)" disabled="@(!CanEdit || !Editing)" @onchange="@(() => refresh = o)" /> @UiText.Tr(RefreshName(o))</label>
+                                }
+                                @if (advanced) { <label class="check"><input type="radio" name="gw-refresh" checked="@(refresh == GuidedRefresh.Custom)" disabled="@(!CanEdit || !Editing)" @onchange="@(() => refresh = GuidedRefresh.Custom)" /> @UiText.Tr("Custom (cron)")</label> }
+                            </div>
+                            @if (refresh is GuidedRefresh.Nightly or GuidedRefresh.Weekly) { <label>@UiText.Tr("At")<input class="input" type="time" value="@refreshTime" @onchange="@(e => refreshTime = e.Value?.ToString() ?? string.Empty)" disabled="@(!CanEdit || !Editing)" /></label> }
+                            @if (refresh == GuidedRefresh.Custom) { <label>@UiText.Tr("Cron expression")<input class="input" @bind="refreshCron" placeholder="0 2 * * *" disabled="@(!CanEdit || !Editing)" /></label> }
+                        </div>
+                        <h4>@UiText.Tr("Who is told, and when")</h4>
+                        <div class="gw-form">
+                            <div class="gw-radios">
+                                <label class="check small"><input type="checkbox" @bind="nFail" disabled="@(!CanEdit)" /> @UiText.Tr("When a run fails")</label>
+                                <label class="check small"><input type="checkbox" @bind="nRecover" disabled="@(!CanEdit)" /> @UiText.Tr("When it works again after a failure")</label>
+                                <label class="check small"><input type="checkbox" @bind="nSuccess" disabled="@(!CanEdit)" /> @UiText.Tr("After every successful run")</label>
+                            </div>
+                            <div class="gw-radios">
+                                <label class="check small"><input type="checkbox" @bind="nOwner" disabled="@(!CanEdit)" /> @UiText.Tr("The owner")</label>
+                                <label class="check small"><input type="checkbox" @bind="nOperators" disabled="@(!CanEdit)" /> @UiText.Tr("The project's operators")</label>
+                            </div>
+                            @if (members.Count > 0)
+                            {
+                                <div class="gw-cols"><span class="small">@UiText.Tr("Also these project members")</span>
+                                    @foreach (var m0 in members) { var m = m0; <label class="check small"><input type="checkbox" checked="@nMembers.Contains(m.UserId)" disabled="@(!CanEdit)" @onchange="@(e => { if (e.Value is true) nMembers.Add(m.UserId); else nMembers.Remove(m.UserId); })" /> @(m.DisplayName.Length > 0 ? m.DisplayName : m.UserName)</label> }
+                                </div>
+                            }
+                            @if (CanEdit) { <div class="gw-actions"><button type="button" class="btn small" disabled="@busy" @onclick="SaveNotifications"><Icon Name="bell" Size="13" /> @UiText.Tr("Save and check the alerts")</button></div> }
+                            @foreach (var c in alertChecks)
+                            {
+                                <p class="notice @(c.Ready ? "good" : "warn")"><span>@if (c.State.Length > 0) { <span class="pill @StatePill(c.State)" title="@UiText.Tr("Mail status")">@UiText.Tr(c.State)</span> } @(c.Ready ? UiText.F("Alerts ready: {0}", UiText.Server(c.Summary)) : UiText.F("Saved, but alerts are NOT ready: {0}", UiText.Server(c.Problems.FirstOrDefault() ?? "")))@(c.Skipped.Count > 0 ? " " + UiText.F("Skipped: {0}.", string.Join(", ", c.Skipped)) : "")</span></p>
+                            }
+                        </div>
+                        @if (CanEdit && Editing)
+                        {
+                            <div class="gw-actions"><button type="button" class="btn" disabled="@busy" @onclick="SaveSchedule"><Icon Name="clock" Size="14" /> @UiText.Tr("Save the refresh")</button></div>
+                            @if (d.ScheduleConfirmed && d.PlanApproved && d.DestinationConfirmed)
+                            {
+                                <div class="gw-confirm">
+                                    <b>@UiText.Tr(d.EditingPipelineId is not null ? "Save the change" : d.Plan.Count > 0 ? "Create the pipelines" : "Create the pipeline")</b>
+                                    <ul>
+                                        @if (d.EditingPipelineId is not null)
+                                        {
+                                            <li>@UiText.Tr("The change is saved as a new version of the pipeline; earlier versions are kept.")</li>
+                                            <li>@UiText.Tr("The running version stays in place until the new one is deployed; where a second person must approve, a request is recorded.")</li>
+                                        }
+                                        else if (d.Plan.Count > 0)
+                                        {
+                                            <li>@UiText.F("{0} pipelines are saved in this project and appear under Pipelines and in the Flow.", d.Plan.Count)</li>
+                                            <li>@UiText.F("One scenario runs them in order: {0}. Pipelines on the same step run at the same time; a failure stops the later steps.", string.Join(" → ", d.Plan.GroupBy(i => i.Level).OrderBy(g => g.Key).Select(g => string.Join(" + ", g.Select(i => i.Design.Target.Table)))))</li>
+                                        }
+                                        else
+                                        {
+                                        <li>@UiText.F("Pipeline “{0}” is saved in this project (version 1) and appears under Pipelines and in the Flow.", d.Title)</li>
+                                        }
+                                        <li>@UiText.Tr("It is deployed, or a deploy request is recorded when this environment needs a second person's approval.")</li>
+                                        <li>@(d.Refresh == GuidedRefresh.None ? UiText.Tr("No schedule: it runs only when someone runs it.") : UiText.F("A schedule is saved: {0}.", RefreshLabel(d)))</li>
+                                        <li>@UiText.Tr("No data is written until it runs.")</li>
+                                    </ul>
+                                    <button type="button" class="btn primary" disabled="@busy" @onclick="Build"><Icon Name="rocket" Size="14" /> @UiText.Tr(d.EditingPipelineId is not null ? "Save as a new version" : d.Plan.Count > 0 ? "Create the pipelines" : "Create the pipeline")</button>
+                                </div>
+                            }
+                            else if (!d.DestinationConfirmed) { <p class="notice warn"><span>@UiText.Tr("Approve the plan and the destination first.")</span></p> }
+                        }
+                        @if (!Editing) { <div class="gw-actions"><span class="pill ok">@UiText.Tr(d.EditingPipelineId is not null ? "New version saved" : "Pipeline created")</span> <button type="button" class="btn" @onclick="@(() => ShowStage(GuidedStage.Monitor))">@UiText.Tr("Next: Monitor")</button></div> }
+                        break;
+
+                    case GuidedStage.Monitor:
+                        <h3>@UiText.Tr("Monitor: what happened")</h3>
+                        @if (d.PipelineId is null) { <p class="muted">@UiText.Tr("Create the pipeline first.")</p> }
+                        else if (status is null) { <p class="small muted">@UiText.Tr("Loading…")</p> }
+                        else
+                        {
+                            var st = status; var run = st.LastRun;
+                            <div class="gw-kpis">
+                                <div><small>@UiText.Tr("Status")</small><b>@if (run is null) { <span class="muted">@UiText.Tr("Nothing has run yet")</span> } else { <span class="pill @Tone(run.Status)">@UiText.Tr(run.Status.ToString())</span> }</b></div>
+                                <div><small>@UiText.Tr("Rows read")</small><b>@(run?.RowsRead.ToString("N0") ?? "—")</b></div>
+                                <div><small>@UiText.Tr("Rows written")</small><b>@(run?.RowsWritten.ToString("N0") ?? "—")</b></div>
+                                <div><small>@UiText.Tr("Rows rejected")</small><b class="@(run?.RowsRejected > 0 ? "text-bad" : "")">@(run?.RowsRejected.ToString("N0") ?? "—")</b></div>
+                                <div><small>@UiText.Tr("Duration")</small><b>@(run is { StartedAt: { } s0, EndedAt: { } e0 } ? (e0 - s0).TotalSeconds.ToString("0.0") + " s" : "—")</b></div>
+                                <div><small>@UiText.Tr("Destination")</small><b>@(st.Pipeline is { } pp ? $"{st.DestinationName} · {pp.Target.Schema}.{pp.Target.Table}" : "—")</b></div>
+                                <div><small>@UiText.Tr("Last success")</small><b>@(st.LastSuccess is { } ls ? Clock.Format(ls) : "—")</b></div>
+                                <div><small>@UiText.Tr("Next run")</small><b>@(st.Scenario is { Enabled: true, NextRunAt: { } snr } ? Clock.Format(snr) : st.Schedule is { Enabled: true, NextRunAt: { } nr } ? Clock.Format(nr) : UiText.Tr("Not scheduled"))</b></div>
+                            </div>
+                            @if (st.Items.Count > 0)
+                            {
+                                <div class="table-scroll"><table class="data compact">
+                                    <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Rows read")</th><th>@UiText.Tr("Rows written")</th><th>@UiText.Tr("Ended")</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var i0 in st.Items.OrderBy(i => i.Item.Level))
+                                        {
+                                            var it = i0;
+                                            <tr><td><a href="/pipelines/@it.Item.PipelineId">@(it.Pipeline?.Target.Table ?? it.Item.Name)</a> <small class="muted">@UiText.Tr(RoleName(it.Item.Role))</small>@if (it.DeployPending) { <span class="pill warn">@UiText.Tr("deploy waits for approval")</span> }</td>
+                                                <td>@if (it.LastRun is { } lr) { <span class="pill @Tone(lr.Status)">@UiText.Tr(lr.Status.ToString())</span> } else { <span class="muted">@UiText.Tr("not run yet")</span> }</td>
+                                                <td>@(it.LastRun?.RowsRead.ToString("N0") ?? "—")</td><td>@(it.LastRun?.RowsWritten.ToString("N0") ?? "—")</td><td>@(it.LastRun?.EndedAt is { } en ? Clock.Format(en) : "—")</td></tr>
+                                        }
+                                    </tbody>
+                                </table></div>
+                                @if (st.Scenario is { } scn) { <p class="small">@UiText.F("Scenario {0}: {1}", scn.Name, UiText.Tr(scn.LastStatus.ToString()))@(scn.NextRunAt is { } nx ? " · " + UiText.F("next run {0}", Clock.Format(nx)) : "") · <a href="/scenarios">@UiText.Tr("Scenarios")</a></p> }
+                            }
+                            @if (st.Notifications is { } nc) { <p class="small @(nc.Ready ? "muted" : "text-bad")"><Icon Name="bell" Size="12" /> @if (nc.State.Length > 0) { <span class="pill @StatePill(nc.State)">@UiText.Tr(nc.State)</span> } @(nc.Ready ? UiText.F("Alerts: {0}", UiText.Server(nc.Summary)) : UiText.F("Alerts are not ready: {0}", UiText.Server(nc.Problems.FirstOrDefault() ?? "")))</p> }
+                            @if (tips.Count > 0)
+                            {
+                                <h4>@UiText.Tr("Recommendations")</h4>
+                                <ul class="gw-list">@foreach (var t in tips) { <li><b>@UiText.Server(t.Text)</b> <small class="muted">@UiText.Server(t.Evidence)</small></li> }</ul>
+                            }
+                            @if (d.EditingPipelineId is not null || versions.Count > 1)
+                            {
+                                <details class="gw-notes"><summary>@UiText.F("Versions ({0})", versions.Count)</summary>
+                                    <ul class="gw-list small">
+                                        @foreach (var v0 in versions.OrderByDescending(v => v.Version))
+                                        {
+                                            var v = v0;
+                                            <li>@UiText.F("version {0}", v.Version) @(st.Pipeline?.DeployedVersion == v.Version ? UiText.Tr("(running)") : "")
+                                                @if (CanEdit && st.Pipeline?.CurrentVersion != v.Version) { <button type="button" class="btn small ghost" disabled="@busy" @onclick="@(() => Restore(v.Version))">@UiText.Tr("Make this the newest version")</button> }</li>
+                                        }
+                                    </ul>
+                                    @if (CanEdit && st.Pipeline?.DeployedVersion is > 1) { <button type="button" class="btn small" disabled="@busy" @onclick="Rollback"><Icon Name="refresh" Size="13" /> @UiText.Tr("Roll back to the previous deployed version")</button> }
+                                </details>
+                            }
+                            @if (st.DeployPending) { <p class="notice warn"><span>@UiText.Tr("The deploy waits for a second person's approval under Monitor → Deployments; until then runs use the deployed version, if any.")</span></p> }
+                            @if (run is { Status: RunStatus.Failed })
+                            {
+                                <div class="gw-fail">
+                                    <b><Icon Name="activity" Size="14" /> @UiText.Tr("Why it failed")</b>
+                                    @if (run.FailedStep.Length > 0) { <small class="muted">@UiText.Tr("Step") @run.FailedStep</small> }
+                                    <pre>@UiText.Server(st.Explanation ?? run.Error)</pre>
+                                    @if (st.Fixes.Count > 0 && CanEdit)
+                                    {
+                                        <div class="gw-fixes">
+                                            @foreach (var f in st.Fixes)
+                                            {
+                                                var fx = f;
+                                                <div class="gw-fix"><div><b>@UiText.Server(fx.Title)</b><small class="muted">@UiText.Server(fx.Explanation)</small></div><button type="button" class="btn small" disabled="@busy" @onclick="@(() => ApplyFix(fx))">@UiText.Tr("Apply and retry")</button></div>
+                                            }
+                                        </div>
+                                    }
+                                    <div class="gw-actions">
+                                        <a class="btn small" href="/runs/@run.Id"><Icon Name="list" Size="13" /> @UiText.Tr("Open the run log")</a>
+                                        <a class="btn small" href="/pipelines/@d.PipelineId"><Icon Name="wrench" Size="13" /> @UiText.Tr("Edit the pipeline")</a>
+                                    </div>
+                                </div>
+                            }
+                            @if (run is { Status: RunStatus.Queued or RunStatus.Running }) { <p class="small muted" aria-live="polite">@UiText.Tr("Running…") @run.CurrentStep</p> }
+                            <div class="gw-actions">
+                                @if (CanRun && d.ScenarioId is not null)
+                                {
+                                    <button type="button" class="btn primary" disabled="@(busy || st.Scenario?.LastStatus == ScenarioStatus.Running)" @onclick="RunAll"><Icon Name="play" Size="14" /> @UiText.Tr(st.Scenario?.LastStatus == ScenarioStatus.Running ? "Running…" : "Run all pipelines now")</button>
+                                }
+                                else if (CanRun && run is not { Status: RunStatus.Queued or RunStatus.Running })
+                                {
+                                    @if (!confirmRun) { <button type="button" class="btn primary" disabled="@busy" @onclick="@(() => confirmRun = true)"><Icon Name="play" Size="14" /> @UiText.Tr(run is null ? "Run it now" : "Run again")</button> }
+                                    else
+                                    {
+                                        <div class="gw-confirm">
+                                            <p>@UiText.F("This reads the source and writes to {0}. Continue?", st.Pipeline is { } p2 ? $"{st.DestinationName} · {p2.Target.Schema}.{p2.Target.Table}" : "")</p>
+                                            <button type="button" class="btn primary" disabled="@busy" @onclick="RunNow"><Icon Name="play" Size="14" /> @UiText.Tr("Yes, run it")</button>
+                                            <button type="button" class="btn ghost" @onclick="@(() => confirmRun = false)">@UiText.Tr("Not now")</button>
+                                        </div>
+                                    }
+                                }
+                                @if (run is not null) { <a class="btn" href="/runs/@run.Id">@UiText.Tr("Run details")</a> }
+                                <a class="btn" href="/projects/@ProjectId?tab=flow">@UiText.Tr("See it in the Flow")</a>
+                                <a class="btn" href="/monitor">@UiText.Tr("Operations")</a>
+                            </div>
+                        }
+                        break;
+                }
+            </div>
+
+            <aside class="gw-side" aria-label="@UiText.Tr("Details")">
+                @if (focus is GuidedSource src)
+                {
+                        <h4><Icon Name="@(IsFile(src.ObjectPath) ? "file" : "table")" Size="14" /> @src.Name</h4>
+                        <dl class="gw-dl"><dt>@UiText.Tr("Connection")</dt><dd>@src.ConnectionName</dd><dt>@UiText.Tr("Path")</dt><dd>@src.ObjectPath</dd>
+                            @if (catalog?.FirstOrDefault(c => Same(c.Source, src)) is { } ce) { <dt>@UiText.Tr("Rows")</dt><dd>@(ce.RowCount?.ToString("N0") ?? "—")</dd><dt>@UiText.Tr("Columns")</dt><dd>@(ce.ColumnCount?.ToString() ?? "—")</dd> }
+                        </dl>
+                        <div class="gw-actions"><button type="button" class="btn small" disabled="@busy" @onclick="@(() => PreviewSource(src))">@UiText.Tr("Preview rows")</button>
+                            @if (CanEdit) { <button type="button" class="btn small ghost" disabled="@busy" @onclick="@(() => ToggleSource(src, false))">@UiText.Tr("Remove")</button> }
+                            <a class="small" href="/catalog/item?c=@src.ConnectionId&o=@Uri.EscapeDataString(src.ObjectPath)">@UiText.Tr("Catalog")</a></div>
+                        @if (sourcePreview is not null && sourcePreviewFor == src) { @SourceTable(sourcePreview) }
+                }
+                else if (focus is GuidedFinding fd)
+                {
+                        <h4>@Stem(fd.Object)</h4>
+                        <dl class="gw-dl"><dt>@UiText.Tr("Rows scanned")</dt><dd>@fd.Rows.ToString("N0")</dd><dt>@UiText.Tr("Columns")</dt><dd>@fd.Columns</dd><dt>@UiText.Tr("Key")</dt><dd>@(fd.Key ?? UiText.Tr("none found"))</dd>
+                            <dt>@UiText.Tr("Duplicate rows")</dt><dd>@fd.DuplicatePct.ToString("P1")</dd><dt>@UiText.Tr("Empty columns")</dt><dd>@(fd.EmptyColumns.Count == 0 ? UiText.Tr("none") : string.Join(", ", fd.EmptyColumns))</dd>
+                            <dt>@UiText.Tr("Date")</dt><dd>@(fd.DateColumn ?? "—")</dd><dt>@UiText.Tr("Measures")</dt><dd>@(fd.MeasureColumns.Count == 0 ? "—" : string.Join(", ", fd.MeasureColumns))</dd></dl>
+                        @if (d.Sources.FirstOrDefault(s => s.ObjectPath.Equals(fd.Object, StringComparison.OrdinalIgnoreCase)) is { } fs) { <a class="small" href="/catalog/item?c=@fs.ConnectionId&o=@Uri.EscapeDataString(fs.ObjectPath)">@UiText.Tr("Full profile in the catalog")</a> }
+                }
+                else if (focus is GuidedRelationship rel)
+                {
+                        <h4>@UiText.Tr("Relationship")</h4>
+                        <p><b>@Stem(rel.FromObject).@rel.FromColumn</b> → <b>@Stem(rel.ToObject).@rel.ToColumn</b></p>
+                        <dl class="gw-dl">
+                            <dt>@UiText.Tr("Matched")</dt><dd>@(rel.Coverage is { } cv ? cv.ToString("P1") + UiText.Tr(" of sampled rows") : UiText.Tr("not measured"))</dd>
+                            <dt>@UiText.Tr("Matching values")</dt><dd>@(rel.Matched?.ToString("N0") ?? "—")</dd>
+                            <dt>@UiText.Tr("Without a match")</dt><dd class="@(rel.Orphans > 0 ? "text-bad" : "")">@(rel.Orphans?.ToString("N0") ?? "—")</dd>
+                            <dt>@UiText.Tr("Target column unique")</dt><dd>@UiText.Tr(rel.ToUnique ? "yes" : "no")</dd>
+                        </dl>
+                            <p class="small muted">@UiText.Tr(rel.ToUnique ? "Each row on the left finds at most one row on the right, so a join keeps the row count." : "The right side has repeated keys, so a join can multiply rows. Approve only if that is intended.")</p>
+                        @if (rel.Reasons.Count > 0)
+                        {
+                            <h4>@UiText.Tr(VerdictName(rel.Verdict))</h4>
+                            <ul class="gw-list small">@foreach (var why in rel.Reasons) { <li>@UiText.Server(why)</li> }</ul>
+                        }
+                }
+                else if (focus is StepDefinition step && CurDesign is { } cd0 && cd0.Steps.Contains(step))
+                {
+                        var sIdx = cd0.Steps.IndexOf(step);
+                        <h4>@step.Name <small class="muted">· @UiText.Tr(step.Kind.ToString())</small></h4>
+                        <p class="small">@step.Describe()</p>
+                        @if (CanEdit && Editing)
+                        {
+                            <div class="gw-edit">
+                                <label class="check small"><input type="checkbox" checked="@step.Enabled" @onchange="@(e => { step.Enabled = e.Value is true; dirty = true; })" /> @UiText.Tr("Enabled")</label>
+                                @if (step.Kind is StepKind.Filter or StepKind.Derive or StepKind.Rule) { <label class="small">@UiText.Tr("Expression")<input class="input" value="@step.Expression" @onchange="@(e => { step.Expression = e.Value?.ToString() ?? string.Empty; dirty = true; })" /></label> }
+                                @if (step.Kind == StepKind.Lookup)
+                                {
+                                    <label class="small">@UiText.Tr("Join")<select class="input" value="@step.JoinType" @onchange="@(e => { step.JoinType = Enum.Parse<JoinType>(e.Value?.ToString() ?? "Left"); dirty = true; })"><option value="Left">@UiText.Tr("Keep every row (left)")</option><option value="Inner">@UiText.Tr("Only rows with a match (inner)")</option></select></label>
+                                    @for (var k = 0; k < step.Keys.Count; k++)
+                                    {
+                                        var ki = k; var key = step.Keys[ki];
+                                        <div class="gw-pair small"><select class="input" value="@key.Left" @onchange="@(e => { step.Keys[ki] = key with { Left = e.Value?.ToString() ?? key.Left }; dirty = true; })">@foreach (var c in ColumnsBefore(sIdx)) { <option value="@c">@c</option> }</select>
+                                            <span>=</span>
+                                            <select class="input" value="@key.Right" @onchange="@(e => { step.Keys[ki] = key with { Right = e.Value?.ToString() ?? key.Right }; dirty = true; })">@foreach (var c in step.Other.Columns) { <option value="@c.Name">@c.Name</option> }</select></div>
+                                    }
+                                    <span class="small">@UiText.Tr("Columns to bring")</span>
+                                    @foreach (var oc in step.Other.Columns) { var col = oc; var on = step.BringColumns.Any(b => b.Name == col.Name); <label class="check small"><input type="checkbox" checked="@on" @onchange="@(e => { if (e.Value is true) { if (!on) step.BringColumns.Add(new ForeignColumn(col.Name, col.Type, BringAlias(step, col.Name))); } else step.BringColumns.RemoveAll(b => b.Name == col.Name); dirty = true; })" /> @col.Name</label> }
+                                }
+                                @if (step.Kind == StepKind.Aggregate)
+                                {
+                                    <span class="small">@UiText.Tr("One row per")</span>
+                                    @foreach (var c in ColumnsBefore(sIdx)) { var col = c; <label class="check small"><input type="checkbox" checked="@step.Columns.Contains(col)" @onchange="@(e => { if (e.Value is true) { if (!step.Columns.Contains(col)) step.Columns.Add(col); } else step.Columns.Remove(col); dirty = true; })" /> @col</label> }
+                                    <span class="small">@UiText.Tr("Totals")</span>
+                                    @foreach (var c in NumericBefore(sIdx)) { var col = c; var on = step.Aggregates.Any(a => a.Column == col && a.Function == AggregateFunction.Sum); <label class="check small"><input type="checkbox" checked="@on" @onchange="@(e => { if (e.Value is true) { if (!on) step.Aggregates.Add(new AggregateSpec("total_" + col.ToLowerInvariant(), AggregateFunction.Sum, col)); } else step.Aggregates.RemoveAll(a => a.Column == col && a.Function == AggregateFunction.Sum); dirty = true; })" /> @UiText.Tr("sum of") @col</label> }
+                                }
+                                @if (step.Kind is StepKind.Clean or StepKind.Deduplicate or StepKind.Sort)
+                                {
+                                    <span class="small">@UiText.Tr("Columns")</span>
+                                    @foreach (var c in ColumnsBefore(sIdx)) { var col = c; <label class="check small"><input type="checkbox" checked="@step.Columns.Contains(col)" @onchange="@(e => { if (e.Value is true) { if (!step.Columns.Contains(col)) step.Columns.Add(col); } else step.Columns.Remove(col); dirty = true; })" /> @col</label> }
+                                }
+                                <div class="gw-actions">
+                                    <button type="button" class="btn small primary" disabled="@(busy || !dirty)" @onclick="SaveDesign">@UiText.Tr("Save changes")</button>
+                                    <button type="button" class="btn small" disabled="@busy" @onclick="@(() => Preview(sIdx + 1))">@UiText.Tr("Preview up to here")</button>
+                                    @if (sIdx > 0) { <button type="button" class="btn small ghost" disabled="@busy" @onclick="@(() => MoveStep(step, -1))" title="@UiText.Tr("Earlier")">↑</button> }
+                                    @if (sIdx < cd0.Steps.Count - 1) { <button type="button" class="btn small ghost" disabled="@busy" @onclick="@(() => MoveStep(step, 1))" title="@UiText.Tr("Later")">↓</button> }
+                                    <button type="button" class="btn small ghost" disabled="@busy" @onclick="@(() => RemoveStep(step))"><Icon Name="trash" Size="12" /> @UiText.Tr("Remove")</button>
+                                </div>
+                            </div>
+                            }
+                            else { <button type="button" class="btn small" disabled="@busy" @onclick="@(() => Preview(sIdx + 1))">@UiText.Tr("Preview up to here")</button> }
+                            @if (flowErrorsFor(sIdx) is { Count: > 0 } fe) { <p class="text-bad small">@string.Join(" ", fe)</p> }
+                            <p class="small muted">@UiText.Tr("Output columns"): @string.Join(", ", ColumnsAfter(sIdx).Take(12))@(ColumnsAfter(sIdx).Count > 12 ? "…" : "")</p>
+                }
+                else
+                {
+                        <h4>@UiText.Tr("Next")</h4>
+                        <p class="gw-next"><Icon Name="zap" Size="14" /> @UiText.Server(GuidedService.NextAction(d))</p>
+                        @if (d.Questions.Count > 0) { <h4>@UiText.Tr("Still needed")</h4><ul class="gw-list">@foreach (var q in d.Questions) { <li>@UiText.Server(q)</li> }</ul> }
+                        @if (d.Decisions.Count > 0) { <h4>@UiText.Tr("Decisions so far")</h4><ul class="gw-list small muted">@foreach (var x in d.Decisions.TakeLast(6)) { <li>@UiText.Server(x)</li> }</ul> }
+                        @if (advanced)
+                        {
+                            <h4>@UiText.Tr("Advanced")</h4>
+                            <ul class="gw-list small">
+                                <li><a href="/projects/@ProjectId?tab=flow">@UiText.Tr("Flow canvas")</a></li>
+                                @if (d.ModelId is { } mid) { <li><a href="/modeling/@mid">@UiText.Tr("Data model with the evidence")</a></li> }
+                                @if (d.PipelineId is { } pid2) { <li><a href="/pipelines/@pid2">@UiText.Tr("Pipeline designer")</a></li><li><a href="/schedules">@UiText.Tr("Schedules")</a></li><li><a href="/runs">@UiText.Tr("Runs")</a></li> }
+                                else { <li class="muted">@UiText.Tr("The designer opens on this pipeline once it is created; the same definition is used, nothing is copied.")</li> }
+                                @if (d.RefreshCron.Length > 0) { <li>@UiText.Tr("Cron"): <code>@d.RefreshCron</code></li> }
+                            </ul>
+                        }
+                        <p class="small muted">@UiText.Tr("Select a table, relationship or step to see its details here.")</p>
+                }
+            </aside>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public Guid ProjectId { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public bool CanRun { get; set; }
+    /// <summary>A request handed over by the copilot (?guided=…): the task starts at once.</summary>
+    [Parameter] public string? Request { get; set; }
+    /// <summary>A draft to open (?draft=…), for example when coming back from adding a connection.</summary>
+    [Parameter] public Guid? DraftId { get; set; }
+    /// <summary>Raised when a draft opens or closes (the overview hides its cards while one is open) and after a pipeline is created.</summary>
+    [Parameter] public EventCallback<bool> OnOpenChanged { get; set; }
+    [Parameter] public EventCallback OnPipelineCreated { get; set; }
+
+    static readonly string[] Examples =
+    [
+        "Take my sales data, combine it with customer information, clean duplicates, calculate monthly revenue, save it in SQL Server and refresh every night",
+        "Clean my customers file and save it in the warehouse",
+        "Load only new or changed orders into the warehouse every hour and validate them",
+    ];
+
+    List<GuidedDraft> drafts = [];
+    Dictionary<Guid, string> whTables = [];
+    bool nFail = true, nRecover = true, nSuccess, nOwner = true, nOperators; HashSet<Guid> nMembers = []; List<ProjectMemberView> members = []; List<NotificationCheck> alertChecks = [];
+    List<GuidedTip> tips = []; List<PipelineVersion> versions = [];
+    Guid? reasonFor; string reasonText = ""; HashSet<string> remember = []; Guid? selItem;
+    List<PipelineSummary> editable = [];
+    List<GuidedTerm> terms = [];
+    bool aiReady;
+    string termWord = "", termKind = "Measure", termObject = "", termColumn = "";
+    GuidedDraft? d;
+    GuidedStage view;
+    string ask = "", busyText = "Working…", catalogFilter = "", addKind = "", addExpr = "", ruleKind = "NotNull", ruleColumn = "", ruleMin = "", ruleMax = "", ruleSeverity = "Warn";
+    int addLimit = 1000;
+    string? error, info; bool busy, stale, advanced, dirty, confirmRun, handled;
+    object? focus;
+    List<GuidedCatalogEntry>? catalog;
+    List<ConnectionView> destinations = [];
+    Guid destId; string destSchema = "dbo", destTable = "", destMode = "Replace", destWatermark = ""; bool destIncremental; HashSet<string> destKeys = new(StringComparer.OrdinalIgnoreCase);
+    GuidedRefresh refresh; string refreshTime = "02:00", refreshCron = ""; bool notify = true;
+    OutputPreview? preview; string previewLabel = ""; DesignComparison? comparison;
+    PreviewResult? sourcePreview; GuidedSource? sourcePreviewFor;
+    GuidedStatus? status; Timer? timer;
+    FlowResult? flowCache; PipelineDefinition? flowFor;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await LoadDrafts();
+        try { aiReady = await Guided.AiReadyAsync(); } catch (AppException) { }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (handled) return;
+        handled = true;
+        if (DraftId is { } id) await Open(id);
+        else if (!string.IsNullOrWhiteSpace(Request) && CanEdit) { ask = Request; await Start(); }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!first) return;
+        try { advanced = await JS.InvokeAsync<string?>("bide.pref", "guided-mode") == "advanced"; StateHasChanged(); } catch (Exception) { }
+    }
+
+    async Task LoadDrafts()
+    {
+        try { drafts = (await Guided.ListAsync(ProjectId)).ToList(); } catch (AppException ex) { error = ex.Message; }
+        try { terms = (await Guided.TermsAsync(ProjectId)).ToList(); } catch (AppException) { terms = []; }
+        if (CanEdit) { try { editable = (await Guided.EditableAsync(ProjectId)).ToList(); } catch (AppException) { editable = []; } }
+    }
+
+    async Task OpenPipeline(Guid pipelineId) => await Try("Opening the pipeline's current design…", async () =>
+    {
+        d = await Guided.OpenPipelineAsync(ProjectId, pipelineId);
+        view = GuidedStage.Prepare;
+        await Opened();
+    });
+
+    async Task SaveTerm() => await Try("Saving…", async () =>
+    {
+        await Guided.SaveTermAsync(ProjectId, new GuidedTerm { Term = termWord.Trim(), Kind = termKind, Object = termObject.Trim(), Column = termColumn.Trim() });
+        termWord = termObject = termColumn = "";
+        terms = (await Guided.TermsAsync(ProjectId)).ToList();
+        info = UiText.Tr("Definition saved; the next request uses it.");
+    });
+
+    async Task DeleteTerm(GuidedTerm t) => await Try("Removing…", async () =>
+    {
+        await Guided.DeleteTermAsync(t.Id);
+        terms = (await Guided.TermsAsync(ProjectId)).ToList();
+    });
+
+    static string TermKind(string k) => k switch { "Measure" => "amount to total", "Attribute" => "group by", "Rule" => "rule", _ => k };
+
+    // ---- actions ---------------------------------------------------------------------------------------------------
+
+    async Task Start()
+    {
+        var t = ask.Trim();
+        if (t.Length < 3) return;
+        await Try("Reading your request and looking for the tables it names…", async () =>
+        {
+            d = await Guided.StartAsync(ProjectId, t);
+            ask = "";
+            view = d.Sources.Count > 0 ? GuidedStage.Connect : GuidedStage.Connect;
+            await Opened();
+        });
+    }
+
+    async Task Open(Guid id)
+    {
+        error = null; stale = false; dirty = false;
+        await Try("Loading…", async () =>
+        {
+            d = await Guided.GetAsync(id);
+            view = d.Stage;
+            await Opened();
+        });
+    }
+
+    async Task Opened()
+    {
+        focus = null; preview = null; status = null; confirmRun = false;
+        FillForms();
+        await OnOpenChanged.InvokeAsync(true);
+        await LoadStageData();
+    }
+
+    async Task Close()
+    {
+        timer?.Dispose(); timer = null;
+        d = null; focus = null; error = null; info = null;
+        await LoadDrafts();
+        await OnOpenChanged.InvokeAsync(false);
+        Nav.NavigateTo($"/projects/{ProjectId}", replace: true);
+    }
+
+    void ShowStage(GuidedStage s) { view = s; focus = null; preview = null; error = null; info = null; _ = LoadStageData(); }
+
+    async Task LoadStageData()
+    {
+        if (d is null) return;
+        if (view == GuidedStage.Connect && catalog is null) { try { catalog = (await Guided.CatalogAsync()).ToList(); } catch (AppException ex) { error = ex.Message; } StateHasChanged(); }
+        if (view == GuidedStage.Publish && destinations.Count == 0) { try { destinations = (await Guided.DestinationsAsync()).ToList(); } catch (AppException ex) { error = ex.Message; } }
+        if (view == GuidedStage.Monitor) await RefreshStatus();
+        if (view == GuidedStage.Automate && members.Count == 0) { try { members = (await Projects.MembersAsync(ProjectId)).ToList(); } catch (AppException) { } }
+        StateHasChanged();
+    }
+
+    void FillForms()
+    {
+        if (d is null) return;
+        var t = d.Design?.Target;
+        destId = t?.ConnectionId ?? RememberedDestination(d) ?? Guid.Empty;
+        destSchema = t?.Schema ?? "dbo"; destTable = t?.Table ?? ""; destMode = t?.WriteMode.ToString() ?? "Replace";
+        destKeys = new HashSet<string>(t?.KeyColumns ?? [], StringComparer.OrdinalIgnoreCase);
+        destIncremental = d.Design?.LoadMode == LoadMode.Incremental; destWatermark = d.Design?.WatermarkColumn ?? "";
+        refresh = d.Refresh; refreshTime = d.RefreshTime; refreshCron = d.Refresh == GuidedRefresh.Custom ? d.RefreshCron : ""; notify = d.NotifyOnFailure;
+        nFail = d.Notify.OnFailure; nRecover = d.Notify.OnRecovery; nSuccess = d.Notify.OnSuccess; nOwner = d.Notify.NotifyOwner; nOperators = d.Notify.NotifyOperators; nMembers = d.Notify.Members.ToHashSet();
+    }
+
+    static Guid? RememberedDestination(GuidedDraft d) => d.PlanNotes.FirstOrDefault(n => n.StartsWith("destination:")) is { } n && Guid.TryParse(n["destination:".Length..], out var g) ? g : null;
+
+    async Task ToggleSource(GuidedSource s, bool on)
+    {
+        if (d is null || !CanEdit) return;
+        var list = d.Sources.Where(x => !Same(x, s)).ToList();
+        if (on) list.Add(s);
+        if (list.Count == 0) { error = UiText.Tr("Keep at least one table or file; choose another before removing this one."); return; }
+        await Try("Saving…", async () =>
+        {
+            d = await Guided.SetSourcesAsync(d.Id, d.Version, list);
+            if (focus is GuidedSource fs && !d.Sources.Any(x => Same(x, fs))) focus = null;
+        });
+    }
+
+    async Task Understand() => await Try("Profiling the data and looking for relationships (this reads the rows)…", async () =>
+    {
+        d = await Guided.UnderstandAsync(d!.Id, d.Version);
+        view = GuidedStage.Understand; focus = null;
+        info = UiText.F("Profiled {0} object(s); {1} relationship(s) found.", d.Findings.Count, d.Relationships.Count);
+    });
+
+    /// <summary>A join the data proves is approved at once; any other needs the person's reason, shown with what the data found.</summary>
+    async Task AskDecide(GuidedRelationship r)
+    {
+        if (r.Verdict is "" or "Strong") { await Decide(r, true); return; }
+        reasonFor = r.Id; reasonText = "";
+    }
+
+    async Task Decide(GuidedRelationship r, bool accept, string? reason = null) => await Try("Saving the decision…", async () =>
+    {
+        var (nd, msg) = await Guided.DecideRelationshipAsync(d!.Id, d.Version, r.Id, accept, default, reason?.Trim());
+        d = nd; info = msg; focus = d.Relationships.FirstOrDefault(x => x.Id == r.Id); reasonFor = null;
+    });
+
+    async Task Answer(GuidedQuestion q, string option) => await Try("Saving your answer…", async () =>
+    {
+        d = await Guided.AnswerAsync(d!.Id, d.Version, q.Id, option, remember.Contains(q.Id));
+        info = UiText.Tr("Answer saved.") + (d.Design is null && d.Plan.Count == 0 && d.Understood ? " " + UiText.Tr("Prepare the steps again to use it.") : "");
+        await LoadDrafts();
+    });
+
+    async Task SetShape(bool warehouse, string shape) => await Try("Saving…", async () =>
+    {
+        d = await Guided.SetShapeAsync(d!.Id, d.Version, warehouse, shape);
+        selItem = null;
+    });
+
+    static string VerdictName(string v) => v switch { "Strong" => "Proven by the data", "Ambiguous" => "Needs your check", "Weak" => "Not proven", _ => v };
+
+    /// <summary>The questions the data forces (which amount, exclude cancelled rows, which identifier, update or replace), answered with one click.</summary>
+    RenderFragment Clarifications() => __builder =>
+    {
+        if (d is null || d.Clarifications.Count == 0) return;
+        <div class="gw-questions">
+            @foreach (var q0 in d.Clarifications)
+            {
+                var q = q0;
+                if (q.Answer is null)
+                {
+                    <div class="gw-question">
+                        <p><Icon Name="info" Size="13" /> @UiText.Server(q.Text)</p>
+                        <div class="gw-chips">
+                            @foreach (var o0 in q.Options) { var o = o0; <button type="button" class="chip" disabled="@(busy || !CanEdit)" @onclick="@(() => Answer(q, o))">@UiText.Tr(o)</button> }
+                        </div>
+                        @if (q.CanRemember && CanEdit) { <label class="check small"><input type="checkbox" checked="@remember.Contains(q.Id)" @onchange="@(e => { if (e.Value is true) remember.Add(q.Id); else remember.Remove(q.Id); })" /> @UiText.Tr("Remember this for the project")</label> }
+                    </div>
+                }
+                else { <p class="small muted"><Icon Name="check" Size="12" /> @UiText.Server(q.Text) <b>@UiText.Tr(q.Answer)</b></p> }
+            }
+        </div>
+    };
+
+    async Task Propose() => await Try("Building the plan from the real columns…", async () =>
+    {
+        d = await Guided.ProposeAsync(d!.Id, d.Version, destId == Guid.Empty ? null : destId);
+        view = GuidedStage.Prepare; focus = null; preview = null; flowCache = null; FillForms();
+    });
+
+    async Task SaveDesign() => await Try("Saving…", async () =>
+    {
+        d = await Guided.UpdateDesignAsync(d!.Id, d.Version, CurDesign!, default, d.Plan.Count > 0 ? selItem : null);
+        dirty = false; flowCache = null; preview = null; comparison = null;
+        info = UiText.Tr("Saved. Approve the plan again when you are happy with it.");
+        if (focus is StepDefinition s) focus = CurDesign?.Steps.FirstOrDefault(x => x.Id == s.Id);
+    });
+
+    async Task Compare() => await Try("Running both versions on the same source rows…", async () => { comparison = await Guided.CompareAsync(d!.Id); });
+
+    void SelectItem(Guid id) { selItem = selItem == id ? null : id; focus = null; preview = null; flowCache = null; dirty = false; }
+
+    /// <summary>The design being looked at: the selected pipeline of a multi-pipeline plan, or the single design.</summary>
+    PipelineDefinition? CurDesign => d is null ? null : d.Plan.Count > 0 ? SelItem?.Design : d.Design;
+    GuidedPlanItem? SelItem => d is null || d.Plan.Count == 0 ? null : d.Plan.FirstOrDefault(i => i.Id == selItem) ?? d.Plan.OrderBy(i => i.Level).First();
+    /// <summary>Steps may be changed until the pipelines exist; an opened existing pipeline is changed until its new version is saved.</summary>
+    bool NewTask => Editing && d!.EditingPipelineId is null;
+    bool Editing => d is not null && (d.EditingPipelineId is not null ? d.SavedVersion is null : d.PipelineId is null && d.Plan.All(i => i.PipelineId is null));
+    static string RoleName(GuidedRole r) => r switch { GuidedRole.Dimension => "Reference table", GuidedRole.Fact => "Transactions", GuidedRole.Aggregate => "Summary", _ => "Pipeline" };
+    string WriteLabel(PipelineDefinition def) => advanced
+        ? UiText.Tr(def.Target.WriteMode.ToString()) + (def.LoadMode == LoadMode.Incremental ? " · " + UiText.Tr("incremental") : "")
+        : UiText.Tr(def.Target.WriteMode switch { WriteMode.Upsert => "updates existing records", WriteMode.Append => "adds rows", _ => "rebuilt each run" }) + (def.LoadMode == LoadMode.Incremental ? " · " + UiText.Tr("only new and changed records") : "");
+
+    async Task AddStep()
+    {
+        if (CurDesign is not { } cur) return;
+        var cols = Flow(cur).Final.Select(c => c.Name).ToList();
+        StepDefinition step = addKind switch
+        {
+            "Filter" => new() { Kind = StepKind.Filter, Name = UiText.Tr("Filter"), Expression = addExpr.Trim() },
+            "Deduplicate" => new() { Kind = StepKind.Deduplicate, Name = UiText.Tr("Remove duplicates"), Columns = cols },
+            "Clean" => new() { Kind = StepKind.Clean, Name = UiText.Tr("Clean text"), Columns = Flow(cur).Final.Where(c => c.Type.Type == CanonicalType.String).Select(c => c.Name).ToList(), CleanOptions = [CleanOps.CollapseSpaces, CleanOps.EmptyToNull] },
+            "Sort" => new() { Kind = StepKind.Sort, Name = UiText.Tr("Sort"), Columns = cols.Take(1).ToList() },
+            "Limit" => new() { Kind = StepKind.Limit, Name = UiText.Tr("First rows"), Limit = Math.Max(1, addLimit) },
+            _ => throw new ValidationException("Choose a step."),
+        };
+        if (step.Kind == StepKind.Filter && step.Expression.Length == 0) { error = UiText.Tr("Type the filter expression, for example [amount] > 0."); return; }
+        cur.Steps.Add(step); dirty = true; addKind = ""; addExpr = "";
+        await SaveDesign();
+        focus = CurDesign?.Steps.LastOrDefault();
+    }
+
+    async Task RemoveStep(StepDefinition s) { if (CurDesign is not { } cur) return; cur.Steps.Remove(s); dirty = true; focus = null; await SaveDesign(); }
+    async Task MoveStep(StepDefinition s, int by) { if (CurDesign is not { } cur) return; var i = cur.Steps.IndexOf(s); var j = i + by; if (j < 0 || j >= cur.Steps.Count) return; cur.Steps.RemoveAt(i); cur.Steps.Insert(j, s); dirty = true; await SaveDesign(); focus = s; }
+
+    async Task Preview(int? steps) => await Try("Running the preview on real rows…", async () =>
+    {
+        preview = await Guided.PreviewAsync(d!.Id, 50, steps, default, d.Plan.Count > 0 ? SelItem?.Id : null);
+        previewLabel = steps is { } n ? UiText.F("After step {0}", n) : UiText.Tr("Final result");
+        view = GuidedStage.Prepare;
+    });
+
+    async Task PreviewSource(GuidedSource s) => await Try("Reading the first rows…", async () =>
+    {
+        sourcePreview = await Pipelines.PreviewAsync(s.ConnectionId, s.ObjectPath);
+        sourcePreviewFor = s;
+    });
+
+    async Task Approve() => await Try("Saving the approval…", async () =>
+    {
+        d = await Guided.ApprovePlanAsync(d!.Id, d.Version);
+        info = UiText.Tr("Plan approved. Now choose where the result goes.");
+        view = GuidedStage.Publish; focus = null; preview = null; await LoadStageData();
+    });
+
+    async Task SaveDestination() => await Try("Saving the destination…", async () =>
+    {
+        var mode = Enum.Parse<WriteMode>(destMode);
+        d = await Guided.SetDestinationAsync(d!.Id, d.Version, destId, destSchema, destTable, mode, destKeys.ToList(), destIncremental, destWatermark, d.Design!.QualityRules);
+        dirty = false; flowCache = null;
+        if (!d.PlanApproved) { d = await Guided.ApprovePlanAsync(d.Id, d.Version); }
+        FillForms();
+        info = UiText.Tr("Destination saved. Read the summary below and approve it.");
+    });
+
+    async Task AddRule()
+    {
+        if (d?.Design is null || ruleColumn.Length == 0) return;
+        var kind = Enum.Parse<QualityRuleKind>(ruleKind);
+        d.Design.QualityRules.Add(new QualityRule { Name = $"{ruleColumn} {(kind == QualityRuleKind.NotNull ? "not empty" : kind == QualityRuleKind.Unique ? "unique" : "in range")}", Kind = kind, Columns = [ruleColumn], Min = kind == QualityRuleKind.Range && ruleMin.Length > 0 ? ruleMin : null, Max = kind == QualityRuleKind.Range && ruleMax.Length > 0 ? ruleMax : null, Severity = Enum.Parse<QualitySeverity>(ruleSeverity) });
+        ruleColumn = ""; ruleMin = ruleMax = ""; dirty = true;
+        await Task.CompletedTask;
+    }
+
+    async Task SaveWarehouseDestination() => await Try("Saving the destination and rebuilding the plan for it…", async () =>
+    {
+        var overrides = d!.Plan.Where(i => whTables.TryGetValue(i.Id, out var t) && t.Trim().Length > 0 && t.Trim() != i.Design.Target.Table)
+            .ToDictionary(i => i.Id, i => (whTables[i.Id].Trim(), i.Design.Target.WriteMode));
+        d = await Guided.SetWarehouseDestinationAsync(d.Id, d.Version, destId, destSchema, overrides);
+        whTables.Clear(); flowCache = null;
+        if (!d.PlanApproved) d = await Guided.ApprovePlanAsync(d.Id, d.Version);
+        info = UiText.Tr("Destination saved for every table. Read the summary below and approve it.");
+    });
+
+    async Task ConfirmDestination() => await Try("Saving the approval…", async () =>
+    {
+        d = await Guided.ConfirmDestinationAsync(d!.Id, d.Version);
+        info = UiText.Tr("Destination approved. Decide how often it refreshes.");
+        view = GuidedStage.Automate; focus = null;
+    });
+
+    async Task SaveSchedule() => await Try("Saving…", async () =>
+    {
+        d = await Guided.SetScheduleAsync(d!.Id, d.Version, refresh, refreshTime, refreshCron, nFail);
+        info = UiText.Tr("Refresh saved.");
+    });
+
+    async Task Build() => await Try("Creating the pipeline, deploying it and saving the schedule…", async () =>
+    {
+        d = await Guided.BuildAsync(d!.Id, d.Version);
+        info = UiText.Tr("The pipeline exists now. Run it to load the first data.");
+        view = GuidedStage.Monitor; focus = null;
+        await OnPipelineCreated.InvokeAsync();
+        await RefreshStatus();
+    });
+
+    async Task RunAll() => await Try("Starting the scenario…", async () =>
+    {
+        var (nd, _) = await Guided.RunAllAsync(d!.Id);
+        d = nd; info = UiText.Tr("Started. The pipelines run in order; this page refreshes.");
+        await RefreshStatus();
+    });
+
+    async Task Rollback() => await Try("Rolling back…", async () => { d = await Guided.RollbackAsync(d!.Id); await RefreshStatus(); info = d.Decisions.LastOrDefault(); });
+    async Task Restore(int version) => await Try("Restoring…", async () => { d = await Guided.RestoreAsync(d!.Id, version); await RefreshStatus(); info = d.Decisions.LastOrDefault(); });
+
+    async Task SaveNotifications() => await Try("Saving and checking the alerts…", async () =>
+    {
+        var choice = new PipelineNotifications { OnFailure = nFail, OnRecovery = nRecover, OnSuccess = nSuccess, NotifyOwner = nOwner, NotifyOperators = nOperators, Members = nMembers.ToList() };
+        var (nd, checks) = await Guided.SetNotificationsAsync(d!.Id, d.Version, choice);
+        d = nd; alertChecks = checks.Count > 0 ? checks.GroupBy(c => c.Summary).Select(g => g.First()).ToList() : [];
+        info = checks.Count == 0 ? UiText.Tr("Chosen. They are saved on the pipelines when they are created, and checked then.") : null;
+    });
+
+    async Task RunNow() => await Try("Starting the run…", async () =>
+    {
+        confirmRun = false;
+        var (nd, r) = await Guided.RunAsync(d!.Id);
+        d = nd;
+        info = r.Warning ?? UiText.Tr("Run started.");
+        await RefreshStatus();
+    });
+
+    async Task ApplyFix(RunFix f) => await Try("Applying the fix…", async () =>
+    {
+        var (nd, o) = await Guided.ApplyFixAsync(d!.Id, f.Id);
+        d = nd; info = o.Message;
+        await RefreshStatus();
+    });
+
+    async Task Discard(GuidedDraft x)
+    {
+        await Try("Discarding…", async () =>
+        {
+            await Guided.DiscardAsync(x.Id, x.Version);
+            if (d?.Id == x.Id) await Close(); else await LoadDrafts();
+        });
+    }
+
+    async Task RefreshStatus()
+    {
+        if (d?.PipelineId is null) return;
+        try { status = await Guided.StatusAsync(d.Id); } catch (AppException ex) { error = ex.Message; }
+        try { tips = (await Guided.TipsAsync(d.Id)).ToList(); } catch (AppException) { tips = []; }
+        try { versions = (await Guided.VersionsAsync(d.Id)).ToList(); } catch (AppException) { versions = []; }
+        var running = status?.LastRun is { Status: RunStatus.Queued or RunStatus.Running } || status?.Scenario?.LastStatus == ScenarioStatus.Running || status?.Items.Any(i => i.LastRun is { Status: RunStatus.Queued or RunStatus.Running }) == true;
+        if (running && timer is null)
+            timer = new Timer(async _ => { await InvokeAsync(async () => { await RefreshStatus(); StateHasChanged(); }); }, null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
+        else if (!running && timer is not null) { timer.Dispose(); timer = null; }
+    }
+
+    async Task ToggleAdvanced(ChangeEventArgs e)
+    {
+        advanced = e.Value is true;
+        try { await JS.InvokeVoidAsync("bide.pref", "guided-mode", advanced ? "advanced" : "guided"); } catch (Exception) { }
+    }
+
+    void Focus(object o) { focus = ReferenceEquals(focus, o) ? null : o; sourcePreview = null; }
+
+    /// <summary>Runs one action with the busy text; application errors show in place, a concurrency clash offers a reload.</summary>
+    async Task Try(string what, Func<Task> body)
+    {
+        if (busy) return;
+        busy = true; busyText = what; error = null; info = null; stale = false;
+        StateHasChanged();
+        try { await body(); }
+        catch (ConcurrencyException ex) { error = ex.Message; stale = true; }
+        catch (AppException ex) { error = ex.Message; }
+        catch (Exception ex) { error = ex.Message; }
+        finally { busy = false; Refocus(); StateHasChanged(); }
+    }
+
+    /// <summary>After the draft was reloaded from the server, the selected item is found again by identity (the old object is gone).</summary>
+    void Refocus()
+    {
+        if (d is null) { focus = null; return; }
+        focus = focus switch
+        {
+            StepDefinition st => CurDesign?.Steps.FirstOrDefault(x => x.Id == st.Id),
+            GuidedRelationship r => d.Relationships.FirstOrDefault(x => x.Id == r.Id),
+            GuidedSource src => d.Sources.FirstOrDefault(x => Same(x, src)),
+            GuidedFinding f => d.Findings.FirstOrDefault(x => x.Object == f.Object),
+            _ => focus,
+        };
+    }
+
+    // ---- helpers ---------------------------------------------------------------------------------------------------
+
+    static int Reached(GuidedDraft d) => d.EditingPipelineId is not null ? (d.SavedVersion is not null ? 5 : d.ScheduleConfirmed || d.DestinationConfirmed ? 4 : d.PlanApproved ? 3 : 2)
+        : d.PipelineId is not null ? 5 : d.ScheduleConfirmed || d.DestinationConfirmed ? 4 : d.PlanApproved ? 3 : d.Design is not null || d.Plan.Count > 0 ? 2 : d.Understood ? 1 : 0;
+    string StageDetail(GuidedStage s) => d is null ? "" : s switch
+    {
+        GuidedStage.Connect => d.Sources.Count == 0 ? UiText.Tr("choose data") : UiText.F("{0} object(s)", d.Sources.Count),
+        GuidedStage.Understand => d.Understood ? UiText.F("{0} relationship(s)", d.Relationships.Count(r => r.Status == "Accepted")) : UiText.Tr("profile"),
+        GuidedStage.Prepare => d.Plan.Count > 0 ? (d.PlanApproved ? UiText.Tr("approved") : UiText.F("{0} pipelines", d.Plan.Count)) : d.Design is null ? UiText.Tr("plan") : d.PlanApproved ? UiText.Tr("approved") : UiText.F("{0} step(s)", d.Design.Steps.Count),
+        GuidedStage.Publish => d.DestinationConfirmed ? UiText.Tr("approved") : d.Plan.Count > 0 ? UiText.F("{0} tables", d.Plan.Count) : d.Design?.Target.Table is { Length: > 0 } t ? t : UiText.Tr("destination"),
+        GuidedStage.Automate => d.ScheduleConfirmed ? RefreshLabel(d) : UiText.Tr("refresh"),
+        GuidedStage.Monitor => d.PipelineId is null ? UiText.Tr("after creation") : status?.LastRun is { } r ? UiText.Tr(r.Status.ToString()) : UiText.Tr("created"),
+        _ => "",
+    };
+    static string RefreshName(GuidedRefresh r) => r switch { GuidedRefresh.None => "Only when I run it", GuidedRefresh.Nightly => "Every night", GuidedRefresh.Weekly => "Every week (Monday)", GuidedRefresh.Hourly => "Every hour", _ => "Custom" };
+    string RefreshLabel(GuidedDraft x) => x.Refresh switch
+    {
+        GuidedRefresh.None => UiText.Tr("Only when someone runs it"),
+        GuidedRefresh.Nightly => UiText.F("Every night at {0}", x.RefreshTime),
+        GuidedRefresh.Weekly => UiText.F("Every Monday at {0}", x.RefreshTime),
+        GuidedRefresh.Hourly => UiText.Tr("Every hour"),
+        _ => x.RefreshCron.Length > 0 ? DataEngineering.Domain.Scheduling.Cron.Describe(x.RefreshCron) : UiText.Tr("Custom"),
+    };
+    ConnectionView? Dest => destinations.FirstOrDefault(c => c.Id == destId);
+    static bool Same(GuidedSource a, GuidedSource b) => a.ConnectionId == b.ConnectionId && a.ObjectPath.Equals(b.ObjectPath, StringComparison.OrdinalIgnoreCase);
+    static bool IsFile(string p) => System.IO.Path.HasExtension(p) && !p.Contains('[');
+    static string Stem(string p) => GuidedPlanner.Stem(p);
+    bool CatalogMatch(GuidedCatalogEntry c) => catalogFilter.Trim().Length == 0 || c.Source.Name.Contains(catalogFilter.Trim(), StringComparison.OrdinalIgnoreCase) || c.Source.ConnectionName.Contains(catalogFilter.Trim(), StringComparison.OrdinalIgnoreCase);
+    static string Tone(RunStatus s) => s switch { RunStatus.Succeeded => "ok", RunStatus.Failed or RunStatus.Cancelled => "bad", RunStatus.Running or RunStatus.Queued => "warn", _ => "muted" };
+    string Evidence(GuidedRelationship r) => r.Coverage is { } c ? UiText.F("{0} of sampled rows matched · {1} without a match · {2}", c.ToString("P0"), r.Orphans?.ToString("N0") ?? "0", UiText.Tr(r.ToUnique ? "one row each" : "repeated keys")) : UiText.Tr("not measured");
+    static string? BringAlias(StepDefinition s, string name) => s.BringColumns.Any(b => b.OutputName.Equals(name, StringComparison.OrdinalIgnoreCase)) ? $"{GuidedPlanner.Stem(s.Other.ObjectPath)}_{name}" : null;
+
+    FlowResult Flow(PipelineDefinition def)
+    {
+        if (flowCache is not null && ReferenceEquals(flowFor, def) && !dirty) return flowCache;
+        try { flowCache = PipelineAppService.AnalyzeFlow(def); }
+        catch (Exception ex) { flowCache = new FlowResult([], [], [ex.Message]); }
+        flowFor = def;
+        return flowCache;
+    }
+    List<string> ColumnsBefore(int stepIndex)
+    {
+        if (CurDesign is not { } cur) return [];
+        var f = Flow(cur);
+        if (stepIndex <= 0 || f.Steps.Count == 0) return cur.Columns.Where(c => c.Include).Select(c => c.TargetName).ToList();
+        return f.Steps[Math.Min(stepIndex - 1, f.Steps.Count - 1)].Output.Select(c => c.Name).ToList();
+    }
+    List<string> NumericBefore(int stepIndex)
+    {
+        if (CurDesign is not { } cur) return [];
+        var f = Flow(cur);
+        IEnumerable<FlowColumn> cols = stepIndex <= 0 || f.Steps.Count == 0 ? cur.Columns.Where(c => c.Include).Select(c => new FlowColumn(c.TargetName, c.TargetType, c.Nullable, [], [])) : f.Steps[Math.Min(stepIndex - 1, f.Steps.Count - 1)].Output;
+        return cols.Where(c => c.Type.Type is CanonicalType.Decimal or CanonicalType.Double or CanonicalType.Int32 or CanonicalType.Int64).Select(c => c.Name).ToList();
+    }
+    List<string> ColumnsAfter(int stepIndex) { if (CurDesign is not { } cur || stepIndex < 0) return []; var f = Flow(cur); return f.Steps.Count > stepIndex ? f.Steps[stepIndex].Output.Select(c => c.Name).ToList() : f.Final.Select(c => c.Name).ToList(); }
+    IReadOnlyList<string>? flowErrorsFor(int stepIndex) { if (CurDesign is not { } cur || stepIndex < 0) return null; var f = Flow(cur); return f.Steps.Count > stepIndex ? f.Steps[stepIndex].Errors : null; }
+
+    RenderFragment PreviewTable(OutputPreview p, string label) => __builder =>
+    {
+        <div class="gw-preview">
+            <div class="panel-head"><h4>@label <small class="muted">· @UiText.F("{0} row(s) shown from {1} read", p.Rows.Count, p.SourceRowsRead)</small></h4><button type="button" class="btn small ghost" @onclick="@(() => preview = null)"><Icon Name="x" Size="12" /></button></div>
+            @if (p.Rejections.Count > 0) { <p class="small text-bad">@UiText.F("{0} row(s) rejected, e.g. {1}", p.Rejections.Count, p.Rejections[0])</p> }
+            @if (p.Quality is { Count: > 0 } q) { <p class="small">@foreach (var r in q) { <span class="pill @(r.Passed ? "ok" : "bad")">@r.Name: @(r.Passed ? UiText.Tr("passed") : UiText.F("{0} failed", r.Failed))</span> }</p> }
+            <div class="table-scroll"><table class="data compact"><thead><tr>@foreach (var c in p.Columns) { <th>@c.Name<small>@c.Type.Type</small></th> }</tr></thead>
+                <tbody>@foreach (var row in p.Rows.Take(50)) { <tr>@foreach (var v in row) { <td>@Cell(v)</td> }</tr> }</tbody></table></div>
+        </div>
+    };
+    RenderFragment SourceTable(PreviewResult p) => __builder =>
+    {
+        <div class="table-scroll gw-preview"><table class="data compact"><thead><tr>@foreach (var c in p.Columns) { <th>@c.Name</th> }</tr></thead>
+            <tbody>@foreach (var row in p.Rows.Take(15)) { <tr>@foreach (var v in row) { <td>@Cell(v)</td> }</tr> }</tbody></table></div>
+    };
+    static string Cell(object? v) => v switch { null => "", DateTime dt => dt.ToString("yyyy-MM-dd HH:mm"), DateTimeOffset dto => dto.ToString("yyyy-MM-dd HH:mm"), decimal m => m.ToString("0.##"), double x => x.ToString("0.##"), _ => v.ToString() ?? "" };
+
+    public void Dispose() { timer?.Dispose(); }
+    static string StatePill(string state) => state switch { "Delivery verified" => "ok", "Connection verified" => "ok", "Failed" => "bad", _ => "warn" };
+}

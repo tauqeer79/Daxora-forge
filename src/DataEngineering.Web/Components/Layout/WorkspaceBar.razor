@@ -1,0 +1,63 @@
+@implements IDisposable
+@using DataEngineering.Application.Platform
+@inject NavigationManager Nav
+@inject ProjectService Projects
+@* The tabs of the current workspace, under the top bar: group labels, the everyday pages as tabs, and the specialised
+   ones one level deeper under "Advanced tools". Pages outside the map (projects list, account, the project page with its
+   own tabs) show no bar. *@
+@if (ws is not null && !hidden)
+{
+    <nav class="ws-bar" aria-label="@UiText.Tr("Workspace")">
+        <span class="ws-name" title="@UiText.Tr(ws.Blurb)"><Icon Name="@ws.Icon" Size="15" /> @UiText.Tr(ws.Label)</span>
+        <div class="ws-tabs">
+            @foreach (var g in ws.Groups)
+            {
+                var items = g.Items.Where(i => Workspaces.Visible(i, role) && !i.Advanced && (!dashboardOnly || i.Href is "/dashboards" or "/charts")).ToList();
+                if (items.Count == 0) { continue; }
+                <span class="ws-group">
+                    @if (ws.Groups.Length > 1 && !(items.Count == 1 && items[0].Label == g.Label)) { <small>@UiText.Tr(g.Label)</small> }
+                    @foreach (var i in items)
+                    {
+                        <a class="ws-tab @(Workspace.Matches(Path, i.Href) ? "on" : "")" href="@i.Href" title="@UiText.Tr(i.Hint ?? i.Label)">@UiText.Tr(i.Label)</a>
+                    }
+                </span>
+            }
+            @{ var advanced = ws.Items.Where(i => i.Advanced && Workspaces.Visible(i, role) && !dashboardOnly).ToList(); }
+            @if (advanced.Count > 0)
+            {
+                <details class="ws-more">
+                    <summary class="ws-tab @(advanced.Any(i => Workspace.Matches(Path, i.Href)) ? "on" : "")"><Icon Name="boxes" Size="13" /> @UiText.Tr("Advanced tools") <Icon Name="chevron" Size="12" Class="caret" /></summary>
+                    <ul>
+                        @foreach (var i in advanced) { <li><a href="@i.Href" class="@(Workspace.Matches(Path, i.Href) ? "on" : "")"><Icon Name="@i.Icon" Size="14" /> <span>@UiText.Tr(i.Label)</span><small>@UiText.Tr(i.Hint ?? "")</small></a></li> }
+                    </ul>
+                </details>
+            }
+        </div>
+    </nav>
+}
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    AppRole? role;
+    bool dashboardOnly, hidden;
+    Workspace? ws;
+    string Path => "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null) role = (await AuthState).User.Role();
+        try { var scope = await Projects.ScopeAsync(); dashboardOnly = scope.Focus is { } f && scope.RoleIn(f) == ProjectRole.DashboardOnly; } catch (Exception) { }
+        Place();
+        Nav.LocationChanged += OnLocation;
+    }
+
+    void Place()
+    {
+        ws = Workspaces.Find(Path);
+        // The project page carries its own tabs; the admin bar is only for administrators (the pages refuse everyone else anyway).
+        hidden = ws is null || ws.Key == Workspaces.OverviewKey || (ws.Key == Workspaces.AdminKey && role != AppRole.Administrator) || (dashboardOnly && ws.Key != Workspaces.InsightsKey);
+    }
+
+    void OnLocation(object? s, LocationChangedEventArgs e) => InvokeAsync(() => { Place(); StateHasChanged(); });
+    public void Dispose() => Nav.LocationChanged -= OnLocation;
+}

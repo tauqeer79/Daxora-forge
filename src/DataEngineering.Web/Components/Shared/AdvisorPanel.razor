@@ -1,0 +1,72 @@
+@* Advice for a saved pipeline: each item names its evidence and a typed change that can be checked on sample rows, then saved as a new version. *@
+@using DataEngineering.Application
+@using DataEngineering.Application.Pipelines
+@inject PipelineAdvisor Advisor
+<details class="panel fold" id="advisor" open="@(advice is not null)">
+    <summary><h2><Icon Name="sparkles" Size="18" Class="h-ico" /> @UiText.Tr("Advisor")</h2>
+        <span class="fold-sum">@(advice is null ? UiText.Tr("changes that make this pipeline cheaper without changing its result") : UiText.F("{0} suggestion(s)", advice.Count))</span></summary>
+    <p class="small muted">@UiText.Tr("Works from this design, its last measured run and the source's statistics; no data is sent to an AI model. It checks the saved design, so save your edits first. Applying saves a new version: it goes live at once only in Development, and any version can be restored.")</p>
+    <div class="inline-form"><button class="btn small" disabled="@busy" @onclick="Check">@(advice is null ? UiText.Tr("Check this pipeline") : UiText.Tr("Check again"))</button></div>
+    @if (message is not null) { <p class="small @(error ? "bad-text" : "ok-text")">@message</p> }
+    @if (advice is { Count: 0 }) { <p class="small">@UiText.Tr("Nothing to suggest: no step can move earlier, every column read is used, and no step repeats another.")</p> }
+    @if (advice is { Count: > 0 })
+    {
+        <div class="advice-list">
+            @foreach (var a in advice)
+            {
+                <div class="advice">
+                    <b>@a.Title</b>
+                    <div class="small"><span class="muted">@UiText.Tr("Evidence:")</span> @a.Evidence</div>
+                    <div class="small"><span class="muted">@UiText.Tr("Impact:")</span> @a.Impact</div>
+                    <div class="small"><span class="muted">@UiText.Tr("Change:")</span> @a.Change</div>
+                    @if (checks.TryGetValue(a.Id, out var c))
+                    {
+                        <div class="small @(c.Identical ? "ok-text" : "bad-text")">@(c.Identical
+                            ? UiText.F("✓ Same output on {0} sample rows ({1} rows out, before and after).", c.SourceRows.ToString("N0"), c.AfterRows.ToString("N0"))
+                            : UiText.F("✕ The output differs on {0} sample rows: {1}", c.SourceRows.ToString("N0"), PipelineAdvisor.Describe(c)))</div>
+                    }
+                    @if (!a.Comparable) { <div class="small muted">@(a.Kind == AdviceKind.Incremental ? UiText.Tr("Not checked on sample rows: it changes which rows each run reads.") : UiText.Tr("Not checked on sample rows: the database runs it."))</div> }
+                    @if (CanEdit)
+                    {
+                        <div class="inline-form">
+                            @if (a.Comparable) { <button class="btn small ghost" disabled="@busy" @onclick="() => Preview(a)">@UiText.Tr("Check on sample rows")</button> }
+                            @if (confirm == a.Id)
+                            {
+                                <button class="btn small" disabled="@busy" @onclick="() => Apply(a)">@UiText.Tr("Confirm: save as a new version")</button>
+                                <button class="btn small ghost" @onclick="() => confirm = null">@UiText.Tr("Cancel")</button>
+                            }
+                            else { <button class="btn small" disabled="@busy" @onclick="() => confirm = a.Id">@UiText.Tr("Apply")</button> }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</details>
+@code {
+    [Parameter, EditorRequired] public Guid PipelineId { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    IReadOnlyList<Advice>? advice;
+    readonly Dictionary<string, DesignComparison> checks = [];
+    string? message, confirm;
+    bool error, busy;
+
+    async Task Do(Func<Task> action)
+    {
+        busy = true; message = null;
+        try { await action(); }
+        catch (AppException ex) { message = ex.Message; error = true; }
+        finally { busy = false; }
+    }
+    Task Check() => Do(async () => { advice = await Advisor.AdviseAsync(PipelineId); checks.Clear(); });
+    Task Preview(Advice a) => Do(async () => checks[a.Id] = await Advisor.PreviewAsync(PipelineId, a.Id));
+    Task Apply(Advice a) => Do(async () =>
+    {
+        confirm = null;
+        var r = await Advisor.ApplyAsync(PipelineId, a.Id);
+        advice = await Advisor.AdviseAsync(PipelineId); checks.Clear();
+        message = r.Message; error = false;
+        await OnChanged.InvokeAsync();
+    });
+}

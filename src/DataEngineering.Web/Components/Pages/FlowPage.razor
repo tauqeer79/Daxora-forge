@@ -1,0 +1,601 @@
+@page "/flow"
+@inherits AppPage
+@implements IAsyncDisposable
+@using System.Globalization
+@using DataEngineering.Application.Governance
+@using DataEngineering.Application.Pipelines
+@inject FlowViewService View
+@inject FlowGraphService FlowSvc
+@inject FlowExplainer Explainer
+@inject RunAppService Runs
+@inject NavigationManager Nav
+@inject DisplayClock Clock
+@inject ScenarioAppService ScenarioSvc
+@inject ConnectionAppService ConnSvc
+@inject CopilotContext CopilotCtx
+@inject IJSRuntime JS
+
+<PageTitle>@UiText.Tr("Flow") · Daxora ETL</PageTitle>
+@if (!present)
+{
+    <PageHeader Title="@UiText.Tr("Flow")" Subtitle="@UiText.Tr("Sources, transformations, datasets and published outputs, with the status of the latest runs.")">
+        <button class="btn" disabled="@Busy" @onclick="Load">↻ @UiText.Tr("Refresh")</button>
+    </PageHeader>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+}
+@if (screen is null && !Ready) { <Loading /> }
+@if (screen is not null)
+{
+    var s = screen;
+    var nodes = s.Shown.Nodes.ToDictionary(n => n.Id);
+    var lineage = Lineage();
+        <div class="fx @(present ? "fx-present" : "")" id="fx" data-testid="flow" data-present="@(present ? "1" : "0")">
+        <div class="fx-bar" role="toolbar" aria-label="@UiText.Tr("Flow tools")">
+            <input type="search" class="fx-search" placeholder="@UiText.Tr("Find a table or pipeline")" aria-label="@UiText.Tr("Find a table or pipeline")" @bind="search" @bind:event="oninput" @bind:after="SearchChanged" @onkeydown="SearchKey" />
+            <span class="grp" role="group" aria-label="@UiText.Tr("Zoom")">
+                <button type="button" aria-label="@UiText.Tr("Zoom in")" title="@UiText.Tr("Zoom in")" data-testid="zoom-in" @onclick="@(() => Zoom(1.25))">+</button>
+                <button type="button" aria-label="@UiText.Tr("Zoom out")" title="@UiText.Tr("Zoom out")" data-testid="zoom-out" @onclick="@(() => Zoom(0.8))">−</button>
+                <button type="button" aria-label="@UiText.Tr("Fit to screen")" title="@UiText.Tr("Fit to screen")" data-testid="fit" @onclick="Fit">⤢</button>
+            </span>
+            @if (!present)
+            {
+                <button type="button" class="btn @(arrange ? "on" : "")" aria-pressed="@(arrange ? "true" : "false")" title="@UiText.Tr("Drag boxes to arrange them; your layout is saved for you only and never changes how pipelines run.")" data-testid="arrange" @onclick="ToggleArrange">✥ @UiText.Tr("Arrange")</button>
+                <button type="button" class="btn" title="@UiText.Tr("Go back to the automatic layout and expand every group")" data-testid="reset-layout" @onclick="ResetLayout">↺ @UiText.Tr("Reset layout")</button>
+                @if (s.Groups.Count > 0)
+                {
+                    var allCollapsed = s.Groups.All(g => g.Collapsed);
+                    <button type="button" class="btn" data-testid="toggle-groups" @onclick="() => SetAllGroups(!allCollapsed)">@(allCollapsed ? UiText.Tr("Expand groups") : UiText.Tr("Collapse groups"))</button>
+                }
+            }
+            @if (!present && s.Full.Nodes.Count > 0)
+            {
+                <select aria-label="@UiText.Tr("Connection")" @bind="connFilter" @bind:after="Reload">
+                    <option value="">@UiText.Tr("All connections")</option>
+                    @foreach (var c in connNames.OrderBy(x => x.Value)) { <option value="@c.Key">@c.Value</option> }
+                </select>
+                <select aria-label="@UiText.Tr("Scenario")" @bind="scenarioFilter" @bind:after="Reload">
+                    <option value="">@UiText.Tr("All scenarios")</option>
+                    @foreach (var sc in scenarios.OrderBy(x => x.Name)) { <option value="@sc.Id">@sc.Name</option> }
+                </select>
+                <label class="check"><input type="checkbox" @bind="focusSelected" @bind:after="Reload" disabled="@(selectedId is null)" /> @UiText.Tr("Linked to the selected box only")</label>
+            }
+            <button type="button" class="btn @(panelOpen ? "on" : "")" aria-pressed="@(panelOpen ? "true" : "false")" data-testid="toggle-details" @onclick="TogglePanel">▤ @UiText.Tr("Details")</button>
+            @if (!present)
+            {
+                <button type="button" class="btn" data-testid="ask-flow" @onclick='() => CopilotCtx.Open("Explain this flow", true)'>✦ @UiText.Tr("Explain")</button>
+                <button type="button" class="btn primary" data-testid="present" @onclick="() => SetPresentation(true)">⛶ @UiText.Tr("Present")</button>
+            }
+            else
+            {
+                <button type="button" class="btn fx-exit push" data-testid="exit-present" @onclick="() => SetPresentation(false)">✕ @UiText.Tr("Exit presentation mode")</button>
+            }
+            <span class="fx-live" role="status" data-testid="live">
+                @if (active > 0) { <b>● @UiText.F("{0} active", active)</b> <span>· @UiText.Tr("updating every 3 seconds")</span> }
+                else { <span>@UiText.F("Idle · checked {0}", Clock.Format(lastChecked, "HH:mm:ss"))</span> }
+            </span>
+        </div>
+        <div class="fx-main">
+            <div class="fx-stage @(arrange ? "arrange" : "")" tabindex="0" aria-label="@UiText.Tr("Flow canvas. Arrow keys move between connected boxes, Enter selects, O opens, plus and minus zoom, 0 fits the screen, P toggles presentation mode.")">
+                <svg class="fx-svg" role="group" aria-label="@UiText.Tr("Data flow")" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <marker id="fx-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fx-arrow-fill" /></marker>
+                    </defs>
+                    <g id="fx-vp">
+                        <g class="fx-groups">
+                            @foreach (var gr in GroupRects())
+                            {
+                                <g>
+                                    <rect class="fx-group" x="@F(gr.X)" y="@F(gr.Y)" width="@F(gr.W)" height="@F(gr.H)" rx="14" />
+                                    <text class="fx-glabel" x="@F(gr.X + 12)" y="@F(gr.Y + 17)">@gr.Name</text>
+                                    <g class="fx-toggle" role="button" tabindex="0" aria-label="@UiText.F("Collapse group {0}", gr.Name)" data-testid="collapse-group" transform="@($"translate({F(gr.X + gr.W - 30)},{F(gr.Y + 5)})")" @onclick="() => SetGroup(gr.Id, true)" @onkeydown="(e) => GroupKey(e, gr.Id)">
+                                        <rect width="24" height="20" rx="6" /><text x="12" y="10">−</text>
+                                    </g>
+                                </g>
+                            }
+                        </g>
+                        <g class="fx-edges">
+                            @foreach (var r in s.Drawing.Routes)
+                            {
+                                var on = selectedId is not null && lineage.Contains(r.From) && lineage.Contains(r.To);
+                                <path class="fx-edge k-@r.Kind @(on ? "hl" : selectedId is not null ? "dim" : "")" d="@r.Path" marker-end="url(#fx-arr)" data-from="@r.From" data-to="@r.To"><title>@EdgeTitle(r, nodes)</title></path>
+                            }
+                        </g>
+                        <g class="fx-nodes">
+                            @foreach (var b in s.Drawing.Boxes)
+                            {
+                                var n = nodes[b.Id];
+                                var sc = b.W / 196.0;
+                                var dim = (lineage.Count > 0 && !lineage.Contains(n.Id)) || (matches.Count > 0 && !matches.Contains(n.Id));
+                                var isHit = matches.Count > 0 && matches.Contains(n.Id);
+                                <g class="fx-node role-@n.Role @StateClass(n) @(selectedId == n.Id ? "sel" : "") @(dim ? "dim" : "") @(isHit ? "hit" : "")" @key="@(n.Id + "|" + layoutVersion)"
+                                   data-id="@n.Id" data-x="@F(b.X)" data-y="@F(b.Y)" data-w="@F(b.W)" data-h="@F(b.H)" data-in="@Neighbours(n.Id, true)" data-out="@Neighbours(n.Id, false)"
+                                   data-status="@n.Status" data-role="@n.Role" transform="@($"translate({F(b.X)},{F(b.Y)})")" tabindex="0" role="button" aria-pressed="@(selectedId == n.Id ? "true" : "false")"
+                                   aria-label="@NodeLabel(n)">
+                                    <title>@NodeLabel(n)</title>
+                                    <g transform="@($"scale({F(sc)})")">
+                                        <rect class="pad" x="-8" y="-8" width="212" height="78" />
+                                        <rect class="halo" x="-3" y="-3" width="202" height="68" rx="@(n.Role == FlowRole.Transform ? 31 : 13)" />
+                                        @if (n.Role == FlowRole.Group) { <rect class="stack" x="6" y="-5" width="190" height="62" rx="12" /> }
+                                        <rect class="card" x="0" y="0" width="196" height="62" rx="@(n.Role == FlowRole.Transform ? 29 : 11)" />
+                                        @if (n.Role != FlowRole.Transform) { <rect class="stripe" x="0" y="8" width="5" height="46" rx="2.5" /> }
+                                        <g class="ico" transform="translate(@(n.Role == FlowRole.Transform ? 16 : 14),11) scale(.9)">@((MarkupString)IconPath(n))</g>
+                                        <text class="fx-title" x="@(n.Role == FlowRole.Transform ? 44 : 42)" y="23">@Trunc(n.Label, 19)</text>
+                                        <text class="fx-sub" x="@(n.Role == FlowRole.Transform ? 44 : 42)" y="38">@Trunc(RoleText(n), 27)</text>
+                                        <circle class="fx-dot" cx="@(n.Role == FlowRole.Transform ? 51 : 49)" cy="50" r="7" />
+                                        <text class="fx-glyph" x="@(n.Role == FlowRole.Transform ? 51 : 49)" y="50.5">@Glyph(n)</text>
+                                        <text class="fx-st" x="@(n.Role == FlowRole.Transform ? 63 : 61)" y="54">@Trunc(StatusText(n), 24)</text>
+                                    </g>
+                                </g>
+                            }
+                        </g>
+                    </g>
+                </svg>
+                @if (s.Shown.Nodes.Count == 0)
+                {
+                    <div class="fx-empty"><EmptyState Icon="flow" Title="@UiText.Tr("Nothing to draw yet")" Text="@UiText.Tr("Create a pipeline (or use Quick load) and it appears here with its sources and tables.")">
+                        <a class="btn primary" href="/quick-load">@UiText.Tr("Quick load")</a> <a class="btn" href="/pipelines/new">@UiText.Tr("New pipeline")</a>
+                    </EmptyState></div>
+                }
+                <div class="fx-counts small muted" data-testid="counts">@UiText.F("{0} of {1} boxes", s.Shown.Nodes.Count, s.Full.Nodes.Count) · @UiText.F("{0} sources · {1} pipelines · {2} outputs", s.Full.Nodes.Count(n => n.Role == FlowRole.Source), s.Full.Nodes.Count(n => n.Kind == FlowNodeKind.Pipeline), s.Full.Nodes.Count(n => n.Role == FlowRole.Output))@if (selectedId is null && s.Shown.Nodes.Count > 0) { <span> · @UiText.Tr("Select a box for details")</span> }</div>
+                <div class="fx-legend" aria-hidden="true">
+                    <span><i></i>@UiText.Tr("Source")</span><span><i class="tr"></i>@UiText.Tr("Transformation")</span><span><i class="ds"></i>@UiText.Tr("Dataset")</span><span><i class="out"></i>@UiText.Tr("Published output")</span>
+                    <span><s style="background:var(--fx-ok)"></s>@UiText.Tr("Succeeded")</span><span><s style="background:var(--fx-run)"></s>@UiText.Tr("Running / queued / waiting")</span><span><s style="background:var(--fx-bad)"></s>@UiText.Tr("Failed")</span><span><s style="background:var(--fx-idle)"></s>@UiText.Tr("Not run / skipped")</span>
+                </div>
+            </div>
+            @if (panelOpen)
+            {
+                <aside class="fx-panel" data-testid="panel" aria-label="@UiText.Tr("Details")">
+                    @if (detail is null)
+                    {
+                        <h2>@UiText.Tr("Select a box")</h2>
+                        <p class="fx-note">@UiText.Tr("Select a source, a transformation or an output to see where it comes from, what it does and how its latest run went.")</p>
+                        <p class="fx-note">@UiText.F("{0} of {1} pipelines are failing.", s.Full.Nodes.Count(n => n.Kind == FlowNodeKind.Pipeline && n.Status == "Failed"), s.Full.Nodes.Count(n => n.Kind == FlowNodeKind.Pipeline))</p>
+                    }
+                    else
+                    {
+                        var d = detail;
+                        <h2 data-testid="panel-title">@d.Title</h2>
+                        <p><span class="fx-chip">@RoleName(d.Role)</span> <span class="fx-chip @ChipClass(d.Status)">@StatusWord(d.Status, d.Role)</span></p>
+                        @if (d.Why is { } why)
+                        {
+                            <div class="fx-problem" data-testid="problem"><b>@UiText.Tr("Why it failed")</b><p>@Say(why.Head)</p>@foreach (var pt in why.Points) { <p>@Say(pt)</p> }</div>
+                        }
+                        @if (d.Facts.Count > 0) { <h4>@UiText.Tr("About")</h4><dl>@foreach (var f in d.Facts) { <dt>@UiText.Tr(f.Label)</dt><dd>@UiText.Server(f.Value)</dd> }</dl> }
+                        @if (d.Inputs.Count > 0) { <h4>@UiText.Tr(d.Role == FlowRole.Transform ? "Input datasets" : "Comes from")</h4><ul>@foreach (var i in d.Inputs) { var iid = i.Id; <li><a href="" @onclick="() => SelectById(iid)" @onclick:preventDefault>@i.Label</a> <span class="muted small">@UiText.Server(i.Kind)</span></li> }</ul> }
+                        @if (d.Operations.Count > 0) { <h4>@UiText.Tr("Key operations")</h4><ul>@foreach (var o in d.Operations.Take(12)) { <li>@o</li> }@if (d.Operations.Count > 12) { <li class="muted">@UiText.F("…and {0} more", d.Operations.Count - 12)</li> }</ul> }
+                        @if (d.Columns.Count > 0)
+                        {
+                            <h4>@UiText.Tr(d.Role == FlowRole.Transform ? "Output schema" : "Columns") (@d.Columns.Count)</h4>
+                            <table><tbody>@foreach (var c in d.Columns.Take(24)) { <tr><td>@c.Name</td><td class="muted">@c.Type</td><td class="muted">@UiText.Server(c.Note)</td></tr> }</tbody></table>
+                            @if (d.Columns.Count > 24) { <p class="fx-note">@UiText.F("…and {0} more columns", d.Columns.Count - 24)</p> }
+                        }
+                        @if (d.Quality.Count > 0) { <h4>@UiText.Tr("Data quality")</h4><ul data-testid="quality">@foreach (var q in d.Quality) { <li>@Say(q)</li> }</ul> }
+                        @if (d.Outputs.Count > 0) { <h4>@UiText.Tr(d.Role == FlowRole.Output ? "Downstream dependencies" : "Used by")</h4><ul>@foreach (var o in d.Outputs) { var oid = o.Id; <li><a href="" @onclick="() => SelectById(oid)" @onclick:preventDefault>@o.Label</a></li> }</ul> }
+                        @foreach (var note in d.Notes) { <p class="fx-note">@Say(note)</p> }
+                        @if (preview is { } pv)
+                        {
+                            <h4>@UiText.Tr("Data preview")</h4>
+                            <table data-testid="preview"><thead><tr>@foreach (var c in pv.Columns) { <th>@c</th> }</tr></thead>
+                                <tbody>@foreach (var row in pv.Rows) { <tr>@foreach (var cell in row) { <td>@cell</td> }</tr> }</tbody></table>
+                            @if (pv.Masked.Count > 0) { <p class="fx-note">@UiText.F("Masked sensitive columns: {0}", string.Join(", ", pv.Masked))</p> }
+                        }
+                        <div class="fx-actions">
+                            @if (selectedNode is { } sn)
+                            {
+                                if (sn.Kind == FlowNodeKind.Pipeline && sn.PipelineId is { } pid)
+                                {
+                                    <a class="btn small primary" data-testid="open-advanced" href="/pipelines/@pid">@UiText.Tr(s.Caps.CanEdit ? "Edit and preview (Advanced mode)" : "View pipeline")</a>
+                                    @if (sn.DraftId is { } did && sn.ProjectId is { } prj && s.Caps.CanEdit)
+                                    {
+                                        <a class="btn small" data-testid="open-guided" href="/projects/@prj?draft=@did">@UiText.Tr("Open in Guided Workspace")</a>
+                                    }
+                                    @if (s.Caps.CanRun)
+                                    {
+                                        <button class="btn small" disabled="@Busy" data-testid="run-now" @onclick="() => RunNow(sn)">▶ @UiText.Tr("Run now")</button>
+                                        var down = FlowGraphService.Downstream(s.Full, pid).Count;
+                                        <button class="btn small" disabled="@Busy" data-testid="rebuild" title="@UiText.Tr("This pipeline and every pipeline downstream, in order")" @onclick="() => Rebuild(sn)">⟳ @UiText.F("Rebuild downstream ({0})", down)</button>
+                                    }
+                                    @if (sn.LastRunId is { } rid) { <a class="btn small ghost" href="/runs/@rid">@UiText.Tr("Last run")</a> }
+                                }
+                                else if (sn.Kind == FlowNodeKind.Group && sn.GroupId is { } gid)
+                                {
+                                    <button class="btn small primary" data-testid="expand-group" @onclick="() => SetGroup(gid, false)">@UiText.Tr("Expand group")</button>
+                                }
+                                else if (sn.ConnectionId is not null)
+                                {
+                                    @if (s.Caps.CanPreview) { <button class="btn small primary" disabled="@Busy" data-testid="load-preview" @onclick="() => LoadPreview(sn)">@UiText.Tr("Preview rows")</button> }
+                                    <a class="btn small" href="@($"/impact?conn={sn.ConnectionId}&path={Uri.EscapeDataString(sn.ObjectPath ?? "")}")">@UiText.Tr("Impact analysis")</a>
+                                    <a class="btn small ghost" href="@($"/catalog/item?conn={sn.ConnectionId}&path={Uri.EscapeDataString(sn.ObjectPath ?? "")}")">@UiText.Tr("Catalog and profiling")</a>
+                                    <a class="btn small ghost" href="@($"/charts?conn={sn.ConnectionId}&path={Uri.EscapeDataString(sn.ObjectPath ?? "")}")">@UiText.Tr("Chart it")</a>
+                                }
+                                @if (!present)
+                                {
+                                    <button class="btn small ghost" @onclick='() => CopilotCtx.Open(sn.Kind == FlowNodeKind.Pipeline && sn.Status == "Failed" ? "Why did this step fail?" : "Explain this", true)'>✦ @UiText.Tr(sn.Kind == FlowNodeKind.Pipeline && sn.Status == "Failed" ? "Why did this step fail?" : "Explain this box")</button>
+                                }
+                            }
+                        </div>
+                    }
+                </aside>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    FlowScreen? screen;
+    string? selectedId;
+    FlowDetail? detail;
+    (IReadOnlyList<string> Columns, IReadOnlyList<object?[]> Rows, IReadOnlyList<string> Masked)? preview;
+    bool present, arrange, panelOpen, jsReady, needFit;
+    string? revealId;
+    int layoutVersion, active;
+    DateTimeOffset lastChecked = DateTimeOffset.UtcNow;
+    string search = "", connFilter = "", scenarioFilter = "";
+    bool focusSelected;
+    HashSet<string> matches = [];
+    int matchIndex = -1;
+    List<Scenario> scenarios = [];
+    Dictionary<string, string> connNames = [];
+    DotNetObjectReference<FlowPage>? self;
+    CancellationTokenSource? cts;
+    const string Root = "fx";
+
+    FlowNode? selectedNode => screen is null || selectedId is null ? null : screen.Shown.Nodes.FirstOrDefault(n => n.Id == selectedId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Load();
+        cts = new CancellationTokenSource();
+        _ = PollAsync(cts.Token);
+    }
+
+    // ---------------------------------------------------------------- data
+
+    Func<FlowGraph, ISet<string>?>? Filter() => connFilter.Length == 0 && scenarioFilter.Length == 0 && !(focusSelected && selectedId is not null) ? null : g =>
+    {
+        var keep = g.Nodes.Select(n => n.Id).ToHashSet();
+        if (connFilter.Length > 0) keep.IntersectWith(LineageOf(g, g.Nodes.Where(n => n.ConnectionId?.ToString() == connFilter).Select(n => n.Id)));
+        if (scenarioFilter.Length > 0 && scenarios.FirstOrDefault(x => x.Id.ToString() == scenarioFilter) is { } sc)
+        {
+            var ids = sc.Steps.Select(st => st.PipelineId).ToHashSet();
+            var pipes = g.Nodes.Where(n => n.PipelineId is { } pid && ids.Contains(pid)).Select(n => n.Id).ToHashSet();
+            var near = g.Edges.Where(e => pipes.Contains(e.From) || pipes.Contains(e.To)).SelectMany(e => new[] { e.From, e.To });
+            keep.IntersectWith(pipes.Concat(near).ToHashSet());
+        }
+        if (focusSelected && selectedId is not null) keep.IntersectWith(LineageOf(g, [selectedId]));
+        return keep;
+    };
+
+    /// <summary>Everything upstream and downstream of the start boxes (the full lineage), so a filter never cuts a chain in half.</summary>
+    static HashSet<string> LineageOf(FlowGraph g, IEnumerable<string> start)
+    {
+        var keep = new HashSet<string>(start);
+        foreach (var down in new[] { true, false })
+        {
+            var queue = new Queue<string>(keep);
+            var seen = new HashSet<string>(keep);
+            while (queue.Count > 0)
+            {
+                var at = queue.Dequeue();
+                foreach (var e in g.Edges.Where(e => down ? e.From == at : e.To == at))
+                {
+                    var next = down ? e.To : e.From;
+                    if (seen.Add(next)) { keep.Add(next); queue.Enqueue(next); }
+                }
+            }
+        }
+        return keep;
+    }
+
+    HashSet<string> Lineage() => screen is null || selectedId is null ? [] : LineageOf(screen.Shown, [selectedId]);
+
+    async Task Load() => await Run(async () =>
+    {
+        await Fetch();
+        try { scenarios = (await ScenarioSvc.ListAsync()).Where(sc => sc.Steps.Count > 0).ToList(); } catch (AppException) { scenarios = []; }
+        var conns = (await ConnSvc.ListAsync(false)).ToDictionary(c => c.Id, c => c.Name);
+        connNames = screen!.Full.Nodes.Where(n => n.ConnectionId is { } id && conns.ContainsKey(id)).Select(n => n.ConnectionId!.Value).Distinct().ToDictionary(id => id.ToString(), id => conns[id]);
+        needFit = true;
+    });
+
+    async Task Fetch()
+    {
+        screen = await View.LoadAsync(present, Filter());
+        lastChecked = DateTimeOffset.UtcNow;
+        active = screen.Full.Nodes.Count(n => n.Kind == FlowNodeKind.Pipeline && n.Status is "Running" or "Queued" or "Waiting");
+        if (selectedId is not null && screen.Shown.Nodes.All(n => n.Id != selectedId)) { selectedId = null; detail = null; preview = null; }
+        else if (selectedId is not null) detail = await View.DetailAsync(screen.Shown, selectedId);
+        UpdateMatches();
+    }
+
+    /// <summary>Reload after a layout change: boxes are re-created so the saved positions show, and the view fits again.</summary>
+    async Task Reload()
+    {
+        layoutVersion++;
+        await Run(async () => { await Fetch(); needFit = true; });
+    }
+
+    /// <summary>Follows real run records: every 3 seconds while anything is queued, running or waiting, every 15 seconds otherwise.</summary>
+    async Task PollAsync(CancellationToken ct)
+    {
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(active > 0 ? 3 : 15), ct);
+                await InvokeAsync(async () =>
+                {
+                    if (Busy) return;
+                    try { await Fetch(); } catch (AppException) { } catch (InvalidOperationException) { }
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    // ---------------------------------------------------------------- selection and actions
+
+    async Task SelectById(string id) { await Select(id, center: true); }
+
+    async Task Select(string id, bool center = false)
+    {
+        selectedId = id; preview = null; panelOpen = true; revealId = id;
+        await Run(async () =>
+        {
+            detail = await View.DetailAsync(screen!.Shown, id);
+        });
+        if (focusSelected) await Reload();
+        else if (center && jsReady) await JS.InvokeVoidAsync("flowView.center", Root, id);
+        await ApplyPanel();
+    }
+
+    [JSInvokable] public async Task NodeTapped(string id) { await InvokeAsync(async () => { await Select(id); StateHasChanged(); }); }
+
+    [JSInvokable] public async Task BackgroundTapped() { await InvokeAsync(() => { if (selectedId is not null) { selectedId = null; detail = null; preview = null; } StateHasChanged(); }); }
+
+    [JSInvokable]
+    public async Task NodeMoved(string id, double dx, double dy)
+    {
+        await InvokeAsync(async () =>
+        {
+            if (present) return;
+            await Run(async () => await View.MoveAsync(id, dx, dy));
+            await Reload();
+            StateHasChanged();
+        });
+    }
+
+    [JSInvokable]
+    public async Task NodeOpened(string id)
+    {
+        await InvokeAsync(async () =>
+        {
+            var n = screen?.Shown.Nodes.FirstOrDefault(x => x.Id == id);
+            if (n is null) return;
+            if (n.Kind == FlowNodeKind.Group && n.GroupId is { } g) await SetGroup(g, false);
+            else if (n.Kind == FlowNodeKind.Pipeline && n.PipelineId is { } p) Nav.NavigateTo($"/pipelines/{p}");
+            else if (n.ConnectionId is not null) Nav.NavigateTo($"/catalog/item?conn={n.ConnectionId}&path={Uri.EscapeDataString(n.ObjectPath ?? "")}");
+        });
+    }
+
+    [JSInvokable] public async Task FocusSearch() => await JS.InvokeVoidAsync("flowView.focusSearch", Root);
+
+    [JSInvokable]
+    public async Task EscapePressed()
+    {
+        await InvokeAsync(async () =>
+        {
+            if (present) await SetPresentation(false);
+            else if (selectedId is not null) { selectedId = null; detail = null; preview = null; StateHasChanged(); }
+        });
+    }
+
+    [JSInvokable] public async Task TogglePresentation() => await InvokeAsync(async () => await SetPresentation(!present));
+
+    [JSInvokable]
+    public async Task LeftFullscreen()
+    {
+        await InvokeAsync(async () => { if (present) await SetPresentation(false, leaveFullscreen: false); });
+    }
+
+    async Task RunNow(FlowNode n)
+    {
+        if (await Run(async () => { var r = await Runs.RunNowAsync(n.PipelineId!.Value); Ok(UiText.F("'{0}' queued.", n.Label) + (r.Warning is null ? "" : " " + r.Warning)); })) await Fetch();
+    }
+
+    async Task Rebuild(FlowNode n)
+    {
+        if (await Run(async () => { var (sc, steps) = await FlowSvc.RebuildDownstreamAsync(n.PipelineId!.Value); Ok(UiText.F("Rebuilding {0} pipeline(s) in order as scenario '{1}'.", steps, sc.Name)); }))
+        { var m = Message; await Fetch(); Ok(m!); }
+    }
+
+    async Task LoadPreview(FlowNode n) => await Run(async () => { preview = await View.PreviewAsync(n); });
+
+    // ---------------------------------------------------------------- view controls
+
+    async Task Zoom(double f) { if (jsReady) await JS.InvokeVoidAsync("flowView.zoom", Root, f); }
+    async Task Fit() { if (jsReady) await JS.InvokeVoidAsync("flowView.fit", Root); }
+
+    async Task ToggleArrange()
+    {
+        arrange = !arrange;
+        if (jsReady) await JS.InvokeVoidAsync("flowView.setArrange", Root, arrange);
+    }
+
+    async Task ResetLayout()
+    {
+        await Run(async () => await View.ResetAsync());
+        await Reload();
+    }
+
+    async Task SetGroup(string gid, bool collapsed)
+    {
+        await Run(async () => await View.SetCollapsedAsync(gid, collapsed));
+        if (collapsed && selectedId is not null && screen!.Full.Nodes.FirstOrDefault(n => n.Id == selectedId)?.GroupId == gid) selectedId = "g:" + gid;
+        else if (!collapsed && selectedId == "g:" + gid) { selectedId = null; detail = null; }
+        await Reload();
+    }
+
+    async Task GroupKey(KeyboardEventArgs e, string gid) { if (e.Key is "Enter" or " ") await SetGroup(gid, true); }
+
+    async Task SetAllGroups(bool collapsed)
+    {
+        await Run(async () => await View.SetAllCollapsedAsync(collapsed ? screen!.Groups.Select(g => g.Id) : []));
+        selectedId = null; detail = null;
+        await Reload();
+    }
+
+    async Task TogglePanel() { panelOpen = !panelOpen; await ApplyPanel(); }
+
+    async Task SetPresentation(bool on, bool leaveFullscreen = true)
+    {
+        present = on;
+        if (on) { arrange = false; panelOpen = selectedId is not null; }
+        if (jsReady) await JS.InvokeVoidAsync("flowView.fullscreen", Root, on);
+        layoutVersion++;
+        await Fetch();
+        needFit = true;
+        StateHasChanged();
+    }
+
+    async Task ApplyPanel()
+    {
+        if (!jsReady) return;
+        var width = panelOpen && present ? 452 : 0;
+        await JS.InvokeVoidAsync("flowView.setPanel", Root, width, UiText.RightToLeft);
+    }
+
+    void SearchChanged() { UpdateMatches(); matchIndex = -1; }
+
+    void UpdateMatches()
+    {
+        var q = search.Trim();
+        matches = q.Length == 0 || screen is null ? [] : screen.Shown.Nodes.Where(n => n.Label.Contains(q, StringComparison.OrdinalIgnoreCase) || n.Detail.Contains(q, StringComparison.OrdinalIgnoreCase)).Select(n => n.Id).ToHashSet();
+    }
+
+    async Task SearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || matches.Count == 0 || screen is null) return;
+        var ordered = screen.Drawing.Boxes.Where(b => matches.Contains(b.Id)).OrderBy(b => b.X).ThenBy(b => b.Y).Select(b => b.Id).ToList();
+        matchIndex = (matchIndex + 1) % ordered.Count;
+        await Select(ordered[matchIndex], center: true);
+    }
+
+    // ---------------------------------------------------------------- rendering helpers
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (screen is null) return;
+        if (!jsReady)
+        {
+            self ??= DotNetObjectReference.Create(this);
+            try
+            {
+                await JS.InvokeVoidAsync("flowView.init", Root, self, new { key = screen.Scope, arrange });
+                jsReady = true;
+                await ApplyPanel();
+                if (needFit) { needFit = false; await JS.InvokeVoidAsync("flowView.initial", Root); }
+            }
+            catch (JSException) { }
+            catch (InvalidOperationException) { }
+        }
+        else if (needFit)
+        {
+            needFit = false;
+            await ApplyPanel();
+            await JS.InvokeVoidAsync("flowView.initial", Root);
+        }
+        if (revealId is not null && jsReady)
+        {
+            var id = revealId; revealId = null;
+            await ApplyPanel();
+            await JS.InvokeVoidAsync("flowView.reveal", Root, id);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        cts?.Cancel(); cts?.Dispose();
+        CopilotCtx.Release(this);
+        if (jsReady) { try { await JS.InvokeVoidAsync("flowView.dispose", Root); } catch (Exception) { } }
+        self?.Dispose();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) CopilotCtx.SetPage(this, new DataEngineering.Application.Platform.CopilotPage("/flow"), null, async q => { var a = await Explainer.AnswerAsync(q, selectedId); return a is null ? null : string.Join("\n", a.Select(Say)); });
+    }
+
+    static string F(double d) => d.ToString("0.#", CultureInfo.InvariantCulture);
+
+    /// <summary>Long names keep both ends ("Warehouse5 · Dim_C…ustomer"), because the end is usually what tells two boxes apart.</summary>
+    static string Trunc(string s, int max) => s.Length <= max ? s : max < 12 ? s[..(max - 1)] + "…" : s[..(max - 1 - (max - 1) * 2 / 5)] + "…" + s[^((max - 1) * 2 / 5)..];
+
+    string Neighbours(string id, bool incoming) => string.Join("|", screen!.Shown.Edges.Where(e => incoming ? e.To == id : e.From == id).Select(e => incoming ? e.From : e.To));
+
+    static string StateClass(FlowNode n) => n.Status switch
+    {
+        "Succeeded" or "Fresh" => "st-ok", "Failed" or "Stale" => "st-bad", "Running" => "st-run", "Queued" => "st-queued", "Waiting" or "Due" => "st-wait",
+        "Skipped" or "Cancelled" => "st-skip", _ => "st-none",
+    };
+
+    static string Glyph(FlowNode n) => n.Status switch
+    {
+        "Succeeded" or "Fresh" => "✓", "Failed" or "Stale" => "✕", "Running" => "▶", "Queued" => "…", "Waiting" or "Due" => "‖", "Skipped" or "Cancelled" => "–", _ => "·",
+    };
+
+    static string ChipClass(string status) => status switch { "Succeeded" or "Fresh" => "ok", "Failed" or "Stale" => "bad", "Running" or "Queued" or "Waiting" or "Due" => "run", _ => "" };
+
+    string StatusText(FlowNode n) => StatusWord(n.Status, n.Role);
+
+    static string StatusWord(string status, FlowRole role) => UiText.Tr(status switch
+    {
+        "Never" => role == FlowRole.Transform ? "Never run" : "Never loaded",
+        "Waiting" => "Waiting for dependencies", "NoTarget" or "Source" => role == FlowRole.Source ? "Source" : "No freshness target",
+        var s => s,
+    });
+
+    static string Say(DataEngineering.Application.Pipelines.ExplainPoint p) => UiText.Server(UiText.Sentence(p));
+
+    string RoleText(FlowNode n) => n.Role switch
+    {
+        FlowRole.Transform => (n.GuidedRole is { Length: > 0 } g && g != "Single" ? UiText.Tr(g) + " · " : "") + UiText.Tr("Transformation"),
+        _ => RoleName(n.Role),
+    };
+
+    static string RoleName(FlowRole r) => UiText.Tr(r switch { FlowRole.Source => "Source dataset", FlowRole.Transform => "Transformation", FlowRole.Intermediate => "Intermediate dataset", FlowRole.Output => "Published output", _ => "Group of pipelines" });
+
+    string NodeLabel(FlowNode n) => $"{n.Label}, {RoleName(n.Role)}, {StatusText(n)}";
+
+    string EdgeTitle(FlowRoute r, Dictionary<string, FlowNode> nodes) =>
+        $"{nodes[r.From].Label} → {nodes[r.To].Label}" + (r.Count > 1 ? $" ({r.Count} " + UiText.Tr("dependencies merged") + ")" : "");
+
+    static string IconPath(FlowNode n) => n.Role switch
+    {
+        FlowRole.Source => "<ellipse cx='12' cy='5' rx='8' ry='3'/><path d='M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5'/><path d='M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/>",
+        FlowRole.Transform => "<path d='M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5'/>",
+        FlowRole.Intermediate => "<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 10h18M9 5v14'/>",
+        FlowRole.Output => "<path d='M5 21V4M5 4h11l-2 4 2 4H5'/>",
+        _ => "<path d='M12 3l9 5-9 5-9-5z'/><path d='M3 13l9 5 9-5'/><path d='M3 18l9 5 9-5'/>",
+    };
+
+    /// <summary>A dashed frame behind the boxes of a scenario, only when no other box sits inside it (a frame must never imply a dependency).</summary>
+    IEnumerable<(string Id, string Name, double X, double Y, double W, double H)> GroupRects()
+    {
+        if (screen is null) yield break;
+        var boxes = screen.Drawing.Boxes.ToDictionary(b => b.Id);
+        foreach (var g in screen.Shown.Nodes.Where(n => n.GroupId is not null && n.Kind != FlowNodeKind.Group).GroupBy(n => n.GroupId!))
+        {
+            var mine = g.Select(n => boxes[n.Id]).ToList();
+            if (mine.Count < 2) continue;
+            const double pad = 16, top = 28;
+            double x = mine.Min(b => b.X) - pad, y = mine.Min(b => b.Y) - top, w = mine.Max(b => b.X + b.W) - x + pad, h = mine.Max(b => b.Y + b.H) - y + pad;
+            var ids = g.Select(n => n.Id).ToHashSet();
+            if (screen.Drawing.Boxes.Any(b => !ids.Contains(b.Id) && b.X < x + w && b.X + b.W > x && b.Y < y + h && b.Y + b.H > y)) continue;
+            yield return (g.Key, g.First().GroupName ?? "", x, y, w, h);
+        }
+    }
+}

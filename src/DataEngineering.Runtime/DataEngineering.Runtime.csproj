@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DataEngineering.Runtime</RootNamespace>
+    <AssemblyName>DataEngineering.Runtime</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
+    <PackageReference Include="Snappier" Version="1.3.1" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DataEngineering.Agent\DataEngineering.Agent.csproj" />
+    <ProjectReference Include="..\DataEngineering.Domain\DataEngineering.Domain.csproj" />
+    <ProjectReference Include="..\DataEngineering.Connectors\DataEngineering.Connectors.csproj" />
+    <ProjectReference Include="..\DataEngineering.Transformations\DataEngineering.Transformations.csproj" />
+    <ProjectReference Include="..\DataEngineering.DataQuality\DataEngineering.DataQuality.csproj" />
+    <ProjectReference Include="..\DataEngineering.Compiler\DataEngineering.Compiler.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\JsonFileLogger.cs" Link="Shared\JsonFileLogger.cs" />
+  </ItemGroup>
+</Project>

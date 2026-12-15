@@ -1,0 +1,81 @@
+@page "/admin/lineage"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject DataEngineering.Application.Governance.LineageExportService Lineage
+@inject DataEngineering.Application.Pipelines.PipelineAppService Pipelines
+@inject DisplayClock Clock
+
+<PageTitle>@UiText.Tr("Lineage export · Daxora ETL")</PageTitle>
+<PageHeader Title="Lineage export" Subtitle="Send each run's lineage to an OpenLineage endpoint, or download it as a file." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (s is null && !Ready) { <Loading /> }
+@if (s is not null)
+{
+    <div class="two-col">
+        <section class="panel">
+            <h2>@UiText.Tr("OpenLineage endpoint")</h2>
+            <p class="muted small">@UiText.Tr("After every run, Daxora ETL sends an OpenLineage event: the pipeline, its source and destination tables with their columns, which source column feeds which target column, the rows written, and the error of a failed run. Marquez, DataHub and OpenMetadata read these directly; Collibra and Microsoft Purview read them through their OpenLineage connectors.")</p>
+            <div class="form-grid">
+                <label class="check span-2"><input type="checkbox" @bind="enabled" /> @UiText.Tr("Send lineage after each run")</label>
+                <label class="span-2">@UiText.Tr("Endpoint")<input @bind="endpoint" placeholder="http://marquez:5000/api/v1/lineage" /></label>
+                <label>@UiText.Tr("Namespace")<input @bind="ns" /><small>@UiText.Tr("Pipelines appear as jobs in this namespace.")</small></label>
+                <label>@UiText.Tr("API key (optional)")
+                    <input type="password" autocomplete="new-password" @bind="apiKey" placeholder="@(s.ProtectedApiKey is null ? UiText.Tr("Sent as a bearer token") : UiText.Tr("Stored securely. Leave blank to keep it."))" />
+                    @if (s.ProtectedApiKey is not null) { <label class="check"><input type="checkbox" @bind="clearKey" /> @UiText.Tr("Remove the stored key")</label> }
+                </label>
+            </div>
+            <div class="toolbar"><button class="btn primary" @onclick="Save">@UiText.Tr("Save")</button></div>
+            <p class="small">
+                @if (s.LastSentAt is { } sent) { @UiText.Tr("Last event sent") @(" ")@Clock.Format(sent) }
+                @if (s.LastError.Length > 0) { <br /><span class="warn-text">@UiText.Tr("Last problem") @(" ")@Clock.Format(s.LastErrorAt): @s.LastError</span> }
+            </p>
+        </section>
+        <section class="panel">
+            <h2>@UiText.Tr("Try it")</h2>
+            <label>@UiText.Tr("Pipeline")
+                <select @bind="testPipeline" aria-label="@UiText.Tr("Pipeline")">
+                    <option value="">@UiText.Tr("Choose a pipeline")</option>
+                    @foreach (var p in pipelines) { <option value="@p.Id">@p.Name</option> }
+                </select>
+            </label>
+            <div class="toolbar">
+                <button class="btn" disabled="@(testPipeline.Length == 0 || s.Endpoint.Length == 0)" title="@(s.Endpoint.Length == 0 ? UiText.Tr("Save the endpoint first.") : testPipeline.Length == 0 ? UiText.Tr("Choose a pipeline.") : "")" @onclick="Test">@UiText.Tr("Send a test event")</button>
+            </div>
+            <h2>@UiText.Tr("Download")</h2>
+            <p class="muted small">@UiText.Tr("Every pipeline's lineage as OpenLineage events, one per line, for tools that import files.")</p>
+            <a class="btn" href="/admin/lineage/openlineage.jsonl" target="_blank">@UiText.Tr("Download lineage (.jsonl)")</a>
+        </section>
+    </div>
+}
+
+@code {
+    LineageExportSettings? s;
+    bool enabled, clearKey;
+    string endpoint = "", ns = "dataforge", apiKey = "", testPipeline = "";
+    List<(Guid Id, string Name)> pipelines = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Load();
+        await Run(async () => pipelines = (await Pipelines.ListAsync()).Select(p => (p.Pipeline.Id, p.Pipeline.Name)).OrderBy(p => p.Name).ToList());
+    }
+
+    async Task Load() => await Run(async () =>
+    {
+        s = await Lineage.GetAsync();
+        enabled = s.Enabled; endpoint = s.Endpoint; ns = s.Namespace; apiKey = ""; clearKey = false;
+    });
+
+    async Task Save()
+    {
+        if (await Run(() => Lineage.SaveAsync(enabled, endpoint, ns, apiKey, clearKey))) { await Load(); Ok(UiText.Tr("Lineage export saved.")); }
+    }
+
+    async Task Test()
+    {
+        string? msg = null;
+        if (await Run(async () => msg = await Lineage.SendTestAsync(Guid.Parse(testPipeline)))) Ok(msg!);
+    }
+}

@@ -1,0 +1,26 @@
+@implements IDisposable
+@inject UiBusy State
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@if (State.Active)
+{
+    <div class="busy-bar" role="progressbar" aria-label="@UiText.Tr("Working…")"><i></i></div>
+    <div class="busy-toast" role="status"><span class="spinner"></span>@UiText.Tr("Working…")</div>
+}
+@code {
+    bool shown;
+    protected override void OnInitialized() { State.Changed += Refresh; Nav.LocationChanged += Moved; }
+    void Refresh() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        if (State.Active == shown) return;
+        shown = State.Active;
+        try { await JS.InvokeVoidAsync("bide.busy", shown); } catch (Exception) { }
+    });
+    // An interactive page change has rendered: the top bar can go.
+    void Moved(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        try { await Task.Delay(50); await JS.InvokeVoidAsync("bide.navDone"); } catch (Exception) { }
+    });
+    public void Dispose() { State.Changed -= Refresh; Nav.LocationChanged -= Moved; }
+}

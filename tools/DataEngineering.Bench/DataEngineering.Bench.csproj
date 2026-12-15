@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reproducible benchmarks: runs real pipelines through the agent engine against real databases. Not shipped. -->
+  <PropertyGroup><OutputType>Exe</OutputType><RootNamespace>DataEngineering.Bench</RootNamespace><ServerGarbageCollection>false</ServerGarbageCollection></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DataEngineering.Infrastructure\DataEngineering.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\DataEngineering.Intelligence\DataEngineering.Intelligence.csproj" />
+    <ProjectReference Include="..\..\src\DataEngineering.Agent\DataEngineering.Agent.csproj" />
+    <ProjectReference Include="..\..\src\DataEngineering.Notifications\DataEngineering.Notifications.csproj" />
+    <ProjectReference Include="..\..\src\DataEngineering.AI\DataEngineering.AI.csproj" />
+    <Compile Include="..\Shared\InProcessAgent.cs" Link="InProcessAgent.cs" />
+  </ItemGroup>
+</Project>

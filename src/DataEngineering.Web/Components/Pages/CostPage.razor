@@ -1,0 +1,89 @@
+@page "/cost"
+@inherits AppPage
+@inject CostService Cost
+
+<PageTitle>@UiText.Tr("Cost & capacity · Daxora ETL")</PageTitle>
+<PageHeader Title="Cost &amp; capacity" Subtitle="Where agent time goes: the heaviest pipelines, the busiest hours of the day, wasted failed runs, and what to change. Worked out from run history.">
+    <select aria-label="@UiText.Tr("Period")" @bind="days" @bind:after="Load">
+        <option value="7">@UiText.Tr("Last 7 days")</option><option value="30">@UiText.Tr("Last 30 days")</option><option value="90">@UiText.Tr("Last 90 days")</option>
+    </select>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (report is null && !Ready) { <Loading /> }
+@if (report is { } r)
+{
+    <StatTiles Tiles="@([
+        new("clock", r.TotalAgentHours.ToString("N1"), "agent hours"),
+        new("play", r.TotalRuns.ToString("N0"), "runs"),
+        new("x", r.FailedAgentHours.ToString("N1"), UiText.F("hours on failed runs ({0})", r.FailedRuns), r.FailedRuns > 0 ? "warn" : ""),
+        new("database", Compact(r.RowsRead), "rows read")])" />
+
+    @if (r.Tips.Count > 0)
+    {
+        <section class="panel">
+            <h2>@UiText.Tr("Suggestions")</h2>
+            <ul class="cost-tips">
+                @foreach (var t in r.Tips)
+                {
+                    <li>@if (t.PipelineId != Guid.Empty) { <a href="/pipelines/@t.PipelineId"><b>@t.Pipeline</b></a><span>: </span> }@t.Text</li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="panel">
+        <h2>Busy hours (@r.TimeZone)</h2>
+        <p class="small muted">@UiText.Tr("Agent minutes in each hour of the day over the period. Hatched: minutes runs waited in the queue for a free agent.")</p>
+        <div class="cost-hours">
+            @for (var h = 0; h < 24; h++)
+            {
+                var hh = h;
+                var max = Math.Max(1, r.MinutesByHour.Max());
+                <div class="cost-hour" title="@($"{hh:00}:00 · {r.MinutesByHour[hh]:N0} min running, {r.QueueByHour[hh]:N0} min waiting")">
+                    <span class="run" style="height:@((int)(100 * r.MinutesByHour[hh] / max))%"></span>
+                    @if (r.QueueByHour[hh] > 0) { <span class="wait" style="height:@((int)Math.Min(100, 100 * r.QueueByHour[hh] / max))%"></span> }
+                    <small>@(hh % 3 == 0 ? hh.ToString("00") : "")</small>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>@UiText.Tr("Pipelines by agent time")</h2>
+        @if (r.Pipelines.Count == 0) { <p class="muted">@UiText.Tr("No finished runs in this period.")</p> }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Kind")</th><th>@UiText.Tr("Load")</th><th class="right">@UiText.Tr("Runs")</th><th class="right">@UiText.Tr("Failed")</th><th class="right">@UiText.Tr("Agent time")</th><th class="right">@UiText.Tr("Avg run")</th><th class="right">@UiText.Tr("Rows read")</th><th>@UiText.Tr("Share of agent time")</th></tr></thead>
+                <tbody>
+                    @foreach (var p in r.Pipelines.Take(50))
+                    {
+                        <tr>
+                            <td><a href="/pipelines/@p.PipelineId">@p.Name</a></td>
+                            <td class="small">@p.Kind</td>
+                            <td class="small">@p.LoadMode</td>
+                            <td class="right">@p.Runs</td>
+                            <td class="right @(p.Failed > 0 ? "bad-text" : "")">@p.Failed</td>
+                            <td class="right">@Mins(p.AgentMinutes)</td>
+                            <td class="right">@Mins(p.AvgMinutes)</td>
+                            <td class="right">@Compact(p.RowsRead)</td>
+                            <td><div class="cost-share"><span style="width:@((int)Math.Max(1, p.SharePercent))%"></span><small>@p.SharePercent.ToString("0.#")%</small></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    int days = 30;
+    CostReport? report;
+
+    protected override async Task OnInitializedAsync() => await Load();
+    async Task Load() => await Run(async () => report = await Cost.ReportAsync(days));
+
+    static string Mins(double m) => m < 1 ? $"{m * 60:N0} s" : m < 120 ? $"{m:N1} min" : $"{m / 60:N1} h";
+    static string Compact(long n) => n >= 1_000_000_000 ? $"{n / 1e9:0.#}B" : n >= 1_000_000 ? $"{n / 1e6:0.#}M" : n >= 10_000 ? $"{n / 1e3:0.#}K" : n.ToString("N0");
+}

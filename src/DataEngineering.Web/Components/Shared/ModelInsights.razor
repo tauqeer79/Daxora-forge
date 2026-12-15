@@ -1,0 +1,82 @@
+@using DataEngineering.Intelligence
+
+@if (Importance.Count > 0)
+{
+    <div class="two-col">
+        <div>
+            <h3 class="small">What the model relies on</h3>
+            @if (Shap.Count > 0)
+            {
+                <div class="pd-tabs">
+                    <button class="btn small @(!useShap ? "primary" : "ghost")" @onclick="() => useShap = false">@UiText.Tr("Permutation")</button>
+                    <button class="btn small @(useShap ? "primary" : "ghost")" @onclick="() => useShap = true">SHAP</button>
+                </div>
+            }
+            <EChart Option="ImportanceChart()" Height="@($"{Math.Max(120, Items.Count * 26 + 40)}px")" />
+            @if (useShap && Shap.Count > 0)
+            {
+                <p class="muted small">@UiText.Tr("Mean |SHAP value|: the average size of each column's effect on") @Of @UiText.Tr("across 100 test rows, up or down. Bigger means the column moves predictions more.")</p>
+            }
+            else
+            {
+                <p class="muted small">Permutation importance: how much the test score (@ScoreName) drops when a column's values are shuffled. Near zero means the model hardly uses it.</p>
+            }
+        </div>
+        <div>
+            @if (Dependence.Count > 0)
+            {
+                <h3 class="small">How predictions move with each column</h3>
+                <div class="pd-tabs">
+                    @foreach (var d in Dependence)
+                    {
+                        var dd = d;
+                        <button class="btn small @(dd.Column == shown?.Column ? "primary" : "ghost")" @onclick="() => shown = dd">@dd.Column</button>
+                    }
+                </div>
+                @if (shown is not null)
+                {
+                    <EChart Option="DependenceChart(shown)" Height="240px" />
+                    <p class="muted small">Partial dependence: the average @shown.Of when @shown.Column is set to each value and every other column stays as it is in the test rows.</p>
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<ImportanceItem> Importance { get; set; } = [];
+    [Parameter] public IReadOnlyList<DependenceCurve> Dependence { get; set; } = [];
+    [Parameter] public string ScoreName { get; set; } = "score";
+    [Parameter] public IReadOnlyList<ImportanceItem> Shap { get; set; } = [];
+    [Parameter] public string Of { get; set; } = "the prediction";
+    bool useShap;
+    IReadOnlyList<ImportanceItem> Items => useShap && Shap.Count > 0 ? Shap : Importance;
+    DependenceCurve? shown;
+
+    protected override void OnParametersSet()
+    {
+        if (shown is null || !Dependence.Contains(shown)) shown = Dependence.FirstOrDefault();
+    }
+
+    object ImportanceChart()
+    {
+        var items = Items.Reverse().ToList();
+        return new
+        {
+            grid = new { left = 12, right = 30, top = 10, bottom = 25, containLabel = true },
+            tooltip = new { trigger = "axis" },
+            xAxis = new { type = "value" },
+            yAxis = new { type = "category", data = items.Select(i => i.Column).ToArray() },
+            series = new[] { new { type = "bar", data = items.Select(i => Math.Round(Math.Max(0, i.Drop), 4)).ToArray(), itemStyle = new { color = "#4f7cff" } } },
+        };
+    }
+
+    static object DependenceChart(DependenceCurve d) => new
+    {
+        grid = new { left = 12, right = 20, top = 20, bottom = 40, containLabel = true },
+        tooltip = new { trigger = "axis" },
+        xAxis = new { type = "category", data = d.X.ToArray(), name = d.Column, nameLocation = "middle", nameGap = 26 },
+        yAxis = new { type = "value", scale = true },
+        series = new[] { new { type = d.Numeric ? "line" : "bar", data = d.Y.Select(v => Math.Round(v, 4)).ToArray(), smooth = false, itemStyle = new { color = "#16a34a" } } },
+    };
+}

@@ -1,0 +1,360 @@
+@page "/rolling-aggregates"
+@page "/rolling-aggregates/{Id:guid}"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject AggregateLayerService Aggregates
+@inject ConnectionAppService Connections
+@inject PipelineAppService Pipelines
+@inject NavigationManager Nav
+@inject DisplayClock Clock
+@inject SettingsAppService SettingsService
+@inject AggregateAssistant Assistant
+@inject DataEngineering.Application.Platform.ProjectService ProjectsSvc
+
+<PageTitle>Rolling aggregates · Daxora ETL</PageTitle>
+<PageHeader Title="Rolling aggregates" Subtitle="Daily, weekly and monthly summary tables of a large fact table, kept current every few minutes. Each refresh recomputes only the open period (today, this week…) and periods that just closed; closed periods are final.">
+    @if (canEdit) { <button class="btn primary" @onclick="New">+ New rolling aggregate</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<div class="lib-layout">
+    <section class="panel">
+        <h2>Aggregates <span class="muted small">@list.Count</span></h2>
+        @if (list.Count == 0) { <p class="muted small">None yet.</p> }
+        else
+        {
+            <input type="search" class="agg-search" aria-label="@UiText.Tr("Search aggregates")" placeholder="@UiText.Tr("Search name, table or grain")" @bind="listSearch" @bind:event="oninput" />
+            <select aria-label="@UiText.Tr("Status")" class="agg-search" @bind="listStatus">
+                <option value="">@UiText.Tr("All")</option><option value="on">@UiText.Tr("Refreshing automatically")</option><option value="off">@UiText.Tr("Paused")</option>
+            </select>
+        }
+        @foreach (var grp in ListGroups)
+        {
+            <div class="agg-group"><i class="pl-dot" style="background:@grp.Color"></i>@grp.Title <span class="muted">· @grp.Items.Count</span></div>
+            <ul class="run-list">
+                @foreach (var a in grp.Items)
+                {
+                    var aa = a;
+                    <li class="@(edit?.Id == aa.Id ? "sel" : "")"><a href="/rolling-aggregates/@aa.Id"><b>@aa.Name</b><small>@aa.TablePrefix · @string.Join(", ", aa.Grains) · every @aa.RefreshMinutes min@(aa.Enabled ? "" : " · paused")</small></a></li>
+                }
+            </ul>
+        }
+        @if (list.Count > 0 && ListGroups.Count == 0) { <p class="muted small">@UiText.Tr("Nothing matches your search.")</p> }
+    </section>
+
+    @if (edit is not null)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@(isNew ? "New rolling aggregate" : edit.Name)</h2>
+                @if (canEdit && !isNew) { if (confirmDelete) { <button class="btn small danger" @onclick="Delete">Confirm delete</button> } else { <button class="btn small ghost" @onclick="() => confirmDelete = true">Delete</button> } }</div>
+            <div class="form-grid">
+                <label>Name<input @bind="edit.Name" placeholder="e.g. Sales by branch" disabled="@(!canEdit)" /></label>
+                <label>Table prefix<input @bind="edit.TablePrefix" placeholder="Agg_Sales" disabled="@(!canEdit)" /><small>Tables: @string.Join(", ", edit.Grains.Select(g => $"{edit.TablePrefix}_{AggPeriods.TableSuffix(g)}"))</small></label>
+                <label>Fact table (connection)
+                    <select value="@edit.SourceConnectionId" @onchange="SourceChanged" disabled="@(!canEdit)"><option value="@Guid.Empty">Choose</option>@foreach (var c in sources) { <option value="@c.Id">@c.Name</option> }</select></label>
+                <label>Table / object
+                    <select value="@edit.SourceObject" @onchange="ObjectChanged" disabled="@(!canEdit || objects.Count == 0)"><option value="">@(discovering ? "Discovering…" : "Choose")</option>@foreach (var o in objects) { <option value="@o">@o</option> }</select>
+                    <small>@UiText.Tr("The tables, views or sheets in the chosen connection.")</small></label>
+            </div>
+            @if (SourceIsFile)
+            {
+                <div class="notice warn small">@UiText.Tr("This connection is a file, so the list shows its sheets. A rolling aggregate usually reads the cleaned table your pipeline loaded into the warehouse: choose the warehouse connection (for example DWH) as the fact table instead.")</div>
+            }
+            @if (columns.Count == 0 && (discovering || sourcePending) && edit.SourceObject.Length > 0)
+            {
+                <p class="muted small"><span class="spinner"></span>@UiText.F("Reading the columns of {0}…", edit.SourceObject)</p>
+            }
+            @if (columns.Count > 0)
+            {
+                <div class="form-grid">
+                    <label>Date column (what a day/week/month is counted by)
+                        <select @bind="edit.DateColumn" disabled="@(!canEdit)"><option value="">Choose</option>@foreach (var c in columns.Where(IsDate)) { <option value="@c.SourceName">@c.SourceName (@c.TargetType.Type)</option> }</select></label>
+                    <label>Time zone <small class="muted">(when a day ends)</small><input @bind="edit.TimeZone" disabled="@(!canEdit)" placeholder="Asia/Dubai" /></label>
+                </div>
+                @if (canEdit)
+                {
+                    <div class="ai-box">
+                        <b>✨ @UiText.Tr("Describe it with AI")</b>
+                        <div class="inline-form">
+                            <input style="flex:1;min-width:260px" @bind="aiRequest" @bind:event="oninput" placeholder="@UiText.Tr("e.g. daily and monthly total value, average area and count by area and property type")" />
+                            <button class="btn small primary" disabled="@(Busy || aiRequest.Trim().Length == 0)" @onclick="DraftWithAi">@if (Busy && aiRunning) { <span class="spinner"></span> }@UiText.Tr("Fill with AI")</button>
+                        </div>
+                        @if (aiNote is not null) { <p class="small muted">@aiNote</p> }
+                    </div>
+                }
+                <span class="small"><b>Group by</b> <span class="muted">(optional: one row per period and per value)</span></span>
+                <div class="chips">
+                    @foreach (var c in columns.Where(c => !IsDate(c) && c.SourceName != edit.DateColumn && !edit.Measures.Any(m => m.Column == c.SourceName)))
+                    {
+                        var name = c.SourceName;
+                        <label class="chip-btn @(edit.GroupBy.Contains(name) ? "on" : "")"><input type="checkbox" hidden disabled="@(!canEdit)" checked="@edit.GroupBy.Contains(name)" @onchange="e => ToggleGroup(name, (bool)e.Value!)" /> @name</label>
+                    }
+                </div>
+                <span class="small"><b>Measures</b> <span class="muted">@UiText.Tr("(all measures go into the same table; add as many as you need)")</span></span>
+                <table class="data compact">
+                    <thead><tr><th>Function</th><th>Column</th><th>Output name</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var m in edit.Measures)
+                        {
+                            var mm = m;
+                            <tr>
+                                <td><select aria-label="@UiText.Tr("Function")" value="@mm.Function" disabled="@(!canEdit)" @onchange="e => { mm.Function = Enum.Parse<AggregateFunction>(e.Value!.ToString()!); if (mm.Function == AggregateFunction.Count) mm.Column = null; }">
+                                    @foreach (var f in Enum.GetValues<AggregateFunction>()) { <option value="@f">@FunctionLabel(f)</option> }</select></td>
+                                <td>@if (mm.Function == AggregateFunction.Count) { <span class="muted small">rows</span> }
+                                    else { <select aria-label="@UiText.Tr("Measure column")" value="@(mm.Column ?? "")" disabled="@(!canEdit)" @onchange="e => { mm.Column = e.Value?.ToString(); if (mm.Column is not null) edit.GroupBy.Remove(mm.Column); }"><option value="">Choose</option>@foreach (var c in columns.Where(c => c.SourceName != edit.DateColumn)) { <option value="@c.SourceName">@c.SourceName</option> }</select> }</td>
+                                <td><input @bind="mm.Name" disabled="@(!canEdit)" placeholder="revenue" /></td>
+                                <td>@if (canEdit) { <button class="btn small ghost" @onclick="() => edit.Measures.Remove(mm)">✕</button> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (canEdit) { <button class="btn small" @onclick="AddMeasure">+ Measure</button> }
+            }
+            <div class="inline-form" style="margin-top:10px">
+                <span class="small"><b>Grains</b></span>
+                @foreach (var g in Enum.GetValues<AggGrain>())
+                {
+                    var gg = g;
+                    <label class="check"><input type="checkbox" disabled="@(!canEdit)" checked="@edit.Grains.Contains(gg)" @onchange="e => ToggleGrain(gg, (bool)e.Value!)" /> @AggPeriods.TableSuffix(gg)</label>
+                }
+                @if (edit.Grains.Contains(AggGrain.Week))
+                {
+                    <label>Weeks start on<select @bind="edit.WeekStart" disabled="@(!canEdit)">@foreach (var w in Enum.GetValues<WeekStart>()) { <option value="@w">@w</option> }</select></label>
+                }
+            </div>
+            <div class="form-grid">
+                <label>Refresh every (minutes)<input type="number" min="5" max="1440" @bind="edit.RefreshMinutes" disabled="@(!canEdit)" /></label>
+                <label>Late-data window (closed periods to recompute)<input type="number" min="0" max="31" @bind="edit.LatePeriods" disabled="@(!canEdit)" />
+                    <small>0 = once a period has closed and been refreshed once more, it is final. 1 = also recompute the previous period on every refresh (for rows that arrive late).</small></label>
+                <label class="check span-2"><input type="checkbox" @bind="edit.PublishToBi" disabled="@(!canEdit)" /> Publish to BI tools
+                    <small>Lists these summary tables in the BI catalog, so NxtBI or another BI tool can find them with their columns and freshness (Admin › Organisation › BI tools).</small></label>
+                <label class="check span-2"><input type="checkbox" @bind="edit.GulfCalendar" disabled="@(!canEdit)" /> Gulf calendar columns on the daily table
+                    <small>Hijri year and month, Ramadan, UAE public holiday and UAE weekend for each day, so dashboards can compare this Ramadan with last Ramadan or skip holidays. Islamic holidays follow the Umm al-Qura calendar and can differ by a day after moon sighting.</small></label>
+                <label>Destination (database)<select value="@edit.TargetConnectionId" @onchange="TargetChanged" disabled="@(!canEdit)"><option value="@Guid.Empty">Choose</option>@foreach (var c in targets) { <option value="@c.Id">@c.Name</option> }</select></label>
+                <label>Schema<input @bind="edit.TargetSchema" disabled="@(!canEdit)" placeholder="dbo" /></label>
+            </div>
+            <label class="check"><input type="checkbox" @bind="edit.Enabled" disabled="@(!canEdit)" /> Refresh automatically</label>
+            @if (canEdit)
+            {
+                <div class="actions">
+                    <button class="btn primary" disabled="@Busy" @onclick="Save">@(isNew ? "Create" : "Save")</button>
+                    @if (!isNew) { <button class="btn" disabled="@Busy" @onclick="() => Refresh(false)">▶ Refresh now</button>
+                                   <button class="btn ghost" disabled="@Busy" @onclick="() => Refresh(true)" title="Recompute every period from the beginning">Rebuild all periods</button> }
+                </div>
+                <p class="muted small">Saving generates one pipeline per grain (named "Rolling daily: …") and deploys it when you may. Changing the source, date, grouping, measures, week start or time zone rebuilds the tables on the next refresh.</p>
+            }
+        </section>
+    }
+</div>
+
+@if (view is not null && !isNew)
+{
+    var v = view;
+    <section class="panel">
+        <div class="panel-head"><h2>Status</h2><span class="muted small">Now @v.LocalNow.ToString("ddd dd MMM HH:mm") (@v.Definition.TimeZone)@(v.NextRefresh is { } nr ? $" · next refresh around {Clock.Format(nr, "HH:mm")}" : " · automatic refresh is off")</span></div>
+        <table class="data">
+            <thead><tr><th>Grain</th><th>Table</th><th>Open period</th><th>Closed periods</th><th>Last refresh</th><th class="right">Rows</th><th>Next refresh reads</th></tr></thead>
+            <tbody>
+                @foreach (var g in v.Grains)
+                {
+                    <tr>
+                        <td><b>@AggPeriods.TableSuffix(g.Grain)</b></td>
+                        <td class="small"><code>@(string.IsNullOrWhiteSpace(v.Definition.TargetSchema) ? "dbo" : v.Definition.TargetSchema).@g.Table</code>@if (g.Pipeline is { } p) { <div><a class="small" href="/pipelines/@p.Id">pipeline v@(p.CurrentVersion)@(p.DeployedVersion is { } d ? $" (deployed v{d})" : " (not deployed)")</a></div> }</td>
+                        <td>@g.OpenPeriod <StatusPill Kind="warn" Text="Open" /></td>
+                        <td class="small">@g.FinalThroughLabel</td>
+                        <td class="small">@if (g.LastRun is { } r) { <a href="/runs/@r.Id"><RunStatusPill Status="r.Status" /></a> <span class="muted">@Clock.Format(r.QueuedAt, "dd MMM HH:mm")</span> } else { <span class="muted">never</span> }
+                            @if (!string.IsNullOrEmpty(g.State.LastNote)) { <div class="warn-text">@g.State.LastNote</div> }</td>
+                        <td class="right">@g.State.LastRows.ToString("N0")</td>
+                        <td class="small">@(g.NextFrom == AggPeriods.Beginning ? "all history (first build)" : $"{g.NextFrom:dd MMM yyyy} → {g.NextTo:dd MMM yyyy}")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <h2>For front-end developers</h2>
+        <p class="small">One row per period@(v.Definition.GroupBy.Count > 0 ? $" and {string.Join(", ", v.Definition.GroupBy)}" : ""). Columns: <code>PeriodStart</code>, <code>PeriodEnd</code> (exclusive), <code>Grain</code>@foreach (var c in v.Definition.GroupBy) { <text>, <code>@c</code></text> }@foreach (var m in v.Definition.Measures) { <text>, <code>@m.Name</code></text> }, <code>Status</code> (<b>Open</b> = still filling, e.g. today so far; <b>Final</b> = closed), <code>RefreshedAt</code> (@v.Definition.TimeZone time of the last refresh).</p>
+        @foreach (var g in v.Grains)
+        {
+            var schema = string.IsNullOrWhiteSpace(v.Definition.TargetSchema) ? "dbo" : v.Definition.TargetSchema;
+            <pre class="code small">-- @AggPeriods.TableSuffix(g.Grain): last 30 periods, the open one included
+SELECT * FROM @schema.@g.Table
+WHERE PeriodStart >= '@(AggPeriods.Next(g.Grain, g.OpenFrom, -30).ToString("yyyy-MM-dd"))'
+ORDER BY PeriodStart;</pre>
+        }
+    </section>
+}
+
+@if (view is not null && !isNew) { <Discussion ObjectType="aggregate" ObjectId="@view.Definition.Id.ToString()" ObjectName="@view.Definition.Name" ProjectId="view.Definition.ProjectId" Link="@($"/rolling-aggregates/{view.Definition.Id}")" /> }
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    bool canEdit, isNew, confirmDelete, discovering;
+    List<AggregateDefinition> list = [];
+    List<ConnectionView> sources = [], targets = [];
+    List<string> objects = [];
+    List<ColumnMapping> columns = [];
+    AggregateDefinition? edit;
+    AggregateView? view;
+
+    static bool IsDate(ColumnMapping c) => c.TargetType.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset;
+    static string FunctionLabel(AggregateFunction f) => f switch { AggregateFunction.CountDistinct => "COUNT DISTINCT", AggregateFunction.Count => "COUNT rows", _ => f.ToString().ToUpperInvariant() };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Run(async () =>
+        {
+            list = (await Aggregates.ListAsync()).ToList();
+            try { projects = (await ProjectsSvc.VisibleAsync()).ToDictionary(x => x.Id); } catch (AppException) { }
+            sources = (await Connections.ListSourcesAsync()).ToList();
+            targets = (await Connections.ListAsync(false)).Where(c => BackfillAppService.DatabaseTargets.Contains(c.ConnectorKey) && c.Role.HasFlag(ConnectionRole.Destination)).ToList();
+        });
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        confirmDelete = false;
+        if (Id is { } id && view?.Definition.Id != id)
+        {
+            await Run(async () => { view = await Aggregates.GetAsync(id); edit = Clone(view.Definition); isNew = false; });
+            // Show the aggregate at once; reading the source's tables and columns (slow for a large file) follows after the page is drawn.
+            if (edit is not null) { objects = edit.SourceObject.Length > 0 ? [edit.SourceObject] : []; columns = []; sourcePending = true; }
+        }
+    }
+
+    static AggregateDefinition Clone(AggregateDefinition a) => System.Text.Json.JsonSerializer.Deserialize<AggregateDefinition>(System.Text.Json.JsonSerializer.Serialize(a))!;
+
+    async Task New()
+    {
+        var weekStart = (await SettingsService.BrandingAsync()).WeekStart;
+        edit = new AggregateDefinition { WeekStart = weekStart, GulfCalendar = true, Grains = [AggGrain.Day, AggGrain.Week, AggGrain.Month], Measures = [new() { Function = AggregateFunction.Count, Name = "row_count" }], TablePrefix = "Agg_" };
+        autoName = autoPrefix = false; aiNote = null; aiRequest = "";
+        isNew = true; view = null; objects = []; columns = [];
+    }
+
+    async Task SourceChanged(ChangeEventArgs e)
+    {
+        edit!.SourceConnectionId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        edit.SourceObject = ""; columns = [];
+        await LoadSource(true);
+    }
+
+    async Task ObjectChanged(ChangeEventArgs e)
+    {
+        edit!.SourceObject = e.Value?.ToString() ?? "";
+        await Run(async () => columns = (await Pipelines.SuggestColumnsAsync(edit.SourceConnectionId, edit.SourceObject)).Select(s => s.Mapping).ToList());
+        edit.DateColumn = columns.FirstOrDefault(IsDate)?.SourceName ?? "";
+        // A name and table prefix from the table, unless the user already typed one.
+        var nice = Pretty(edit.SourceObject);
+        if (nice.Length > 0 && (edit.Name.Length == 0 || autoName)) { edit.Name = $"{nice} summary"; autoName = true; }
+        if (nice.Length > 0 && (edit.TablePrefix is "" or "Agg_" || autoPrefix)) { edit.TablePrefix = $"Agg_{nice}"; autoPrefix = true; }
+    }
+
+    async Task LoadSource(bool discover)
+    {
+        if (edit is null || edit.SourceConnectionId == Guid.Empty) return;
+        discovering = true;
+        StateHasChanged();
+        await Run(async () =>
+        {
+            objects = (await Connections.DiscoverAsync(edit.SourceConnectionId)).Objects.Select(o => o.Path).ToList();
+            if (!discover && edit.SourceObject.Length > 0) columns = (await Pipelines.SuggestColumnsAsync(edit.SourceConnectionId, edit.SourceObject)).Select(s => s.Mapping).ToList();
+        });
+        discovering = false;
+    }
+
+    bool autoName, autoPrefix, sourcePending;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!sourcePending) return;
+        sourcePending = false;
+        await LoadSource(false);
+        StateHasChanged();
+    }
+    string listSearch = "", listStatus = "";
+    Dictionary<Guid, Project> projects = [];
+    sealed record ListGroup(string Title, string Color, List<AggregateDefinition> Items);
+    List<ListGroup> ListGroups => list
+        .Where(a => listSearch.Trim().Length == 0 || $"{a.Name} {a.TablePrefix} {string.Join(" ", a.Grains)} {a.SourceObject}".Contains(listSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+        .Where(a => listStatus == "" || (listStatus == "on") == a.Enabled)
+        .GroupBy(a => a.ProjectId is { } id && projects.ContainsKey(id) ? id : (Guid?)null)
+        .OrderBy(g => g.Key is null ? 1 : 0).ThenBy(g => g.Key is { } id ? projects[id].Name : "")
+        .Select(g => new ListGroup(g.Key is { } id ? projects[id].Name : UiText.Tr("Shared (no project)"), g.Key is { } pid ? projects[pid].Color : "var(--ink-3)", g.OrderBy(a => a.Name).ToList()))
+        .ToList();
+    string aiRequest = "";
+    string? aiNote;
+    bool aiRunning;
+    bool SourceIsFile => sources.FirstOrDefault(c => c.Id == edit?.SourceConnectionId) is { } sc && sc.ConnectorKey is "csv" or "excel" or "json" or "parquet" or "xml" or "file" or "sftp" or "s3" or "azureblob";
+
+    static string Pretty(string objectPath)
+    {
+        var last = objectPath.Replace('\\', '/').Split('/').Last().Split('.').Last().Trim('[', ']', '"');
+        return string.Concat(System.Text.RegularExpressions.Regex.Split(last, "[^A-Za-z0-9]+").Where(w => w.Length > 0).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+    }
+
+    void TargetChanged(ChangeEventArgs e)
+    {
+        edit!.TargetConnectionId = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        if (targets.FirstOrDefault(c => c.Id == edit.TargetConnectionId) is { } t)
+        {
+            string Get(string k) => t.Settings.TryGetValue(k, out var v) ? v : "";
+            edit.TargetSchema = Get("schema") is { Length: > 0 } sch ? sch : t.ConnectorKey switch
+            {
+                "postgresql" => "public",
+                "mysql" => Get("database"),
+                "oracle" => Get("user").ToUpperInvariant(),
+                _ => "dbo",
+            };
+        }
+    }
+
+    async Task DraftWithAi()
+    {
+        AggregateDraft? d = null;
+        aiRunning = true;
+        if (await Run(async () => d = await Assistant.DraftAsync(aiRequest, columns)) && d is not null)
+        {
+            if (d.Name.Length > 0) { edit!.Name = d.Name; edit.TablePrefix = "Agg_" + Pretty(d.Name); }
+            if (d.DateColumn.Length > 0) edit!.DateColumn = d.DateColumn;
+            edit!.GroupBy = d.GroupBy; edit.Measures = d.Measures; edit.Grains = d.Grains;
+            aiNote = (d.Explanation + " " + string.Join(" ", d.Problems)).Trim() + " " + UiText.Tr("Check the settings below, then Create.");
+        }
+        aiRunning = false;
+    }
+
+    void ToggleGroup(string c, bool on) { if (on) edit!.GroupBy.Add(c); else edit!.GroupBy.Remove(c); }
+    void ToggleGrain(AggGrain g, bool on) { if (on) { if (!edit!.Grains.Contains(g)) edit.Grains.Add(g); } else edit!.Grains.Remove(g); }
+    void AddMeasure() => edit!.Measures.Add(new AggMeasure { Function = AggregateFunction.Sum, Name = "" });
+
+    async Task Save()
+    {
+        AggregateDefinition? saved = null;
+        if (await Run(async () => saved = await Aggregates.SaveAsync(edit!), isNew ? "Created. The first refresh builds all history." : "Saved."))
+        {
+            list = (await Aggregates.ListAsync()).ToList();
+            // Show the saved aggregate straight away (its status and Refresh buttons), then put its address in the browser bar.
+            var wasNew = isNew;
+            view = await Aggregates.GetAsync(saved!.Id); edit = Clone(view.Definition); isNew = false;
+            if (wasNew) Nav.NavigateTo($"/rolling-aggregates/{saved.Id}", replace: true);
+        }
+    }
+
+    async Task Refresh(bool rebuild)
+    {
+        int n = 0;
+        if (await Run(async () => n = await Aggregates.RefreshNowAsync(edit!.Id, rebuild)))
+        {
+            view = await Aggregates.GetAsync(edit!.Id);
+            if (n > 0) Ok($"Queued {n} refresh run(s). Progress shows on Runs; this page shows the result."); else Fail("Nothing was queued: " + string.Join(" ", view.Grains.Select(g => g.State.LastNote).Where(x => !string.IsNullOrEmpty(x)).Distinct()));
+        }
+    }
+
+    async Task Delete()
+    {
+        if (await Run(() => Aggregates.DeleteAsync(edit!.Id), "Deleted; its pipelines are disabled and the tables are left in place.")) { var m = Message; edit = null; view = null; list = (await Aggregates.ListAsync()).ToList(); Nav.NavigateTo("/rolling-aggregates"); Ok(m!); }
+    }
+}

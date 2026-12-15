@@ -1,0 +1,204 @@
+@page "/data-products"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Domain
+@inject DataProductService Products
+@inject PipelineAppService PipelineSvc
+@inject DisplayClock Clock
+@inject VirtualViewService Virtual
+
+<PageTitle>Data products · Daxora ETL</PageTitle>
+<PageHeader Title="Data products" Subtitle="Owned sets of pipeline outputs offered to consumers as one unit. Each output is defined by its data contract; health comes from the contracts and the recorded runs.">
+    <button class="btn" disabled="@Busy" @onclick="StartNew">+ @UiText.Tr("New data product")</button>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<StatTiles Tiles="@([
+    new("check", views.Count(v => v.Product.Status == ProductStatus.Published).ToString(), "Published", "good"),
+    new("info", views.Count(v => v.Product.Status == ProductStatus.Draft).ToString(), "Draft"),
+    new("bell", views.Count(v => v.Product.Status != ProductStatus.Retired && v.Health == OutputHealth.Problem).ToString(), "With a problem", "bad"),
+    new("x", views.Count(v => v.Product.Status == ProductStatus.Retired).ToString(), "Retired")])" />
+
+@if (edit is not null)
+{
+    <section class="panel" id="product-editor">
+        <h2>@(isNew ? UiText.Tr("New data product") : UiText.F("Edit {0}", edit.Name))</h2>
+        <div class="form-grid">
+            <label>@UiText.Tr("Name") <input class="input" @bind="edit.Name" /></label>
+            <label>@UiText.Tr("Owner") <input class="input" @bind="edit.Owner" /></label>
+            <label>@UiText.Tr("Business area") <input class="input" @bind="edit.Domain" placeholder="@UiText.Tr("e.g. Sales")" /></label>
+            <label>@UiText.Tr("Tags (comma separated)") <input class="input" @bind="tags" /></label>
+            <label>@UiText.Tr("Description") <textarea class="input" rows="2" @bind="edit.Description"></textarea></label>
+            <label>@UiText.Tr("Consumers (one per line)") <textarea class="input" rows="2" @bind="consumers"></textarea></label>
+        </div>
+        <h3>@UiText.Tr("Outputs")</h3>
+        <p class="small muted">@UiText.Tr("Choose the pipelines whose destination tables make up the product. Publishing needs an active data contract on each.")</p>
+        <div class="check-list">
+            @foreach (var s in pipelines)
+            {
+                var id = s.Pipeline.Id;
+                <label class="check"><input type="checkbox" checked="@edit.PipelineIds.Contains(id)" @onchange="e => Toggle(id, (bool)(e.Value ?? false))" /> @s.Pipeline.Name <span class="muted small">→ @s.TargetName</span></label>
+            }
+        </div>
+        <div class="inline-form">
+            <button class="btn" disabled="@Busy" @onclick="Save">@UiText.Tr("Save")</button>
+            <button class="btn ghost" @onclick="() => edit = null">@UiText.Tr("Cancel")</button>
+        </div>
+    </section>
+}
+
+<section class="panel">
+    @if (!Ready) { <Loading /> }
+    else if (views.Count == 0)
+    {
+        <EmptyState Icon="layers" Title="No data products yet" Text="Group the pipelines that feed one business area, give the group an owner and consumers, and publish it once each output has an active data contract." />
+    }
+    else
+    {
+        <table class="grid">
+            <thead><tr><th>@UiText.Tr("Product")</th><th>@UiText.Tr("Owner")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Version")</th><th>@UiText.Tr("Outputs")</th><th>@UiText.Tr("Health")</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var v in views)
+                {
+                    <tr class="product-row">
+                        <td><b>@v.Product.Name</b>@if (v.Product.Domain.Length > 0) { <span class="pill muted">@v.Product.Domain</span> }<div class="small muted">@v.Product.Description</div></td>
+                        <td>@v.Product.Owner</td>
+                        <td><span class="pill @(v.Product.Status == ProductStatus.Published ? "ok" : "muted")">@UiText.Tr(v.Product.Status.ToString())</span></td>
+                        <td>@(v.Product.Version == 0 ? "—" : v.Product.Version.ToString())</td>
+                        <td>@v.Outputs.Count</td>
+                        <td><span class="pill @Tone(v.Health)">@UiText.Tr(v.Health.ToString())</span></td>
+                        <td><button class="btn small ghost" @onclick="() => Open(v.Product.Id)">@UiText.Tr("Open")</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@if (open is not null)
+{
+    var p = open.Product;
+    <section class="panel" id="product-detail">
+        <h2>@p.Name <span class="pill @(p.Status == ProductStatus.Published ? "ok" : "muted")">@UiText.Tr(p.Status.ToString())@(p.Version > 0 ? $" v{p.Version}" : "")</span></h2>
+        <p class="small">@p.Description</p>
+        <div class="chips small">
+            <span>@UiText.Tr("Owner"): <b>@p.Owner</b></span>
+            @if (p.Consumers.Count > 0) { <span>@UiText.Tr("Consumers"): <b>@string.Join(", ", p.Consumers)</b></span> }
+            @if (p.Tags.Count > 0) { <span>@UiText.Tr("Tags"): @string.Join(", ", p.Tags)</span> }
+        </div>
+        <h3>@UiText.Tr("Outputs")</h3>
+        <table class="grid small">
+            <thead><tr><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Destination")</th><th>@UiText.Tr("Contract")</th><th>@UiText.Tr("Last run")</th><th>@UiText.Tr("Last success")</th><th>@UiText.Tr("Rows written")</th><th>@UiText.Tr("Health")</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var o in open.Outputs)
+                {
+                    <tr>
+                        <td><a href="/pipelines/@o.PipelineId#contract">@o.Pipeline</a></td>
+                        <td>@o.Destination</td>
+                        <td>@(o.Contract is null ? UiText.Tr("none") : $"{UiText.Tr(o.Contract.ToString()!)} v{o.ContractVersion}")</td>
+                        <td>@(o.LastStatus is null ? "—" : $"{UiText.Tr(o.LastStatus.ToString()!)} {Clock.Format(o.LastRunAt)}")</td>
+                        <td>@Clock.Format(o.LastSuccessAt)</td>
+                        <td>@(o.RowsWritten?.ToString("N0") ?? "—")</td>
+                        <td><span class="pill @Tone(o.Health)">@UiText.Tr(o.Health.ToString())</span>@foreach (var r in o.Reasons) { <div class="small muted">@r</div> }</td>
+                        <td>@if (o.Destination.Length > 0) { <button class="btn small ghost" disabled="@Busy" @onclick="() => Live(o.PipelineId)">@UiText.Tr("Live view")</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (live is not null)
+        {
+            <div id="live-view">
+                <h3>@UiText.F("Live view: {0} (version {1})", live.Pipeline, live.Version)</h3>
+                <p class="small muted">@UiText.F("Computed now from the source; nothing was copied or written. {0} row(s) from {1} source row(s) in {2} s.", live.Rows.Count.ToString("N0"), live.SourceRowsRead.ToString("N0"), live.Seconds.ToString("0.0"))
+                    @(live.Complete ? UiText.Tr("This is the whole result.") : UiText.Tr("The first rows only; the full result is longer."))
+                    @if (live.PushedWhere is not null) { <span> @UiText.Tr("Filter sent to the source:") <code>@live.PushedWhere</code></span> }
+                    @if (live.Masked.Count > 0) { <span> @UiText.F("Masked: {0}.", string.Join(", ", live.Masked))</span> }</p>
+                <div class="table-scroll">
+                    <table class="grid small">
+                        <thead><tr>@foreach (var col in live.Columns) { <th>@col.Name</th> }</tr></thead>
+                        <tbody>@foreach (var r in live.Rows) { <tr>@foreach (var v in r) { <td>@v</td> }</tr> }</tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        @if (open.CanEdit)
+        {
+            <div class="inline-form">
+                <button class="btn small ghost" @onclick="() => Edit(open.Product)">@UiText.Tr("Edit")</button>
+                @if (p.Status != ProductStatus.Retired)
+                {
+                    <input class="input" placeholder="@UiText.Tr("What this version offers (for the consumers)")" @bind="note" />
+                    <button class="btn small" disabled="@Busy" @onclick="Publish">@UiText.F("Publish version {0}", p.Version + 1)</button>
+                }
+            </div>
+            <div class="inline-form">
+                @if (p.Status == ProductStatus.Published)
+                {
+                    <input class="input" placeholder="@UiText.Tr("Why the product is retired")" @bind="retireNote" />
+                    <button class="btn small ghost danger" disabled="@Busy" @onclick="Retire">@UiText.Tr("Retire")</button>
+                }
+                else { <button class="btn small ghost danger" disabled="@Busy" @onclick="Delete">@UiText.Tr("Delete")</button> }
+            </div>
+        }
+        @if (p.ChangeLog.Count > 0)
+        {
+            <h3>@UiText.Tr("Change log")</h3>
+            <table class="grid small">
+                <thead><tr><th>@UiText.Tr("Version")</th><th>@UiText.Tr("When")</th><th>@UiText.Tr("By")</th><th>@UiText.Tr("Note")</th><th>@UiText.Tr("Outputs")</th></tr></thead>
+                <tbody>@foreach (var ch in p.ChangeLog.AsEnumerable().Reverse()) { <tr><td>@ch.Version</td><td>@Clock.Format(ch.At)</td><td>@ch.By</td><td>@ch.Note</td><td>@string.Join(", ", ch.Outputs)</td></tr> }</tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    List<ProductView> views = [];
+    List<PipelineSummary> pipelines = [];
+    DataProduct? edit;
+    ProductView? open;
+    VirtualView? live;
+    bool isNew;
+    string consumers = "", tags = "", note = "", retireNote = "";
+
+    protected override Task OnInitializedAsync() => Run(Load);
+
+    async Task Load()
+    {
+        views = (await Products.ListAsync()).ToList();
+        if (open is not null) open = views.FirstOrDefault(v => v.Product.Id == open.Product.Id);
+    }
+
+    static string Tone(OutputHealth h) => h switch { OutputHealth.Healthy => "ok", OutputHealth.Warning => "warn", _ => "bad" };
+
+    async Task LoadPipelines() { if (pipelines.Count == 0) pipelines = (await PipelineSvc.ListAsync()).OrderBy(p => p.Pipeline.Name).ToList(); }
+
+    Task StartNew() => Run(async () => { await LoadPipelines(); isNew = true; edit = new DataProduct(); consumers = tags = ""; });
+
+    Task Edit(DataProduct p) => Run(async () =>
+    {
+        await LoadPipelines();
+        isNew = false;
+        edit = System.Text.Json.JsonSerializer.Deserialize<DataProduct>(System.Text.Json.JsonSerializer.Serialize(p));
+        consumers = string.Join("\n", p.Consumers); tags = string.Join(", ", p.Tags);
+    });
+
+    void Toggle(Guid id, bool on) { if (on) { if (!edit!.PipelineIds.Contains(id)) edit.PipelineIds.Add(id); } else edit!.PipelineIds.Remove(id); }
+
+    Task Save() => Run(async () =>
+    {
+        edit!.Consumers = consumers.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        edit.Tags = tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        var saved = await Products.SaveAsync(edit);
+        edit = null;
+        await Load();
+        open = views.FirstOrDefault(v => v.Product.Id == saved.Id);
+    }, UiText.Tr("Data product saved."));
+
+    Task Open(Guid id) => Run(async () => { open = await Products.GetAsync(id); live = null; });
+    Task Live(Guid pipelineId) => Run(async () => live = await Virtual.ReadAsync(pipelineId, 100));
+
+    Task Publish() => Run(async () => { var p = await Products.PublishAsync(open!.Product.Id, note); note = ""; await Load(); Ok(UiText.F("Version {0} published.", p.Version)); });
+    Task Retire() => Run(async () => { await Products.RetireAsync(open!.Product.Id, retireNote); retireNote = ""; await Load(); }, UiText.Tr("The data product is retired."));
+    Task Delete() => Run(async () => { await Products.DeleteAsync(open!.Product.Id); open = null; await Load(); }, UiText.Tr("Data product deleted."));
+}

@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "Local agent (uses START-LOCAL-AGENT token)": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development",
+        "Agent__ControlPlaneUrl": "http://localhost:5180",
+        "Agent__Token": "paste-the-token-from-Runtime-Settings-here",
+        "Agent__Name": "visual-studio-agent"
+      }
+    }
+  }
+}

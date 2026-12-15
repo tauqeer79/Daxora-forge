@@ -1,0 +1,30 @@
+@* First rows of a source object, values shown exactly as the connector returned them. *@
+<div class="preview">
+    <div class="muted small">@Data.Rows.Count rows · @Data.Columns.Count columns@(Data.Rows.Count == 0 ? " · the object is empty" : "")</div>
+    <div class="table-scroll">
+        <table class="data compact">
+            <thead>
+                <tr>@foreach (var c in Data.Columns) { <th title="@c.NativeType">@c.Name<small>@(c.IsTyped ? c.NativeType : "")</small></th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Data.Rows)
+                {
+                    <tr>@for (var i = 0; i < Data.Columns.Count; i++) { var v = i < row.Length ? row[i] : null; <td class="@(v is null ? "null" : "")">@Show(v)</td> }</tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+@code {
+    [Parameter, EditorRequired] public PreviewResult Data { get; set; } = default!;
+
+    static string Show(object? v) => v switch
+    {
+        null => "null",
+        DateTime d => d.TimeOfDay == TimeSpan.Zero ? d.ToString("yyyy-MM-dd") : d.ToString("yyyy-MM-dd HH:mm:ss"),
+        byte[] b => $"({b.Length} bytes)",
+        IFormattable f => f.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+        string s when s.Length > 120 => s[..120] + "…",
+        _ => v.ToString() ?? ""
+    };
+}

@@ -1,0 +1,131 @@
+@page "/admin/llm"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject SettingsAppService Settings
+
+<PageTitle>@UiText.Tr("LLM Settings · Daxora ETL")</PageTitle>
+<PageHeader Title="LLM Settings" Subtitle="Model connections for every AI feature. All calls go through one gateway: budgets, personal-data redaction and a usage log (Admin › AI usage).">
+    <a class="btn ghost" href="/admin/ai-usage">@UiText.Tr("AI usage")</a>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (llm is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>@UiText.Tr("Default connection")</h2></div>
+        <p class="small muted">@UiText.Tr("Used by Ask your data, explanations, AI drafts and AI steps unless a step, prompt or knowledge bank chooses another connection.")</p>
+        <LlmConnectionFields Value="llm" HasKey="hasKey" @bind-NewKey="newKey" @bind-ClearKey="clearKey" />
+        <div class="actions">
+            <button class="btn primary" disabled="@Busy" @onclick="Save">@UiText.Tr("Save")</button>
+            <button class="btn" disabled="@Busy" @onclick="Test" title="@UiText.Tr("OpenAI-compatible: calls GET /models; Azure and Anthropic: a one-token request.")">@UiText.Tr("Test saved settings")</button>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>@UiText.Tr("More model connections")</h2>
+            @if (editing is null) { <button class="btn small" @onclick="NewProfile">@UiText.Tr("+ Add connection")</button> }</div>
+        <p class="small muted">@UiText.Tr("For example a small fast model for pipeline labelling and a larger one for knowledge-bank answers, or a second provider to compare in Prompt Studio.")</p>
+        @if (profiles.Count == 0 && editing is null) { <p class="muted">@UiText.Tr("None yet.")</p> }
+        @if (profiles.Count > 0)
+        {
+            <table class="data">
+                <thead><tr><th>@UiText.Tr("Name")</th><th>@UiText.Tr("Provider")</th><th>@UiText.Tr("Model")</th><th>@UiText.Tr("Embeddings")</th><th class="right">@UiText.Tr("Budget / month")</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in profiles)
+                    {
+                        var pp = p;
+                        <tr class="@(editing?.Id == pp.Id ? "sel" : "")">
+                            <td><b>@pp.Name</b></td><td>@LlmProviders.Label(pp.Provider)</td><td>@pp.Model</td><td>@(pp.EmbeddingModel.Length > 0 ? pp.EmbeddingModel : "—")</td>
+                            <td class="right">@(pp.MonthlyTokenBudget > 0 ? pp.MonthlyTokenBudget.ToString("N0") + " tokens" : "no limit")</td>
+                            <td class="right nowrap">
+                                <button class="btn small" disabled="@Busy" @onclick="() => TestProfile(pp)">@UiText.Tr("Test")</button>
+                                <button class="btn small" @onclick="() => EditProfile(pp)">@UiText.Tr("Edit")</button>
+                                @if (confirmDelete == pp.Id) { <button class="btn small danger" @onclick="() => DeleteProfile(pp)">@UiText.Tr("Confirm delete")</button> }
+                                else { <button class="btn small ghost" @onclick="() => confirmDelete = pp.Id">@UiText.Tr("Delete")</button> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        @if (editing is not null)
+        {
+            <div class="subpanel">
+                <label>@UiText.Tr("Name")<input @bind="editing.Name" maxlength="60" placeholder="@UiText.Tr("e.g. Fast labelling")" /></label>
+                <LlmConnectionFields Value="editing" HasKey="@(withKey.Contains(editing.Id))" @bind-NewKey="profileKey" @bind-ClearKey="profileClear" />
+                <div class="actions">
+                    <button class="btn primary" disabled="@Busy" @onclick="SaveProfile">@UiText.Tr("Save connection")</button>
+                    <button class="btn ghost" @onclick="() => editing = null">@UiText.Tr("Cancel")</button>
+                </div>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@UiText.Tr("Personal data")</h2>
+        <label class="check"><input type="checkbox" @bind="redact" /> @UiText.Tr("Replace personal data with placeholders before any text is sent to a model")</label>
+        <p class="small muted">@UiText.Tr("E-mail addresses, phone numbers (international and UAE), Emirates ID numbers, IBANs and card numbers (Luhn-checked) become [EMAIL_1], [PHONE_1] … and are put back into the answers. Names and street addresses are not detected: mark such columns sensitive (Catalog) so samples show them masked. Applies to the web app and to agents running AI steps.")</p>
+        <div class="actions"><button class="btn" disabled="@Busy" @onclick="SaveGenAi">@UiText.Tr("Save")</button></div>
+        <p class="muted small">@UiText.Tr("Models receive compact metadata, samples or the texts an AI step processes, never whole datasets; every answer is validated before use, and model output never runs as SQL.")</p>
+    </section>
+}
+
+@code {
+    LlmSettings? llm;
+    List<LlmProfile> profiles = [];
+    HashSet<Guid> withKey = [];
+    LlmProfile? editing;
+    bool hasKey, clearKey, profileClear, redact;
+    string newKey = "", profileKey = "";
+    Guid? confirmDelete;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    async Task Load() => await Run(async () =>
+    {
+        var v = await Settings.GetAsync();
+        llm = v.Settings.Llm; hasKey = v.HasLlmApiKey; profiles = v.Settings.LlmProfiles.OrderBy(p => p.Name).ToList();
+        withKey = (v.ProfilesWithKey ?? []).ToHashSet(); redact = v.Settings.GenAi.RedactPii;
+    });
+
+    async Task Save()
+    {
+        if (await Run(() => Settings.SaveLlmAsync(llm!, newKey, clearKey), "LLM settings saved."))
+        { newKey = ""; clearKey = false; var msg = Message; await Load(); Ok(msg!); }
+    }
+
+    async Task Test()
+    {
+        HealthResult? r = null;
+        if (await Run(async () => r = await Settings.TestLlmAsync())) { if (r!.Success) Ok($"{r.Message} ({r.Elapsed.TotalMilliseconds:N0} ms)"); else Fail(r.Message); }
+    }
+
+    void NewProfile() { editing = new LlmProfile { Id = Guid.Empty, TimeoutSeconds = 120 }; profileKey = ""; profileClear = false; }
+
+    void EditProfile(LlmProfile p)
+    {
+        editing = new LlmProfile { Id = p.Id, Name = p.Name, Provider = p.Provider, Endpoint = p.Endpoint, Model = p.Model, EmbeddingModel = p.EmbeddingModel, TimeoutSeconds = p.TimeoutSeconds,
+            InputPricePer1M = p.InputPricePer1M, OutputPricePer1M = p.OutputPricePer1M, MonthlyTokenBudget = p.MonthlyTokenBudget };
+        profileKey = ""; profileClear = false;
+    }
+
+    async Task SaveProfile()
+    {
+        LlmProfile? saved = null;
+        if (await Run(async () => saved = await Settings.SaveLlmProfileAsync(editing!, profileKey, profileClear)))
+        { editing = null; await Load(); Ok($"Saved '{saved!.Name}'. Use Test to check it answers."); }
+    }
+
+    async Task DeleteProfile(LlmProfile p)
+    {
+        if (await Run(() => Settings.DeleteLlmProfileAsync(p.Id), $"Deleted '{p.Name}'.")) { confirmDelete = null; var m = Message; await Load(); Ok(m!); }
+    }
+
+    async Task TestProfile(LlmProfile p)
+    {
+        HealthResult? r = null;
+        if (await Run(async () => r = await Settings.TestLlmProfileAsync(p.Id))) { if (r!.Success) Ok($"{p.Name}: {r.Message} ({r.Elapsed.TotalMilliseconds:N0} ms)"); else Fail($"{p.Name}: {r.Message}"); }
+    }
+
+    async Task SaveGenAi() => await Run(() => Settings.SaveGenAiAsync(new GenAiSettings { RedactPii = redact }), redact ? "Personal data will be redacted before it reaches a model." : "Redaction is off: texts are sent as they are.");
+}

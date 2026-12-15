@@ -1,0 +1,321 @@
+@page "/deployments"
+@inherits AppPage
+@inject DeploymentAppService DeploySvc
+@inject ConnectionAppService Connections
+@inject SettingsAppService Settings
+@inject DisplayClock Clock
+@inject IJSRuntime JS
+@inject DesignRepoService Designs
+
+<PageTitle>Deployments · Daxora ETL</PageTitle>
+<PageHeader Title="Deployments" Subtitle="@($"Which compiled version each pipeline runs in {environment}. Schedules always run the deployed version" + (environment == "Development" ? "; Run now in Development runs the latest design." : ", and so does Run now in this environment."))">
+    <button class="btn ghost" disabled="@Busy" title="Every pipeline and scenario as readable JSON, one file each, for Git" @onclick="ExportDesigns">⬇ Export designs (Git)</button>
+    @if (canEdit && designImport is null) { <button class="btn ghost" @onclick="() => designImport = new()">⬆ Import designs</button> }
+    @if (canDeploy && import is null) { <button class="btn" @onclick="() => import = new()">Import release</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (approval)
+{
+    <p class="small muted">⚖ In @environment, a deploy is a request that another user with deploy rights must approve (Admin › Runtime Settings). Rollbacks are immediate.</p>
+}
+@if (designImport is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Import designs from Git</h2><button class="btn ghost" @onclick="() => designImport = null">Cancel</button></div>
+        <p class="small muted">Zip the folder exported with "Export designs" (after your Git review) and choose it here. Pipelines are matched by name; connections by name.
+            Changed and new pipelines are saved as new versions. Nothing is deployed until you deploy it below.</p>
+        @if (designImport.Items is null)
+        {
+            <label class="btn"><InputFile OnChange="DesignPicked" accept=".zip" /> Choose designs .zip</label>
+        }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>File</th><th>Pipeline</th><th>Result</th></tr></thead>
+                <tbody>@foreach (var i in designImport.Items) { <tr><td class="mono small">@i.File</td><td>@i.Pipeline</td><td class="@(i.Problems.Count > 0 ? "bad-text" : "")">@i.Change @string.Join("; ", i.Problems)</td></tr> }</tbody>
+            </table>
+            @if (!designImport.Applied)
+            {
+                <div class="actions"><button class="btn primary" disabled="@(Busy || !designImport.Items.Any(i => i.Change is "New" or "Changed"))" @onclick="ApplyDesigns">Save @designImport.Items.Count(i => i.Change is "New" or "Changed") pipeline(s)</button></div>
+            }
+        }
+    </section>
+}
+
+@if (import is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Import a release into @environment</h2><button class="btn ghost" @onclick="() => import = null">Cancel</button></div>
+        <p class="small muted">A release file (.derelease) is exported from another environment. It carries the design and its compiled package with a checksum.
+            The design is compiled again here against the connections you choose, so secrets and server names never travel with it.</p>
+        @if (import.Preview is null)
+        {
+            <label class="btn"><InputFile OnChange="Picked" accept=".derelease" /> Choose release file</label>
+        }
+        else
+        {
+            var pv = import.Preview;
+            <dl class="status-list">
+                <dt>Pipeline</dt><dd><b>@pv.PipelineName</b> @(pv.UpdatesExisting ? "(updates the existing pipeline)" : "(new here)")</dd>
+                <dt>From</dt><dd>@pv.SourceEnvironment version @pv.Version, exported by @pv.ExportedBy on @Clock.Format(pv.ExportedAt)</dd>
+                <dt>Package SHA-256</dt><dd class="mono small">@pv.Sha256 <StatusPill Ok="true" Text="verified" /></dd>
+            </dl>
+            <h3 class="small">Map connections</h3>
+            <table class="data">
+                <thead><tr><th>In the release</th><th>Used for</th><th>Use this connection here</th></tr></thead>
+                <tbody>
+                    @foreach (var c in pv.Connections.DistinctBy(x => x.SourceId))
+                    {
+                        var rc = c;
+                        <tr>
+                            <td><b>@rc.Name</b> <span class="muted small">@rc.ConnectorKey</span></td>
+                            <td class="small">@string.Join(", ", pv.Connections.Where(x => x.SourceId == rc.SourceId).Select(x => x.Usage))</td>
+                            <td>
+                                <select aria-label="@UiText.Tr("Map to")" value="@(import.Mapping.GetValueOrDefault(rc.SourceId))" @onchange="e => import.Mapping[rc.SourceId] = Guid.Parse(e.Value!.ToString()!)">
+                                    <option value="@Guid.Empty">Choose…</option>
+                                    @foreach (var l in localConnections.Where(l => l.ConnectorKey == rc.ConnectorKey)) { <option value="@l.Id">@l.Name</option> }
+                                </select>
+                                @if (!localConnections.Any(l => l.ConnectorKey == rc.ConnectorKey)) { <div class="warn-text small">No @rc.ConnectorKey connection here yet. Create one in Data Sources first.</div> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <label class="check"><input type="checkbox" @bind="import.Deploy" /> Deploy it in @environment after importing</label>
+            <div class="actions">
+                <button class="btn primary" disabled="@(Busy || pv.Connections.Any(c => import.Mapping.GetValueOrDefault(c.SourceId) == Guid.Empty))" @onclick="Import">Import@(import.Deploy ? " and deploy" : "")</button>
+            </div>
+        }
+    </section>
+}
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        @if (!Ready) { <Loading /> } else { <p class="muted">No pipelines yet.</p> }
+    }
+    else
+    {
+        <div class="toolbar">
+            <input type="search" placeholder="@UiText.Tr("Search pipelines")" @bind="dSearch" @bind:event="oninput" @bind:after="() => dPage = 1" />
+            <select aria-label="@UiText.Tr("State")" @bind="dState" @bind:after="() => dPage = 1">
+                <option value="">@UiText.Tr("All")</option>
+                <option value="behind">@UiText.Tr("Newer version not deployed")</option>
+                <option value="none">@UiText.Tr("Never deployed")</option>
+                <option value="ok">@UiText.Tr("Up to date")</option>
+            </select>
+            <span class="muted small push">@UiText.F("{0} of {1}", Shown.Count, rows.Count)</span>
+        </div>
+        <table class="data">
+            <thead><tr><th>Pipeline</th><th>Latest version</th><th>Deployed</th><th>State</th><th>Last change</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in Pager.Slice(Shown, Math.Min(dPage, Math.Max(1, (Shown.Count + dSize - 1) / dSize)), dSize))
+                {
+                    var row = r;
+                    <tr>
+                        <td><a href="/pipelines/@row.Pipeline.Id">@row.Pipeline.Name</a>@if (row.Pipeline.IsDisabled) { <StatusPill Kind="muted" Text="Disabled" /> }
+                            <div class="muted small">runtime: @(row.Pipeline.AgentPool.Length > 0 ? $"pool {row.Pipeline.AgentPool}" : "any agent")</div></td>
+                        <td>@(row.Latest is null ? "—" : $"v{row.Latest.Version}")<div class="muted small">@(row.Latest is null ? "" : $"{Clock.Format(row.Latest.CreatedAt)} by {row.Latest.CreatedBy}")</div></td>
+                        <td>@if (row.Deployed is null) { <span class="muted">—</span> } else { <b>v@(row.Deployed.Version)</b><div class="muted small mono" title="Package SHA-256">@row.Deployed.Sha256[..12]</div> }</td>
+                        <td><StatusPill Kind="@(row.State == "Up to date" ? "ok" : row.State == "Not deployed" ? "muted" : "warn")" Text="@row.State" /></td>
+                        <td class="small">@if (row.LastChange is { } d) { <span>@d.Kind v@(d.Version) by @d.By</span><div class="muted">@Clock.Format(d.At)@(d.Note.Length > 0 ? $" · {d.Note}" : "")</div> } else { <span class="muted">Never</span> }</td>
+                        <td class="right nowrap">
+                            @if (row.Pipeline.PendingDeploy is { } pend)
+                            {
+                                <div class="pending-deploy small">⏳ v@(pend.Version) requested by <b>@pend.RequestedBy</b> @Clock.Format(pend.RequestedAt)@(pend.Note.Length > 0 ? $" · {pend.Note}" : "")</div>
+                                @if (canDeploy)
+                                {
+                                    var mine = string.Equals(pend.RequestedBy, userName, StringComparison.OrdinalIgnoreCase);
+                                    <button class="btn small primary" disabled="@(Busy || mine)" title="@(mine ? "Someone else must approve your request" : "")" @onclick="() => Approve(row)">Approve &amp; deploy</button>
+                                    <button class="btn small ghost" disabled="@Busy" @onclick="() => Reject(row)">@(mine ? "Withdraw" : "Reject")</button>
+                                }
+                            }
+                            @if (canDeploy && row.Latest is not null)
+                            {
+                                if (row.Deployed?.Version != row.Latest.Version && row.Pipeline.PendingDeploy?.Version != row.Latest.Version)
+                                {
+                                    <button class="btn small primary" disabled="@Busy" @onclick="() => Deploy(row, row.Latest.Version)">@(approval ? "Request deploy" : "Deploy") v@(row.Latest.Version)</button>
+                                }
+                                if (row.RollbackTo is { } back)
+                                {
+                                    if (confirmRollback == row.Pipeline.Id) { <button class="btn small danger" @onclick="() => Rollback(row)">Confirm: back to v@(back)</button> }
+                                    else { <button class="btn small" @onclick="() => confirmRollback = row.Pipeline.Id">Roll back</button> }
+                                }
+                                <button class="btn small ghost" @onclick="() => ToggleVersions(row)">Versions…</button>
+                            }
+                            <button class="btn small ghost" disabled="@(Busy || row.Latest is null)" @onclick="() => Export(row)" title="Download a release file to import in another environment">Export</button>
+                        </td>
+                    </tr>
+                    @if (openVersions == row.Pipeline.Id)
+                    {
+                        <tr class="sub-row"><td colspan="6">
+                            <div class="inline-form">
+                                <span class="small">Deploy a specific version</span>
+                                <select aria-label="@UiText.Tr("Version")" @bind="pickVersion">@for (var v = row.Latest!.Version; v >= 1; v--) { <option value="@v">v@(v)@(v == row.Deployed?.Version ? " (deployed)" : "")</option> }</select>
+                                <input placeholder="Note (optional)" @bind="note" />
+                                <button class="btn small primary" disabled="@(Busy || pickVersion == row.Deployed?.Version)" @onclick="() => Deploy(row, pickVersion)">Deploy</button>
+                            </div>
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+        <Pager Total="Shown.Count" Page="@Math.Min(dPage, Math.Max(1, (Shown.Count + dSize - 1) / dSize))" PageChanged="p => dPage = p" Size="dSize" SizeChanged_="n => dSize = n" />
+    }
+</section>
+
+<section class="panel">
+    <h2>History</h2>
+    @if (history.Count == 0) { <p class="muted">Nothing deployed yet.</p> }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>When (@Clock.Zone)</th><th>Pipeline</th><th>Change</th><th>By</th><th>Note</th></tr></thead>
+            <tbody>
+                @foreach (var d in Pager.Slice(history, Math.Min(hPage, Math.Max(1, (history.Count + hSize - 1) / hSize)), hSize))
+                {
+                    <tr><td class="nowrap">@Clock.Format(d.At)</td><td>@d.PipelineName</td>
+                        <td><span class="chip">@d.Kind</span> v@(d.Version)@(d.PreviousVersion is { } p ? $" (was v{p})" : "") <span class="muted small">@d.Environment</span></td>
+                        <td>@d.By</td><td class="small">@d.Note</td></tr>
+                }
+            </tbody>
+        </table>
+        <Pager Total="history.Count" Page="@Math.Min(hPage, Math.Max(1, (history.Count + hSize - 1) / hSize))" PageChanged="p => hPage = p" Size="hSize" SizeChanged_="n => hSize = n" />
+    }
+</section>
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<DeploymentRow> rows = [];
+    string dSearch = "", dState = "";
+    int dPage = 1, dSize = 25, hPage = 1, hSize = 25;
+    List<DeploymentRow> Shown => rows.Where(r =>
+        (dSearch.Trim().Length == 0 || r.Pipeline.Name.Contains(dSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+        && (dState switch
+        {
+            "behind" => r.Latest is not null && r.Deployed is not null && r.Latest.Version > r.Deployed.Version,
+            "none" => r.Deployed is null,
+            "ok" => r.Deployed is not null && r.Latest?.Version == r.Deployed.Version,
+            _ => true,
+        })).ToList();
+    List<Deployment> history = [];
+    List<ConnectionView> localConnections = [];
+    string environment = "Development";
+    bool approval, canEdit;
+    sealed class DesignImport { public byte[]? File; public IReadOnlyList<DesignImportItem>? Items; public bool Applied; }
+    DesignImport? designImport;
+
+    async Task ExportDesigns() => await Run(async () =>
+    {
+        var (name, bytes) = await Designs.ExportAsync();
+        await JS.InvokeVoidAsync("bide.downloadBase64", name, "application/zip", Convert.ToBase64String(bytes));
+    });
+
+    async Task DesignPicked(InputFileChangeEventArgs e) => await Run(async () =>
+    {
+        if (e.File.Size > 50 * 1024 * 1024) throw new ValidationException("The designs zip is at most 50 MB.");
+        using var ms = new MemoryStream();
+        await e.File.OpenReadStream(50 * 1024 * 1024).CopyToAsync(ms);
+        designImport!.File = ms.ToArray();
+        designImport.Items = await Designs.PreviewImportAsync(designImport.File);
+    });
+
+    async Task ApplyDesigns()
+    {
+        var st = designImport!;
+        if (await Run(async () => { st.Items = await Designs.ImportAsync(st.File!); st.Applied = true; }, "Designs imported. Review and deploy the new versions below."))
+        { var keep = designImport; await Reload(); designImport = keep; }
+    }
+    string userName = "";
+    bool canDeploy;
+    Guid? confirmRollback, openVersions;
+    int pickVersion;
+    string note = "";
+
+    sealed class ImportState { public byte[]? File; public ReleasePreview? Preview; public Dictionary<Guid, Guid> Mapping = []; public bool Deploy = true; }
+    ImportState? import;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        environment = await Settings.GetEnvironmentNameAsync();
+        approval = await DeploySvc.ApprovalRequiredAsync();
+        if (AuthState is not null) userName = (await AuthState).User.Identity?.Name ?? "";
+        if (AuthState is not null && (await AuthState).User.Role() is { } r)
+        {
+            canDeploy = RolePermissions.Has(r, environment == "Development" ? Permission.ManagePipelines : Permission.DeployPipelines);
+            canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        }
+        await Load();
+    }
+
+    async Task Load() => await Run(async () =>
+    {
+        rows = (await DeploySvc.ListAsync()).ToList();
+        history = (await DeploySvc.HistoryAsync()).ToList();
+    });
+
+    void ToggleVersions(DeploymentRow row)
+    {
+        openVersions = openVersions == row.Pipeline.Id ? null : row.Pipeline.Id;
+        pickVersion = row.Latest?.Version ?? 1;
+        note = "";
+    }
+
+    async Task Deploy(DeploymentRow row, int version)
+    {
+        var msg = approval ? $"Deploy of version {version} requested. Another user with deploy rights must approve it." : $"Version {version} of '{row.Pipeline.Name}' is deployed in {environment}.";
+        if (await Run(() => DeploySvc.RequestDeployAsync(row.Pipeline.Id, version, note), msg))
+        { openVersions = null; await Reload(); }
+    }
+
+    async Task Approve(DeploymentRow row)
+    {
+        if (await Run(() => DeploySvc.ApproveAsync(row.Pipeline.Id), $"Approved: version {row.Pipeline.PendingDeploy?.Version} of '{row.Pipeline.Name}' is deployed in {environment}.")) await Reload();
+    }
+
+    async Task Reject(DeploymentRow row)
+    {
+        if (await Run(() => DeploySvc.RejectAsync(row.Pipeline.Id, null), "Deploy request removed.")) await Reload();
+    }
+
+    async Task Rollback(DeploymentRow row)
+    {
+        confirmRollback = null;
+        if (await Run(() => DeploySvc.RollbackAsync(row.Pipeline.Id), $"'{row.Pipeline.Name}' rolled back to version {row.RollbackTo}.")) await Reload();
+    }
+
+    async Task Reload() { var m = Message; var e = MessageIsError; await Load(); Message = m; MessageIsError = e; }
+
+    async Task Export(DeploymentRow row) => await Run(async () =>
+    {
+        var (name, bytes) = await DeploySvc.ExportAsync(row.Pipeline.Id);
+        await JS.InvokeVoidAsync("bide.downloadBase64", name, "application/zip", Convert.ToBase64String(bytes));
+    });
+
+    async Task Picked(InputFileChangeEventArgs e)
+    {
+        await Run(async () =>
+        {
+            if (e.File.Size > 20 * 1024 * 1024) throw new ValidationException("A release file is at most 20 MB.");
+            using var ms = new MemoryStream();
+            await e.File.OpenReadStream(20 * 1024 * 1024).CopyToAsync(ms);
+            import!.File = ms.ToArray();
+            import.Preview = await DeploySvc.PreviewImportAsync(import.File);
+            localConnections = (await Connections.ListAsync(false)).ToList();
+            foreach (var c in import.Preview.Connections) if (c.SuggestedLocalId is { } id) import.Mapping[c.SourceId] = id;
+        });
+    }
+
+    async Task Import()
+    {
+        var st = import!;
+        if (await Run(async () =>
+        {
+            var (p, v, d) = await DeploySvc.ImportAsync(st.File!, st.Mapping, st.Deploy);
+            Ok($"Imported '{p.Name}' as version {v}" + (d is null ? "." : $" and deployed it in {environment}."));
+        }))
+        { import = null; await Reload(); }
+    }
+}

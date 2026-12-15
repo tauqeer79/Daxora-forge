@@ -1,0 +1,76 @@
+@page "/admin/change-streams"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@using DataEngineering.Application.Operations
+@inject ChangeStreamService Streams
+@inject DisplayClock Clock
+
+<PageTitle>@UiText.Tr("Change capture slots · Daxora ETL")</PageTitle>
+<PageHeader Title="Change capture slots" Subtitle="Replication slots that PostgreSQL change capture keeps on your sources. A slot holds back the source's WAL until its pipeline runs again, so a slot nobody reads keeps growing on the source's disk.">
+    <button class="btn" disabled="@Busy" @onclick="Check">@UiText.Tr("Check now")</button>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    @if (check is null)
+    {
+        <p class="muted">@UiText.Tr("Not checked yet. The scheduler checks every 15 minutes, or press Check now.")</p>
+    }
+    else
+    {
+        <p class="small muted">@UiText.F("Checked {0}.", Clock.Format(check.At, "dd MMM HH:mm"))</p>
+        @foreach (var e in check.Errors) { <p class="bad-text small">@UiText.F("Could not read: {0}", e)</p> }
+        @if (check.Streams.Count == 0)
+        {
+            <EmptyState Icon="database" Title="Nothing to watch yet" Text="This page only matters once a pipeline reads a PostgreSQL table with change capture (Load mode: Change capture), which copies just the inserted, updated and deleted rows instead of re-reading the whole table. Such a pipeline keeps a replication slot on the source, and this page watches those slots so a forgotten one cannot fill the source's disk. You have none, so there is nothing to do here.">
+                <a class="btn" href="/pipelines">@UiText.Tr("Open Pipelines")</a>
+            </EmptyState>
+        }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>@UiText.Tr("Slot")</th><th>@UiText.Tr("Source")</th><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Status")</th><th class="right">@UiText.Tr("WAL held on the source")</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var s in check.Streams)
+                    {
+                        var ss = s;
+                        <tr>
+                            <td><code>@ss.Name</code>@if (ss.Active) { <div class="small muted">@UiText.Tr("being read now")</div> }</td>
+                            <td>@ss.Connection</td>
+                            <td>@if (ss.PipelineId is { } pid) { <a href="/pipelines/@pid">@ss.Pipeline</a> } else { <span class="muted">@UiText.Tr("deleted")</span> }</td>
+                            <td><StatusPill Kind="@(ss.Orphan ? "bad" : ss.Lagging ? "warn" : "ok")" Text="@(ss.Orphan ? ChangeStreamService.Orphan : ss.Lagging ? "Behind" : ChangeStreamService.InUse)" /></td>
+                            <td class="right">@ChangeStreamService.Size(ss.RetainedBytes)</td>
+                            <td class="right">
+                                @if (ss.Orphan)
+                                {
+                                    @if (confirm == ss.Name) { <button class="btn small danger" disabled="@Busy" @onclick="() => Drop(ss)">@UiText.Tr("Confirm drop")</button> <button class="btn small ghost" @onclick="() => confirm = null">@UiText.Tr("Keep")</button> }
+                                    else { <button class="btn small" @onclick="() => confirm = ss.Name">@UiText.Tr("Drop slot")</button> }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+    <p class="muted small">@UiText.Tr("A slot still read by a pipeline cannot be dropped here: switch the pipeline's load mode or delete it first. On the source, max_slot_wal_keep_size (PostgreSQL 13+) caps how much WAL any slot may hold.")</p>
+</section>
+
+@code {
+    ChangeStreamCheck? check;
+    string? confirm;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Run(async () => check = await Streams.LastAsync());
+    }
+
+    async Task Check() => await Run(async () => check = await Streams.CheckAsync());
+
+    async Task Drop(ChangeStreamRow s)
+    {
+        if (await Run(() => Streams.DropAsync(s.ConnectionId, s.Name), UiText.F("Slot {0} dropped; the source no longer keeps WAL for it.", s.Name)))
+        { confirm = null; check = await Streams.LastAsync(); }
+    }
+}

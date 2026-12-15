@@ -1,0 +1,213 @@
+@page "/monitoring"
+@inherits AppPage
+@implements IDisposable
+@inject MonitoringService MonitoringService
+@inject DisplayClock Clock
+@inject DataEngineering.Application.Platform.ProjectService ProjectsSvc
+
+<PageTitle>Monitoring · Daxora ETL</PageTitle>
+<PageHeader Title="Monitoring" Subtitle="Live view of runs, agents, schedules and pipeline health. Refreshes every 5 seconds.">
+    <select aria-label="@UiText.Tr("Period")" @bind="days" @bind:after="Load">
+        <option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+    </select>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (view is null && !Ready) { <Loading /> }
+@if (view is not null)
+{
+    var online = view.Agents.Count(a => a.Agent.IsOnline);
+    <div class="kpis five">
+        <div class="kpi"><span>Running now</span><b>@view.Active.Count(r => r.Status == RunStatus.Running)</b><small>@view.Active.Count(r => r.Status == RunStatus.Queued) queued</small></div>
+        <div class="kpi @(view.Agents.Count > 0 && online == 0 ? "kpi-bad" : "")"><span>Agents online</span><b>@online / @view.Agents.Count</b><small>@(view.QueuedWaitingForAgent > 0 ? $"{view.QueuedWaitingForAgent} run(s) waiting for an agent" : "registered, not revoked")</small></div>
+        <div class="kpi @(view.Scheduler.IsHealthy ? "" : "kpi-bad")"><span>Scheduler</span><b>@(view.Scheduler.IsHealthy ? (view.Scheduler.Standby ? "Standby" : "Running") : "Stopped")</b><small>last check @(view.Scheduler.LastTickAt is null ? "never" : Clock.Format(view.Scheduler.LastTickAt, "HH:mm:ss"))</small></div>
+        <div class="kpi"><span>Runs in period</span><b>@view.Health.Sum(h => h.Runs)</b><small>@view.Health.Sum(h => h.Failed) failed</small></div>
+        <div class="kpi"><span>Upcoming (next)</span><b class="mono">@(view.Upcoming.FirstOrDefault() is { } n ? Clock.Format(n.NextRunAt, "HH:mm") : "—")</b><small>@(view.Upcoming.FirstOrDefault()?.PipelineName ?? "no active schedules")</small></div>
+    </div>
+    @if (view.Scheduler.LastError.Length > 0) { <div class="notice bad">Last scheduler error: @view.Scheduler.LastError</div> }
+
+    <section class="panel">
+        <h2>Active runs</h2>
+        @if (view.Active.Count == 0) { <p class="muted">Nothing is queued or running.</p> }
+        else
+        {
+            <table class="data">
+                <thead><tr><th>Pipeline</th><th>Status</th><th>Step</th><th class="right">Read</th><th class="right">Written</th><th class="right">Elapsed</th><th>Agent</th></tr></thead>
+                <tbody>
+                    @foreach (var r in view.Active)
+                    {
+                        <tr>
+                            <td><a href="/runs/@r.Id">@r.PipelineName</a> <span class="muted small">v@(r.Version) · @r.Trigger</span></td>
+                            <td><RunStatusPill Status="r.Status" />@if (r.NotBefore > view.At) { <div class="muted small">retry at @Clock.Format(r.NotBefore, "HH:mm:ss")</div> }</td>
+                            <td class="small">@r.CurrentStep</td>
+                            <td class="right">@r.RowsRead.ToString("N0")</td>
+                            <td class="right">@r.RowsWritten.ToString("N0")</td>
+                            <td class="right nowrap">@Runs.Format(view.At - (r.StartedAt ?? r.QueuedAt))</td>
+                            <td class="small">@(r.AgentName.Length > 0 ? r.AgentName : "waiting")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <div class="two-col">
+        <section class="panel">
+            <h2>Runtime agents</h2>
+            @if (view.Agents.Count == 0) { <p class="muted">No agents registered. An administrator registers one in <a href="/admin/runtime">Runtime Settings</a>.</p> }
+            else
+            {
+                <ul class="run-list">
+                    @foreach (var a in view.Agents)
+                    {
+                        <li>
+                            <span class="dot @(a.Agent.IsOnline ? "dot-ok" : "dot-bad")"></span>
+                            <span style="flex:1"><b>@a.Agent.Name</b> <small class="muted">@a.Agent.Host · v@(a.Agent.Version)</small>
+                                <div class="small muted">@(a.CurrentRun is { } cr ? $"Running {cr.PipelineName}" : a.Agent.IsOnline ? "Idle" : $"Last seen {Clock.Format(a.Agent.LastSeenAt)}")</div></span>
+                            <StatusPill Ok="a.Agent.IsOnline" Text="@(a.Agent.IsOnline ? "Online" : "Offline")" />
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Upcoming scheduled runs</h2><a href="/schedules">Schedules</a></div>
+            @if (view.Upcoming.Count == 0) { <p class="muted">No active schedules.</p> }
+            else
+            {
+                <ul class="run-list">
+                    @foreach (var s in view.Upcoming)
+                    {
+                        <li><span style="flex:1"><b>@s.PipelineName</b><div class="small muted">@DataEngineering.Domain.Scheduling.Cron.Describe(s.Cron)</div></span>
+                            <span class="small nowrap">@Clock.Format(s.NextRunAt, "ddd HH:mm")</span></li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    <section class="panel">
+        <h2>Pipeline health <small class="muted">@PeriodLabel</small></h2>
+        <div class="toolbar">
+            <input type="search" placeholder="@UiText.Tr("Search pipelines")" @bind="hSearch" @bind:event="oninput" @bind:after="() => page = 1" />
+            <select aria-label="@UiText.Tr("Show")" @bind="hFilter" @bind:after="() => page = 1">
+                <option value="">@UiText.Tr("All pipelines")</option>
+                <option value="problems">@UiText.Tr("Problems (failed or below 100%)")</option>
+                <option value="never">@UiText.Tr("No runs in this period")</option>
+                <option value="undeployed">@UiText.Tr("Not deployed")</option>
+                <option value="scheduled">@UiText.Tr("Scheduled")</option>
+                <option value="slow">@UiText.Tr("Slowest 20")</option>
+            </select>
+            @if (projects.Count > 0)
+            {
+                <select aria-label="@UiText.Tr("Project")" @bind="hProject" @bind:after="() => page = 1">
+                    <option value="">@UiText.Tr("All projects")</option>
+                    @foreach (var pr in projects.Values.OrderBy(x => x.Name)) { <option value="@pr.Id">@pr.Name</option> }
+                    <option value="none">@UiText.Tr("Shared (no project)")</option>
+                </select>
+            }
+            <select aria-label="@UiText.Tr("Sort")" @bind="hSort">
+                <option value="">@UiText.Tr("Problems first")</option>
+                <option value="name">@UiText.Tr("Name")</option>
+                <option value="runs">@UiText.Tr("Most runs")</option>
+                <option value="avg">@UiText.Tr("Slowest on average")</option>
+                <option value="last">@UiText.Tr("Most recent run")</option>
+            </select>
+            <span class="muted small push">@UiText.F("{0} of {1}", HealthRows.Count, view.Health.Count)</span>
+        </div>
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th>Pipeline</th><th>@UiText.Tr("Project")</th><th class="right">Runs</th><th class="right">Success</th><th class="right">Avg duration</th><th class="right">Longest</th><th>Last run</th><th>Deployed</th><th>Next scheduled</th></tr></thead>
+            <tbody>
+                @foreach (var h in Pager.Slice(HealthRows, Math.Min(page, Math.Max(1, (HealthRows.Count + size - 1) / size)), size))
+                {
+                    <tr>
+                        <td><a href="/pipelines/@h.Pipeline.Id">@h.Pipeline.Name</a></td>
+                        <td class="small">@(h.Pipeline.ProjectId is { } pid && projects.TryGetValue(pid, out var pj) ? pj.Name : "—")</td>
+                        <td class="right">@h.Runs</td>
+                        <td class="right">@if (h.SuccessRate is { } rate) { <span class="@(rate < 90 ? "bad-text" : rate < 100 ? "warn-text" : "ok-text")">@rate.ToString("0")%</span> } else { <span class="muted">—</span> }</td>
+                        <td class="right nowrap">@Runs.Format(h.AverageDuration)</td>
+                        <td class="right nowrap">@Runs.Format(h.LongestDuration)</td>
+                        <td>@if (h.LastRun is { } lr) { <a href="/runs/@lr.Id"><RunStatusPill Status="lr.Status" /></a> <span class="muted small">@Clock.Format(lr.QueuedAt, "dd MMM HH:mm")</span> } else { <span class="muted">Never</span> }</td>
+                        <td>@(h.Pipeline.DeployedVersion is { } d ? $"v{d}" : "—")</td>
+                        <td class="small nowrap">@(h.NextScheduled is null ? "—" : Clock.Format(h.NextScheduled, "ddd dd MMM HH:mm"))</td>
+                    </tr>
+                }
+            </tbody>
+        </table></div>
+        <Pager Total="HealthRows.Count" Page="@Math.Min(page, Math.Max(1, (HealthRows.Count + size - 1) / size))" PageChanged="p => page = p" Size="size" SizeChanged_="n => size = n" />
+    </section>
+
+    @if (view.RecentFailures.Count > 0)
+    {
+        <section class="panel">
+            <h2>Recent failures</h2>
+            <ul class="run-list">
+                @foreach (var r in view.RecentFailures)
+                {
+                    <li><a href="/runs/@r.Id"><b>@r.PipelineName</b><small>v@(r.Version) · @r.Trigger · @Clock.Format(r.EndedAt ?? r.QueuedAt, "dd MMM HH:mm") · attempt @r.Attempt/@r.MaxAttempts</small></a>
+                        <span class="small bad-text" style="flex:2">@Short(r.Error)</span></li>
+                }
+            </ul>
+        </section>
+    }
+}
+
+@code {
+    MonitoringView? view;
+    int page = 1, size = 50;
+    string hSearch = "", hFilter = "", hProject = "", hSort = "";
+    Dictionary<Guid, Project> projects = [];
+    List<PipelineHealth> HealthRows
+    {
+        get
+        {
+            var q = view!.Health.Where(h =>
+                (hSearch.Trim().Length == 0 || h.Pipeline.Name.Contains(hSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+                && (hProject == "" || (hProject == "none" ? h.Pipeline.ProjectId is null : h.Pipeline.ProjectId?.ToString() == hProject))
+                && (hFilter switch
+                {
+                    "problems" => h.Failed > 0 || h.SuccessRate < 100 || h.LastRun?.Status == RunStatus.Failed,
+                    "never" => h.Runs == 0,
+                    "undeployed" => h.Pipeline.DeployedVersion is null,
+                    "scheduled" => h.NextScheduled is not null,
+                    _ => true,
+                }));
+            if (hFilter == "slow") q = q.OrderByDescending(h => h.AverageDuration ?? TimeSpan.Zero).Take(20);
+            return (hSort switch
+            {
+                "name" => q.OrderBy(h => h.Pipeline.Name),
+                "runs" => q.OrderByDescending(h => h.Runs),
+                "avg" => q.OrderByDescending(h => h.AverageDuration ?? TimeSpan.Zero),
+                "last" => q.OrderByDescending(h => h.LastRun?.QueuedAt ?? DateTimeOffset.MinValue),
+                _ => q.OrderByDescending(h => h.LastRun?.Status == RunStatus.Failed).ThenBy(h => h.SuccessRate ?? 101).ThenBy(h => h.Pipeline.Name),
+            }).ToList();
+        }
+    }
+    int days = 7;
+    Timer? timer;
+    int ticking;
+
+    string PeriodLabel => days == 1 ? "last 24 hours" : $"last {days} days";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Load();
+        timer = new Timer(async _ =>
+        {
+            if (Interlocked.Exchange(ref ticking, 1) == 1) return;   // a slow refresh is never overlapped by the next
+            try { await InvokeAsync(async () => { try { view = await MonitoringService.GetAsync(days); StateHasChanged(); } catch { /* next tick */ } }); }
+            finally { Interlocked.Exchange(ref ticking, 0); }
+        }, null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+    }
+
+    async Task Load() => await Run(async () =>
+    {
+        view = await MonitoringService.GetAsync(days);
+        try { projects = (await ProjectsSvc.VisibleAsync()).ToDictionary(x => x.Id); } catch (AppException) { }
+    });
+
+    static string Short(string s) => s.Length > 160 ? s[..160] + "…" : s;
+
+    public void Dispose() => timer?.Dispose();
+}

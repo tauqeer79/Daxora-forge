@@ -1,0 +1,318 @@
+@page "/projects/{Id:guid}/intelligence"
+@inherits AppPage
+@using DataEngineering.Domain
+@using DataEngineering.Application.Intelligence
+@inject ProjectIntelligenceService Intel
+@inject DisplayClock Clock
+@inject NavigationManager Nav
+@* Project Intelligence: what the platform found in this project's recorded facts, and improvements taken from preview to verified. *@
+
+<PageTitle>@IntelText.Tr("Project Intelligence") · Daxora ETL</PageTitle>
+@if (view is null)
+{
+    @if (!Ready) { <Loading /> }
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+}
+else
+{
+    <div class="page-head">
+        <div class="ph-title">
+            <span class="ph-ico"><Icon Name="sparkles" Size="22" /></span>
+            <div>
+                <h1>@IntelText.Tr("Project Intelligence")</h1>
+                <p class="muted"><a href="/projects/@Id">@view.ProjectName</a></p>
+            </div>
+        </div>
+        <div class="page-actions">
+            @if (view.CanAct) { <button class="btn" disabled="@Busy" @onclick="Analyze"><Icon Name="search" Size="15" /> @IntelText.Tr("Analyze project")</button> }
+        </div>
+    </div>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+    <div class="intel-summary panel">
+        <p class="intel-sentence">@IntelText.P(view.Summary)</p>
+        <p class="small muted">@IntelText.Tr("Built only from what is recorded: runs, logs, schema changes, freshness, profiles, models, quality results and queue times. No data is sent to an AI model, and nothing changes in a pipeline until a person approves it.")
+            @if (view.ReviewedDeploys) { <span> @IntelText.Tr("In this environment an approved change is deployed only after a second person approves the deploy.")</span> }</p>
+        @if (view.Last is { } last)
+        {
+            <p class="small muted">@IntelText.F("Last analysis: {0}, by {1}; {2} pipeline(s) checked, {3} unchanged and skipped.", Clock.Format(last.At), last.By, last.PipelinesChecked, last.PipelinesUnchanged)</p>
+        }
+    </div>
+
+    <div class="tabs">
+        <a class="tab @(tab == "open" ? "on" : "")" href="/projects/@Id/intelligence">@IntelText.Tr("Needs a look") <span class="count">@view.Open.Count</span></a>
+        <a class="tab @(tab == "closed" ? "on" : "")" href="/projects/@Id/intelligence?tab=closed">@IntelText.Tr("History") <span class="count">@view.Closed.Count</span></a>
+        <a class="tab @(tab == "analyses" ? "on" : "")" href="/projects/@Id/intelligence?tab=analyses">@IntelText.Tr("Analyses") <span class="count">@view.Recent.Count</span></a>
+    </div>
+
+    @if (tab == "analyses")
+    {
+        <div class="panel">
+            @if (view.Recent.Count == 0) { <p class="muted">@IntelText.Tr("No analysis yet.")</p> }
+            else
+            {
+                <table class="data compact">
+                    <thead><tr><th>@IntelText.Tr("When")</th><th>@IntelText.Tr("By")</th><th>@IntelText.Tr("Why it ran")</th><th class="right">@IntelText.Tr("Checked")</th><th class="right">@IntelText.Tr("Skipped (unchanged)")</th><th class="right">@IntelText.Tr("New")</th><th class="right">@IntelText.Tr("Reopened")</th><th class="right">@IntelText.Tr("Updated")</th><th class="right">@IntelText.Tr("Resolved")</th><th class="right">@IntelText.Tr("Seconds")</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in view.Recent)
+                        {
+                            <tr><td class="nowrap">@Clock.Format(i.At)</td><td>@i.By</td><td class="small">@string.Join("; ", i.Triggers.Select(IntelText.P))</td>
+                                <td class="right">@i.PipelinesChecked</td><td class="right">@i.PipelinesUnchanged</td><td class="right">@i.Created</td><td class="right">@i.Reopened</td><td class="right">@i.Updated</td><td class="right">@i.Resolved</td><td class="right">@i.Seconds.ToString("0.##")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    }
+    else
+    {
+        var list = tab == "closed" ? view.Closed : view.Open;
+        @if (list.Count == 0)
+        {
+            <div class="panel"><p class="muted">@(tab == "closed" ? IntelText.Tr("Nothing has been resolved or dismissed yet.") : view.Last is null ? IntelText.Tr("Run the first analysis to see what needs a look.") : IntelText.Tr("Nothing needs a look right now."))</p></div>
+        }
+        <div class="intel-cards">
+            @foreach (var f in list)
+            {
+                var plan = f.PlanId is { } pid ? view.Plans.FirstOrDefault(p => p.Id == pid) : null;
+                var open = selected == f.Id;
+                <div class="intel-card sev-@f.Severity.ToString().ToLowerInvariant() @(open ? "on" : "")" id="f-@f.Id">
+                    <div class="intel-card-head">
+                        <span class="pill @KindClass(f)">@IntelText.Tr(KindLabel(f))</span>
+                        <span class="pill muted">@IntelText.Tr(SeverityLabel(f.Severity))</span>
+                        @if (f.Status != FindingStatus.New) { <span class="pill @StatusClass(f.Status)">@IntelText.Tr(StatusLabel(f.Status))</span> }
+                        @if (f.PipelineName.Length > 0 && f.PipelineId is { } pipeId) { <a class="small muted push" href="/pipelines/@pipeId">@f.PipelineName</a> }
+                    </div>
+                    <h3 class="intel-title">@IntelText.P(f.Title)</h3>
+                    <p class="intel-discovery">@IntelText.P(f.Discovery)</p>
+                    <div class="inline-form">
+                        <button class="btn small ghost" @onclick="() => Toggle(f)">@(open ? IntelText.Tr("Hide details") : IntelText.Tr("Details"))</button>
+                        @if (f.Action is not null && view.CanChange && f.IsOpen && f.Status != FindingStatus.Applied && plan is not { State: PlanState.AwaitingApproval or PlanState.Applied or PlanState.Verified or PlanState.Tested or PlanState.Draft })
+                        { <button class="btn small" disabled="@Busy" @onclick="() => Preview(f)">@IntelText.Tr("Preview the change")</button> }
+                        @if (view.CanAct && f.Status is FindingStatus.New or FindingStatus.UnderReview)
+                        { <button class="btn small ghost" disabled="@Busy" @onclick="() => Acknowledge(f)">@IntelText.Tr("Acknowledge")</button> }
+                        @if (view.CanAct && f.Status is FindingStatus.New or FindingStatus.UnderReview or FindingStatus.Acknowledged)
+                        { <button class="btn small ghost" disabled="@Busy" @onclick="() => StartDismiss(f)">@IntelText.Tr("Dismiss")</button> }
+                        @if (view.CanAct && f.Status is FindingStatus.Acknowledged or FindingStatus.Dismissed or FindingStatus.Resolved)
+                        { <button class="btn small ghost" disabled="@Busy" @onclick="() => Reopen(f)">@IntelText.Tr("Reopen")</button> }
+                    </div>
+                    @if (dismissing == f.Id)
+                    {
+                        <div class="inline-form">
+                            <input class="grow" placeholder="@IntelText.Tr("Why is it dismissed? (shown to others)")" @bind="reason" @bind:event="oninput" />
+                            <button class="btn small" disabled="@(Busy || string.IsNullOrWhiteSpace(reason))" @onclick="() => Dismiss(f)">@IntelText.Tr("Dismiss")</button>
+                            <button class="btn small ghost" @onclick="() => dismissing = null">@IntelText.Tr("Cancel")</button>
+                        </div>
+                    }
+                    @if (open)
+                    {
+                        <div class="intel-details">
+                            <section class="intel-evidence">
+                                <h4>@IntelText.Tr("Evidence")</h4>
+                                <table class="data compact">
+                                    <tbody>
+                                        @foreach (var e in f.Evidence)
+                                        {
+                                            <tr><td>@IntelText.P(e.Label)</td>
+                                                <td>@if (e.Link.Length > 0) { <a href="@e.Link">@IntelText.Value(e.Value)</a> } else { @IntelText.Value(e.Value) }</td>
+                                                <td class="small muted nowrap">@(e.At is null ? "" : Clock.Format(e.At))</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </section>
+                            <section>
+                                <h4>@IntelText.Tr("Business impact")</h4>
+                                @if (f.Impact.Count == 0) { <p class="small muted">@IntelText.Tr("No dependent pipelines, contracts or freshness targets are recorded for it.")</p> }
+                                else { <ul class="small">@foreach (var i in f.Impact) { <li>@IntelText.P(i)</li> }</ul> }
+                            </section>
+                            <section>
+                                <h4>@IntelText.Tr("Recommended solution")</h4>
+                                <p class="small">@IntelText.P(f.Recommendation)</p>
+                                <h4>@IntelText.Tr("Expected outcome")</h4>
+                                <p class="small">@IntelText.P(f.ExpectedOutcome)</p>
+                                <h4>@IntelText.Tr("Confidence")</h4>
+                                <p class="small"><span class="pill muted">@IntelText.Tr(f.Confidence.ToString())</span> @IntelText.Tr(f.Certainty == FindingCertainty.Confirmed ? "Confirmed" : "Possible anomaly") · @IntelText.P(f.ConfidenceReason)</p>
+                                @if (f.Link.Length > 0) { <p class="small"><a href="@f.Link">@IntelText.Tr("Open the record it comes from")</a></p> }
+                            </section>
+                            @if (flows.TryGetValue(f.Id, out var flow))
+                            {
+                                <section>
+                                    <h4>@IntelText.Tr("Pipeline")</h4>
+                                    <div class="intel-flow">
+                                        <span class="node src"><Icon Name="database" Size="13" /> @flow.Source</span>
+                                        @foreach (var s in flow.Steps) { <span class="arrow">→</span><span class="node">@s</span> }
+                                        <span class="arrow">→</span><span class="node dst"><Icon Name="table" Size="13" /> @flow.Destination <span class="muted">(@flow.WriteMode)</span></span>
+                                    </div>
+                                    <p class="small muted">@IntelText.F("Version {0}; deployed: {1}.", flow.Version, flow.Deployed?.ToString() ?? "—")
+                                        @if (flow.Readers.Count > 0) { <span> @IntelText.F("Read downstream by: {0}.", string.Join("; ", flow.Readers))</span> }</p>
+                                </section>
+                            }
+                            @if (plan is not null) { <section class="intel-plan">@PlanView(f, plan)</section> }
+                            <section>
+                                <h4>@IntelText.Tr("History")</h4>
+                                <ul class="small intel-history">
+                                    @foreach (var h in f.History)
+                                    {
+                                        <li><span class="muted">@Clock.Format(h.At)</span> · @h.By · @(h.From is { } fr ? IntelText.Tr(StatusLabel(fr)) + " → " : "")@IntelText.Tr(StatusLabel(h.To))@(h.Note.Length > 0 ? $" · {IntelText.Tr(h.Note)}" : "")</li>
+                                    }
+                                </ul>
+                            </section>
+                            <details class="small intel-advanced">
+                                <summary>@IntelText.Tr("Advanced details")</summary>
+                                <dl>
+                                    <dt>@IntelText.Tr("Rule")</dt><dd>@f.Kind</dd>
+                                    <dt>@IntelText.Tr("Signature")</dt><dd><code>@f.Signature</code></dd>
+                                    <dt>@IntelText.Tr("First seen")</dt><dd>@Clock.Format(f.FirstSeenAt)</dd>
+                                    <dt>@IntelText.Tr("Last seen")</dt><dd>@Clock.Format(f.LastSeenAt)</dd>
+                                    <dt>@IntelText.Tr("Found by analyses")</dt><dd>@f.Occurrences</dd>
+                                    <dt>@IntelText.Tr("Evidence hash")</dt><dd><code>@f.EvidenceHash</code></dd>
+                                    <dt>@IntelText.Tr("Notified")</dt><dd>@(f.NotifiedAt is null ? "—" : Clock.Format(f.NotifiedAt))</dd>
+                                    @if (f.Action is { } a)
+                                    {
+                                        <dt>@IntelText.Tr("Typed change")</dt><dd>@a.Kind @(a.Ref.Length > 0 ? $"· {a.Ref}" : "")@(a.Columns.Count > 0 ? $" · {string.Join(", ", a.Columns)}" : "")@(a.RunId is { } rid ? $" · run {rid:N}" : "")</dd>
+                                    }
+                                    <dt>@IntelText.Tr("Finding id")</dt><dd><code>@f.Id</code></dd>
+                                </dl>
+                            </details>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabParam { get; set; }
+    [SupplyParameterFromQuery(Name = "finding")] public Guid? FindingParam { get; set; }
+    string tab => TabParam is "closed" or "analyses" ? TabParam : "open";
+    IntelligenceOverview? view;
+    Guid? selected, dismissing;
+    string reason = "";
+    bool acceptBreaking;
+    readonly Dictionary<Guid, PipelineFlowView> flows = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Clock.InitAsync();
+        await Run(Load);
+        if (FindingParam is { } fid && selected != fid && view is not null)
+        {
+            var f = view.Open.Concat(view.Closed).FirstOrDefault(x => x.Id == fid);
+            if (f is not null) await Toggle(f);
+        }
+    }
+
+    async Task Load() => view = await Intel.OverviewAsync(Id);
+
+    Task Analyze() => Run(async () =>
+    {
+        var i = await Intel.AnalyzeAsync(Id);
+        await Load();
+        Ok(IntelText.F("Analysis finished: {0} pipeline(s) checked; {1} new, {2} reopened, {3} updated, {4} resolved.", i.PipelinesChecked, i.Created, i.Reopened, i.Updated, i.Resolved));
+    });
+
+    async Task Toggle(Finding f)
+    {
+        if (selected == f.Id) { selected = null; return; }
+        selected = f.Id;
+        if (f.PipelineId is { } pid && !flows.ContainsKey(f.Id))
+            await Run(async () => flows[f.Id] = await Intel.FlowAsync(pid));
+    }
+
+    Task Acknowledge(Finding f) => Run(async () => { await Intel.AcknowledgeAsync(f.Id, null); await Load(); }, IntelText.Tr("Acknowledged. The pipeline was not changed."));
+    void StartDismiss(Finding f) { dismissing = f.Id; reason = ""; }
+    Task Reopen(Finding f) => Run(async () => { await Intel.ReopenAsync(f.Id); await Load(); });
+    Task Dismiss(Finding f) => Run(async () => { await Intel.DismissAsync(f.Id, reason); dismissing = null; await Load(); }, IntelText.Tr("Dismissed. It stays dismissed when the next analysis finds it again."));
+    Task Preview(Finding f) => Run(async () => { await Intel.PreviewAsync(f.Id); await Load(); selected = null; await Toggle(view!.Open.Concat(view.Closed).First(x => x.Id == f.Id)); });
+    Task Test(ImprovementPlan p) => Run(async () => { var r = await Intel.TestAsync(p.Id); await Load(); if (r.State != PlanState.Tested) Fail(IntelText.Tr("The test did not pass. See the steps below.")); });
+    Task Apply(ImprovementPlan p) => Run(async () => { var r = await Intel.ApplyAsync(p.Id, acceptBreaking); acceptBreaking = false; await Load();
+        Ok(r.State == PlanState.Applied ? IntelText.F("Saved as version {0} and deployed. The first run of it will be checked.", r.ToVersion!.Value) : IntelText.F("Saved as version {0}. The deploy waits for a different person to approve it on the Deployments page.", r.ToVersion!.Value)); });
+    Task Rollback(ImprovementPlan p) => Run(async () => { await Intel.RollbackAsync(p.Id); await Load(); }, IntelText.Tr("Rolled back to the version deployed before the change."));
+    Task Abandon(ImprovementPlan p) => Run(async () => { await Intel.AbandonAsync(p.Id); await Load(); });
+
+    RenderFragment PlanView(Finding f, ImprovementPlan p) => __builder =>
+    {
+        <h4>@IntelText.Tr("Improvement plan") <span class="pill @PlanClass(p.State)">@IntelText.Tr(PlanLabel(p.State))</span></h4>
+        <p class="small muted">@IntelText.F("From version {0}{1}. Created by {2} on {3}.", p.FromVersion, p.ToVersion is { } tv ? IntelText.F(" to version {0}", tv) : "", p.CreatedBy, Clock.Format(p.CreatedAt))</p>
+        <h5>@IntelText.Tr("What changes")</h5>
+        <ul class="small">@foreach (var d in p.DesignChanges) { <li>@IntelText.P(d)</li> }</ul>
+        <ol class="intel-steps">
+            @foreach (var kind in Enum.GetValues<PlanStepKind>())
+            {
+                var s = p.Steps.LastOrDefault(x => x.Kind == kind);
+                if (s is null && kind is PlanStepKind.Rollback) continue;
+                <li class="st-@(s?.State.ToString().ToLowerInvariant() ?? "pending")">
+                    <b>@IntelText.Tr(StepLabel(kind))</b> <span class="muted small">@IntelText.Tr((s?.State ?? PlanStepState.Pending).ToString())@(s?.At is { } at ? " · " + Clock.Format(at) : "")@(s is { By.Length: > 0 } ? " · " + s.By : "")</span>
+                    @if (s is not null) { foreach (var n in s.Notes) { <div class="small">@IntelText.P(n)</div> } }
+                </li>
+            }
+        </ol>
+        @if (p.Measures.Count > 0)
+        {
+            <table class="data compact">
+                <thead><tr><th></th><th class="right">@IntelText.Tr("Before")</th><th class="right">@IntelText.Tr("Estimated")</th><th class="right">@IntelText.Tr("Actual")</th></tr></thead>
+                <tbody>@foreach (var m in p.Measures) { <tr><td>@IntelText.P(m.Label)</td><td class="right">@Dash(m.Before)</td><td class="right">@Dash(m.Estimated)</td><td class="right">@Dash(m.Actual)</td></tr> }</tbody>
+            </table>
+            <p class="small muted">@IntelText.Tr("Before: median of the latest successful runs. Estimated: what the recommendation expects, not a measurement. Actual: the first run of the new version.")</p>
+        }
+        @if (view!.CanChange)
+        {
+            <div class="inline-form">
+                @if (p.State is PlanState.Draft or PlanState.Tested) { <button class="btn small @(p.State == PlanState.Draft ? "" : "ghost")" disabled="@Busy" @onclick="() => Test(p)">@IntelText.Tr(p.State == PlanState.Draft ? "Test on sample rows" : "Test again")</button> }
+                @if (p.State == PlanState.Tested)
+                {
+                    @if (p.Breaking) { <label class="check small"><input type="checkbox" @bind="acceptBreaking" /> @IntelText.Tr("I checked the downstream pipelines; apply anyway")</label> }
+                    <button class="btn small" disabled="@(Busy || (p.Breaking && !acceptBreaking))" @onclick="() => Apply(p)">@IntelText.Tr(view.ReviewedDeploys ? "Approve: save and request the deploy" : "Approve: save and deploy")</button>
+                }
+                @if (p.State is PlanState.Draft or PlanState.Tested) { <button class="btn small ghost" disabled="@Busy" @onclick="() => Abandon(p)">@IntelText.Tr("Do not apply")</button> }
+                @if (p.State is PlanState.Applied or PlanState.Verified or PlanState.VerificationFailed && p.DeployedBefore is not null) { <button class="btn small ghost" disabled="@Busy" @onclick="() => Rollback(p)">@IntelText.Tr("Roll back")</button> }
+            </div>
+        }
+        @if (p.VerifiedRunId is { } vr) { <p class="small"><a href="/runs/@vr">@IntelText.Tr("Open the run that verified it")</a></p> }
+    };
+
+    static string Dash(string s) => s.Length == 0 ? "—" : IntelText.Value(s);
+
+    static string KindLabel(Finding f) => (f.Category, f.Certainty) switch
+    {
+        (FindingCategory.Problem, FindingCertainty.Confirmed) => "Problem",
+        (_, FindingCertainty.Possible) => "Possible anomaly",
+        (FindingCategory.Improvement, _) => "Improvement",
+        _ => "Information",
+    };
+    static string KindClass(Finding f) => (f.Category, f.Certainty) switch
+    {
+        (FindingCategory.Problem, FindingCertainty.Confirmed) => "bad",
+        (_, FindingCertainty.Possible) => "warn",
+        (FindingCategory.Improvement, _) => "ok",
+        _ => "info",
+    };
+    static string SeverityLabel(FindingSeverity s) => s switch { FindingSeverity.High => "High", FindingSeverity.Medium => "Medium", _ => "Low" };
+    static string StatusLabel(FindingStatus s) => s switch
+    {
+        FindingStatus.UnderReview => "Under review",
+        _ => s.ToString(),
+    };
+    static string StatusClass(FindingStatus s) => s switch { FindingStatus.Resolved or FindingStatus.Applied => "ok", FindingStatus.Dismissed => "muted", _ => "run" };
+    static string PlanLabel(PlanState s) => s switch
+    {
+        PlanState.AwaitingApproval => "Waiting for deploy approval",
+        PlanState.VerificationFailed => "First run failed",
+        PlanState.RolledBack => "Rolled back",
+        PlanState.Tested => "Tested",
+        PlanState.Draft => "Previewed",
+        _ => s.ToString(),
+    };
+    static string PlanClass(PlanState s) => s switch
+    {
+        PlanState.Verified => "ok", PlanState.VerificationFailed => "bad", PlanState.RolledBack or PlanState.Abandoned => "muted", _ => "run",
+    };
+    static string StepLabel(PlanStepKind k) => k switch
+    {
+        PlanStepKind.Preview => "Preview", PlanStepKind.Test => "Test", PlanStepKind.Compare => "Compare", PlanStepKind.Validate => "Validate",
+        PlanStepKind.Approve => "Approve", PlanStepKind.Apply => "Apply", PlanStepKind.Monitor => "Monitor the first run", PlanStepKind.Verify => "Verify",
+        _ => "Roll back",
+    };
+}

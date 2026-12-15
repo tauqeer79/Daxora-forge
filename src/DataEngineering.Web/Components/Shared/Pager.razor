@@ -1,0 +1,47 @@
+@* Page numbers under a long table: First · ‹ · 1 2 3 … · › · Last, with a rows-per-page choice. *@
+@if (Total > 0)
+{
+    <nav class="pager" aria-label="@UiText.Tr("Pages")">
+        <span class="muted small">@UiText.F("{0}–{1} of {2}", From + 1, Math.Min(From + Size, Total), Total)</span>
+        @if (Pages > 1)
+        {
+            <button class="btn small ghost" disabled="@(Page == 1)" @onclick="() => Go(1)" aria-label="@UiText.Tr("First page")">«</button>
+            <button class="btn small ghost" disabled="@(Page == 1)" @onclick="() => Go(Page - 1)" aria-label="@UiText.Tr("Previous page")">‹</button>
+            @foreach (var p in Numbers())
+            {
+                var pp = p;
+                if (pp == 0) { <span class="muted">…</span> }
+                else { <button class="btn small @(pp == Page ? "primary" : "ghost")" aria-current="@(pp == Page ? "page" : null)" @onclick="() => Go(pp)">@pp</button> }
+            }
+            <button class="btn small ghost" disabled="@(Page == Pages)" @onclick="() => Go(Page + 1)" aria-label="@UiText.Tr("Next page")">›</button>
+            <button class="btn small ghost" disabled="@(Page == Pages)" @onclick="() => Go(Pages)" aria-label="@UiText.Tr("Last page")">»</button>
+        }
+        <select aria-label="@UiText.Tr("Rows per page")" value="@Size" @onchange="SizeChanged">
+            @foreach (var n in new[] { 25, 50, 100, 200 }) { <option value="@n">@UiText.F("{0} per page", n)</option> }
+        </select>
+    </nav>
+}
+@code {
+    [Parameter] public int Total { get; set; }
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    [Parameter] public int Size { get; set; } = 50;
+    [Parameter] public EventCallback<int> SizeChanged_ { get; set; }
+    int Pages => Math.Max(1, (Total + Size - 1) / Size);
+    int From => (Math.Clamp(Page, 1, Pages) - 1) * Size;
+    IEnumerable<int> Numbers()
+    {
+        var set = new SortedSet<int> { 1, Pages };
+        for (var i = Page - 2; i <= Page + 2; i++) if (i >= 1 && i <= Pages) set.Add(i);
+        var prev = 0;
+        foreach (var n in set) { if (n - prev > 1) yield return 0; yield return n; prev = n; }
+    }
+    Task Go(int p) => PageChanged.InvokeAsync(Math.Clamp(p, 1, Pages));
+    async Task SizeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var n)) { await SizeChanged_.InvokeAsync(n); await PageChanged.InvokeAsync(1); }
+    }
+
+    /// <summary>The rows of the current page.</summary>
+    public static IEnumerable<T> Slice<T>(IReadOnlyList<T> rows, int page, int size) => rows.Skip((Math.Max(1, page) - 1) * size).Take(size);
+}

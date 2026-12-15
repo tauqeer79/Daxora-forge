@@ -1,0 +1,70 @@
+@implements IDisposable
+@using DataEngineering.Application.Platform
+@inject NavigationManager Nav
+@inject ProjectService Projects
+@* Two menus. Outside a project: projects, what is watched across projects, and the guide. Inside a project (chosen in the
+   top bar, or by opening one): five workspaces. Each workspace's pages are tabs under the top bar (WorkspaceBar), so the
+   sidebar stays short; the old entries all still exist and are listed in the README's old → new mapping. *@
+<nav class="side-nav">
+    @if (Inside)
+    {
+        <a class="nav-project" href="@OverviewHref" title="@(project?.Name ?? UiText.Tr("Shared space"))">
+            <span class="dot" style="background:@(project?.Color ?? "#94a3b8")"></span>
+            <span class="nl"><b>@(project?.Name ?? UiText.Tr("Shared space"))</b><small>@(project is null ? UiText.Tr("Items outside any project") : UiText.Tr("Project"))</small></span>
+        </a>
+        <a class="nav-leave" href="/projects?leave=1" data-enhance-nav="false" title="@UiText.Tr("All projects")"><Icon Name="chevron" Size="14" Class="back" /><span class="nl">@UiText.Tr("All projects")</span></a>
+        @if (dashboardOnly)
+        {
+            @* A dashboard-only member sees the project's dashboards and charts and nothing else. *@
+            <NavLink href="@OverviewHref" Match="NavLinkMatch.All" title="@UiText.Tr("Overview")"><Icon Name="home" /><span class="nl">@UiText.Tr("Overview")</span></NavLink>
+            <a class="@WsCss(Workspaces.Insights)" href="/dashboards" title="@UiText.Tr("Insights & AI")"><Icon Name="trend" /><span class="nl">@UiText.Tr("Insights & AI")</span></a>
+        }
+        else
+        {
+            <a class="@WsCss(Workspaces.Overview)" href="@OverviewHref" title="@UiText.Tr(Workspaces.Overview.Blurb)"><Icon Name="home" /><span class="nl">@UiText.Tr("Overview")</span></a>
+            @foreach (var ws in Workspaces.Project.Skip(1).Where(w => Workspaces.Visible(w, role)))
+            {
+                var w = ws;
+                <a class="@WsCss(w)" href="@Home(w)" title="@UiText.Tr(w.Blurb)"><Icon Name="@w.Icon" /><span class="nl">@UiText.Tr(w.Label)</span></a>
+            }
+        }
+    }
+    else
+    {
+        <NavLink href="/projects" Match="NavLinkMatch.All" title="@UiText.Tr("Projects")"><Icon Name="folder" /><span class="nl">@UiText.Tr("Projects")</span></NavLink>
+        <NavLink href="/overview" title="@UiText.Tr("Home")"><Icon Name="home" /><span class="nl">@UiText.Tr("Home")</span></NavLink>
+        <a class="@WsCss(Workspaces.Monitor)" href="/monitor" title="@UiText.Tr("Runs, freshness and attention across every project")"><Icon Name="shield" /><span class="nl">@UiText.Tr("Monitor & Govern")</span></a>
+        <NavLink href="/guide" title="@UiText.Tr("Learning guide")"><Icon Name="book" /><span class="nl">@UiText.Tr("Learning guide")</span></NavLink>
+    }
+</nav>
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    AppRole? role;
+    Project? project;
+    bool focused, dashboardOnly;
+
+    /// <summary>Inside a project: one is chosen in the top bar, or the page is one of the project-bound pages (then it is the shared space).</summary>
+    bool Inside => focused || !OutsidePages.Any(p => IsCurrent(p));
+    static readonly string[] OutsidePages = ["/projects", "/overview", "/runs", "/attention", "/monitoring", "/monitor", "/freshness", "/guide", "/admin", "/diagnostics", "/cost", "/account", "/inbox"];
+    string OverviewHref => project is null ? "/flow" : $"/projects/{project.Id}";
+    string Home(Workspace w) => w.Key == Workspaces.OverviewKey ? OverviewHref : w.Items.First(i => Workspaces.Visible(i, role)).Href;
+    string WsCss(Workspace w) => "ws-link" + (w.Owns(Path) ? " active" : "");
+    string Path => "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null) role = (await AuthState).User.Role();
+        try
+        {
+            var scope = await Projects.ScopeAsync();
+            if (scope.Focus is { } f) { project = await Projects.GetAsync(f); focused = true; dashboardOnly = scope.RoleIn(f) == ProjectRole.DashboardOnly; }
+        }
+        catch (Exception) { project = null; focused = false; dashboardOnly = false; }   // the menu must never take the page down
+        Nav.LocationChanged += OnLocation;
+    }
+
+    bool IsCurrent(string href) => Path == href || Path.StartsWith(href + "/", StringComparison.OrdinalIgnoreCase);
+    void OnLocation(object? s, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    public void Dispose() => Nav.LocationChanged -= OnLocation;
+}

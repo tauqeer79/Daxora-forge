@@ -1,0 +1,14 @@
+@using DataEngineering.Transformations.Steps
+<details class="expr-help">
+    <summary class="small">Columns and functions</summary>
+    <div class="small">
+        <p><b>Columns:</b> @foreach (var c in Columns) { <code>[@c.Name]</code><span class="muted"> @c.Type</span>@(" ") }</p>
+        <p><b>Operators:</b> <code>+ - * / %</code> · <code>||</code> joins text · <code>= &lt;&gt; &lt; &lt;= &gt; &gt;=</code> · <code>AND OR NOT</code> · <code>IS [NOT] NULL</code> · <code>IN (…)</code> ·
+            <code>CASE WHEN … THEN … ELSE … END</code> · text in 'single quotes'.</p>
+        <p><b>Functions:</b> @string.Join(" · ", DataEngineering.Transformations.Expressions.Expression.FunctionNames)</p>
+        <p class="muted">NULL in, NULL out (except COALESCE, CONCAT, IS NULL). Division by zero gives NULL. TODAY()/NOW() are fixed when the run starts (UTC).</p>
+    </div>
+</details>
+@code {
+    [Parameter] public IReadOnlyList<FlowColumn> Columns { get; set; } = [];
+}

@@ -1,0 +1,214 @@
+namespace DataEngineering.Domain;
+
+[Flags]
+public enum ColumnFlags
+{
+    None = 0,
+    PrimaryKeyCandidate = 1,
+    Identifier = 2,
+    Code = 4,
+    Measure = 8,
+    Dimension = 16,
+    Date = 32,
+    /// <summary>Looks like personal data (email, phone, ID numbers, names). Its values are never sent to the LLM.</summary>
+    Sensitive = 64,
+    Constant = 128,
+}
+
+public sealed record ValueCount(string Value, long Count);
+
+public sealed class ColumnProfile
+{
+    public int Ordinal { get; set; }
+    public string Name { get; set; } = "";
+    public string SourceType { get; set; } = "";
+    public ColumnType Type { get; set; } = ColumnType.Text();
+    public string TypeEvidence { get; set; } = "";
+    public long NonNull { get; set; }
+    public long Nulls { get; set; }
+    public double NullPct { get; set; }
+    public long Distinct { get; set; }
+
+    /// <summary>True when distinct values exceeded the tracking cap; Distinct is then a lower bound.</summary>
+    public bool DistinctCapped { get; set; }
+    public bool Unique { get; set; }
+    public long Unconvertible { get; set; }
+    public string? Min { get; set; }
+    public string? Max { get; set; }
+    public double? Mean { get; set; }
+    public double? StdDev { get; set; }
+    public int? MinLength { get; set; }
+    public int? MaxLength { get; set; }
+    public long Outliers { get; set; }
+    public List<ValueCount> TopValues { get; set; } = [];
+    public ColumnFlags Flags { get; set; }
+
+    /// <summary>A hashed set of distinct values is stored for relationship evidence.</summary>
+    public bool HasValueSet { get; set; }
+
+    public bool Is(ColumnFlags f) => (Flags & f) == f;
+}
+
+public sealed record DeclaredColumn(string Name, string Type, int MaxLength, int Precision, int Scale, bool Nullable);
+public sealed record IndexMember(string Name, int Ordinal, bool Included);
+public sealed record CatalogIndex(string Name, bool Primary, bool Unique, bool UniqueConstraint, bool Disabled, string? Filter, List<IndexMember> Columns);
+public sealed record ForeignKeyMember(string Source, string Target);
+public sealed record CatalogForeignKey(string Name, string TargetPath, bool Disabled, bool Untrusted, List<ForeignKeyMember> Columns);
+public sealed record DeclaredSchema(List<DeclaredColumn> Columns, List<CatalogIndex> Indexes, List<CatalogForeignKey> ForeignKeys)
+{
+    public IReadOnlyList<string> PrimaryColumns() => Indexes.SingleOrDefault(i => i.Primary && !i.Disabled)?.Columns
+        .Where(c => !c.Included && c.Ordinal > 0).OrderBy(c => c.Ordinal).Select(c => c.Name).ToArray() ?? [];
+}
+
+public sealed record PairSignature(string First, string Second, long NonNullRows, ulong[] Forward, ulong[] Reverse);
+public sealed record CompositeLink(string Source, string Target, List<ForeignKeyMember> Columns, long ComparedRows, long NullRows, int DistinctTuples, int MatchedTuples, bool SourceUnique);
+
+public sealed class ObjectProfile
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ConnectionId { get; set; }
+    public string ConnectionName { get; set; } = "";
+    public string ConnectorKey { get; set; } = "";
+    public string ObjectPath { get; set; } = "";
+    public DateTimeOffset ProfiledAt { get; set; } = DateTimeOffset.UtcNow;
+    public string ProfiledBy { get; set; } = "";
+    public long RowsScanned { get; set; }
+
+    /// <summary>True when every row was read; otherwise statistics describe the first RowsScanned rows.</summary>
+    public bool IsComplete { get; set; }
+    public List<PairSignature> PairSignatures { get; set; } = [];
+    public List<string[]> ObservedCompositeKeys { get; set; } = [];
+    public DeclaredSchema? DeclaredSchema { get; set; }
+    public long? RowCountEstimate { get; set; }
+    public long DuplicateRows { get; set; }
+    public double DuplicatePct { get; set; }
+    public double Seconds { get; set; }
+    public List<ColumnProfile> Columns { get; set; } = [];
+
+    public string Key => $"{ConnectionId:N}|{ObjectPath}";
+}
+
+// ------------------------------------------------------------------ models
+
+public enum ModelStyle { Star, Snowflake, Normalized, Denormalized, CuratedViews, MaterializedTables, AggregateLayer, Hybrid }
+
+public enum EntityRole { Fact, Dimension, Bridge, Reference, Staging }
+
+public enum ColumnSemantic { Identifier, ForeignKey, Measure, Attribute, Date, Code, Text, Flag }
+
+public enum AggregationKind { None, Sum, Count, CountDistinct, Avg, Min, Max }
+
+public enum RelationshipStatus { Proposed, Accepted, Rejected }
+
+public enum RelationshipOrigin { Profiling, AI, Manual }
+
+public enum Cardinality { ManyToOne, OneToOne, OneToMany, ManyToMany, Unknown }
+
+/// <summary>Deterministic facts behind a relationship. Computed from stored value sets, never from the LLM.</summary>
+public sealed class RelationshipEvidence
+{
+    public string? DeclaredConstraint { get; set; }
+    public bool TypeCompatible { get; set; }
+    public string TypeNote { get; set; } = "";
+    public long FromDistinct { get; set; }
+    public long Matched { get; set; }
+    public double Coverage { get; set; }
+    public long Orphans { get; set; }
+    public bool ToUnique { get; set; }
+    public bool FromUnique { get; set; }
+    public double FromNullPct { get; set; }
+    public double NameScore { get; set; }
+    public Cardinality Cardinality { get; set; }
+
+    /// <summary>False when either profile was sampled. Coverage can overestimate or underestimate population coverage.</summary>
+    public bool Exact { get; set; }
+    public DateTimeOffset ComputedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public const double AcceptCoverage = 0.9;
+    public bool Sufficient => TypeCompatible && ToUnique && Coverage >= AcceptCoverage;
+
+    public string Summary =>
+        $"{Coverage:P1} of {FromDistinct:N0} distinct values found ({Orphans:N0} orphans); target {(ToUnique ? "unique" : "NOT unique")}; " +
+        $"{Cardinality}; nulls {FromNullPct:P1}; types {(TypeCompatible ? "compatible" : "incompatible")}{(Exact ? "" : "; sampled rows")}";
+}
+
+public sealed class ModelColumn
+{
+    public string SourceName { get; set; } = "";
+    public string FriendlyName { get; set; } = "";
+    public ColumnSemantic Semantic { get; set; } = ColumnSemantic.Attribute;
+    public AggregationKind Aggregation { get; set; }
+    public bool Include { get; set; } = true;
+    public string Description { get; set; } = "";
+    public string? AiReasoning { get; set; }
+    public double? AiConfidence { get; set; }
+    public string? AiFriendlyName { get; set; }
+    public ColumnSemantic? AiSemantic { get; set; }
+    public AggregationKind? AiAggregation { get; set; }
+}
+
+public sealed class ModelEntity
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ConnectionId { get; set; }
+    public string ObjectPath { get; set; } = "";
+    public Guid ProfileId { get; set; }
+    public string FriendlyName { get; set; } = "";
+    public EntityRole Role { get; set; } = EntityRole.Dimension;
+    public string Grain { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string RoleReason { get; set; } = "";
+    /// <summary>Load as history (SCD Type 2): changed rows get a new version instead of overwriting. Off until a person turns it on.</summary>
+    public bool KeepHistory { get; set; }
+    /// <summary>Why history is recommended for this dimension (measured from the profile), or empty.</summary>
+    public string HistoryReason { get; set; } = "";
+    public string? AiReasoning { get; set; }
+    public double? AiConfidence { get; set; }
+    public EntityRole? AiRole { get; set; }
+    public string? AiName { get; set; }
+    public string? AiGrain { get; set; }
+    public List<ModelColumn> Columns { get; set; } = [];
+}
+
+public sealed class ModelRelationship
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid FromEntityId { get; set; }
+    public string FromColumn { get; set; } = "";
+    public Guid ToEntityId { get; set; }
+    public string ToColumn { get; set; } = "";
+    public RelationshipOrigin Origin { get; set; }
+    public RelationshipStatus Status { get; set; } = RelationshipStatus.Proposed;
+    public RelationshipEvidence? Evidence { get; set; }
+    public double Confidence { get; set; }
+    public string? AiReasoning { get; set; }
+    public double? AiConfidence { get; set; }
+    public string? DecidedBy { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+
+    /// <summary>Required to accept a relationship whose evidence is insufficient.</summary>
+    public string? OverrideReason { get; set; }
+}
+
+public sealed class DataModel
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public ModelStyle Style { get; set; } = ModelStyle.Star;
+    public string StyleReason { get; set; } = "";
+    public string? AiStyle { get; set; }
+    public string? AiStyleReasoning { get; set; }
+    public List<ModelEntity> Entities { get; set; } = [];
+    public List<CompositeLink> CompositeCandidates { get; set; } = [];
+    public List<ModelRelationship> Relationships { get; set; } = [];
+    public List<string> QualityConcerns { get; set; } = [];
+    public Guid OwnerId { get; set; }
+    public string OwnerName { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? AiAnalyzedAt { get; set; }
+    public string? AiModel { get; set; }
+    public List<string> AiNotes { get; set; } = [];
+    public bool AiSampleValuesShared { get; set; }
+}

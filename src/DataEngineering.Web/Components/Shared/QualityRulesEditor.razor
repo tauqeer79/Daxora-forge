@@ -1,0 +1,231 @@
+@using DataEngineering.Transformations.Steps
+@using DataEngineering.DataQuality
+@using DataEngineering.Application.Pipelines
+@inject ConnectionAppService Connections
+@inject PipelineAppService Pipelines
+@inject UiBusy Busy
+@* Edits a pipeline's quality rules against its final output columns. *@
+<div class="qr-list">
+    @if (Rules.Count == 0) { <p class="muted small">No rules yet. Rules check every row the pipeline writes. Warn loads failing rows, Reject drops them, Quarantine drops them into a CSV under the agent's output folder (_quarantine), and Fail stops the load before it commits.</p> }
+    @foreach (var r in Rules.ToList())
+    {
+        var rule = r;
+        var col = Output.FirstOrDefault(c => rule.Columns.Count > 0 && string.Equals(c.Name, rule.Columns[0], StringComparison.OrdinalIgnoreCase));
+        <div class="qr @(rule.Enabled ? "" : "off")">
+            <div class="qr-head">
+                <select aria-label="@UiText.Tr("Kind")" value="@rule.Kind" disabled="@ReadOnly" @onchange="e => SetKind(rule, e.Value)">
+                    @foreach (var k in Enum.GetValues<QualityRuleKind>()) { <option value="@k">@KindLabel(k)</option> }
+                </select>
+                <input class="qr-name" placeholder="@rule.Describe()" value="@rule.Name" disabled="@ReadOnly" @onchange="e => Set(() => rule.Name = e.Value?.ToString() ?? string.Empty)" />
+                <select aria-label="@UiText.Tr("Severity")" value="@rule.Severity" disabled="@ReadOnly" @onchange="e => Set(() => rule.Severity = Enum.Parse<QualitySeverity>(e.Value!.ToString()!))" title="Warn loads the rows; Reject drops them; Quarantine drops them into a file on the agent; Fail stops the load">
+                    <option value="@QualitySeverity.Warn">Warn (load the rows)</option>
+                    @if (!QualityEvaluator.IsLoadLevel(rule.Kind))
+                    {
+                        <option value="@QualitySeverity.Reject">Reject failing rows</option>
+                        <option value="@QualitySeverity.Quarantine">Quarantine failing rows</option>
+                    }
+                    <option value="@QualitySeverity.Fail">Fail (stop the load)</option>
+                </select>
+                <label class="check"><input type="checkbox" checked="@rule.Enabled" disabled="@ReadOnly" @onchange="e => Set(() => rule.Enabled = (bool)e.Value!)" /> On</label>
+                @if (!ReadOnly) { <button class="btn small ghost" @onclick="() => Remove(rule)">✕</button> }
+            </div>
+            <div class="qr-body">
+                @switch (rule.Kind)
+                {
+                    case QualityRuleKind.Unique:
+                        <span class="small muted">Key columns</span>
+                        <ColumnChecks Available="Names" Selected="rule.Columns" Disabled="ReadOnly" Changed="Changed" />
+                        break;
+                    case QualityRuleKind.Expression:
+                        <input class="mono wide" placeholder="[Price] > 0 AND [Discount] <= [Price]" value="@rule.Expression" disabled="@ReadOnly" @onchange="e => Set(() => rule.Expression = e.Value?.ToString())" />
+                        break;
+                    case QualityRuleKind.RowCountVariance:
+                        <label>Allowed change vs previous successful run (±%)<input type="number" min="1" step="1" value="@rule.TolerancePercent" disabled="@ReadOnly"
+                            @onchange="e => Set(() => rule.TolerancePercent = double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : 0)" /></label>
+                        <span class="small muted">The first run has nothing to compare with and passes.</span>
+                        break;
+                    case QualityRuleKind.SqlCheck:
+                        <label>Connection
+                            <select value="@(rule.Reference?.ConnectionId.ToString() ?? string.Empty)" disabled="@ReadOnly" @onchange="e => SetSqlConnection(rule, e.Value)">
+                                <option value="">Choose</option>
+                                @foreach (var c in Sources.Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Query))) { <option value="@c.Id">@c.Name</option> }
+                            </select></label>
+                        <label class="grow">Read-only SELECT returning one number (written by you; validated, never AI-generated)
+                            <textarea class="mono" rows="2" disabled="@ReadOnly" placeholder="SELECT COUNT(*) FROM dbo.Orders WHERE OrderDate >= DATEADD(day,-1,GETDATE())"
+                                @onchange="e => Set(() => rule.Query = e.Value?.ToString())">@rule.Query</textarea></label>
+                        <label>Minimum<input value="@rule.Min" disabled="@ReadOnly" @onchange="e => Set(() => rule.Min = Blank(e.Value))" /></label>
+                        <label>Maximum<input value="@rule.Max" placeholder="none" disabled="@ReadOnly" @onchange="e => Set(() => rule.Max = Blank(e.Value))" /></label>
+                        <span class="small muted">Runs on the agent before the load commits.</span>
+                        break;
+                    case QualityRuleKind.RowCount:
+                        <label>At least<input type="number" min="0" value="@rule.Min" disabled="@ReadOnly" @onchange="e => Set(() => rule.Min = Blank(e.Value))" /></label>
+                        <label>At most<input type="number" min="0" value="@rule.Max" placeholder="no limit" disabled="@ReadOnly" @onchange="e => Set(() => rule.Max = Blank(e.Value))" /></label>
+                        break;
+                    default:
+                        <label>Column
+                            <select value="@(rule.Columns.FirstOrDefault() ?? string.Empty)" disabled="@ReadOnly" @onchange="e => Set(() => rule.Columns = [e.Value!.ToString()!])">
+                                <option value="">Choose</option>
+                                @foreach (var c in ColumnsFor(rule.Kind)) { <option value="@c.Name">@c.Name (@c.Type)</option> }
+                            </select>
+                        </label>
+                        @if (rule.Kind == QualityRuleKind.Range)
+                        {
+                            <label>Minimum<input value="@rule.Min" placeholder="@(IsDate(col) ? "2020-01-01" : "0")" disabled="@ReadOnly" @onchange="e => Set(() => rule.Min = Blank(e.Value))" /></label>
+                            <label>Maximum<input value="@rule.Max" placeholder="none" disabled="@ReadOnly" @onchange="e => Set(() => rule.Max = Blank(e.Value))" /></label>
+                        }
+                        @if (rule.Kind == QualityRuleKind.Pattern)
+                        {
+                            <label class="grow">Pattern (whole value)<input class="mono" value="@rule.Pattern" placeholder="[A-Z]{2}[0-9]{4}" disabled="@ReadOnly" @onchange="e => Set(() => rule.Pattern = e.Value?.ToString())" /></label>
+                        }
+                        @if (rule.Kind == QualityRuleKind.AllowedValues)
+                        {
+                            <label class="grow">Allowed values (comma separated)<input value="@string.Join(", ", rule.Values)" placeholder="Dubai, Sharjah, Abu Dhabi" disabled="@ReadOnly"
+                                                                               @onchange="e => Set(() => rule.Values = (e.Value?.ToString() ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList())" /></label>
+                        }
+                        @if (rule.Kind == QualityRuleKind.DataType)
+                        {
+                            <label>Must convert to
+                                <select value="@(rule.ExpectedType?.Type.ToString() ?? string.Empty)" disabled="@ReadOnly" @onchange="e => Set(() => rule.ExpectedType = string.IsNullOrEmpty(e.Value?.ToString()) ? null : new ColumnType(Enum.Parse<CanonicalType>(e.Value!.ToString()!)))">
+                                    <option value="">Choose</option>
+                                    @foreach (var t in new[] { CanonicalType.Int32, CanonicalType.Int64, CanonicalType.Decimal, CanonicalType.Double, CanonicalType.Date, CanonicalType.DateTime, CanonicalType.Boolean, CanonicalType.Guid }) { <option value="@t">@t</option> }
+                                </select></label>
+                        }
+                        @if (rule.Kind == QualityRuleKind.ReferenceExists)
+                        {
+                            <label>Reference connection
+                                <select value="@(rule.Reference?.ConnectionId.ToString() ?? string.Empty)" disabled="@ReadOnly" @onchange="e => SetRefConnection(rule, e.Value)">
+                                    <option value="">Choose</option>
+                                    @foreach (var c in Sources) { <option value="@c.Id">@c.Name</option> }
+                                </select></label>
+                            @if (rule.Reference is { ConnectionId: var cid } && cid != Guid.Empty)
+                            {
+                                <label>Object
+                                    <select value="@rule.Reference.ObjectPath" disabled="@(ReadOnly || reading)" @onchange="e => SetRefObject(rule, e.Value)">
+                                        <option value="">@(reading ? "Reading…" : "Choose")</option>
+                                        @foreach (var o in objectsFor.GetValueOrDefault(cid) ?? []) { <option value="@o">@o</option> }
+                                        @if (rule.Reference.ObjectPath.Length > 0 && !(objectsFor.GetValueOrDefault(cid) ?? []).Contains(rule.Reference.ObjectPath)) { <option value="@rule.Reference.ObjectPath">@rule.Reference.ObjectPath</option> }
+                                    </select></label>
+                                <label>Column
+                                    <select value="@(rule.ReferenceColumn ?? string.Empty)" disabled="@ReadOnly" @onchange="e => Set(() => rule.ReferenceColumn = e.Value?.ToString())">
+                                        <option value="">Choose</option>
+                                        @foreach (var c in rule.Reference.Columns) { <option value="@c.Name">@c.Name</option> }
+                                    </select></label>
+                            }
+                            @if (refError is not null) { <span class="small error">@refError</span> }
+                        }
+                        @if (rule.Kind == QualityRuleKind.Freshness)
+                        {
+                            <label>Newest value at most (hours old)<input type="number" min="1" value="@rule.MaxAgeHours" disabled="@ReadOnly" @onchange="e => Set(() => rule.MaxAgeHours = double.TryParse(e.Value?.ToString(), out var h) ? h : null)" /></label>
+                        }
+                        break;
+                }
+                @if (!QualityEvaluator.IsLoadLevel(rule.Kind))
+                {
+                    <label>Tolerance %<input type="number" min="0" max="100" step="0.1" value="@rule.TolerancePercent" disabled="@ReadOnly"
+                                             @onchange="e => Set(() => rule.TolerancePercent = double.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : 0)" /></label>
+                }
+            </div>
+        </div>
+    }
+    @if (!ReadOnly) { <button class="btn small" disabled="@(Output.Count == 0)" @onclick="Add">+ Add rule</button> }
+</div>
+
+@code {
+    [Parameter] public List<QualityRule> Rules { get; set; } = [];
+    [Parameter] public IReadOnlyList<FlowColumn> Output { get; set; } = [];
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public IReadOnlyList<ConnectionView> Sources { get; set; } = [];
+
+    readonly Dictionary<Guid, List<string>> objectsFor = [];
+    string? refError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        foreach (var id in Rules.Where(r => r.Kind == QualityRuleKind.ReferenceExists && r.Reference is not null).Select(r => r.Reference!.ConnectionId).Distinct())
+            await LoadObjects(id);
+    }
+
+    bool reading;
+    async Task LoadObjects(Guid id)
+    {
+        if (id == Guid.Empty || objectsFor.ContainsKey(id)) return;
+        reading = true; Busy.Begin();
+        try { objectsFor[id] = (await Connections.DiscoverAsync(id)).Objects.Select(o => o.Path).ToList(); refError = null; }
+        catch (Exception ex) { objectsFor[id] = []; refError = ex.Message; }
+        finally { reading = false; Busy.End(); }
+    }
+
+    async Task SetRefConnection(QualityRule r, object? v)
+    {
+        r.Reference = Guid.TryParse(v?.ToString(), out var id) ? new OtherSource { ConnectionId = id } : null;
+        r.ReferenceColumn = null;
+        if (r.Reference is not null) await LoadObjects(id);
+        await Changed();
+    }
+
+    async Task SetRefObject(QualityRule r, object? v)
+    {
+        var path = v?.ToString() ?? "";
+        if (r.Reference is null || path.Length == 0) return;
+        reading = true; Busy.Begin();
+        try { r.Reference = await Pipelines.DescribeOtherAsync(r.Reference.ConnectionId, path); refError = null; }
+        catch (Exception ex) { refError = ex.Message; }
+        finally { reading = false; Busy.End(); }
+        r.ReferenceColumn = r.Reference?.Columns.FirstOrDefault(c => r.Columns.Contains(c.Name, StringComparer.OrdinalIgnoreCase))?.Name;
+        await Changed();
+    }
+
+    Task SetSqlConnection(QualityRule r, object? v) => Set(() => r.Reference = Guid.TryParse(v?.ToString(), out var id) ? new OtherSource { ConnectionId = id } : null);
+
+    IReadOnlyList<string> Names => Output.Select(c => c.Name).ToList();
+
+    IEnumerable<FlowColumn> ColumnsFor(QualityRuleKind k) => k == QualityRuleKind.Freshness
+        ? Output.Where(IsDate)
+        : k == QualityRuleKind.Range ? Output.Where(c => c.Type.Type != CanonicalType.Boolean) : Output;
+
+    static bool IsDate(FlowColumn? c) => c?.Type.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset;
+
+    public static string KindLabel(QualityRuleKind k) => k switch
+    {
+        QualityRuleKind.NotNull => "Not empty",
+        QualityRuleKind.Unique => "Unique",
+        QualityRuleKind.Range => "Within range",
+        QualityRuleKind.Pattern => "Matches pattern",
+        QualityRuleKind.AllowedValues => "Allowed values",
+        QualityRuleKind.Expression => "Custom condition",
+        QualityRuleKind.RowCount => "Row count",
+        QualityRuleKind.Freshness => "Freshness",
+        QualityRuleKind.DataType => "Valid datatype",
+        QualityRuleKind.ReferenceExists => "Exists in reference (FK)",
+        QualityRuleKind.RowCountVariance => "Row-count variance",
+        QualityRuleKind.SqlCheck => "Custom SQL check",
+        _ => k.ToString(),
+    };
+
+    static string? Blank(object? v) => string.IsNullOrWhiteSpace(v?.ToString()) ? null : v!.ToString()!.Trim();
+
+    Task Changed() => OnChanged.InvokeAsync();
+    Task Set(Action a) { a(); return Changed(); }
+
+    Task SetKind(QualityRule r, object? v)
+    {
+        r.Kind = Enum.Parse<QualityRuleKind>(v!.ToString()!);
+        if (r.Kind is QualityRuleKind.RowCount or QualityRuleKind.Expression or QualityRuleKind.RowCountVariance or QualityRuleKind.SqlCheck) r.Columns = [];
+        if (r.Kind == QualityRuleKind.RowCountVariance && r.TolerancePercent <= 0) r.TolerancePercent = 25;
+        if (r.Kind is not (QualityRuleKind.ReferenceExists or QualityRuleKind.SqlCheck)) r.Reference = null;
+        if (r.Kind == QualityRuleKind.Freshness && !Output.Any(c => IsDate(c) && r.Columns.Contains(c.Name))) r.Columns = Output.Where(IsDate).Take(1).Select(c => c.Name).ToList();
+        if (r.Kind == QualityRuleKind.RowCount) { r.Min ??= "1"; r.Max = null; }
+        if (QualityEvaluator.IsLoadLevel(r.Kind) && r.Severity is QualitySeverity.Reject or QualitySeverity.Quarantine) r.Severity = QualitySeverity.Warn;
+        if (r.Kind == QualityRuleKind.Freshness) r.MaxAgeHours ??= 24;
+        return Changed();
+    }
+
+    Task Add()
+    {
+        Rules.Add(new QualityRule { Kind = QualityRuleKind.NotNull, Columns = Output.Take(1).Select(c => c.Name).ToList() });
+        return Changed();
+    }
+
+    Task Remove(QualityRule r) { Rules.Remove(r); return Changed(); }
+}

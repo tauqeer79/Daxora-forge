@@ -1,0 +1,293 @@
+@page "/admin/users"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject UserAppService UserService
+@inject DisplayClock Clock
+@inject IdentityAdminService Identity
+@inject IConfiguration Config
+@inject NavigationManager Nav
+
+<PageTitle>@UiText.Tr("Users & Roles · Daxora ETL")</PageTitle>
+<PageHeader Title="Users & Roles" Subtitle="Local accounts. Role changes, disabling and password resets end the user's current sessions.">
+    @if (!adding) { <button class="btn primary" @onclick="() => { adding = true; newUser = new(); }">@UiText.Tr("+ Add user")</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<StatTiles Tiles="@SummaryTiles()" />
+
+@if (adding)
+{
+    <section class="panel">
+        <h2>@UiText.Tr("New user")</h2>
+        <div class="form-grid">
+            <label>@UiText.Tr("Username")<input @bind="newUser.UserName" autocomplete="off" /></label>
+            <label>@UiText.Tr("Display name")<input @bind="newUser.DisplayName" /></label>
+            <label>@UiText.Tr("Email")<input type="email" @bind="newUser.Email" /></label>
+            <label>@UiText.Tr("Role")
+                <select @bind="newUser.Role">@foreach (var r in Enum.GetValues<AppRole>()) { <option value="@r">@UiText.Role(r)</option> }</select>
+                <small>@UiText.RoleDescription(newUser.Role)</small>
+            </label>
+            <label>@UiText.Tr("Initial password")<input type="password" autocomplete="new-password" @bind="newUser.Password" />
+                <small>At least @PasswordPolicy.MinLength characters, three character types. Share it securely.</small></label>
+        </div>
+        <div class="actions">
+            <button class="btn primary" disabled="@Busy" @onclick="Create">@UiText.Tr("Create user")</button>
+            <button class="btn ghost" @onclick="() => adding = false">@UiText.Tr("Cancel")</button>
+        </div>
+    </section>
+}
+
+<section class="panel">
+    <div class="inline-form user-filter">
+        <input class="grow" type="search" @bind="search" @bind:event="oninput" placeholder="@UiText.Tr("Search by name, username or e-mail")" />
+        <select aria-label="@UiText.Tr("Role")" @bind="roleFilter"><option value="">@UiText.Tr("All roles")</option>@foreach (var r in Enum.GetValues<AppRole>()) { <option value="@r">@UiText.Role(r)</option> }</select>
+        <select aria-label="@UiText.Tr("Status")" @bind="statusFilter"><option value="">@UiText.Tr("Any status")</option><option value="active">@UiText.Tr("Active")</option><option value="locked">@UiText.Tr("Locked out")</option><option value="disabled">@UiText.Tr("Disabled")</option></select>
+        <span class="muted small">@UiText.F("{0} of {1}", Shown().Count(), users.Count)</span>
+    </div>
+    <table class="data">
+        <thead><tr><th>@UiText.Tr("User")</th><th>@UiText.Tr("Email")</th><th>@UiText.Tr("Role")</th><th title="@UiText.Tr("Sees real values of columns flagged sensitive; everyone else sees masked values")">@UiText.Tr("Sensitive data")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Last sign-in")</th><th class="right">@UiText.Tr("Actions")</th></tr></thead>
+        <tbody>
+            @foreach (var u in Shown())
+            {
+                var row = u;
+                if (editId == row.Id)
+                {
+                    <tr class="editing">
+                        <td><b>@row.UserName</b><input @bind="editName" placeholder="@UiText.Tr("Display name")" /></td>
+                        <td><input type="email" @bind="editEmail" /></td>
+                        <td><select aria-label="@UiText.Tr("Role")" @bind="editRole">@foreach (var r in Enum.GetValues<AppRole>()) { <option value="@r">@UiText.Role(r)</option> }</select></td>
+                        <td colspan="3"></td>
+                        <td class="right nowrap">
+                            <button class="btn small primary" @onclick="() => SaveEdit(row)">@UiText.Tr("Save")</button>
+                            <button class="btn small ghost" @onclick="() => editId = null">@UiText.Tr("Cancel")</button>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    <tr class="@(row.IsDisabled ? "row-disabled" : "")">
+                        <td><b>@row.DisplayName</b><div class="muted small">@row.UserName</div></td>
+                        <td>@row.Email</td>
+                        <td>@UiText.Role(row.Role)</td>
+                        <td>@if (row.Role == AppRole.Administrator) { <span class="small muted">@UiText.Tr("Always")</span> }
+                            else { <label class="check small"><input type="checkbox" checked="@row.CanSeeSensitive" @onchange="@(e => SetSensitive(row, (bool)e.Value!))" /> @UiText.Tr(row.CanSeeSensitive ? "Visible" : "Masked")</label> }</td>
+                        <td>
+                            @if (row.IsDisabled) { <StatusPill Kind="muted" Text="Disabled" /> }
+                            else if (row.IsLockedOut) { <StatusPill Kind="warn" Text="Locked out" /> }
+                            else { <StatusPill Ok="true" Text="Active" /> }
+                        </td>
+                        <td class="small">@Clock.Format(row.LastLoginAt)</td>
+                        <td class="right nowrap">
+                            <button class="btn small" @onclick="() => StartEdit(row)">@UiText.Tr("Edit")</button>
+                            <button class="btn small" @onclick="() => StartReset(row)">@UiText.Tr("Reset password")</button>
+                            @if (row.IsLockedOut && !row.IsDisabled) { <button class="btn small" @onclick="() => Unlock(row)">@UiText.Tr("Unlock")</button> }
+                            <button class="btn small ghost" @onclick="() => Toggle(row)">@UiText.Tr(row.IsDisabled ? "Enable" : "Disable")</button>
+                        </td>
+                    </tr>
+                }
+                @if (resetId == row.Id)
+                {
+                    <tr class="row-result"><td colspan="7">
+                        <div class="inline-form">
+                            <span>@UiText.Tr("New password for") <b>@row.UserName</b></span>
+                            <input type="password" autocomplete="new-password" @bind="resetPassword" />
+                            <button class="btn small primary" @onclick="() => Reset(row)">@UiText.Tr("Set password")</button>
+                            <button class="btn small ghost" @onclick="() => resetId = null">@UiText.Tr("Cancel")</button>
+                        </div>
+                    </td></tr>
+                }
+            }
+        </tbody>
+    </table>
+</section>
+
+<section class="panel" id="sso">
+    <h2>@UiText.Tr("Single sign-on")</h2>
+    @{ var oidc = Config.GetSection("Authentication:Oidc").Get<DataEngineering.Web.Auth.OidcOptions>() ?? new(); }
+    <p class="muted small">
+        @if (oidc.IsUsable)
+        {
+            <span class="pill ok">@UiText.Tr("On")</span> @(" " + oidc.DisplayName + " · " + oidc.Authority + " · ")@UiText.Tr("new accounts start as") <b>@UiText.Role(oidc.DefaultRole)</b>@(oidc.AutoCreateUsers ? "" : " · " + UiText.Tr("accounts must exist first"))
+        }
+        else
+        {
+            <span class="pill">@UiText.Tr("Off")</span> @(" ")@UiText.Tr("Turn it on in appsettings.json under Authentication:Oidc (see docs/SSO.md). Group mappings and SCIM below work once it is on.")
+        }
+    </p>
+
+    <h3>@UiText.Tr("Roles from groups")</h3>
+    <p class="muted small">@UiText.Tr("People in these groups (or app roles) get the role at every sign-in, and the highest role wins. People in no mapped group keep their role; new accounts get the default role. Entra ID sends group object IDs unless it is set to send names; Okta sends group names.")</p>
+    <table class="data">
+        <thead><tr><th>@UiText.Tr("Group, group ID or app role")</th><th>@UiText.Tr("Role")</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var m in mappings)
+            {
+                <tr>
+                    <td><input class="input" @bind="m.Group" aria-label="@UiText.Tr("Group, group ID or app role")" placeholder="Daxora ETL-Engineers" /></td>
+                    <td><select @bind="m.Role" aria-label="@UiText.Tr("Role")">@foreach (var r in Enum.GetValues<AppRole>()) { <option value="@r">@UiText.Role(r)</option> }</select></td>
+                    <td><button class="btn small" @onclick="() => mappings.Remove(m)">@UiText.Tr("Remove")</button></td>
+                </tr>
+            }
+            @if (mappings.Count == 0) { <tr><td colspan="3" class="muted">@UiText.Tr("No group mapped yet.")</td></tr> }
+        </tbody>
+    </table>
+    <div class="toolbar">
+        <button class="btn small" @onclick="() => mappings.Add(new GroupRoleMapping())">@UiText.Tr("+ Add mapping")</button>
+        <label class="small">@UiText.Tr("Groups claim") <input class="input" style="width:9rem" @bind="groupsClaim" aria-label="@UiText.Tr("Groups claim")" /></label>
+        <label class="small"><input type="checkbox" @bind="requireGroup" /> @UiText.Tr("Only people in a mapped group may sign in")</label>
+        <button class="btn primary" @onclick="SaveMappings">@UiText.Tr("Save mappings")</button>
+    </div>
+
+    <h3>@UiText.Tr("Automatic provisioning (SCIM 2.0)")</h3>
+    <p class="muted small">@UiText.Tr("Entra ID and Okta can create, update and deactivate Daxora ETL accounts. In the identity provider, add SCIM provisioning with this address and token, and provision users (map groups to roles above instead of provisioning groups). A deactivated or removed person is disabled here and signed out; their history stays.")</p>
+    <p><span class="small muted">@UiText.Tr("SCIM address")</span><br /><code>@(Nav.BaseUri.TrimEnd('/') + DataEngineering.Web.Auth.ScimEndpoints.Base)</code></p>
+    @if (newToken is not null)
+    {
+        <div class="callout-warn small"><b>@UiText.Tr("Copy the token now; it is not shown again.")</b><br /><code class="token-once">@newToken</code></div>
+    }
+    <p class="small">
+        @if (identity?.ScimTokenHash is not null)
+        {
+            @UiText.Tr("Token created") @(" ")@Clock.Format(identity.ScimTokenCreatedAt) @UiText.Tr("by") @identity.ScimTokenCreatedBy@(" · ")@UiText.Tr("last used") @(" ")@(identity.ScimLastUsedAt is { } lu ? Clock.Format(lu) : UiText.Tr("not yet"))
+        }
+        else { @UiText.Tr("No SCIM token: provisioning is off.") }
+    </p>
+    <div class="toolbar">
+        <button class="btn" @onclick="CreateToken">@(identity?.ScimTokenHash is null ? UiText.Tr("Create SCIM token") : UiText.Tr("Replace SCIM token"))</button>
+        <button class="btn" disabled="@(identity?.ScimTokenHash is null)" title="@(identity?.ScimTokenHash is null ? UiText.Tr("There is no token to revoke.") : "")" @onclick="RevokeToken">@UiText.Tr("Revoke token")</button>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>@UiText.Tr("Roles")</h2>
+    <table class="data">
+        <thead><tr><th>@UiText.Tr("Role")</th><th>@UiText.Tr("Purpose")</th><th>@UiText.Tr("Permissions")</th></tr></thead>
+        <tbody>
+            @foreach (var r in Enum.GetValues<AppRole>())
+            {
+                <tr><td><b>@UiText.Role(r)</b></td><td>@UiText.RoleDescription(r)</td><td class="small">@string.Join(", ", RolePermissions.For(r).Select(UiText.Permission))</td></tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+@code {
+    List<UserView> users = [];
+    string search = "", roleFilter = "", statusFilter = "";
+
+    IEnumerable<UserView> Shown() => users.Where(u =>
+        (search.Trim().Length == 0 || $"{u.UserName} {u.DisplayName} {u.Email}".Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
+        && (roleFilter.Length == 0 || u.Role.ToString() == roleFilter)
+        && statusFilter switch { "active" => !u.IsDisabled && !u.IsLockedOut, "locked" => u.IsLockedOut && !u.IsDisabled, "disabled" => u.IsDisabled, _ => true });
+
+    IReadOnlyList<StatTiles.Tile> SummaryTiles() =>
+    [
+        new("users", users.Count(u => !u.IsDisabled).ToString(), "active accounts"),
+        new("shield", users.Count(u => u.Role == AppRole.Administrator && !u.IsDisabled).ToString(), "administrators"),
+        new("lock", users.Count(u => u.IsLockedOut && !u.IsDisabled).ToString(), "locked out", users.Any(u => u.IsLockedOut && !u.IsDisabled) ? "warn" : ""),
+        new("x", users.Count(u => u.IsDisabled).ToString(), "disabled"),
+        new("clock", users.Count(u => u.LastLoginAt is { } l && l > DateTimeOffset.UtcNow.AddDays(-30)).ToString(), "signed in last 30 days"),
+    ];
+
+    async Task Unlock(UserView u)
+    {
+        if (await Run(() => UserService.UnlockAsync(u.Id))) { await Reload(); Ok($"'{u.UserName}' unlocked; they can sign in with their current password."); }
+    }
+
+    bool adding;
+    NewUserInput newUser = new();
+    Guid? editId, resetId;
+    string editName = "", editEmail = "", resetPassword = "";
+    AppRole editRole;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Reload();
+        await LoadIdentity();
+    }
+
+    IdentitySettings? identity;
+    List<GroupRoleMapping> mappings = [];
+    string groupsClaim = "groups";
+    bool requireGroup;
+    string? newToken;
+
+    async Task LoadIdentity() => await Run(async () =>
+    {
+        identity = await Identity.GetAsync();
+        mappings = identity.RoleMappings.Select(m => new GroupRoleMapping { Group = m.Group, Role = m.Role }).ToList();
+        groupsClaim = identity.GroupsClaim;
+        requireGroup = identity.RequireMappedGroup;
+    });
+
+    async Task SaveMappings()
+    {
+        if (await Run(() => Identity.SaveMappingsAsync(mappings, groupsClaim, requireGroup))) { await LoadIdentity(); Ok(UiText.Tr("Group mappings saved; they apply at each person's next sign-in.")); }
+    }
+
+    async Task CreateToken()
+    {
+        string? token = null;
+        if (await Run(async () => token = await Identity.CreateScimTokenAsync())) { newToken = token; await LoadIdentity(); Ok(UiText.Tr("SCIM token created. Any previous token has stopped working.")); }
+    }
+
+    async Task RevokeToken()
+    {
+        if (await Run(() => Identity.RevokeScimTokenAsync())) { newToken = null; await LoadIdentity(); Ok(UiText.Tr("SCIM token revoked; provisioning is off.")); }
+    }
+
+    async Task Reload() => await Run(async () => users = (await UserService.ListAsync()).ToList());
+
+    async Task Create()
+    {
+        var name = newUser.UserName;
+        if (await Run(() => UserService.CreateAsync(newUser)))
+        {
+            adding = false;
+            await Reload();
+            Ok($"User '{name}' created.");
+        }
+    }
+
+    void StartReset(UserView u) { resetId = u.Id; resetPassword = ""; }
+
+    async Task SetSensitive(UserView u, bool allowed)
+    {
+        if (await Run(() => UserService.SetSensitiveAccessAsync(u.Id, allowed)))
+            Ok(allowed ? $"'{u.UserName}' now sees sensitive values. Their views are audited." : $"'{u.UserName}' now sees masked values.");
+        await Reload();
+    }
+
+    void StartEdit(UserView u) { editId = u.Id; editName = u.DisplayName; editEmail = u.Email; editRole = u.Role; }
+
+    async Task SaveEdit(UserView u)
+    {
+        if (await Run(() => UserService.UpdateAsync(u.Id, editName, editEmail, editRole)))
+        {
+            editId = null;
+            await Reload();
+            Ok($"'{u.UserName}' updated.{(u.Role != editRole ? " Their current sessions have ended." : "")}");
+        }
+    }
+
+    async Task Toggle(UserView u)
+    {
+        if (await Run(() => UserService.SetDisabledAsync(u.Id, !u.IsDisabled)))
+        {
+            await Reload();
+            Ok(u.IsDisabled ? $"'{u.UserName}' enabled." : $"'{u.UserName}' disabled and signed out.");
+        }
+    }
+
+    async Task Reset(UserView u)
+    {
+        if (await Run(() => UserService.ResetPasswordAsync(u.Id, resetPassword)))
+        {
+            resetId = null;
+            resetPassword = "";
+            await Reload();
+            Ok($"Password for '{u.UserName}' reset. Share it with them securely.");
+        }
+    }
+}

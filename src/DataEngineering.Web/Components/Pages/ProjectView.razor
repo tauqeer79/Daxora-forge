@@ -1,0 +1,603 @@
+@page "/projects/{Id:guid}"
+@inherits AppPage
+@using DataEngineering.Application.Platform
+@using DataEngineering.Application.Governance
+@using DataEngineering.Application.Pipelines
+@using DataEngineering.Application.Operations
+@using DataEngineering.Intelligence
+@inject ProjectService Projects
+@inject FlowGraphService FlowSvc
+@inject PipelineAppService Pipelines
+@inject RunAppService Runs
+@inject ScenarioAppService Scenarios
+@inject DataIqService DataIq
+@inject DisplayClock Clock
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject CopilotContext CopilotCtx
+@inject CatalogAppService Catalog
+@inject AttentionService Attention
+@inject SettingsAppService Settings
+@implements IDisposable
+
+<PageTitle>@(project?.Name ?? "Project") · Daxora ETL</PageTitle>
+@if (project is null)
+{
+    @if (!Ready) { <Loading /> }
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+}
+else
+{
+    <PageHeader Title="@project.Name" Subtitle="@(project.Description.Length > 0 ? project.Description : UiText.Tr("Connect data, prepare it, publish outputs and keep an eye on them. Everything in the menu belongs to this project."))">
+        <span class="proj-chips">
+            @if (environment.Length > 0) { <span class="chip" title="@UiText.Tr("Environment")">@UiText.Tr(environment)</span> }
+            <a class="chip" href="/projects/@Id?tab=members" title="@UiText.Tr("Members")"><Icon Name="users" Size="11" /> @members.Count</a>
+            @if (isOwner) { <a class="chip" href="/projects/@Id?tab=settings" title="@UiText.Tr("Settings")"><Icon Name="wrench" Size="11" /> @UiText.Tr("Settings")</a> }
+        </span>
+        @if (canEditItems)
+        {
+            <a class="btn primary" href="/pipelines/new"><Icon Name="plus" Size="14" /> New pipeline</a>
+            <a class="btn" href="/quick-load"><Icon Name="zap" Size="14" /> Quick load</a>
+            <a class="btn" href="/data-sources?new=1"><Icon Name="plug" Size="14" /> Add data</a>
+        }
+        @if (projectScenarios.Count > 0 && canRun) { <button class="btn" disabled="@Busy" @onclick="RunAll" title="@(projectScenarios.Count == 1 ? $"Runs the scenario '{projectScenarios[0].Name}'" : "Choose which scenario to run")"><Icon Name="play" Size="14" /> Run all</button> }
+    </PageHeader>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+    @if (dashboardOnly)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>Dashboards and charts</h2><span class="small muted">You are a dashboard-only member of this project.</span></div>
+            @if (insights.Count == 0) { <p class="small muted">No dashboards or charts in this project yet.</p> }
+            <div class="proj-cards">
+                @foreach (var i in insights)
+                {
+                    <a class="proj-card" href="@i.Link" style="--pc:@project.Color">
+                        <div class="pc-head"><span class="pc-icon"><Icon Name="@i.Icon" Size="22" /></span><span class="pc-title"><b>@i.Label</b><small>@i.Detail</small></span></div>
+                        <span class="pc-open">Open <Icon Name="arrow-right" Size="14" /></span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+    else
+    {
+    <div class="tabs">
+        <a class="tab @(tab == "overview" ? "on" : "")" href="/projects/@Id">@UiText.Tr("Overview")</a>
+        <a class="tab @(tab == "flow" ? "on" : "")" href="/projects/@Id?tab=flow">@UiText.Tr("Flow")</a>
+        @if (!dashboardOnly) { <a class="tab" href="/projects/@Id/intelligence"><Icon Name="sparkles" Size="13" /> @IntelText.Tr("Project Intelligence")</a> }
+        <a class="tab @(tab == "items" ? "on" : "")" href="/projects/@Id?tab=items">@UiText.Tr("Items") <span class="count">@Mine.Count</span></a>
+        <a class="tab @(tab == "members" ? "on" : "")" href="/projects/@Id?tab=members">@UiText.Tr("Members") <span class="count">@members.Count</span></a>
+        @if (isOwner) { <a class="tab @(tab == "settings" ? "on" : "")" href="/projects/@Id?tab=settings">@UiText.Tr("Settings")</a> }
+    </div>
+
+    @if (tab == "overview")
+    {
+        @* The guided start: say what you want in plain words (the copilot proposes a plan, it does not run anything), the four
+           ways in, where the project stands on the journey, and the real numbers behind it. The canvas is one tab over. *@
+        <div class="guide-hero @(guidedOpen ? "open" : "")">
+            <GuidedWorkspace ProjectId="Id" CanEdit="canEditItems" CanRun="canRun" Request="@GuidedParam" DraftId="DraftParam" OnOpenChanged="@(o => { guidedOpen = o; StateHasChanged(); })" OnPipelineCreated="ReloadAfterBuild" />
+            @if (!guidedOpen)
+            {
+            <div class="guide-actions">
+                @if (canEditItems)
+                {
+                    <a class="guide-card" href="/data-sources?new=1"><span class="ico"><Icon Name="plug" Size="20" /></span><b>@UiText.Tr("Connect data")</b><small>@UiText.Tr("A database, files or an API. Quick load profiles the tables and builds the warehouse.")</small></a>
+                    <a class="guide-card" href="/pipelines/new"><span class="ico"><Icon Name="flow" Size="20" /></span><b>@UiText.Tr("Build a pipeline")</b><small>@UiText.Tr("Clean, combine and calculate, step by step, with a preview of every step.")</small></a>
+                    <a class="guide-card" href="/schedules"><span class="ico"><Icon Name="clock" Size="20" /></span><b>@UiText.Tr("Automate")</b><small>@UiText.Tr("Run pipelines on a timetable or in order, and be told when something fails.")</small></a>
+                    <a class="guide-card" href="/dashboards"><span class="ico"><Icon Name="bars" Size="20" /></span><b>@UiText.Tr("Explore results")</b><small>@UiText.Tr("Dashboards, charts, questions in plain words and predictions on your tables.")</small></a>
+                }
+                else
+                {
+                    <a class="guide-card" href="/catalog"><span class="ico"><Icon Name="book" Size="20" /></span><b>@UiText.Tr("Browse the data")</b><small>@UiText.Tr("Every table with its profile, quality and lineage.")</small></a>
+                    <a class="guide-card" href="/runs"><span class="ico"><Icon Name="play" Size="20" /></span><b>@UiText.Tr("Runs")</b><small>@UiText.Tr("Every run with its log.")</small></a>
+                    <a class="guide-card" href="/dashboards"><span class="ico"><Icon Name="bars" Size="20" /></span><b>@UiText.Tr("Explore results")</b><small>@UiText.Tr("Dashboards and charts approved for this project.")</small></a>
+                    <a class="guide-card" href="/ask"><span class="ico"><Icon Name="sparkles" Size="20" /></span><b>@UiText.Tr("Ask your data")</b><small>@UiText.Tr("Plain-English questions on your tables.")</small></a>
+                }
+            </div>
+            }
+        </div>
+
+        @if (guidedOpen) { }
+        else         @if (graph is null) { <p class="small muted">@UiText.Tr("Loading…")</p> }
+        else
+        {
+            var stages = Stages();
+            var next = stages.FirstOrDefault(st => !st.Done);
+            <nav class="jny" aria-label="@UiText.Tr("Journey")">
+                @foreach (var st in stages)
+                {
+                    <a class="@(st.Done ? "done" : st == next ? "next" : "")" href="@st.Href" title="@UiText.Tr(st.Hint)"><b><span class="jn">@(st.Done ? "✓" : st.N)</span> @UiText.Tr(st.Label)</b><small>@st.Detail</small></a>
+                }
+            </nav>
+            <div class="two-col">
+                <section class="panel health">
+                    <div class="panel-head"><h2>@UiText.Tr("Activity and health")</h2><a class="small" href="/monitor">@UiText.Tr("Operations")</a></div>
+                    <dl>
+                        <dt>@UiText.Tr("Data sources")</dt><dd><a href="/data-sources">@Sources.Count</a></dd>
+                        <dt>@UiText.Tr("Pipelines")</dt><dd><a href="/pipelines">@Pipes.Count</a></dd>
+                        <dt>@UiText.Tr("Latest run")</dt><dd>@if (LatestPipe is { } lp) { <a href="@(lp.LastRunId is { } rid ? $"/runs/{rid}" : "/runs")"><span class="pill @Tone(lp.Status)">@UiText.Tr(lp.Status)</span> @lp.Label · @Clock.Format(lp.LastAt!.Value)</a> } else { <span class="muted">@UiText.Tr("Nothing has run yet")</span> }</dd>
+                        <dt>@UiText.Tr("Last successful run")</dt><dd>@if (LastOk is { } ok) { <a href="@(ok.LastRunId is { } rid2 ? $"/runs/{rid2}" : "/runs")">@ok.Label · @Clock.Format(ok.LastAt!.Value)</a> } else { <span class="muted">—</span> }</dd>
+                        <dt>@UiText.Tr("Warehouse tables")</dt><dd><a href="/freshness">@Tables.Count@(Tables.Count > 0 ? $" · {Tables.Count(t => t.Status == "Fresh")} {UiText.Tr("fresh")} · {Tables.Count(t => t.Status == "Stale")} {UiText.Tr("stale")}" : "")</a></dd>
+                        <dt>@UiText.Tr("Needs attention")</dt><dd><a href="/attention" class="@(attentionCount > 0 ? "text-bad" : "")">@attentionCount</a></dd>
+                    </dl>
+                    <p class="small muted">@UiText.Tr("Counted from this project's connections, pipelines, runs and freshness targets; nothing here is estimated.")</p>
+                </section>
+                <RecommendationsPanel ProjectId="Id" />
+            </div>
+        }
+    }
+
+    @if (tab == "flow")
+    {
+        @if (graph is null) { <p class="small muted">Loading the flow…</p> }
+        else if (graph.Nodes.Count == 0 && insights.Count == 0)
+        {
+            <EmptyState Icon="flow" Title="Nothing in this project yet" Text="Add data and build the first pipeline, or let Quick load profile your tables and build the warehouse. The canvas then shows data → preparation → outputs → models.">
+                @if (canEditItems) { <a class="btn primary" href="/quick-load">Quick load</a> <a class="btn" href="/pipelines/new">New pipeline</a> <a class="btn ghost" href="/data-sources?new=1">Add data</a> }
+            </EmptyState>
+        }
+        else
+        {
+            <section class="panel pf-panel">
+                <div class="pf-canvas" id="pf" data-edges="@edgesJson">
+                    <svg class="pf-lines" aria-hidden="true"><defs><marker id="pf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><path d="" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#pf-arrow)"/></svg>
+                    <div class="pf-lane">
+                        <h3><Icon Name="database" Size="15" /> Data <span class="count">@Sources.Count</span>
+                            @if (canEditItems) { <button type="button" class="pf-add" title="Add data: tell the copilot what to connect" @onclick="@(() => AskCopilot("Connect a new data source", true))"><Icon Name="plus" Size="14" /></button> }</h3>
+                        @foreach (var n in Sources)
+                        {
+                            <div class="pf-node src" data-node="@n.Id" title="@n.Detail">
+                                <span class="pf-ico"><Icon Name="@(IsFile(n) ? "file" : "table")" Size="16" /></span>
+                                <span class="pf-body"><a href="@ObjectLink(n)"><b>@n.Label</b></a><small>@n.Detail</small>
+                                    @if (canEditItems) { <button type="button" class="pf-link" @onclick="@(() => AskCopilot($"Create a pipeline from {n.Label} that ", false))"><Icon Name="sparkles" Size="11" /> Prepare this…</button> }</span>
+                            </div>
+                        }
+                        @if (Sources.Count == 0) { <p class="small muted">No data yet.</p> }
+                    </div>
+                    <div class="pf-lane wide">
+                        <h3><Icon Name="flow" Size="15" /> Preparation <span class="count">@Pipes.Count</span>
+                            @if (canEditItems) { <button type="button" class="pf-add" title="New pipeline: tell the copilot what to build" @onclick="@(() => AskCopilot(Sources.Count > 0 ? $"Create a pipeline from {Sources[0].Label} that " : "Create a pipeline from ", false))"><Icon Name="plus" Size="14" /></button> }</h3>
+                        @foreach (var n in Pipes)
+                        {
+                            var p = n.PipelineId is { } pid ? pipes.GetValueOrDefault(pid) : null;
+                            <div class="pf-node pip st-@Tone(n.Status) @(chosen == n.PipelineId ? "chosen" : "")" data-node="@n.Id" @onclick="() => ChoosePipeline(p)" title="Click to tell the copilot what to add to this pipeline">
+                                <div class="pf-head"><a href="/pipelines/@n.PipelineId" title="@n.Detail" @onclick:stopPropagation><b>@n.Label</b></a><StatusPill Kind="@Tone(n.Status)" Text="@(n.Status == "Never" ? "Never run" : n.Status)" /></div>
+                                @if (p is not null)
+                                {
+                                    <div class="pf-steps">
+                                        @if (p.Steps.Count(st => st.Enabled) == 0) { <span class="pf-step sk-none">Straight copy</span> }
+                                        @foreach (var st in p.Steps.Where(st => st.Enabled).Take(12))
+                                        {
+                                            <span class="pf-step @StepCss(st.Kind)" title="@st.Describe()"><Icon Name="@StepIcon(st.Kind)" Size="12" />@StepName(st.Kind)</span>
+                                        }
+                                        @if (p.Steps.Count(st => st.Enabled) > 12) { <span class="pf-step sk-none">+@(p.Steps.Count(st => st.Enabled) - 12)</span> }
+                                        @if (p.QualityRules.Count(r => r.Enabled) > 0) { <span class="pf-step sk-rule" title="Quality rules"><Icon Name="shield" Size="12" />@p.QualityRules.Count(r => r.Enabled) rules</span> }
+                                    </div>
+                                }
+                                <div class="pf-foot">
+                                    <small class="muted">@(n.LastAt is { } at ? Clock.Format(at) : "not run yet")</small>
+                                    @if (canRun && n.PipelineId is { } rid) { <button class="btn small ghost" disabled="@Busy" title="Run now" @onclick="() => RunPipeline(rid, n.Label)" @onclick:stopPropagation><Icon Name="play" Size="12" /> Run</button> }
+                                </div>
+                            </div>
+                        }
+                        @if (Pipes.Count == 0) { <p class="small muted">No pipelines yet.</p> }
+                    </div>
+                    <div class="pf-lane">
+                        <h3><Icon Name="table" Size="15" /> Outputs <span class="count">@Tables.Count@(TotalRows is { } tr ? $" · {tr:N0} rows" : "")</span>
+                            @if (canEditItems) { <button type="button" class="pf-add" title="Load more into the warehouse" @onclick="@(() => AskCopilot(Sources.Count > 0 ? $"Load {Sources[0].Label} into the warehouse" : "Quick load", false))"><Icon Name="plus" Size="14" /></button> }</h3>
+                        @foreach (var n in Tables)
+                        {
+                            <a class="pf-node tbl st-@Tone(n.Status)" data-node="@n.Id" href="@ObjectLink(n)" title="@n.Detail">
+                                <span class="pf-ico"><Icon Name="table" Size="16" /></span>
+                                <span class="pf-body"><b>@n.Label</b><small>@n.Detail</small><small>@(n.Rows is { } rows ? $"{rows:N0} rows · " : "")@TableLabel(n)@(n.LastAt is { } at ? $" · {Clock.Format(at)}" : "")</small></span>
+                            </a>
+                        }
+                        @if (Tables.Count == 0) { <p class="small muted">No outputs yet.</p> }
+                    </div>
+                    <div class="pf-lane">
+                        <h3><Icon Name="brain" Size="15" /> Models &amp; insights <span class="count">@insights.Count</span>
+                            @if (canEditItems) { <button type="button" class="pf-add" title="Train a model, forecast or build a dashboard: tell the copilot" @onclick="@(() => AskCopilot(Tables.Count > 0 ? $"Train a model on {Tables[0].Label} to predict " : "Train a model to predict ", false))"><Icon Name="plus" Size="14" /></button> }</h3>
+                        @foreach (var i in insights)
+                        {
+                            <a class="pf-node ins @i.Css" data-node="@i.Id" href="@i.Link" title="@i.Detail">
+                                <span class="pf-ico"><Icon Name="@i.Icon" Size="16" /></span>
+                                <span class="pf-body"><b>@i.Label</b><small>@i.Detail</small></span>
+                            </a>
+                        }
+                        @if (insights.Count == 0)
+                        {
+                            <p class="small muted">No models or dashboards yet.</p>
+                            <a class="btn small ghost" href="/experiments"><Icon Name="flask" Size="12" /> Train a model</a>
+                            <a class="btn small ghost" href="/predictions"><Icon Name="trend" Size="12" /> Forecast</a>
+                            <a class="btn small ghost" href="/dashboards"><Icon Name="bars" Size="12" /> Dashboard</a>
+                            <a class="btn small ghost" href="/ask"><Icon Name="sparkles" Size="12" /> Ask your data</a>
+                        }
+                    </div>
+                </div>
+                <p class="small muted pf-help">Lines show what reads what. Colours: <span class="pill ok">OK / fresh</span> <span class="pill warn">due / running</span> <span class="pill bad">failed / stale</span> <span class="pill muted">not run</span>. The + on each lane and a click on any box open the Copilot for that purpose: say what to add, prepare, run or predict, and it drafts it for your review.</p>
+            </section>
+            <RecommendationsPanel ProjectId="Id" />
+        }
+    }
+
+    @if (tab == "settings" && isOwner)
+    {
+        <section class="panel">
+            <div class="inline-form wrap">
+                <label>Name<input @bind="name" maxlength="80" /></label>
+                <label style="flex:1">Description<input @bind="description" maxlength="500" /></label>
+                <label>Colour<input type="color" @bind="color" /></label>
+                <button class="btn primary" disabled="@Busy" @onclick="SaveDetails">Save</button>
+            </div>
+            <div class="danger-zone">
+                @if (!confirmDelete) { <button class="btn small ghost bad-text" @onclick="() => confirmDelete = true">Delete project…</button> }
+                else
+                {
+                    <span class="small">Delete '@project.Name'? Its @items.Count(i => i.ProjectId == project.Id) item(s) are kept and become shared.</span>
+                    <button class="btn small danger" disabled="@Busy" @onclick="Delete">Delete</button>
+                    <button class="btn small ghost" @onclick="() => confirmDelete = false">Cancel</button>
+                }
+            </div>
+        </section>
+    }
+
+    <div class="proj-layout">
+    @if (tab == "items")
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>In this project</h2><span class="small muted">@Mine.Count item(s)</span></div>
+            @if (Mine.Count == 0) { <p class="small muted">@UiText.Tr("Nothing yet. Create a connection or pipeline here, or add existing items below.")</p> }
+            @if (canEditItems)
+            {
+                <div class="prep-group">@UiText.Tr("Create new")</div>
+                <div class="toolbar">
+                    <button class="btn small primary" disabled="@Busy" @onclick="@(() => CreateIn("/data-sources?new=1"))"><Icon Name="plug" Size="14" /> @UiText.Tr("New connection")</button>
+                    <button class="btn small" disabled="@Busy" @onclick="@(() => CreateIn("/pipelines/new"))"><Icon Name="plus" Size="14" /> @UiText.Tr("New pipeline")</button>
+                </div>
+                <p class="small muted">@UiText.Tr("This project becomes your working project, so what you create lands here.")</p>
+            }
+            @foreach (var g in Mine.GroupBy(i => i.Kind))
+            {
+                <div class="prep-group">@Plural(g.Key)</div>
+                <ul class="proj-items">
+                    @foreach (var i in g)
+                    {
+                        var it = i;
+                        <li><a href="@Link(it)">@it.Name</a>
+                            @if (canEditItems) { <button class="btn small ghost" title="Move to shared space" disabled="@Busy" @onclick="() => Move(it, null)">Move out</button> }</li>
+                    }
+                </ul>
+            }
+            @if (canEditItems && Candidates.Count > 0)
+            {
+                <div class="prep-group">Add an existing item</div>
+                <div class="inline-form">
+                    <select aria-label="@UiText.Tr("Add")" @bind="addKey" style="min-width:16rem">
+                        <option value="">Choose…</option>
+                        @foreach (var g in Candidates.GroupBy(i => i.Kind))
+                        {
+                            <optgroup label="@Plural(g.Key)">@foreach (var i in g) { <option value="@($"{i.Kind}|{i.Id}")">@i.Name@(i.ProjectId is null ? "" : " (in another project)")</option> }</optgroup>
+                        }
+                    </select>
+                    <button class="btn small" disabled="@(Busy || addKey.Length == 0)" @onclick="AddExisting">Add</button>
+                </div>
+                <p class="small muted">Moving needs edit rights where the item is now. Pipelines keep using their connections wherever those live.</p>
+            }
+        </section>
+
+    }
+    @if (tab == "members")
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>Members</h2><span class="small muted">@members.Count</span></div>
+            <table class="data compact">
+                <thead><tr><th>User</th><th>Project role</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var m in members)
+                    {
+                        var mm = m;
+                        <tr>
+                            <td><b>@mm.DisplayName</b><div class="small muted">@mm.UserName</div></td>
+                            <td>@if (isOwner) { <select aria-label="@UiText.Tr("Role")" value="@mm.Role" title="@ProjectRoles.Describe(mm.Role)" @onchange="@(e => SetRole(mm.UserId, Enum.Parse<ProjectRole>(e.Value!.ToString()!)))">@foreach (var r in Enum.GetValues<ProjectRole>()) { <option value="@r">@ProjectRoles.Label(r)</option> }</select> }
+                                else { <span class="chip" title="@ProjectRoles.Describe(mm.Role)">@ProjectRoles.Label(mm.Role)</span> }
+                                <div class="small muted" style="white-space:normal;max-width:24rem">@ProjectRoles.Describe(mm.Role)</div></td>
+                            <td class="right">@if (isOwner && mm.UserId != myId)
+                                {
+                                    @if (handOver == mm.UserId) { <button class="btn small primary" disabled="@Busy" @onclick="() => Transfer(mm.UserId)">Confirm hand-over</button> <button class="btn small ghost" @onclick="() => handOver = null">Cancel</button> }
+                                    else { <button class="btn small ghost" disabled="@Busy" title="Make this member an owner and step down to Editor yourself" @onclick="() => handOver = mm.UserId">Hand over</button> }
+                                    <button class="btn small ghost" disabled="@Busy" @onclick="() => SetRole(mm.UserId, null)">Remove</button>
+                                }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (isOwner && candidates.Count > 0)
+            {
+                <div class="inline-form" style="margin-top:.6rem">
+                    <select aria-label="@UiText.Tr("User")" @bind="addUser"><option value="@Guid.Empty">Add a member…</option>@foreach (var u in candidates) { <option value="@u.Id">@u.DisplayName (@u.UserName)</option> }</select>
+                    <select aria-label="@UiText.Tr("Role")" @bind="addRole">@foreach (var r in Enum.GetValues<ProjectRole>()) { <option value="@r">@ProjectRoles.Label(r)</option> }</select>
+                    <button class="btn small" disabled="@(Busy || addUser == Guid.Empty)" @onclick="AddMember">Add</button>
+                </div>
+            }
+            <p class="small muted" style="margin-top:.6rem">Like Dataiku's project levels: <b>Owner</b> manages members and settings and can hand the project over; <b>Editor</b> builds and changes items;
+                <b>Operator</b> runs pipelines and scenarios but changes nothing; <b>Viewer</b> looks only; <b>Dashboard only</b> sees the dashboards and charts and nothing else.
+                The platform role still applies: a Viewer account cannot edit, even as a project Editor. Administrators see every project.</p>
+        </section>
+    }
+    </div>
+    }
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabParam { get; set; }
+    [SupplyParameterFromQuery(Name = "guided")] public string? GuidedParam { get; set; }
+    [SupplyParameterFromQuery(Name = "draft")] public Guid? DraftParam { get; set; }
+    bool guidedOpen;
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    string tab => TabParam is "flow" or "items" or "members" or "settings" ? TabParam : "overview";
+    bool wantsFlow => tab is "overview" or "flow";
+    string environment = "";
+    int attentionCount; bool anyProfile;
+    static readonly string[] Examples = ["Connect a new data source", "Combine two tables and calculate monthly totals", "Schedule the pipeline nightly", "Train a model to predict churn"];
+    bool canRun;
+    Project? project;
+    FlowGraph? graph;
+    Dictionary<Guid, PipelineDefinition> pipes = [];
+    List<Scenario> projectScenarios = [];
+    sealed record Insight(string Id, string Label, string Detail, string Icon, string Css, string Link);
+    List<Insight> insights = [];
+    string edgesJson = "[]";
+    Guid? chosen;
+    long? TotalRows => Tables.Any(t => t.Rows is not null) ? Tables.Sum(t => t.Rows ?? 0) : null;
+    List<FlowNode> Sources => graph?.Nodes.Where(n => n.Kind == FlowNodeKind.Source).ToList() ?? [];
+    List<FlowNode> Pipes => graph?.Nodes.Where(n => n.Kind == FlowNodeKind.Pipeline).ToList() ?? [];
+    List<FlowNode> Tables => graph?.Nodes.Where(n => n.Kind == FlowNodeKind.Table).ToList() ?? [];
+    ProjectScope? scope;
+    List<ProjectItem> items = [];
+    List<ProjectMemberView> members = [];
+    List<AppUser> candidates = [];
+    bool isOwner, canEditItems, editing, confirmDelete, dashboardOnly;
+    Guid myId; Guid? handOver;
+    string name = "", description = "", color = "#0e9f4f", addKey = "";
+    Guid addUser; ProjectRole addRole = ProjectRole.Editor;
+
+    List<ProjectItem> Mine => items.Where(i => i.ProjectId == Id).ToList();
+    List<ProjectItem> Candidates => items.Where(i => i.ProjectId != Id).ToList();
+
+    Guid loadedId;
+    protected override async Task OnParametersSetAsync()
+    {
+        // Switching tabs keeps what is loaded; only a different project (or the first visit) loads again.
+        if (loadedId == Id && project is not null)
+        {
+            if (wantsFlow && graph is null && !dashboardOnly) await Run(LoadFlow);
+            return;
+        }
+        await Load();
+    }
+
+    async Task Load()
+    {
+        AppRole? role = AuthState is not null ? (await AuthState).User.Role() : null;
+        var (keep, keepError) = (Message, MessageIsError);   // a reload keeps the result message of the action before it
+        var loaded = await Run(async () =>
+        {
+            project = await Projects.GetAsync(Id);
+            scope = await Projects.ScopeAsync();
+            // Opening a project is entering it: the menu and every list switch to it.
+            if (scope.Focus != Id && scope.RoleIn(Id) is not null)
+            {
+                await Projects.SetFocusAsync(Id);
+                Nav.NavigateTo(Nav.Uri, forceLoad: true);
+                return;
+            }
+            myId = AuthState is not null ? (await AuthState).User.UserId() ?? Guid.Empty : Guid.Empty;
+            canRun = role is { } rr && RolePermissions.Has(rr, Permission.RunPipelines) && scope.CanRun(Id);
+            items = (await Projects.OpenableItemsAsync()).ToList();
+            members = (await Projects.MembersAsync(Id)).ToList();
+            isOwner = scope.RoleIn(Id) == ProjectRole.Owner;
+            dashboardOnly = scope.RoleIn(Id) == ProjectRole.DashboardOnly;
+            if (dashboardOnly)
+            {
+                insights = [];
+                foreach (var d in items.Where(i => i.ProjectId == Id && i.Kind == ProjectItemKind.Dashboard)) insights.Add(new($"d:{d.Id:N}", d.Name, "Dashboard", "bars", "st-ok", $"/dashboards/{d.Id}"));
+                foreach (var c in items.Where(i => i.ProjectId == Id && i.Kind == ProjectItemKind.Chart)) insights.Add(new($"c:{c.Id:N}", c.Name, "Chart", "trend", "st-ok", $"/charts/edit?id={c.Id}"));
+                return;
+            }
+            canEditItems = scope.CanEdit(Id) && role is { } r && RolePermissions.Has(r, Permission.ManagePipelines);
+            candidates = isOwner ? (await Projects.CandidatesAsync(Id)).ToList() : [];
+            (name, description, color) = (project.Name, project.Description, project.Color);
+            loadedId = Id;
+            if (wantsFlow) await LoadFlow();
+        });
+        if (loaded && keep is not null) { Message = keep; MessageIsError = keepError; }
+    }
+
+    // ---- The canvas: the flow graph (already limited to this project), the pipelines' steps, and the models and dashboards that belong here.
+    async Task LoadFlow()
+    {
+        graph = await FlowSvc.BuildAsync();
+        pipes = (await Pipelines.ListAsync()).Select(s => s.Pipeline).ToDictionary(p => p.Id);
+        projectScenarios = (await Scenarios.ListAsync()).Where(sc => sc.ProjectId == Id).ToList();
+        var edges = graph.Edges.Select(e => new[] { e.From, e.To }).ToList();
+        insights = [];
+        IReadOnlyList<RegisteredModel> models;
+        try { models = await DataIq.ModelsAsync(); } catch (AppException) { models = []; }
+        var objects = graph.Nodes.Where(n => n.ConnectionId is not null && n.ObjectPath is not null).ToList();
+        foreach (var m in models.Where(m => m.Stage != ModelStage.Archived))
+        {
+            var on = objects.FirstOrDefault(n => n.ConnectionId == m.TrainedOn.ConnectionId && ImpactService.Norm(n.ObjectPath!) == ImpactService.Norm(m.TrainedOn.ObjectPath));
+            var scoredBy = pipes.Values.Where(p => p.Steps.Any(st => st.Enabled && st.Kind == StepKind.Score && st.Model?.ModelId == m.Id)).ToList();
+            if (on is null && scoredBy.Count == 0) continue;
+            var id = $"m:{m.Id:N}";
+            insights.Add(new(id, $"{m.Name} v{m.Version}", $"{(m.Task == ModelTask.Regression ? "Predicts" : "Classifies")} {m.Target} · {m.Stage}", "brain", $"st-{(m.Stage == ModelStage.Production ? "ok" : "muted")}", "/predictions"));
+            if (on is not null) edges.Add([on.Id, id]);
+            foreach (var p in scoredBy) edges.Add([id, $"p:{p.Id:N}"]);
+        }
+        foreach (var d in items.Where(i => i.ProjectId == Id && i.Kind == ProjectItemKind.Dashboard)) insights.Add(new($"d:{d.Id:N}", d.Name, "Dashboard", "bars", "st-ok", $"/dashboards/{d.Id}"));
+        foreach (var c in items.Where(i => i.ProjectId == Id && i.Kind == ProjectItemKind.Chart)) insights.Add(new($"c:{c.Id:N}", c.Name, "Chart", "trend", "st-ok", $"/charts/edit?id={c.Id}"));
+        edgesJson = System.Text.Json.JsonSerializer.Serialize(edges);
+        if (tab == "overview")
+        {
+            // Only real numbers: attention items visible in this project, whether any source has a profile, the environment name.
+            try { attentionCount = (await Attention.ListAsync()).Count; } catch (AppException) { attentionCount = 0; }
+            var srcConns = Sources.Where(n => n.ConnectionId is not null).Select(n => n.ConnectionId!.Value).ToHashSet();
+            try { anyProfile = srcConns.Count > 0 && (await Catalog.ListAsync()).Any(c => c.Profile is not null && srcConns.Contains(c.ConnectionId)); } catch (AppException) { anyProfile = false; }
+            try { environment = await Settings.GetEnvironmentNameAsync(); } catch (AppException) { environment = ""; }
+        }
+    }
+
+    FlowNode? LatestPipe => Pipes.Where(p => p.LastAt is not null).OrderByDescending(p => p.LastAt).FirstOrDefault();
+    FlowNode? LastOk => Pipes.Where(p => p.LastAt is not null && p.Status == "Succeeded").OrderByDescending(p => p.LastAt).FirstOrDefault();
+
+    sealed record Stage(int N, string Label, string Hint, string Href, bool Done, string Detail);
+    /// <summary>Connect → Understand → Prepare → Publish → Monitor, each judged from what the project really contains.</summary>
+    List<Stage> Stages() =>
+    [
+        new(1, "Connect", "Add a database, files or an API", canEditItems ? "/data-sources?new=1" : "/data-sources", Sources.Count > 0, Sources.Count > 0 ? UiText.F("{0} source(s)", Sources.Count) : UiText.Tr("No data yet")),
+        new(2, "Understand", "Profile the tables and read the catalog", Sources.Count > 0 ? "/catalog" : "/discovery", anyProfile, anyProfile ? UiText.Tr("Profiled") : UiText.Tr("Not profiled yet")),
+        new(3, "Prepare", "Build a pipeline that cleans and combines", canEditItems ? "/pipelines/new" : "/pipelines", Pipes.Count > 0, Pipes.Count > 0 ? UiText.F("{0} pipeline(s)", Pipes.Count) : UiText.Tr("No pipeline yet")),
+        new(4, "Publish", "Load the warehouse, build a dashboard or model", Tables.Count > 0 ? "/dashboards" : "/quick-load", Tables.Count > 0 || insights.Count > 0, Tables.Count > 0 ? UiText.F("{0} table(s)", Tables.Count) : insights.Count > 0 ? UiText.F("{0} output(s)", insights.Count) : UiText.Tr("Nothing published")),
+        new(5, "Monitor", "Schedule it and watch runs, freshness and quality", "/monitor", Pipes.Any(p => p.LastAt is not null), LatestPipe is { } l ? UiText.Tr(l.Status) : UiText.Tr("Nothing has run yet")),
+    ];
+
+    /// <summary>A pipeline was created in the guided workspace: the flow, counts and journey reflect it at once.</summary>
+    async Task ReloadAfterBuild() { graph = null; await Run(LoadFlow); StateHasChanged(); }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (tab == "flow" && graph is not null) { try { await JS.InvokeVoidAsync("bide.flowLines", "pf"); } catch (Exception) { } }
+    }
+
+    static bool IsFile(FlowNode n) => n.ObjectPath is { } p && Path.HasExtension(p);
+    static string ObjectLink(FlowNode n) => n.ConnectionId is { } c && n.ObjectPath is { } o ? $"/catalog/item?c={c}&o={Uri.EscapeDataString(o)}" : "/catalog";
+    static string Tone(string s) => s switch { "Succeeded" or "Fresh" => "ok", "Failed" or "Cancelled" or "Stale" => "bad", "Running" or "Due" => "warn", _ => "muted" };
+    static string TableLabel(FlowNode n) => n.Status switch { "NoTarget" => "No freshness target", "Never" => "Never loaded", var s => s };
+    static string StepName(StepKind k) => k switch { StepKind.NullHandling => "Nulls", StepKind.Deduplicate => "Dedupe", StepKind.AiEnrich => "AI label", StepKind.Sql => "SQL", _ => k.ToString() };
+    static string StepIcon(StepKind k) => k switch
+    {
+        StepKind.Filter => "search", StepKind.Derive => "plus", StepKind.Rule => "shield", StepKind.Select => "list", StepKind.Rename => "wrench", StepKind.Convert => "shuffle",
+        StepKind.Clean => "wrench", StepKind.NullHandling => "round", StepKind.Split => "shuffle", StepKind.Merge => "merge", StepKind.Deduplicate => "layers", StepKind.Sort => "bars",
+        StepKind.Aggregate => "sigma", StepKind.Lookup => "link", StepKind.Union => "merge", StepKind.Unpivot or StepKind.Pivot => "table", StepKind.Window => "trend",
+        StepKind.AiEnrich => "sparkles", StepKind.Limit => "collapse", StepKind.Sql => "database", StepKind.Python => "code", StepKind.Score => "brain", StepKind.Area => "globe", _ => "boxes",
+    };
+    // One colour per family of tools, like a preparation recipe: clean, shape, compute, join, code, AI.
+    static string StepCss(StepKind k) => k switch
+    {
+        StepKind.Clean or StepKind.NullHandling or StepKind.Convert or StepKind.Rename or StepKind.Split or StepKind.Merge or StepKind.Deduplicate => "sk-clean",
+        StepKind.Filter or StepKind.Select or StepKind.Sort or StepKind.Limit => "sk-shape",
+        StepKind.Rule => "sk-rule",
+        StepKind.Derive or StepKind.Window or StepKind.Aggregate or StepKind.Pivot or StepKind.Unpivot => "sk-compute",
+        StepKind.Lookup or StepKind.Union => "sk-join",
+        StepKind.Sql or StepKind.Python => "sk-code",
+        StepKind.AiEnrich or StepKind.Score => "sk-ai",
+        _ => "sk-none",
+    };
+
+    /// <summary>Opens the copilot with a command ready to complete (or sent at once).</summary>
+    void AskCopilot(string command, bool send)
+    {
+        chosen = null;
+        CopilotCtx.SetPage(this, new DataEngineering.Application.Platform.CopilotPage($"/projects/{Id}"));
+        CopilotCtx.Open(command, send);
+    }
+
+    /// <summary>A pipeline box is chosen: the copilot now drafts steps into that pipeline (it opens the designer with the draft).</summary>
+    void ChoosePipeline(PipelineDefinition? p)
+    {
+        if (p is null) return;
+        chosen = p.Id;
+        List<string> cols;
+        try { cols = PipelineAppService.AnalyzeFlow(p).Final.Select(c => c.Name).ToList(); }
+        catch (Exception) { cols = p.Columns.Select(c => c.TargetName).ToList(); }   // an odd saved pipeline still opens the copilot
+        CopilotCtx.SetPage(this, new DataEngineering.Application.Platform.CopilotPage($"/projects/{Id}", p.Id, p.Name, cols, canEditItems));
+        CopilotCtx.Open();
+    }
+
+    public void Dispose() => CopilotCtx.Release(this);
+
+    async Task RunPipeline(Guid id, string label)
+    {
+        if (await Run(async () =>
+        {
+            var r = await Runs.RunNowAsync(id, null);
+            Ok($"'{label}' queued{(r.Warning is null ? "" : $" ({r.Warning})")}.");
+        })) await LoadFlowSafe();
+    }
+
+    async Task RunAll()
+    {
+        if (projectScenarios.Count != 1) { Nav.NavigateTo("/scenarios"); return; }
+        if (await Run(async () => { var sc = await Scenarios.RunNowAsync(projectScenarios[0].Id); Ok($"Scenario '{sc.Name}' started."); })) await LoadFlowSafe();
+    }
+
+    async Task LoadFlowSafe()
+    {
+        var (keep, keepError) = (Message, MessageIsError);
+        if (await Run(LoadFlow) && keep is not null) { Message = keep; MessageIsError = keepError; }
+    }
+
+    static string Plural(ProjectItemKind k) => k switch { ProjectItemKind.Pipeline => "Pipelines", ProjectItemKind.Connection => "Connections", ProjectItemKind.Scenario => "Scenarios", ProjectItemKind.Chart => "Charts", _ => "Dashboards" };
+
+    static string Link(ProjectItem i) => i.Kind switch
+    {
+        ProjectItemKind.Pipeline => $"/pipelines/{i.Id}",
+        ProjectItemKind.Connection => "/data-sources",
+        ProjectItemKind.Scenario => "/scenarios",
+        ProjectItemKind.Chart => $"/charts/edit?id={i.Id}",
+        _ => $"/dashboards/{i.Id}",
+    };
+
+    /// <summary>Makes this the working project (new items are created in it), then opens the editor.</summary>
+    async Task CreateIn(string path)
+    {
+        if (scope?.Focus == Id || await Run(() => Projects.SetFocusAsync(Id))) Nav.NavigateTo(path, forceLoad: true);
+    }
+
+    async Task Focus(Guid? id)
+    {
+        if (await Run(() => Projects.SetFocusAsync(id))) Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+
+    async Task SaveDetails()
+    {
+        if (await Run(() => Projects.SaveAsync(Id, name, description, color), "Saved.")) { editing = false; await Load(); }
+    }
+
+    async Task Delete()
+    {
+        if (await Run(() => Projects.DeleteAsync(Id))) Nav.NavigateTo("/projects", forceLoad: true);
+    }
+
+    async Task Move(ProjectItem i, Guid? to)
+    {
+        if (await Run(() => Projects.MoveAsync(i.Kind, i.Id, to), to is null ? $"'{i.Name}' is now shared." : $"'{i.Name}' added.")) await Load();
+    }
+
+    async Task AddExisting()
+    {
+        var parts = addKey.Split('|');
+        var item = parts.Length == 2 ? items.FirstOrDefault(i => i.Kind.ToString() == parts[0] && i.Id.ToString() == parts[1]) : null;
+        addKey = "";
+        if (item is not null) await Move(item, Id);
+    }
+
+    async Task SetRole(Guid userId, ProjectRole? role)
+    {
+        if (await Run(() => Projects.SetMemberAsync(Id, userId, role), role is null ? "Member removed." : "Member updated.")) await Load();
+    }
+
+    async Task Transfer(Guid userId)
+    {
+        handOver = null;
+        if (await Run(() => Projects.TransferOwnershipAsync(Id, userId), "The project was handed over. You are now an editor in it.")) await Load();
+    }
+
+    async Task AddMember()
+    {
+        var u = addUser; addUser = Guid.Empty;
+        await SetRole(u, addRole);
+    }
+}

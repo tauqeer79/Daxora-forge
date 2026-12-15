@@ -1,0 +1,69 @@
+@using DataEngineering.Application.Operations
+@using DataEngineering.Domain
+@inject TriggerAppService Triggers
+@inject NavigationManager Nav
+
+<details class="card" style="margin-top:12px">
+    <summary><b>API triggers</b> <span class="muted small">(@tokens.Count(t => !t.Revoked) active)</span></summary>
+    <p class="muted small">An external system (orchestrator, upstream job, webhook) can queue a run of the <b>deployed</b> version with a bearer token. Tokens are stored hashed; the secret is shown once.</p>
+    @if (issued is not null)
+    {
+        <div class="alert ok">
+            <div>Copy this token now; it will not be shown again:</div>
+            <code style="word-break:break-all">@issued.Secret</code>
+            <pre class="small" style="white-space:pre-wrap">curl -X POST -H "Authorization: Bearer @issued.Secret" -H "Content-Type: application/json" -d "{\"reason\":\"upstream done\"}" @(Nav.BaseUri)api/trigger/@PipelineId</pre>
+            <button class="btn small ghost" @onclick="() => issued = null">Done</button>
+        </div>
+    }
+    @if (CanEdit)
+    {
+        <div class="inline-form">
+            <input @bind="name" @bind:event="oninput" placeholder="Token name, e.g. airflow-prod" maxlength="80" />
+            <button class="btn small" disabled="@(string.IsNullOrWhiteSpace(name))" @onclick="Create">Create token</button>
+        </div>
+    }
+    else { <p class="muted small">Creating tokens requires edit permission.</p> }
+    @if (error is not null) { <p class="alert error">@error</p> }
+    @if (tokens.Count > 0)
+    {
+        <table class="grid small">
+            <thead><tr><th>Name</th><th>Token</th><th>Created</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var t in tokens)
+            {
+                <tr>
+                    <td>@t.Name</td><td><code>@t.Hint</code></td>
+                    <td>@t.CreatedAt.ToString("yyyy-MM-dd HH:mm") by @t.CreatedBy</td>
+                    <td>@(t.LastUsedAt?.ToString("yyyy-MM-dd HH:mm") ?? "never")</td>
+                    <td>@(t.Revoked ? "revoked" : "active")</td>
+                    <td>@if (!t.Revoked && CanEdit) { <button class="btn small danger" @onclick="() => Revoke(t.Id)">Revoke</button> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</details>
+
+@code {
+    [Parameter] public Guid PipelineId { get; set; }
+    [Parameter] public bool CanEdit { get; set; }
+    List<TriggerToken> tokens = [];
+    TriggerIssued? issued;
+    string name = "";
+    string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try { tokens = (await Triggers.ListAsync(PipelineId)).ToList(); }
+        catch (AppException) { tokens = []; }   // not a member of the pipeline's project: nothing to list
+    }
+
+    async Task Create()
+    {
+        error = null;
+        try { issued = await Triggers.CreateAsync(PipelineId, name.Trim()); name = ""; tokens = (await Triggers.ListAsync(PipelineId)).ToList(); }
+        catch (Exception ex) { error = ex.Message; }
+    }
+
+    async Task Revoke(Guid id) { await Triggers.RevokeAsync(id); tokens = (await Triggers.ListAsync(PipelineId)).ToList(); }
+}

@@ -1,0 +1,12 @@
+<StatusPill Kind="@Css" Text="@UiText.Tr(Status.ToString())" />
+@code {
+    [Parameter] public RunStatus Status { get; set; }
+    string Css => Status switch
+    {
+        RunStatus.Succeeded => "ok",
+        RunStatus.Failed => "bad",
+        RunStatus.Running => "run",
+        RunStatus.Queued => "warn",
+        _ => "muted"
+    };
+}

@@ -1,0 +1,47 @@
+using System.Text.Json;
+using DataEngineering.Connectors.Abstractions;
+using DataEngineering.Domain;
+using Microsoft.Data.SqlClient;
+
+namespace DataEngineering.Connectors.SqlServer;
+
+public sealed partial class SqlServerConnector
+{
+    public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
+    {
+        var (schema, table) = ConnectorExtensions.SplitObjectPath(objectPath);
+        await using var db = new SqlConnection(BuildConnectionString(context));
+        await db.OpenAsync(ct);
+        await using var cmd = db.CreateCommand();
+        cmd.CommandTimeout = (int)Math.Max(30, context.Timeout.TotalSeconds);
+        cmd.CommandText = """
+            SELECT
+                (SELECT c.name AS Name, TYPE_NAME(c.user_type_id) AS Type, c.max_length AS MaxLength,
+                        c.precision AS Precision, c.scale AS Scale, c.is_nullable AS Nullable
+                 FROM sys.columns c WHERE c.object_id=o.object_id ORDER BY c.column_id FOR JSON PATH),
+                (SELECT i.name AS Name, i.is_primary_key AS [Primary], i.is_unique AS [Unique],
+                        i.is_unique_constraint AS UniqueConstraint, i.is_disabled AS Disabled, i.filter_definition AS Filter,
+                        JSON_QUERY((SELECT COL_NAME(ic.object_id,ic.column_id) AS Name, ic.key_ordinal AS Ordinal,
+                                           ic.is_included_column AS Included
+                                    FROM sys.index_columns ic WHERE ic.object_id=i.object_id AND ic.index_id=i.index_id AND ic.column_id>0
+                                    ORDER BY ic.key_ordinal,ic.index_column_id FOR JSON PATH)) AS Columns
+                 FROM sys.indexes i WHERE i.object_id=o.object_id AND i.index_id>0 AND i.is_hypothetical=0
+                 ORDER BY i.index_id FOR JSON PATH),
+                (SELECT f.name AS Name, CASE WHEN CHARINDEX('.',rs.name)>0 OR CHARINDEX('.',rt.name)>0 THEN QUOTENAME(rs.name)+'.'+QUOTENAME(rt.name) ELSE rs.name+'.'+rt.name END AS TargetPath, f.is_disabled AS Disabled, f.is_not_trusted AS Untrusted,
+                        JSON_QUERY((SELECT COL_NAME(k.parent_object_id,k.parent_column_id) AS Source,
+                                           COL_NAME(k.referenced_object_id,k.referenced_column_id) AS Target
+                                    FROM sys.foreign_key_columns k WHERE k.constraint_object_id=f.object_id
+                                    ORDER BY k.constraint_column_id FOR JSON PATH)) AS Columns
+                 FROM sys.foreign_keys f JOIN sys.tables rt ON rt.object_id=f.referenced_object_id
+                 JOIN sys.schemas rs ON rs.schema_id=rt.schema_id WHERE f.parent_object_id=o.object_id ORDER BY f.object_id FOR JSON PATH)
+            FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id
+            WHERE s.name=@schema AND o.name=@table AND o.type IN ('U','V')
+            """;
+        cmd.Parameters.Add("@schema", System.Data.SqlDbType.NVarChar, 128).Value = schema;
+        cmd.Parameters.Add("@table", System.Data.SqlDbType.NVarChar, 128).Value = table;
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct)) return null;
+        List<T> ReadList<T>(int column) => reader.IsDBNull(column) ? [] : JsonSerializer.Deserialize<List<T>>(reader.GetString(column)) ?? [];
+        return new(ReadList<DeclaredColumn>(0), ReadList<CatalogIndex>(1), ReadList<CatalogForeignKey>(2));
+    }
+}

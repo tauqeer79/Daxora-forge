@@ -1,0 +1,215 @@
+@page "/pricing"
+@attribute [AllowAnonymous]
+@layout MarketingLayout
+@inject SettingsAppService SettingsService
+
+<PageTitle>Pricing · Daxora ETL</PageTitle>
+
+@* Plans, prices and the comparison all come from the records in @code, so a price change is a one-line edit.
+   The monthly / annual switch is two radio buttons and CSS, because this page renders statically. *@
+<section class="pr-hero">
+    <div class="lx-head">
+        <span class="lx-kicker">Pricing</span>
+        <h1>Start now. Scale when you're ready.</h1>
+        <p>Every plan starts with a @TrialDays-day free trial. No credit card needed.</p>
+    </div>
+
+    <input type="radio" name="pr-bill" id="pr-monthly" class="pr-r" checked />
+    <input type="radio" name="pr-bill" id="pr-annual" class="pr-r" />
+    <div class="pr-switch" role="group" aria-label="Billing">
+        <label for="pr-monthly">Monthly</label>
+        <label for="pr-annual">Annual <em>2 months free</em></label>
+    </div>
+
+    <div class="pr-plans">
+        @foreach (var p in Plans)
+        {
+            <article class="pr-plan @(p.Featured ? "pr-featured" : "")">
+                @if (p.Featured) { <span class="pr-tag">Most popular</span> }
+                <h2>@p.Name</h2>
+                <p class="pr-for">@p.For</p>
+                @if (p.Monthly is { } m)
+                {
+                    <div class="pr-price pr-m"><b>$@m</b><span>/ month</span></div>
+                    <div class="pr-price pr-a"><b>$@Annual(m)</b><span>/ month, billed yearly</span></div>
+                    <p class="pr-plus">+ $@CpuHour.ToString("0.00") per CPU-hour</p>
+                }
+                else
+                {
+                    <div class="pr-price"><b>Custom</b></div>
+                    <p class="pr-plus">Contracted rates</p>
+                }
+                <a class="btn @(p.Featured ? "lx-primary" : "lx-ghost")" href="@(p.Monthly is null ? "#contact" : "/login")">@p.Cta</a>
+                <p class="pr-note">@p.Note</p>
+                <ul>
+                    @foreach (var f in p.Includes) { <li><Icon Name="check" Size="16" /> @f</li> }
+                </ul>
+            </article>
+        }
+    </div>
+</section>
+
+<section class="lx-section pr-section">
+    <div class="lx-head">
+        <span class="lx-kicker">At a glance</span>
+        <h2>Seats, environments, AI and compute</h2>
+    </div>
+    <div class="pr-table-wrap">
+        <table class="pr-table">
+            <thead><tr><th></th>@foreach (var p in Plans) { <th>@p.Name</th> }</tr></thead>
+            <tbody>
+                @foreach (var r in Glance)
+                {
+                    <tr><th scope="row">@r.Name</th>@foreach (var v in r.Values) { <td>@v</td> }</tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="lx-section lx-alt pr-section">
+    <div class="lx-head">
+        <span class="lx-kicker">Compare plans</span>
+        <h2>Everything in each plan</h2>
+    </div>
+    <div class="pr-table-wrap">
+        <table class="pr-table pr-matrix">
+            <thead><tr><th></th>@foreach (var p in Plans) { <th>@p.Name</th> }</tr></thead>
+            @foreach (var g in Matrix)
+            {
+                <tbody>
+                    <tr class="pr-group"><th colspan="@(Plans.Length + 1)">@g.Name</th></tr>
+                    @foreach (var f in g.Rows)
+                    {
+                        <tr>
+                            <th scope="row">@f.Name</th>
+                            @for (var i = 0; i < Plans.Length; i++)
+                            {
+                                <td>@if (i >= f.From) { <span class="pr-yes" role="img" aria-label="Included"><Icon Name="check" Size="16" /></span> } else { <span class="pr-no" role="img" aria-label="Not included">–</span> }</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            }
+        </table>
+    </div>
+</section>
+
+<section class="lx-section pr-section">
+    <div class="lx-head">
+        <span class="lx-kicker">Add-ons</span>
+        <h2>Pay only for what you use beyond the plan</h2>
+    </div>
+    <div class="pr-addons">
+        @foreach (var a in AddOns)
+        {
+            <div class="pr-addon"><Icon Name="@a.Icon" Size="22" /><b>@a.Name</b><span>@a.Price</span><p>@a.Text</p></div>
+        }
+    </div>
+</section>
+
+<section class="lx-section lx-alt pr-section">
+    <div class="lx-head">
+        <span class="lx-kicker">Deployment</span>
+        <h2>Run it where your data has to stay</h2>
+    </div>
+    <div class="pr-addons">
+        @foreach (var d in Deployments)
+        {
+            <div class="pr-addon"><Icon Name="@d.Icon" Size="22" /><b>@d.Name</b><span>@d.Price</span><p>@d.Text</p></div>
+        }
+    </div>
+</section>
+
+<section class="lx-section pr-section">
+    <div class="lx-head">
+        <span class="lx-kicker">Questions</span>
+        <h2>Pricing questions</h2>
+    </div>
+    <div class="pr-faq">
+        @foreach (var q in Faq)
+        {
+            <details><summary>@q.Q</summary><p>@q.A</p></details>
+        }
+    </div>
+</section>
+
+<section class="lx-cta" id="contact">
+    <div>
+        <h2>Need Enterprise or on-premises?</h2>
+        <p>Tell us your sources, data volumes and where the platform must run, and we will shape a plan with you.</p>
+    </div>
+    <a class="btn" href="@(org.ContactEmail.Length > 0 ? $"mailto:{org.ContactEmail}?subject=Daxora ETL%20Enterprise" : "/login")">Contact sales</a>
+</section>
+
+@code {
+    OrganizationSettings org = new();
+    protected override async Task OnInitializedAsync() => org = await SettingsService.BrandingAsync();
+
+    const int TrialDays = 7;
+    const decimal CpuHour = 0.50m;
+    // Annual billing: two months free, shown as the monthly equivalent rounded to whole dollars.
+    static int Annual(int monthly) => (int)Math.Round(monthly * 10m / 12m);
+
+    sealed record Plan(string Name, int? Monthly, string For, string Cta, string Note, bool Featured, string[] Includes);
+    static readonly Plan[] Plans =
+    [
+        new("Starter", 29, "For one builder and small projects moving to a managed workspace.", "Start free", "Cancel or switch anytime.", false,
+            ["1 developer seat", "1 development environment", "Managed schedules, alerts and monitoring", "Quick load and the visual designer", "50 AI credits a month"]),
+        new("Team", 100, "For teams running production loads with shared controls and AI-assisted operations.", "Get Team", "No annual contract required.", true,
+            ["Up to 10 developer seats", "1 environment included, add more", "Approvals, deployments and Git", "Column lineage and impact analysis", "250 shared AI credits a month"]),
+        new("Enterprise", null, "For organisations that need their own deployment, governance and support.", "Contact sales", "Annual contract.", false,
+            ["Private cloud and on-premises options", "Single sign-on and custom security controls", "Multi-tenant hosting", "Dedicated onboarding and support", "Service level agreement"]),
+    ];
+
+    sealed record GlanceRow(string Name, string[] Values);
+    static readonly GlanceRow[] Glance =
+    [
+        new("Developer seats", ["1", "Up to 10", "Unlimited by contract"]),
+        new("Environments", ["1 development", "1 included, add more", "Custom private options"]),
+        new("AI credits", ["50 a month", "250 shared a month", "Custom prepaid"]),
+        new("Additional compute", ["Pay as you go", "Pay as you go or prepaid", "Contracted rates"]),
+        new("Billing", ["Monthly or annual", "Monthly or annual", "Annual contract"]),
+    ];
+
+    // From = index of the first plan that includes the feature (0 Starter, 1 Team, 2 Enterprise).
+    sealed record Feature(string Name, int From);
+    sealed record FeatureGroup(string Name, Feature[] Rows);
+    static readonly FeatureGroup[] Matrix =
+    [
+        new("Building", [new("Quick load", 0), new("Visual pipeline designer", 0), new("SQL and Python steps", 0), new("Notebooks", 0)]),
+        new("Data integrations", [new("Databases, files and APIs", 0), new("Change capture", 1), new("Custom connector plug-ins", 2)]),
+        new("Orchestration", [new("Schedules and backfills", 0), new("Run forms and scenarios", 1), new("Runtime agents next to your data", 1)]),
+        new("Data quality", [new("Rules and quarantine", 0), new("Freshness and schema drift alerts", 0), new("Reconciliation", 1)]),
+        new("Warehouse", [new("Star, snowflake or one wide table", 0), new("Rolling aggregates", 1)]),
+        new("Machine learning", [new("AutoML training", 0), new("Predictions inside pipelines", 1), new("Model and drift monitoring", 1)]),
+        new("AI", [new("Draft steps and pipelines from words", 0), new("Ask your data", 1), new("Charts and dashboards from a question", 1), new("Bring your own LLM", 2)]),
+        new("Lineage and collaboration", [new("Column lineage and impact", 1), new("Projects, review and Git", 1)]),
+        new("Governance and security", [new("Roles and audit log", 0), new("Single sign-on", 2), new("Compliance reports", 2), new("Multi-tenant hosting", 2)]),
+        new("Support", [new("Guide and e-mail support", 0), new("Priority support", 1), new("Dedicated onboarding and SLA", 2)]),
+    ];
+
+    sealed record Card(string Icon, string Name, string Price, string Text);
+    static readonly Card[] AddOns =
+    [
+        new("sparkles", "AI credits", "$0.12 per credit", "Used when you ask AI to draft steps, build charts or answer questions beyond the monthly allowance."),
+        new("cpu", "Compute", "$0.50 per CPU-hour", "Managed compute for pipeline runs on Starter and Team, pay as you go or prepaid."),
+        new("boxes", "Environments", "On Team", "Add test and production environments when you need them."),
+    ];
+    static readonly Card[] Deployments =
+    [
+        new("globe", "Managed", "All plans", "We run the platform; you connect sources and build."),
+        new("shield", "Your cloud", "Enterprise", "Runs in your own cloud account, with secrets kept there."),
+        new("database", "On-premises", "Enterprise", "Runs on your servers, next to data that cannot leave."),
+    ];
+
+    sealed record Question(string Q, string A);
+    static readonly Question[] Faq =
+    [
+        new("How does the free trial work?", $"Every plan starts with a {TrialDays}-day free trial and no credit card. At the end you choose a plan or stop."),
+        new("What is an AI credit?", "A credit is used each time the platform calls the AI, for example to draft a pipeline step or answer a question."),
+        new("What counts as a CPU-hour?", "One processor core running a pipeline for one hour on managed compute."),
+        new("Can I change plans later?", "Yes. Starter and Team are monthly or annual with no long contract, so you can upgrade or switch anytime."),
+        new("Can it run on our own servers?", "Yes, on the Enterprise plan, in your own cloud account or fully on-premises."),
+    ];
+}

@@ -1,0 +1,160 @@
+@* The data contract of a saved pipeline: what its output promises consumers, enforced on save while active. *@
+@using DataEngineering.Application
+@using DataEngineering.Application.Governance
+@inject ContractService Contracts
+@inject DisplayClock Clock
+<details class="panel fold" id="contract" open="@(view?.Contract is not null)">
+    <summary><h2><Icon Name="shield" Size="18" Class="h-ico" /> @UiText.Tr("Data contract")</h2>
+        <span class="fold-sum">@Summary()</span></summary>
+    <p class="small muted">@UiText.Tr("What this pipeline's output promises the people and systems that read it. While the contract is active, a save that removes a promised column, narrows its type or lets a never-empty column be empty is refused until a new contract version is published.")</p>
+    @if (!string.IsNullOrEmpty(message)) { <p class="small @(error ? "bad-text" : "ok-text")">@message</p> }
+    @if (view is null) { <p class="small muted">@UiText.Tr("Loading…")</p> }
+    else if (view.Contract is null)
+    {
+        <p class="small">@UiText.Tr("No contract yet.")</p>
+        @if (view.CanEdit) { <div class="inline-form"><button class="btn small" disabled="@busy" @onclick="Create">@UiText.Tr("Draft a contract from the saved design")</button></div> }
+    }
+    else
+    {
+        var c = view.Contract;
+        <div class="chips small">
+            <span>@UiText.Tr("Status"): <b class="@(c.Status == DataEngineering.Domain.ContractStatus.Active ? "ok-text" : "")">@UiText.Tr(c.Status.ToString())</b></span>
+            <span>@UiText.Tr("Version"): <b>@c.Version</b></span>
+            <span>@UiText.Tr("Owner"): <b>@(c.Owner.Length > 0 ? c.Owner : UiText.Tr("not set"))</b></span>
+            @if (c.FreshnessHours is { } fh)
+            {
+                <span>@UiText.F("Refreshed at least every {0} h", fh.ToString("0.##")):
+                    <b class="@(view.Fresh == true ? "ok-text" : "bad-text")">@(view.Fresh == true ? UiText.Tr("met") : UiText.Tr("not met"))</b>
+                    @if (view.LastSuccessAt is { } ls) { <span class="muted"> (@UiText.Tr("last success") @Clock.Format(ls))</span> }</span>
+            }
+        </div>
+        @if (view.DesignError is not null) { <p class="small bad-text">@UiText.Tr("The saved design cannot be analysed:") @view.DesignError</p> }
+        else if (view.Differences.Count == 0) { <p class="small ok-text">@UiText.Tr("✓ The saved design produces exactly the promised columns.")</p> }
+        else
+        {
+            <p class="small">@UiText.Tr("The saved design differs from the contract:")</p>
+            <ul class="small">@foreach (var d in view.Differences) { <li class="@(d.Breaking ? "bad-text" : "")">@d.Change@(d.Breaking ? " " + UiText.Tr("(breaking)") : "")</li> }</ul>
+        }
+        <table class="grid small">
+            <thead><tr><th>@UiText.Tr("Column")</th><th>@UiText.Tr("Type")</th><th>@UiText.Tr("Never empty")</th><th>@UiText.Tr("Description")</th></tr></thead>
+            <tbody>
+                @foreach (var col in edit!.Columns)
+                {
+                    <tr>
+                        <td>@col.Name</td><td>@col.Type</td>
+                        <td>@if (c.Status == DataEngineering.Domain.ContractStatus.Draft && view.CanEdit) { <input type="checkbox" checked="@(!col.Nullable)" @onchange="e => col.Nullable = !(bool)(e.Value ?? false)" /> } else { @(col.Nullable ? "" : "✓") }</td>
+                        <td>@if (view.CanEdit) { <input class="input" @bind="col.Description" /> } else { @col.Description }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (view.CanEdit)
+        {
+            <div class="form-grid">
+                <label>@UiText.Tr("Owner") <input class="input" @bind="edit.Owner" /></label>
+                <label>@UiText.Tr("Consumers (one per line)") <textarea class="input" rows="2" @bind="consumers"></textarea></label>
+                <label>@UiText.Tr("Description") <textarea class="input" rows="2" @bind="edit.Description"></textarea></label>
+                <label>@UiText.Tr("Refreshed at least every (hours, optional)") <input class="input" type="number" min="0" step="any" @bind="edit.FreshnessHours" /></label>
+            </div>
+            <div class="inline-form">
+                <button class="btn small" disabled="@busy" @onclick="SaveDetails">@UiText.Tr("Save contract details")</button>
+                @if (c.Status == DataEngineering.Domain.ContractStatus.Draft)
+                {
+                    <button class="btn small" disabled="@busy" @onclick="Activate">@UiText.Tr("Activate (enforce on save)")</button>
+                    <button class="btn small ghost danger" disabled="@busy" @onclick="Delete">@UiText.Tr("Delete draft")</button>
+                }
+            </div>
+            @if (c.Status != DataEngineering.Domain.ContractStatus.Retired)
+            {
+                <h3>@UiText.Tr("Change the contract")</h3>
+                <p class="small muted">@UiText.Tr("Compare the design on screen (including unsaved edits) with the contract, then publish the next version with a note for the consumers. Publishing does not save the pipeline.")</p>
+                <div class="inline-form">
+                    <button class="btn small ghost" disabled="@busy" @onclick="CompareScreen">@UiText.Tr("Compare the design on screen")</button>
+                </div>
+                @if (screen is not null)
+                {
+                    @if (screen.Count == 0) { <p class="small ok-text">@UiText.Tr("The design on screen keeps every promise exactly.")</p> }
+                    else
+                    {
+                        <ul class="small">@foreach (var d in screen) { <li class="@(d.Breaking ? "bad-text" : "")">@d.Change@(d.Breaking ? " " + UiText.Tr("(breaking)") : "")</li> }</ul>
+                        <div class="inline-form">
+                            <input class="input" placeholder="@UiText.Tr("What changed and why (for the consumers)")" @bind="note" />
+                            <button class="btn small" disabled="@busy" @onclick="Revise">@UiText.F("Publish version {0}", c.Version + 1)</button>
+                        </div>
+                    }
+                }
+                @if (c.Status == DataEngineering.Domain.ContractStatus.Active)
+                {
+                    <div class="inline-form">
+                        <input class="input" placeholder="@UiText.Tr("Why the contract is retired")" @bind="retireNote" />
+                        <button class="btn small ghost danger" disabled="@busy" @onclick="Retire">@UiText.Tr("Retire")</button>
+                    </div>
+                }
+            }
+        }
+        <h3>@UiText.Tr("Change log")</h3>
+        <table class="grid small">
+            <thead><tr><th>@UiText.Tr("Version")</th><th>@UiText.Tr("When")</th><th>@UiText.Tr("By")</th><th>@UiText.Tr("Note")</th><th>@UiText.Tr("Changes")</th></tr></thead>
+            <tbody>
+                @foreach (var ch in c.ChangeLog.AsEnumerable().Reverse())
+                {
+                    <tr><td>@ch.Version</td><td>@Clock.Format(ch.At)</td><td>@ch.By</td><td>@ch.Note</td>
+                        <td>@if (ch.Breaking) { <b class="bad-text">@UiText.Tr("Breaking:")</b> } @string.Join("; ", ch.Changes)</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</details>
+@code {
+    [Parameter, EditorRequired] public Guid PipelineId { get; set; }
+    /// <summary>The design on screen, unsaved edits included.</summary>
+    [Parameter, EditorRequired] public DataEngineering.Domain.PipelineDefinition Design { get; set; } = default!;
+    ContractView? view;
+    DataEngineering.Domain.DataContract? edit;
+    IReadOnlyList<ContractDifference>? screen;
+    string consumers = "", note = "", retireNote = "";
+    string? message;
+    bool error, busy;
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    string Summary() => view?.Contract is { } c
+        ? UiText.F("version {0}, {1}", c.Version, UiText.Tr(c.Status.ToString())) + (view.Differences.Any(d => d.Breaking) ? " · " + UiText.Tr("design differs") : "")
+        : UiText.Tr("what this output promises its consumers");
+
+    async Task Load()
+    {
+        try
+        {
+            view = await Contracts.GetAsync(PipelineId);
+            edit = view.Contract is null ? null : System.Text.Json.JsonSerializer.Deserialize<DataEngineering.Domain.DataContract>(System.Text.Json.JsonSerializer.Serialize(view.Contract));
+            consumers = edit is null ? "" : string.Join("\n", edit.Consumers);
+        }
+        catch (AppException ex) { message = ex.Message; error = true; }
+    }
+
+    async Task Do(Func<Task<string>> action)
+    {
+        busy = true; message = null;
+        try { message = await action(); error = false; await Load(); }
+        catch (AppException ex) { message = ex.Message; error = true; }
+        finally { busy = false; }
+    }
+    Task Create() => Do(async () => { await Contracts.CreateAsync(PipelineId); return UiText.Tr("Draft contract created from the saved design. Name the owner and consumers, then activate it."); });
+    Task SaveDetails() => Do(async () =>
+    {
+        edit!.Consumers = consumers.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        await Contracts.SaveDetailsAsync(edit);
+        return UiText.Tr("Contract details saved.");
+    });
+    Task Activate() => Do(async () => { await Contracts.ActivateAsync(PipelineId); return UiText.Tr("The contract is active: saves that break it are refused."); });
+    Task Delete() => Do(async () => { await Contracts.DeleteAsync(PipelineId); return UiText.Tr("Draft contract deleted."); });
+    Task Retire() => Do(async () => { await Contracts.RetireAsync(PipelineId, retireNote); retireNote = ""; return UiText.Tr("The contract is retired and no longer enforced."); });
+    Task CompareScreen() => Do(async () => { screen = await Contracts.CompareAsync(PipelineId, Design); return ""; });
+    Task Revise() => Do(async () =>
+    {
+        var c = await Contracts.ReviseAsync(PipelineId, Design, note);
+        note = ""; screen = null;
+        return UiText.F("Contract version {0} published. Save the pipeline to apply the design change.", c.Version);
+    });
+}

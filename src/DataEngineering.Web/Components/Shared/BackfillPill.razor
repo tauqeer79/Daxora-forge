@@ -1,0 +1,3 @@
+@* Status of a backfill as a pill. *@
+<StatusPill Kind="@(Status switch { BackfillStatus.Succeeded => "ok", BackfillStatus.Failed => "bad", BackfillStatus.Cancelled => "muted", _ => "info" })" Text="@Status.ToString()" />
+@code { [Parameter] public BackfillStatus Status { get; set; } }

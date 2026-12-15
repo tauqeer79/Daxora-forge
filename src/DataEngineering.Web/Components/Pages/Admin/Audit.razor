@@ -1,0 +1,76 @@
+@page "/admin/audit"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject AuditAppService AuditService
+@inject DisplayClock Clock
+@inject IJSRuntime JS
+
+<PageTitle>@UiText.Tr("Audit · Daxora ETL")</PageTitle>
+<PageHeader Title="Audit trail" Subtitle="Every sign-in, change, test and setting update. Entries cannot be edited; retention is set in Runtime Settings.">
+    <button class="btn" disabled="@(result is null || result.Total == 0)" @onclick="Export">@UiText.Tr("Export CSV")</button>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <div class="toolbar">
+        <input type="search" placeholder="@UiText.Tr("User, action, target, detail or reference")" @bind="text" @bind:after="Search" />
+        <label>@UiText.Tr("From")<input type="date" @bind="from" @bind:after="Search" /></label>
+        <label>@UiText.Tr("To")<input type="date" @bind="to" @bind:after="Search" /></label>
+        <label class="check"><input type="checkbox" @bind="failuresOnly" @bind:after="Search" /> @UiText.Tr("Failures only")</label>
+        <span class="muted small push">@(result?.Total ?? 0) entries · times in @Clock.Zone</span>
+    </div>
+    @if (result is null && !Ready) { <Loading /> }
+    @if (result is not null)
+    {
+        <table class="data">
+            <thead><tr><th>@UiText.Tr("When")</th><th>@UiText.Tr("Who")</th><th>@UiText.Tr("Action")</th><th>@UiText.Tr("Target")</th><th>@UiText.Tr("Detail")</th><th>@UiText.Tr("Result")</th><th>@UiText.Tr("Ref")</th></tr></thead>
+            <tbody>
+                @foreach (var e in result.Items)
+                {
+                    <tr><td class="nowrap">@Clock.Format(e.At, "yyyy-MM-dd HH:mm:ss")</td><td>@e.Actor</td><td><code>@e.Action</code></td><td>@e.Target</td>
+                        <td class="small">@e.Details</td><td><StatusPill Ok="e.Success" Text="@(e.Success ? "OK" : "Failed")" /></td><td class="mono small">@e.CorrelationId</td></tr>
+                }
+            </tbody>
+        </table>
+        <div class="actions">
+            <button class="btn" disabled="@(skip == 0)" @onclick="() => Move(-PageSize)">@UiText.Tr("Newer")</button>
+            <span class="muted small">@(result.Total == 0 ? 0 : skip + 1)–@Math.Min(skip + PageSize, result.Total) of @result.Total</span>
+            <button class="btn" disabled="@(skip + PageSize >= result.Total)" @onclick="() => Move(PageSize)">@UiText.Tr("Older")</button>
+        </div>
+    }
+</section>
+
+@code {
+    const int PageSize = 100;
+    AuditPage? result;
+    string text = "";
+    DateTime? from, to;
+    bool failuresOnly;
+    int skip;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        await Load();
+    }
+
+    AuditQuery Query(int s, int take) => new(text, failuresOnly,
+        from is null ? null : Clock.StartOfDay(from.Value),
+        to is null ? null : Clock.StartOfDay(to.Value.AddDays(1)).AddTicks(-1), s, take);
+
+    async Task Load() => await Run(async () => result = await AuditService.QueryAsync(Query(skip, PageSize)));
+    async Task Search() { skip = 0; await Load(); }
+    async Task Move(int delta) { skip = Math.Max(0, skip + delta); await Load(); }
+
+    async Task Export()
+    {
+        AuditPage? all = null;
+        if (!await Run(async () => all = await AuditService.QueryAsync(Query(0, 500)))) return;
+        static string Q(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
+        var sb = new System.Text.StringBuilder("at_utc,actor,action,target,details,success,ref\n");
+        foreach (var e in all!.Items)
+            sb.AppendLine(string.Join(",", Q(e.At.UtcDateTime.ToString("u")), Q(e.Actor), Q(e.Action), Q(e.Target), Q(e.Details), e.Success, Q(e.CorrelationId)));
+        await JS.InvokeVoidAsync("bide.download", $"audit-{DateTime.UtcNow:yyyyMMdd-HHmm}.csv", "text/csv", sb.ToString());
+        if (all.Total > all.Items.Count) Ok($"Exported the newest {all.Items.Count} of {all.Total} matching entries. Narrow the dates to export the rest.");
+    }
+}

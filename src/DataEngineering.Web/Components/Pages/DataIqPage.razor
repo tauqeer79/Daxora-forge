@@ -1,0 +1,308 @@
+@page "/data-iq"
+@inherits AppPage
+@inject DataIqService Iq
+@inject IJSRuntime JS
+
+<PageTitle>@UiText.Tr("Data IQ · Daxora ETL")</PageTitle>
+<PageHeader Title="Data IQ" Subtitle="Explore curated data: statistics, sampling, anomalies and segments. Every number is computed here; the AI only explains them." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <DatasetPicker OnPicked="Picked" Current="@(conn == Guid.Empty ? null : DatasetPicker.Key(conn, path))" />
+    @if (view is not null)
+    {
+        <p class="small muted" style="margin:8px 0 0">@view.Dataset.ConnectionName · @view.Dataset.ObjectPath — @view.Rows.ToString("N0") rows in memory@(view.Sampled ? $", a reproducible random sample of {view.SourceRows:N0} source rows" : "") · @view.Columns.Count columns</p>
+    }
+</section>
+
+@if (view is not null)
+{
+    <div class="tabs">
+        @foreach (var t in new[] { "Explore", "Sampling", "Anomalies", "Segments" })
+        {
+            <button class="tab @(tab == t ? "on" : "")" @onclick="() => { tab = t; explanation = null; }">@t</button>
+        }
+    </div>
+
+    @if (tab == "Explore")
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Columns")</h2><button class="btn small" disabled="@Busy" @onclick="ExplainExplore">@UiText.Tr("Explain with AI")</button></div>
+            <ExplanationBox Value="explanation" />
+            <div class="table-wrap"><table class="data compact iq-cols">
+                <thead><tr><th>@UiText.Tr("Column")</th><th>@UiText.Tr("Kind")</th><th class="right">@UiText.Tr("Missing")</th><th class="right">@UiText.Tr("Distinct")</th><th class="right">@UiText.Tr("Mean")</th><th class="right">@UiText.Tr("Std")</th><th class="right">@UiText.Tr("Min")</th><th class="right">@UiText.Tr("Median")</th><th class="right">@UiText.Tr("Max")</th><th class="right">@UiText.Tr("Outliers")</th><th>@UiText.Tr("Top values / range")</th></tr></thead>
+                <tbody>
+                    @foreach (var c in view.Columns)
+                    {
+                        var col = c;
+                        <tr class="@(histCol == col.Name ? "sel" : "")">
+                            <td>@if (col.Kind == IqKind.Numeric) { <a href="" @onclick="() => histCol = col.Name" @onclick:preventDefault>@col.Name</a> } else { @col.Name }</td>
+                            <td><span class="chip">@col.Kind</span></td>
+                            <td class="right @(col.MissingPct > 20 ? "warn-text" : "")">@col.MissingPct.ToString("0.#")%@if (col.Unparsed > 0) { <div class="small warn-text" title="Values that are not a @col.Kind.ToString().ToLowerInvariant() count as missing">@col.Unparsed not @(col.Kind == IqKind.Date ? "dates" : "numbers")</div> }</td>
+                            <td class="right">@col.Distinct.ToString("N0")</td>
+                            <td class="right">@Stats.Fmt(col.Mean)</td><td class="right">@Stats.Fmt(col.Std)</td>
+                            <td class="right">@Stats.Fmt(col.Min)</td><td class="right">@Stats.Fmt(col.Median)</td><td class="right">@Stats.Fmt(col.Max)</td>
+                            <td class="right">@(col.Kind == IqKind.Numeric ? col.Outliers.ToString("N0") : "")</td>
+                            <td class="small">@if (col.Kind == IqKind.Date) { <span>@col.First?.ToString("yyyy-MM-dd") → @col.Last?.ToString("yyyy-MM-dd")</span> }
+                                else { <div class="iq-top" title="@string.Join(", ", col.Top.Take(10).Select(t => $"{t.Value} ({t.Count:N0})"))">@foreach (var tv in col.Top.Take(3)) { <span class="chip">@(tv.Value.Length > 24 ? tv.Value[..24] + "…" : tv.Value) <b>@tv.Count.ToString("N0")</b></span> }</div> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table></div>
+            <p class="muted small">@UiText.Tr("Outliers use the 1.5 × IQR rule. Click a numeric column to see its distribution.")</p>
+        </section>
+
+        <div class="two-col">
+            <section class="panel">
+                <h2>Distribution @(histCol is null ? "" : $"of {histCol}")</h2>
+                @if (histCol is not null && view.Histograms.TryGetValue(histCol, out var bins) && bins.Count > 0)
+                {
+                    var mx = bins.Max(b => b.Count);
+                    <div class="hist">@foreach (var b in bins) { <div title="@Stats.Fmt(b.From) – @Stats.Fmt(b.To): @b.Count" style="height:@(Math.Max(1, 100 * b.Count / mx))%"></div> }</div>
+                    <div class="small muted hist-ax"><span>@Stats.Fmt(bins[0].From)</span><span>@Stats.Fmt(bins[^1].To)</span></div>
+                }
+                else { <p class="muted">@UiText.Tr("Choose a numeric column above.")</p> }
+            </section>
+            <section class="panel">
+                <h2>@UiText.Tr("Correlation") <small class="muted">@UiText.Tr("Pearson, numeric columns")</small></h2>
+                @if (view.CorrelationNames.Count < 2) { <p class="muted">@UiText.Tr("Needs two or more numeric columns.")</p> }
+                else
+                {
+                    <div class="corr-wrap"><table class="corr">
+                        <tr><th></th>@foreach (var n in view.CorrelationNames) { <th title="@n">@Short(n)</th> }</tr>
+                        @for (var i = 0; i < view.CorrelationNames.Count; i++)
+                        {
+                            var row = i;
+                            <tr><th title="@view.CorrelationNames[row]">@Short(view.CorrelationNames[row])</th>
+                                @for (var j = 0; j < view.CorrelationNames.Count; j++)
+                                {
+                                    var v = view.Correlation[row, j];
+                                    <td style="background:@Heat(v)" title="@view.CorrelationNames[row] × @view.CorrelationNames[j]">@(double.IsNaN(v) ? "" : v.ToString("0.00"))</td>
+                                }
+                            </tr>
+                        }
+                    </table></div>
+                }
+            </section>
+        </div>
+
+        <section class="panel">
+            <h2>@UiText.Tr("Over time")</h2>
+            @if (!DateCols.Any()) { <p class="muted">@UiText.Tr("No date column in this dataset.")</p> }
+            else
+            {
+                <div class="inline-form">
+                    <label>@UiText.Tr("Date")<select @bind="tsDate">@foreach (var d in DateCols) { <option>@d</option> }</select></label>
+                    <label>@UiText.Tr("Measure")<select @bind="tsMeasure"><option value="">(row count)</option>@foreach (var n in NumCols) { <option>@n</option> }</select></label>
+                    <label>@UiText.Tr("Aggregate")<select @bind="tsAgg">@foreach (var a in Enum.GetValues<Agg>()) { <option value="@a">@a</option> }</select></label>
+                    <label>@UiText.Tr("Grain")<select @bind="tsGrain">@foreach (var g in Enum.GetValues<TimeGrain>()) { <option value="@g">@g</option> }</select></label>
+                    <button class="btn" disabled="@Busy" @onclick="LoadSeries">@UiText.Tr("Show")</button>
+                </div>
+                @if (series is not null)
+                {
+                    <LineChart Series="@([new LineChart.Line(tsMeasure is { Length: > 0 } ? $"{tsAgg} of {tsMeasure}" : "Rows", series.Points.Select((p, i) => new LineChart.Pt(i, p.Value)).ToList())])"
+                               Labels="@series.Points.Select(p => p.Period.ToString(tsGrain is TimeGrain.Day or TimeGrain.Week ? "dd MMM" : "MMM yy")).ToList()" Title="Series" />
+                    <p class="small">@UiText.Tr("Trend:") <b>@series.Trend.Direction</b> · @Stats.Fmt(series.Trend.SlopePerPeriod) per @tsGrain.ToString().ToLowerInvariant() · @series.Trend.ChangePct.ToString("0.#")% from first to last fitted value · R² @series.Trend.R2.ToString("0.00")
+                        @if (view.Sampled && tsAgg is Agg.Sum or Agg.Count) { <span class="warn-text"> @UiText.Tr("Totals are from the sample, not the full source.")</span> }</p>
+                }
+            }
+        </section>
+    }
+
+    @if (tab == "Sampling")
+    {
+        <section class="panel">
+            <h2>@UiText.Tr("Draw a sample")</h2>
+            <div class="inline-form">
+                <label>@UiText.Tr("Method")<select @bind="sMethod">@foreach (var m in Enum.GetValues<SampleMethod>()) { <option value="@m">@m</option> }</select></label>
+                <label>@UiText.Tr("Size")<input type="number" min="1" @bind="sSize" style="width:110px" /></label>
+                <label>@UiText.Tr("Seed")<input type="number" @bind="sSeed" style="width:90px" /></label>
+                @if (sMethod is SampleMethod.Stratified or SampleMethod.ClassBalanced or SampleMethod.TopN or SampleMethod.TimeWindow)
+                {
+                    <label>@UiText.Tr("Column")<select @bind="sColumn"><option value="">@UiText.Tr("Choose")</option>
+                        @foreach (var c in view.Columns.Where(c => sMethod switch { SampleMethod.TimeWindow => c.Kind == IqKind.Date, SampleMethod.TopN => c.Kind is IqKind.Numeric or IqKind.Date, _ => c.Kind is IqKind.Category or IqKind.Boolean })) { <option>@c.Name</option> }
+                    </select></label>
+                }
+                @if (sMethod == SampleMethod.TopN) { <label class="check"><input type="checkbox" @bind="sDesc" /> @UiText.Tr("Highest first")</label> }
+                @if (sMethod == SampleMethod.TimeWindow) { <label>@UiText.Tr("From")<input type="date" @bind="sFrom" /></label><label>@UiText.Tr("To")<input type="date" @bind="sTo" /></label> }
+                <button class="btn primary" disabled="@Busy" @onclick="Sample">@UiText.Tr("Sample")</button>
+            </div>
+            @if (sample is not null)
+            {
+                <p class="small"><b>@sample.Rows.ToString("N0") rows.</b> @sample.Description <button class="btn small" @onclick="DownloadSample">@UiText.Tr("Download CSV")</button></p>
+                <div class="table-scroll"><table class="data compact">
+                    <thead><tr>@foreach (var c in sample.Columns) { <th>@c</th> }</tr></thead>
+                    <tbody>@foreach (var r in sample.Preview.Take(50)) { <tr>@foreach (var v in r) { <td class="small">@v</td> }</tr> }</tbody>
+                </table></div>
+                @if (sample.Rows > 50) { <p class="muted small">@UiText.Tr("First 50 rows shown.")</p> }
+            }
+        </section>
+    }
+
+    @if (tab == "Anomalies")
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Find anomalies")</h2>@if (aMode == "cols" && anomalies is { Count: > 0 }) { <button class="btn small" disabled="@Busy" @onclick="ExplainAnomalies">@UiText.Tr("Explain with AI")</button> }</div>
+            <div class="seg-toggle">
+                <button class="btn small @(aMode == "cols" ? "primary" : "")" @onclick='() => aMode = "cols"'>@UiText.Tr("Per column")</button>
+                <button class="btn small @(aMode == "rows" ? "primary" : "")" @onclick='() => aMode = "rows"'>@UiText.Tr("Unusual rows")</button>
+            </div>
+            @if (aMode == "rows")
+            {
+                <p class="small muted">@UiText.Tr("Isolation forest: looks at the chosen columns together and flags rows that are easy to separate from the rest, such as a normal amount paired with an unusual region. Score about 0.5 is normal; 0.6 and above is unusual.")</p>
+                <ColumnChecks Available="@view.Columns.Where(c => c.Kind is IqKind.Numeric or IqKind.Category or IqKind.Boolean).Select(c => c.Name).ToList()" Selected="raCols" />
+                <div class="inline-form">
+                    <label>@UiText.Tr("Flag rows scoring at least")<select @bind="raThreshold"><option value="0.55">@UiText.Tr("0.55 (more)")</option><option value="0.6">@UiText.Tr("0.6 (standard)")</option><option value="0.7">@UiText.Tr("0.7 (fewer)")</option></select></label>
+                    <label>@UiText.Tr("Seed")<input type="number" @bind="raSeed" style="width:90px" /></label>
+                    <button class="btn primary" disabled="@(Busy || raCols.Count == 0)" @onclick="FindRowAnomalies">@UiText.Tr("Detect")</button>
+                </div>
+                @if (rowAnoms is not null)
+                {
+                    <p class="small"><b>@rowAnoms.Flagged.ToString("N0")</b> @UiText.Tr("of") @rowAnoms.Rows.ToString("N0") @UiText.Tr("rows score") ≥ @rowAnoms.Threshold.ToString("0.00") <span class="muted">(@rowAnoms.Settings)</span></p>
+                    <div class="table-scroll"><table class="data">
+                        <thead><tr><th class="right">@UiText.Tr("Row")</th><th class="right">@UiText.Tr("Score")</th><th>@UiText.Tr("Why")</th>@foreach (var c in rowAnoms.Columns) { <th>@c</th> }</tr></thead>
+                        <tbody>@foreach (var r in Pager.Slice(rowAnoms.Top.ToList(), raPage, raSize))
+                        {
+                            <tr class="@(r.Score >= rowAnoms.Threshold ? "" : "muted")"><td class="right">@r.Row</td><td class="right"><b>@r.Score.ToString("0.00")</b></td>
+                                <td class="small">@foreach (var why in r.Reasons) { <div>@(why.Column.Length > 0 ? $"{why.Column} = {why.Value}: " : "")@why.Why</div> }</td>
+                                @foreach (var v in r.Values) { <td class="small">@v</td> }</tr>
+                        }</tbody>
+                    </table></div>
+                    <Pager Total="rowAnoms.Top.Count" Page="raPage" PageChanged="p => raPage = p" Size="raSize" SizeChanged_="s => { raSize = s; raPage = 1; }" />
+                }
+            }
+            else
+            {
+            <div class="inline-form">
+                <label>@UiText.Tr("Date column (for time-based checks)")<select @bind="aDate"><option value="">@UiText.Tr("None: values only")</option>@foreach (var d in DateCols) { <option>@d</option> }</select></label>
+                <label>@UiText.Tr("Grain")<select @bind="aGrain">@foreach (var g in new[] { TimeGrain.Day, TimeGrain.Week, TimeGrain.Month }) { <option value="@g">@g</option> }</select></label>
+                <label>@UiText.Tr("Sensitivity (robust z)")<select @bind="aThreshold"><option value="3">@UiText.Tr("3 (more)")</option><option value="3.5">@UiText.Tr("3.5 (standard)")</option><option value="5">@UiText.Tr("5 (fewer)")</option></select></label>
+                <button class="btn primary" disabled="@Busy" @onclick="FindAnomalies">@UiText.Tr("Detect")</button>
+            </div>
+            <ExplanationBox Value="explanation" />
+            @if (anomalies is not null)
+            {
+                @if (anomalies.Count == 0) { <p class="muted">@UiText.Tr("No anomalies at this sensitivity.")</p> }
+                else
+                {
+                    <div class="kpis five">@foreach (var g in Enum.GetValues<AnomalyKind>()) { <div class="kpi"><span>@g</span><b>@anomalies.Count(a => a.Kind == g)</b></div> }</div>
+                    <table class="data">
+                        <thead><tr><th>@UiText.Tr("Kind")</th><th>@UiText.Tr("Column")</th><th>@UiText.Tr("Where")</th><th class="right">@UiText.Tr("Value")</th><th class="right">@UiText.Tr("Expected")</th><th class="right">@UiText.Tr("Score")</th><th>@UiText.Tr("Why")</th></tr></thead>
+                        <tbody>@foreach (var a in anomalies.OrderBy(a => a.Kind).ThenByDescending(a => Math.Abs(a.Score)))
+                        {
+                            <tr><td><span class="chip">@a.Kind</span></td><td>@a.Column</td><td class="small">@a.Where</td><td class="right">@Stats.Fmt(a.Value)</td><td class="right">@Stats.Fmt(a.Expected)</td><td class="right">@a.Score.ToString("0.0")</td><td class="small">@a.Explanation</td></tr>
+                        }</tbody>
+                    </table>
+                    <p class="muted small">@UiText.Tr("Values use the modified z-score (median and MAD). Series compare each period with the median of the 3 periods either side. Category spikes compare a period's share with the overall share.")</p>
+                }
+            }
+            }
+        </section>
+    }
+
+    @if (tab == "Segments")
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@UiText.Tr("Segment rows")</h2>@if (segments is not null) { <button class="btn small" disabled="@Busy" @onclick="ExplainSegments">@UiText.Tr("Explain with AI")</button> }</div>
+            <p class="small muted">@UiText.Tr("Columns are standardised (categories one-hot). Leave k empty to choose it by silhouette between 2 and 8.")</p>
+            <ColumnChecks Available="@view.Columns.Where(c => c.Kind is IqKind.Numeric or IqKind.Category or IqKind.Boolean).Select(c => c.Name).ToList()" Selected="segCols" />
+            <div class="inline-form">
+                <label>@UiText.Tr("Method")<select @bind="segAlgo">@foreach (var a in SegmentAlgorithms.All) { <option value="@a">@UiText.Tr(SegmentAlgorithms.Label(a))</option> }</select></label>
+                @if (segAlgo != SegmentAlgorithms.Density) { <label>k<input type="number" min="2" max="12" @bind="segK" placeholder="auto" style="width:90px" /></label> }
+                <label>@UiText.Tr("Seed")<input type="number" @bind="segSeed" style="width:90px" /></label>
+                <button class="btn primary" disabled="@(Busy || segCols.Count == 0)" @onclick="Segment">@UiText.Tr("Segment")</button>
+            </div>
+            <p class="small muted">@UiText.Tr(SegmentAlgorithms.Describe(segAlgo))</p>
+            <ExplanationBox Value="explanation" />
+            @if (segments is not null)
+            {
+                <p class="small"><span class="chip">@UiText.Tr(SegmentAlgorithms.Label(segments.Algorithm))</span> @if (segments.Settings.Length > 0) { <span class="muted">@segments.Settings</span> }</p>
+                <p class="small"><b>@segments.K segments</b>, silhouette @segments.Silhouette.ToString("0.00") (−1 to 1; above 0.5 is well separated).
+                    @if (segments.Tried.Count > 1) { <span class="muted">Tried: @string.Join(", ", segments.Tried.Select(t => $"k={t.K}: {t.Silhouette:0.00}"))</span> }</p>
+                @if (segments.Noise > 0) { <p class="small muted">@segments.Noise.ToString("N0") @UiText.Tr("rows sit in sparse areas and are marked as noise (segment 0).")</p> }
+                @if (segments.Silhouette < 0.25) { <div class="notice warn small">@UiText.Tr("Weak structure: these columns do not form clear natural groups (silhouette below 0.25). The segments below are a partition, not distinct populations; try other columns.")</div> }
+                <div class="seg-grid">
+                    @foreach (var p in segments.Profiles)
+                    {
+                        <div class="seg">
+                            <b>Segment @p.Segment</b> <span class="muted small">@p.Size.ToString("N0") rows · @p.Share.ToString("P0")</span>
+                            <ul class="tight small">@foreach (var d in p.Distinctive) { <li><b>@d.Feature</b>: @Stats.Fmt(d.Mean) vs @Stats.Fmt(d.Overall) overall <span class="@(d.Lift > 0 ? "ok-text" : "bad-text")">@(d.Lift > 0 ? "▲" : "▼")</span></li> }</ul>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+}
+
+@code {
+    Guid conn; string path = "";
+    ExploreView? view;
+    string tab = "Explore";
+    string? histCol;
+    Explanation? explanation;
+    // explore
+    string tsDate = "", tsMeasure = ""; Agg tsAgg = Agg.Count; TimeGrain tsGrain = TimeGrain.Month; SeriesView? series;
+    // sampling
+    SampleMethod sMethod = SampleMethod.Random; int sSize = 1000, sSeed = 42; string sColumn = ""; bool sDesc = true; DateTime? sFrom, sTo; SampleView? sample;
+    // anomalies
+    string aDate = ""; TimeGrain aGrain = TimeGrain.Day; double aThreshold = 3.5; List<Anomaly>? anomalies;
+    // segments
+    List<string> segCols = []; int? segK; int segSeed = 42; string segAlgo = SegmentAlgorithms.KMeans; SegmentationResult? segments;
+    string aMode = "cols"; List<string> raCols = []; double raThreshold = 0.6; int raSeed = 42, raPage = 1, raSize = 25; RowAnomalyResult? rowAnoms;
+
+    IEnumerable<string> DateCols => view?.Columns.Where(c => c.Kind == IqKind.Date).Select(c => c.Name) ?? [];
+    IEnumerable<string> NumCols => view?.Columns.Where(c => c.Kind == IqKind.Numeric).Select(c => c.Name) ?? [];
+
+    async Task Picked((Guid Connection, string Path) d)
+    {
+        conn = d.Connection; path = d.Path;
+        series = null; sample = null; anomalies = null; segments = null; explanation = null;
+        await Run(async () => view = await Iq.ExploreAsync(conn, path));
+        if (view is null) return;
+        histCol = NumCols.OrderBy(Frame.LooksLikeId).FirstOrDefault();
+        tsDate = DateCols.FirstOrDefault() ?? ""; aDate = tsDate;
+        tsMeasure = NumCols.OrderBy(Frame.LooksLikeId).FirstOrDefault() ?? ""; tsAgg = tsMeasure.Length > 0 ? Agg.Mean : Agg.Count;
+        segCols = NumCols.Where(n => !Frame.LooksLikeId(n)).Take(4).ToList();
+    }
+
+    async Task LoadSeries() => await Run(async () => series = await Iq.SeriesAsync(conn, path, tsDate, tsMeasure.Length == 0 ? null : tsMeasure, tsAgg, tsGrain));
+
+    async Task Sample() => await Run(async () => sample = await Iq.SampleAsync(conn, path, new SampleSpec(sMethod, sSize, sSeed, sColumn.Length == 0 ? null : sColumn, sDesc, sFrom, sTo)));
+
+    async Task DownloadSample() => await JS.InvokeVoidAsync("bide.download", $"sample_{sMethod}_{sSeed}.csv", "text/csv", sample!.Csv);
+
+    async Task FindAnomalies() => await Run(async () => { explanation = null; anomalies = (await Iq.AnomaliesAsync(conn, path, new AnomalyOptions(aDate.Length == 0 ? null : aDate, aGrain, aThreshold))).ToList(); });
+
+    async Task Segment() => await Run(async () => { explanation = null; segments = await Iq.SegmentAsync(conn, path, segCols, segK, segSeed, default, segAlgo); });
+    async Task FindRowAnomalies() => await Run(async () => { rowAnoms = await Iq.RowAnomaliesAsync(conn, path, raCols, new RowAnomalyOptions(Threshold: raThreshold, Seed: raSeed)); raPage = 1; });
+
+    async Task ExplainExplore() => await Run(async () => explanation = await Iq.ExplainAsync($"Profile of {path}", new
+    {
+        rows = view!.Rows, sourceRows = view.SourceRows,
+        columns = view.Columns.Select(c => new { c.Name, kind = c.Kind.ToString(), missingPct = Math.Round(c.MissingPct, 1), c.Distinct, mean = R(c.Mean), median = R(c.Median), min = R(c.Min), max = R(c.Max), c.Outliers, top = c.Top.Take(3).Select(t => $"{t.Value} ({t.Count})") }),
+        strongCorrelations = Pairs().Where(p => Math.Abs(p.R) >= 0.5).Select(p => new { p.A, p.B, r = Math.Round(p.R, 2) }),
+    }));
+
+    async Task ExplainAnomalies() => await Run(async () => explanation = await Iq.ExplainAsync($"Anomalies in {path}",
+        anomalies!.OrderByDescending(a => Math.Abs(a.Score)).Take(25).Select(a => new { kind = a.Kind.ToString(), a.Column, a.Where, value = R(a.Value), expected = R(a.Expected), score = Math.Round(a.Score, 1) })));
+
+    async Task ExplainSegments() => await Run(async () => explanation = await Iq.ExplainAsync($"Segments of {path}", new
+    {
+        k = segments!.K, silhouette = Math.Round(segments.Silhouette, 2),
+        segments = segments.Profiles.Select(p => new { p.Segment, p.Size, sharePct = Math.Round(100 * p.Share, 1), distinctive = p.Distinctive.Select(d => new { d.Feature, mean = R(d.Mean), overall = R(d.Overall) }) }),
+    }));
+
+    static double? R(double? v) => v is null || double.IsNaN(v.Value) ? null : Math.Round(v.Value, 3);
+
+    IEnumerable<(string A, string B, double R)> Pairs()
+    {
+        for (var i = 0; i < view!.CorrelationNames.Count; i++)
+            for (var j = i + 1; j < view.CorrelationNames.Count; j++)
+                if (!double.IsNaN(view.Correlation[i, j])) yield return (view.CorrelationNames[i], view.CorrelationNames[j], view.Correlation[i, j]);
+    }
+
+    static string Short(string s) => s.Length > 10 ? s[..9] + "…" : s;
+    static string Heat(double v) => double.IsNaN(v) ? "transparent"
+        : v >= 0 ? FormattableString.Invariant($"rgba(11,111,209,{Math.Abs(v) * 0.75:0.00})") : FormattableString.Invariant($"rgba(229,72,77,{Math.Abs(v) * 0.75:0.00})");
+}

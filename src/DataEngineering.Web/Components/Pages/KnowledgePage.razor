@@ -1,0 +1,188 @@
+@page "/knowledge"
+@page "/knowledge/{Id:guid}"
+@inherits AppPage
+@using DataEngineering.Application.GenAi
+@inject KnowledgeService Knowledge
+@inject SettingsAppService SettingsService
+@inject NavigationManager Nav
+@inject DisplayClock Clock
+
+<PageTitle>Knowledge banks · Daxora ETL</PageTitle>
+<PageHeader Title="Knowledge banks" Subtitle="Upload policies, manuals and notes, then ask questions. Answers come only from the passages found, with numbered sources; when nothing matches, the question is not sent to the model." >
+    @if (canEdit) { <button class="btn primary" @onclick="New">+ New knowledge bank</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<div class="lib-layout">
+    <section class="panel">
+        <h2>Banks</h2>
+        @if (banks.Count == 0) { <p class="muted small">None yet.</p> }
+        <ul class="run-list">
+            @foreach (var b in banks)
+            {
+                var bb = b;
+                <li class="@(bank?.Id == bb.Id ? "sel" : "")"><a href="/knowledge/@bb.Id"><b>@bb.Name</b><small>@bb.Documents.Count document(s) · @(bb.EmbeddedWith.Length > 0 ? "keyword + meaning" : "keyword search")</small></a></li>
+            }
+        </ul>
+    </section>
+
+    @if (bank is not null)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@(isNew ? "New knowledge bank" : bank.Name)</h2>
+                @if (canEdit && !isNew) { if (confirmDelete) { <button class="btn small danger" @onclick="Delete">Confirm delete</button> } else { <button class="btn small ghost" @onclick="() => confirmDelete = true">Delete</button> } }</div>
+            <div class="form-grid">
+                <label>Name<input @bind="bank.Name" disabled="@(!canEdit)" placeholder="e.g. Customer policies" /></label>
+                <label>Model connection<select @bind="modelKey" disabled="@(!canEdit)">@foreach (var m in models) { <option value="@(m.Id?.ToString() ?? "default")">@m.Label@(m.HasEmbeddings ? " · embeddings" : "")</option> }</select>
+                    <small>Answers use this model; with an embedding model, search also matches by meaning.</small></label>
+                <label class="span-2">Description<input @bind="bank.Description" disabled="@(!canEdit)" /></label>
+            </div>
+            @if (canEdit) { <div class="actions"><button class="btn" disabled="@Busy" @onclick="Save">@(isNew ? "Create" : "Save")</button>
+                @if (!isNew && bank.Documents.Count > 0) { <button class="btn ghost" disabled="@Busy" @onclick="Reindex" title="Embed every passage again (after changing the model connection or its embedding model)">Re-index</button> }</div> }
+
+            @if (!isNew)
+            {
+                <h3 class="small">Documents <span class="muted">(.txt, .md, .csv, .json, .html, .docx; up to 10 MB each)</span></h3>
+                @if (canEdit) { <InputFile OnChange="Upload" multiple accept=".txt,.md,.csv,.json,.html,.htm,.docx,.pdf" disabled="@Busy" /> }
+                @if (bank.Documents.Count > 0)
+                {
+                    <table class="data compact">
+                        <thead><tr><th>Document</th><th class="right">Characters</th><th class="right">Passages</th><th>Added</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var d in bank.Documents.OrderBy(d => d.Name))
+                            {
+                                var dd = d;
+                                <tr><td>@dd.Name</td><td class="right">@dd.Characters.ToString("N0")</td><td class="right">@dd.Chunks</td><td class="small">@dd.AddedBy · @Clock.Format(dd.AddedAt, "dd MMM HH:mm")</td>
+                                    <td class="right">@if (canEdit) { <button class="btn small ghost" disabled="@Busy" @onclick="() => Remove(dd)">Remove</button> }</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="muted small">Search: @(bank.EmbeddedWith.Length > 0 ? $"keywords (BM25) blended with meaning ({bank.EmbeddedWith})" : "keywords (BM25); add an embedding model to the connection and re-index to also match by meaning").</p>
+                }
+            }
+        </section>
+    }
+</div>
+
+@if (bank is not null && !isNew && bank.Documents.Count > 0)
+{
+    <section class="panel">
+        <h2>Ask</h2>
+        <div class="inline-form ask-row">
+            <input class="grow" @bind="question" @bind:event="oninput" @onkeydown="AskKey" placeholder="e.g. How long do customers have to return an item?" />
+            <button class="btn primary" disabled="@(Busy || question.Trim().Length == 0)" @onclick="Ask">@(Busy ? "Thinking…" : "Ask")</button>
+        </div>
+        @if (answer is not null)
+        {
+            var a = answer;
+            <div class="kb-answer @(a.Grounded ? "grounded" : "ungrounded")">
+                <div class="small">@if (a.Grounded) { <StatusPill Kind="ok" Text="@($"From {a.Citations.Count} source(s)")" /> } else { <StatusPill Kind="warn" Text="Not answered from the documents" /> }</div>
+                <p class="kb-text">@((MarkupString)Highlight(a.Answer))</p>
+                @foreach (var n in a.Notes) { <div class="small warn-text">@n</div> }
+                @if (a.UncitedSentences.Count > 0) { <div class="small warn-text">Not backed by a source: @foreach (var u in a.UncitedSentences) { <q>@u</q> } </div> }
+                @if (a.UnverifiedNumbers.Count > 0) { <div class="small warn-text">Numbers not found in the cited passages: @string.Join(", ", a.UnverifiedNumbers)</div> }
+            </div>
+            @if (a.Sources.Count > 0)
+            {
+                <h3 class="small">Passages found</h3>
+                <ol class="kb-sources">
+                    @for (var i = 0; i < a.Sources.Count; i++)
+                    {
+                        var h = a.Sources[i]; var n = i + 1;
+                        <li class="@(a.Citations.Any(c => c.Number == n) ? "cited" : "")" id="src-@n">
+                            <div class="small"><b>[@n] @h.Chunk.Document</b> · passage @(h.Chunk.Index + 1) <span class="muted">· match @h.Score.ToString("0.00")@(h.Vector is { } v ? $" (meaning {v:0.00})" : "")</span>
+                                @if (a.Citations.Any(c => c.Number == n)) { <span class="chip">cited</span> }</div>
+                            <div class="small kb-excerpt">@(h.Chunk.Text.Length > 600 ? h.Chunk.Text[..600] + "…" : h.Chunk.Text)</div>
+                        </li>
+                    }
+                </ol>
+            }
+        }
+    </section>
+}
+
+@if (bank is not null && !isNew) { <Discussion ObjectType="knowledge" ObjectId="@bank.Id.ToString()" ObjectName="@bank.Name" ProjectId="bank.ProjectId" Link="@($"/knowledge/{bank.Id}")" /> }
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    bool canEdit, isNew, confirmDelete;
+    List<KnowledgeBank> banks = [];
+    List<ModelConnection> models = [];
+    KnowledgeBank? bank;
+    string modelKey = "default", question = "";
+    GroundedAnswer? answer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Run(async () => { banks = (await Knowledge.ListAsync()).ToList(); models = (await SettingsService.ModelConnectionsAsync()).ToList(); });
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        answer = null; confirmDelete = false;
+        if (Id is { } id) await Run(async () => { bank = await Knowledge.GetAsync(id); isNew = false; modelKey = bank.ProfileId?.ToString() ?? "default"; });
+    }
+
+    void New() { bank = new KnowledgeBank(); isNew = true; answer = null; modelKey = models.FirstOrDefault()?.Id?.ToString() ?? "default"; }
+
+    async Task Save()
+    {
+        bank!.ProfileId = Guid.TryParse(modelKey, out var g) ? g : null;
+        KnowledgeBank? saved = null;
+        if (await Run(async () => saved = await Knowledge.SaveAsync(bank), isNew ? "Knowledge bank created. Add documents." : "Saved."))
+        {
+            banks = (await Knowledge.ListAsync()).ToList();
+            if (isNew) Nav.NavigateTo($"/knowledge/{saved!.Id}"); else bank = await Knowledge.GetAsync(saved!.Id);
+        }
+    }
+
+    async Task Upload(InputFileChangeEventArgs e)
+    {
+        var added = new List<string>();
+        var problems = new List<string>();
+        await Run(async () =>
+        {
+            foreach (var f in e.GetMultipleFiles(20))
+            {
+                try
+                {
+                    await using var s = f.OpenReadStream(DocumentText.MaxBytes + 1);
+                    using var ms = new MemoryStream();
+                    await s.CopyToAsync(ms);
+                    var d = await Knowledge.AddDocumentAsync(bank!.Id, f.Name, ms.ToArray());
+                    added.Add($"{d.Name} ({d.Chunks} passages)");
+                }
+                catch (Exception ex) when (ex is AppException or IOException) { problems.Add($"{f.Name}: {ex.Message}"); }
+            }
+            bank = await Knowledge.GetAsync(bank!.Id);
+            banks = (await Knowledge.ListAsync()).ToList();
+        });
+        if (problems.Count > 0) Fail(string.Join(" ", problems) + (added.Count > 0 ? $" Added: {string.Join(", ", added)}." : ""));
+        else if (added.Count > 0) Ok($"Added {string.Join(", ", added)}.");
+    }
+
+    async Task Remove(KnowledgeDocument d)
+    {
+        if (await Run(() => Knowledge.RemoveDocumentAsync(bank!.Id, d.Id), $"Removed {d.Name}.")) bank = await Knowledge.GetAsync(bank!.Id);
+    }
+
+    async Task Reindex()
+    {
+        if (await Run(() => Knowledge.ReindexAsync(bank!.Id), "Re-indexed.")) bank = await Knowledge.GetAsync(bank!.Id);
+    }
+
+    async Task Delete()
+    {
+        if (await Run(() => Knowledge.DeleteAsync(bank!.Id), "Knowledge bank deleted.")) { var m = Message; bank = null; banks = (await Knowledge.ListAsync()).ToList(); Nav.NavigateTo("/knowledge"); Ok(m!); }
+    }
+
+    async Task AskKey(KeyboardEventArgs e) { if (e.Key == "Enter" && question.Trim().Length > 0) await Ask(); }
+
+    async Task Ask() => await Run(async () => answer = await Knowledge.AskAsync(bank!.Id, question));
+
+    /// <summary>HTML-encodes the answer and turns [n] into links to the passages.</summary>
+    static string Highlight(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(System.Net.WebUtility.HtmlEncode(text), @"\[(\d{1,2})\]", "<a class=\"cite\" href=\"#src-$1\">[$1]</a>");
+}

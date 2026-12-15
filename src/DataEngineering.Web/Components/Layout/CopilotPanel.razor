@@ -1,0 +1,147 @@
+@implements IDisposable
+@using DataEngineering.Application.Platform
+@using DataEngineering.Application.Pipelines
+@inject CopilotContext Ctx
+@inject CopilotService Copilot
+@inject RunAppService Runs
+@inject ScenarioAppService Scenarios
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<aside class="copilot" aria-label="Copilot">
+    <div class="cp-head">
+        <Icon Name="sparkles" Size="16" /><b>Copilot</b>
+        <span class="small muted cp-where" title="@Ctx.Page.Route">@Where</span>
+        @if (Ctx.History.Count > 0) { <button type="button" class="btn small ghost" title="Clear the conversation" @onclick="Ctx.Clear">Clear</button> }
+        <button type="button" class="btn small ghost" data-action="copilot" title="Close the copilot" aria-label="Close the copilot"><Icon Name="x" Size="14" /></button>
+    </div>
+    <div class="cp-body" id="cp-body">
+        @if (Ctx.History.Count == 0)
+        {
+            <p class="small muted">@UiText.Tr("Say what you want to do, on any page: open a page, start a project or a pipeline, run a pipeline or, in the pipeline designer, add steps from your words. Every change is a draft you review before it is saved.")</p>
+        }
+        @foreach (var m in Ctx.History)
+        {
+            <div class="cp-msg @(m.Mine ? "me" : "bot")">
+                <p>@m.Text @if (m.FromAi) { <small class="muted" title="Understood by the connected LLM">· AI</small> }</p>
+                @if (m.Actions.Count > 0)
+                {
+                    <div class="cp-actions">
+                        @foreach (var a in m.Actions)
+                        {
+                            var act = a;
+                            <button type="button" class="btn small @(act.Kind == CopilotActionKind.Navigate ? "ghost" : "primary")" disabled="@busy" @onclick="() => Do(act)">@act.Label</button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        @if (busy) { <div class="cp-msg bot"><p><span class="spinner"></span> Working…</p></div> }
+    </div>
+    <div class="cp-chips">
+        @foreach (var s in CopilotService.Suggest(Ctx.Page))
+        {
+            var sg = s;
+            <button type="button" class="chip-btn" disabled="@busy" title="@sg.Command" @onclick="() => Ask(sg.Command)">@sg.Label</button>
+        }
+    </div>
+    <div class="cp-input">
+        <input @bind="text" @bind:event="oninput" @onkeyup="Key" placeholder="@Placeholder" maxlength="@CopilotService.MaxCommand" aria-label="Command for the copilot" disabled="@busy" />
+        <button type="button" class="btn primary small" disabled="@(busy || string.IsNullOrWhiteSpace(text))" @onclick="() => Ask(text)">Send</button>
+    </div>
+</aside>
+
+@code {
+    string text = "";
+    bool busy;
+
+    string Where => Ctx.Page.PipelineName is { Length: > 0 } n ? n : Ctx.Page.InDesigner ? "pipeline designer"
+        : Ctx.Page.HasDataset ? $"{CopilotService.Pages.FirstOrDefault(p => p.Route.Equals(Ctx.Page.Route, StringComparison.OrdinalIgnoreCase)).Name} · {Ctx.Page.DatasetPath}"
+        : CopilotService.Pages.FirstOrDefault(p => p.Route.Equals(Ctx.Page.Route, StringComparison.OrdinalIgnoreCase)).Name ?? (Ctx.Page.Route.StartsWith("/projects/") ? "Project canvas" : "");
+    string Placeholder => Ctx.Page.PipelineId is not null && Ctx.Page.CanEditPipeline ? $"e.g. keep only rows where Amount > 0 (in {Ctx.Page.PipelineName ?? "this pipeline"})"
+        : Ctx.Page.HasDataset ? $"e.g. train a model to predict {(Ctx.Page.Columns ?? []).FirstOrDefault() ?? "a column"} (on {Ctx.Page.DatasetPath})" : "e.g. open runs · create a project called Sales";
+
+    protected override void OnInitialized()
+    {
+        Ctx.Changed += Refresh;
+        Ctx.OpenRequested += Opened;
+        Nav.LocationChanged += Moved;
+        Ctx.SetRoute(Route(Nav.Uri));
+    }
+
+    static string Route(string uri) { var p = new Uri(uri).AbsolutePath; return p.Length > 1 ? p.TrimEnd('/') : p; }
+    void Moved(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => _ = InvokeAsync(() => Ctx.SetRoute(Route(e.Location)));
+    void Refresh() => _ = InvokeAsync(StateHasChanged);
+    void Opened(string? command, bool send) => _ = InvokeAsync(async () =>
+    {
+        try { await JS.InvokeVoidAsync("bide.openCopilot"); } catch (Exception) { }
+        if (send && !string.IsNullOrWhiteSpace(command)) await Ask(command!);
+        else text = command ?? "";
+        StateHasChanged();   // not an event handler, so nothing re-renders on its own
+    });
+
+    async Task Key(KeyboardEventArgs e) { if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(text)) await Ask(text); }
+
+    async Task Ask(string command)
+    {
+        if (busy || string.IsNullOrWhiteSpace(command)) return;
+        busy = true; text = "";
+        Ctx.Add(new(true, command.Trim(), []));
+        try
+        {
+            if (Ctx.QuestionHandler is { } qh && await qh(command) is { } own) { Ctx.Add(new(false, UiText.Server(own), [])); return; }
+            var r = await Copilot.AskAsync(Ctx.Page, command);
+            Ctx.Add(new(false, r.Text, r.Actions, r.FromAi));
+        }
+        catch (DataEngineering.Application.AppException ex) { Ctx.Add(new(false, ex.Message, [])); }
+        catch (Exception ex) { Ctx.Add(new(false, "Something went wrong: " + ex.Message, [])); }
+        finally { busy = false; }
+    }
+
+    async Task Do(CopilotAction a)
+    {
+        if (busy) return;
+        switch (a.Kind)
+        {
+            case CopilotActionKind.Navigate:
+            case CopilotActionKind.DraftPipeline:
+                if (a.Url is not null) Nav.NavigateTo(a.Url);
+                return;
+            case CopilotActionKind.DraftStep:
+            case CopilotActionKind.PageAction:
+                if (Ctx.Handler is null) { Ctx.Add(new(false, a.Kind == CopilotActionKind.DraftStep ? "Open a pipeline in the designer first." : "That page is no longer open.", [])); return; }
+                busy = true;
+                try { Ctx.Add(new(false, await Ctx.Handler(a.Text ?? ""), [])); }
+                catch (DataEngineering.Application.AppException ex) { Ctx.Add(new(false, ex.Message, [])); }
+                catch (Exception ex) { Ctx.Add(new(false, (a.Kind == CopilotActionKind.DraftStep ? "The step could not be drafted: " : "That did not work: ") + ex.Message, [])); }
+                finally { busy = false; }
+                return;
+            case CopilotActionKind.RunScenario:
+                if (a.Id is not { } sid) return;
+                busy = true;
+                try
+                {
+                    var sc = await Scenarios.RunNowAsync(sid);
+                    Ctx.Add(new(false, $"Scenario '{sc.Name}' started.", [new(CopilotActionKind.Navigate, "Open scenarios", "/scenarios"), new(CopilotActionKind.Navigate, "Open runs", "/runs")]));
+                }
+                catch (DataEngineering.Application.AppException ex) { Ctx.Add(new(false, ex.Message, [])); }
+                catch (Exception ex) { Ctx.Add(new(false, "The scenario could not start: " + ex.Message, [])); }
+                finally { busy = false; }
+                return;
+            case CopilotActionKind.RunPipeline:
+                if (a.Id is not { } id) return;
+                busy = true;
+                try
+                {
+                    var r = await Runs.RunNowAsync(id, null);
+                    Ctx.Add(new(false, $"Run started{(r.Warning is null ? "" : $" ({r.Warning})")}.", [new(CopilotActionKind.Navigate, "Open the run", $"/runs/{r.Run.Id}")]));
+                }
+                catch (DataEngineering.Application.AppException ex) { Ctx.Add(new(false, ex.Message, [])); }
+                catch (Exception ex) { Ctx.Add(new(false, "The run could not start: " + ex.Message, [])); }
+                finally { busy = false; }
+                return;
+        }
+    }
+
+    public void Dispose() { Ctx.Changed -= Refresh; Ctx.OpenRequested -= Opened; Nav.LocationChanged -= Moved; }
+}

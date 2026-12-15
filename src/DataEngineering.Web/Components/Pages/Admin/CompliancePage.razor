@@ -1,0 +1,59 @@
+@page "/admin/compliance"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@inject ComplianceService Compliance
+@inject IJSRuntime JS
+
+<PageTitle>@UiText.Tr("Compliance · Daxora ETL")</PageTitle>
+<PageHeader Title="Compliance" Subtitle="Where personal data is held and where it is copied to (UAE PDPL record of processing), and a search to answer a person's request about their data." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <div class="panel-head"><h2>@UiText.Tr("Find a person's data")</h2></div>
+    <p class="small muted">For a data-subject request: enter the person's e-mail, UAE mobile number, Emirates ID or name. Daxora ETL searches the personal-data columns of that kind in readable source tables (up to @ComplianceService.MaxTables tables, @ComplianceService.RowsPerTable.ToString("N0") rows each) and reports where they appear. The search is audited; the value you enter is not stored.</p>
+    <div class="inline-form">
+        <input class="grow" @bind="who" @bind:event="oninput" placeholder="ali@company.ae · 050 123 4567 · 784-1990-1234567-1 · Ali Hassan" autocomplete="off" />
+        <button class="btn primary" disabled="@(Busy || who.Trim().Length < 4)" @onclick="Find">@(Busy ? "Searching…" : "Search")</button>
+    </div>
+    @if (search is { } s)
+    {
+        <p class="small">@UiText.Tr("Searched as") <b>@s.Kind</b> in @s.TablesSearched table(s): @(s.Found.Count == 0 ? "no matches." : $"found in {s.Found.Count} table(s).")</p>
+        @if (s.Found.Count > 0)
+        {
+            <table class="data compact">
+                <thead><tr><th>@UiText.Tr("Where")</th><th>@UiText.Tr("Columns")</th><th class="right">@UiText.Tr("Matching rows")</th><th class="right">@UiText.Tr("Rows searched")</th></tr></thead>
+                <tbody>@foreach (var m in s.Found) { <tr><td>@m.Connection / <b>@m.Object</b></td><td class="small">@string.Join(", ", m.Columns)</td><td class="right">@m.Matches.ToString("N0")</td><td class="right small">@m.RowsScanned.ToString("N0")@(m.Truncated ? " (first rows only)" : "")</td></tr> }</tbody>
+            </table>
+            <p class="small muted">@UiText.Tr("Copies of these columns in destinations are listed in the map below (column \"Copied to\").")</p>
+        }
+        @if (s.NotSearched.Count > 0) { <details class="small"><summary>@s.NotSearched.Count table(s) not searched</summary><ul>@foreach (var n in s.NotSearched) { <li>@n</li> }</ul></details> }
+    }
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>@UiText.Tr("Personal-data map")</h2>
+        @if (map.Count > 0) { <button class="btn small" @onclick="Export">@UiText.Tr("Download CSV")</button> }</div>
+    <p class="small muted">@UiText.Tr("Columns flagged sensitive (in the catalog, by profiling, or by their name) in every profiled table and pipeline source, with their category, the table's classification and the destinations pipelines copy them to. Correct a flag in the catalog when a column is wrongly included or missed.")</p>
+    @if (map.Count == 0) { <p class="muted">@UiText.Tr("No personal-data columns found yet. Profile sources or build pipelines, and flag columns in the catalog.")</p> }
+    else
+    {
+        <StatTiles Tiles="@(map.GroupBy(r => r.Category).OrderByDescending(g => g.Count()).Take(5).Select(g => new StatTiles.Tile("shield", g.Count().ToString(), g.Key)).ToList())" />
+        <table class="data compact">
+            <thead><tr><th>@UiText.Tr("Connection")</th><th>@UiText.Tr("Object")</th><th>@UiText.Tr("Column")</th><th>@UiText.Tr("Category")</th><th>@UiText.Tr("Classification")</th><th>@UiText.Tr("Copied to")</th></tr></thead>
+            <tbody>@foreach (var r in map) { <tr><td class="small">@r.Connection</td><td>@r.Object</td><td><b>@r.Column</b></td><td class="small">@r.Category</td><td class="small">@r.Classification</td><td class="small">@(r.FlowsTo.Length > 0 ? r.FlowsTo : "—")</td></tr> }</tbody>
+        </table>
+    }
+</section>
+
+@code {
+    List<PersonalDataRow> map = [];
+    string who = "";
+    PersonSearch? search;
+
+    protected override async Task OnInitializedAsync() => await Run(async () => map = (await Compliance.MapAsync()).ToList());
+
+    async Task Find() { await Run(async () => search = await Compliance.FindPersonAsync(who)); who = ""; }
+
+    async Task Export() => await JS.InvokeVoidAsync("bide.download", $"personal-data-map-{DateTime.Today:yyyy-MM-dd}.csv", "text/csv", ComplianceService.ToCsv(map));
+}

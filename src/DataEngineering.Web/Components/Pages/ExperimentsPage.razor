@@ -1,0 +1,446 @@
+@page "/experiments"
+@inherits AppPage
+@implements IDisposable
+@inject DataIqService Iq
+@inject ModelOpsService Ops
+@inject DisplayClock Clock
+@inject CopilotContext CopilotCtx
+
+<PageTitle>@UiText.Tr("Experiments · Daxora ETL")</PageTitle>
+<PageHeader Title="Experiments" Subtitle="Train and compare models on a dataset. Every metric is measured on rows held out from training; the best run can be registered as a model.">
+    @if (canEdit && !creating) { <button class="btn primary" @onclick="() => { creating = true; TellCopilot(); }">@UiText.Tr("+ New experiment")</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (creating)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>@UiText.Tr("New experiment")</h2><button class="btn ghost" @onclick="() => { creating = false; TellCopilot(); }">@UiText.Tr("Cancel")</button></div>
+        <DatasetPicker OnPicked="NewPicked" />
+        @if (newView is not null)
+        {
+            <div class="form-grid" style="margin-top:10px">
+                <label>@UiText.Tr("Name")<input @bind="newName" placeholder="@UiText.Tr("e.g. Predict sale price")" /></label>
+                <label>@UiText.Tr("Target (what to predict)")
+                    <select @bind="newTarget"><option value="">@UiText.Tr("Choose")</option>
+                        @foreach (var c in newView.Columns.Where(c => c.Kind is not IqKind.Date)) { <option value="@c.Name">@c.Name (@c.Kind)</option> }
+                    </select>
+                    <small>@UiText.Tr("Numbers → regression; two values → binary classification; a few categories → multi-class.")</small>
+                </label>
+                <label class="span-2">@UiText.Tr("Description")<input @bind="newDesc" /></label>
+            </div>
+            <div class="actions"><button class="btn primary" disabled="@(Busy || newTarget.Length == 0 || newName.Trim().Length == 0)" @onclick="Create">@UiText.Tr("Create")</button></div>
+        }
+    </section>
+}
+
+<div class="two-col exp-layout">
+    <section class="panel">
+        <h2>@UiText.Tr("Experiments")</h2>
+        @if (experiments.Count == 0) { @if (Ready) { <p class="muted">@UiText.Tr("None yet.")</p> } else { <Loading /> } }
+        <ul class="run-list">
+            @foreach (var e in experiments)
+            {
+                var ex = e;
+                var best = ex.Runs.OrderByDescending(r => r.Summary.Score).FirstOrDefault();
+                <li class="@(current?.Id == ex.Id ? "sel" : "")">
+                    <a href="" @onclick="() => Open(ex)" @onclick:preventDefault><b>@ex.Name</b>
+                        <small>@ex.Task of @ex.Target</small>
+                        <small class="muted">@ex.Dataset.ObjectPath</small>
+                        <small>@ex.Runs.Count run(s)@(best is null ? "" : $" · best {best.Summary.ScoreName} {best.Summary.Score:0.###}")</small></a>
+                </li>
+            }
+        </ul>
+    </section>
+
+    @if (current is not null)
+    {
+        <section class="panel">
+            <div class="panel-head"><h2>@current.Name</h2>
+                @if (canEdit) { if (confirmDelete) { <button class="btn small danger" @onclick="Delete">@UiText.Tr("Confirm delete")</button> } else { <button class="btn small ghost" @onclick="() => confirmDelete = true">@UiText.Tr("Delete")</button> } }</div>
+            <p class="small muted">@current.Task of <b>@current.Target</b> on @current.Dataset · created by @current.CreatedBy @Clock.Format(current.CreatedAt, "dd MMM yyyy")</p>
+            @if (canEdit && curView is not null)
+            {
+                <h3 class="small">@UiText.Tr("New run")</h3>
+                <span class="small muted">@UiText.Tr("Feature columns")</span>
+                <ColumnChecks Available="@curView.Columns.Where(c => c.Name != current.Target && c.Kind is IqKind.Numeric or IqKind.Category or IqKind.Boolean).Select(c => c.Name).ToList()" Selected="features" />
+                <div class="inline-form">
+                    <label>@UiText.Tr("Test share")<select @bind="testShare"><option value="0.2">20%</option><option value="0.3">30%</option><option value="0.1">10%</option></select></label>
+                    <label>@UiText.Tr("Seed")<input type="number" @bind="seed" style="width:80px" /></label>
+                    <label>@UiText.Tr("Regularisation (λ)")<select @bind="lambda"><option value="0">none</option><option value="0.001">0.001</option><option value="0.01">0.01</option><option value="0.1">0.1</option><option value="1">1</option></select></label>
+                    <label>@UiText.Tr("Keep best k features")<input type="number" min="1" @bind="topK" placeholder="all" style="width:80px" /></label>
+                    <button class="btn" disabled="@(Busy || features.Count == 0)" @onclick="RunExperiment">@UiText.Tr("Train linear")</button>
+                </div>
+                <h3 class="small">@UiText.Tr("AutoML: compare algorithms")</h3>
+                <div class="automl-modes">
+                    @foreach (var (m, label) in new[] { (AutoMlModes.Quick, "Quick prototypes"), (AutoMlModes.Interpretable, "Interpretable models"), (AutoMlModes.HighPerformance, "High performance"), (AutoMlModes.Custom, "Custom") })
+                    {
+                        var mm = m;
+                        <label class="mode-card @(mode == mm ? "on" : "")"><input type="radio" name="automl-mode" checked="@(mode == mm)" @onchange="() => SetMode(mm)" />
+                            <b>@UiText.Tr(label)</b><small>@UiText.Tr(AutoMlModes.Describe(mm))</small></label>
+                    }
+                </div>
+                <div class="inline-form">
+                    @if (mode == AutoMlModes.Custom)
+                    {
+                        @foreach (var a in Algorithms.All)
+                        {
+                            var algo = a;
+                            <label class="check"><input type="checkbox" checked="@algos.Contains(algo)" @onchange="e => Toggle(algo, (bool)e.Value!)" /> @Algorithms.Label(algo)</label>
+                        }
+                        <div class="py-engine">
+                            <b class="small">@UiText.Tr("Python engine (scikit-learn)")</b>
+                            @if (py is null) { <span class="small muted">@UiText.Tr("Checking for Python…")</span> }
+                            else if (!py.Available) { <span class="small muted">@py.Message</span> }
+                            else
+                            {
+                                <span class="small ok-text">@py.Message</span>
+                                @foreach (var a in py.Usable)
+                                {
+                                    var algo = a;
+                                    <label class="check"><input type="checkbox" checked="@algos.Contains(algo)" @onchange="e => Toggle(algo, (bool)e.Value!)" /> @UiText.Tr(Algorithms.Label(algo))</label>
+                                }
+                                @if (py.Missing.Length > 0) { <span class="small muted">@UiText.Tr("XGBoost / LightGBM not installed. To add them:") <code>@py.Missing</code></span> }
+                                <span class="small muted">@UiText.Tr("Trained by Python with 3-fold cross-validation when tuning is on. The result is saved as Daxora ETL trees, so pipelines score it without Python.")</span>
+                            }
+                        </div>
+                        <label class="check"><input type="checkbox" @bind="tune" /> @UiText.Tr("Tune settings automatically")</label>
+                    }
+                    else { <span class="small muted">@string.Join(" · ", algos.Select(Algorithms.Label))@(tune ? " · " + UiText.Tr("settings tuned") : "")</span> }
+                    <button class="btn primary" disabled="@(Busy || job is { IsFinished: false } || features.Count == 0 || algos.Count == 0)" @onclick="RunAutoMl">@(job is { IsFinished: false } ? UiText.Tr("Training…") : UiText.Tr("Run AutoML"))</button>
+                </div>
+                @if (job is { IsFinished: false } j)
+                {
+                    <p class="small"><span class="spinner"></span> @(j.OnAgent ? (j.Status == TrainingJobStatus.Queued ? UiText.Tr("Waiting for a training agent.") : UiText.Tr("Training on agent") + " " + j.AgentName + ".") : UiText.Tr(j.Status == TrainingJobStatus.Queued ? "Waiting for the training queue." : "Training in the background.")) @UiText.Tr("You can leave this page; the results appear in the leaderboard when it finishes.")</p>
+                }
+                <p class="muted small">@UiText.Tr("Every algorithm trains on the same rows and is scored on the same held-out rows (test share and seed above), so the leaderboard is a fair comparison. Trees handle curves and interactions that a linear model misses; they take longer to train.")</p>
+            }
+        </section>
+    }
+</div>
+
+@if (current is not null && last is not null)
+{
+    var r = last.Value.Result;
+    <section class="panel">
+        <div class="panel-head"><h2>Run @last.Value.Run.Number: @r.ScoreName @r.Score.ToString("0.###")</h2>
+            <div class="actions" style="margin:0"><button class="btn small" disabled="@Busy" @onclick="ExplainRun">@UiText.Tr("Explain with AI")</button></div></div>
+        <p class="small muted">@r.TrainRows.ToString("N0") training rows, @r.TestRows.ToString("N0") test rows (held out, stratified by class for classification).</p>
+        @foreach (var n in last.Value.Run.Summary.Notes) { <div class="small warn-text">@n</div> }
+        <ExplanationBox Value="explanation" />
+        <div class="two-col">
+            <div>
+                @if (r.Regression is { } m)
+                {
+                    <dl class="status-list">
+                        <dt>@UiText.Tr("R² (test)")</dt><dd><b>@m.R2.ToString("0.000")</b> <span class="muted small">training @r.TrainRegression?.R2.ToString("0.000")</span></dd>
+                        <dt>MAE</dt><dd>@Stats.Fmt(m.Mae)</dd><dt>RMSE</dt><dd>@Stats.Fmt(m.Rmse)</dd>
+                        <dt>MAPE</dt><dd>@(double.IsNaN(m.Mape) ? "—" : m.Mape.ToString("0.#") + "%")</dd>
+                    </dl>
+                }
+                @if (r.Classification is { } c)
+                {
+                    <dl class="status-list">
+                        <dt>@UiText.Tr("Accuracy (test)")</dt><dd><b>@c.Accuracy.ToString("P1")</b> <span class="muted small">training @r.TrainAccuracy?.ToString("P1")</span></dd>
+                        @if (c.Auc is { } auc) { <dt>AUC</dt><dd><b>@auc.ToString("0.000")</b></dd> }
+                        <dt>@UiText.Tr("Macro F1")</dt><dd>@c.MacroF1.ToString("0.000")</dd>
+                    </dl>
+                    <table class="data compact"><thead><tr><th>@UiText.Tr("Class")</th><th class="right">@UiText.Tr("Support")</th><th class="right">@UiText.Tr("Precision")</th><th class="right">@UiText.Tr("Recall")</th><th class="right">F1</th></tr></thead>
+                        <tbody>@foreach (var pc in c.PerClass) { <tr><td>@pc.Class</td><td class="right">@pc.Support</td><td class="right">@pc.Precision.ToString("0.00")</td><td class="right">@pc.Recall.ToString("0.00")</td><td class="right">@pc.F1.ToString("0.00")</td></tr> }</tbody></table>
+                    <h3 class="small">Confusion matrix (rows = actual, columns = predicted)</h3>
+                    <table class="corr"><tr><th></th>@foreach (var l in c.Labels) { <th>@l</th> }</tr>
+                        @for (var i = 0; i < c.Labels.Count; i++) { var row = i; <tr><th>@c.Labels[row]</th>@for (var j = 0; j < c.Labels.Count; j++) { <td class="@(row == j ? "diag" : "")">@c.Confusion[row, j]</td> }</tr> }</table>
+                }
+            </div>
+            <div>
+                <h3 class="small">@UiText.Tr("Features")</h3>
+                <table class="data compact"><thead><tr><th>@UiText.Tr("Column")</th><th class="right">@UiText.Tr("Association")</th><th class="right">@UiText.Tr("Weight")</th><th>@UiText.Tr("Used")</th></tr></thead>
+                    <tbody>@foreach (var f in r.Ranking) { <tr><td>@f.Column</td><td class="right">@f.Association.ToString("0.000")</td><td class="right">@f.Weight.ToString("0.000")</td><td>@(f.Selected ? "✓" : "")</td></tr> }</tbody></table>
+                <p class="muted small">@UiText.Tr("Association: |correlation| for numbers, correlation ratio for categories, on training rows. Weight: largest absolute coefficient on the standardised scale.")</p>
+            </div>
+        </div>
+    </section>
+}
+
+@if (current is not null && board.Count > 0)
+{
+    var bestRun = board.MaxBy(r => double.IsNaN(r.Summary.Score) ? double.MinValue : r.Summary.Score)!;
+    <section class="panel">
+        <h2>@UiText.Tr("AutoML leaderboard")</h2>
+        <table class="data">
+            <thead><tr><th>@UiText.Tr("Rank")</th><th>@UiText.Tr("Algorithm")</th><th class="right">@board[0].Summary.ScoreName (test)</th><th class="right">@(current.Task == ModelTask.Regression ? "MAE" : "Accuracy")</th><th class="right">@UiText.Tr("Train time")</th><th>@UiText.Tr("Settings")</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var (rr, i) in board.OrderByDescending(r => double.IsNaN(r.Summary.Score) ? double.MinValue : r.Summary.Score).Select((r, i) => (r, i)))
+                {
+                    var run = rr;
+                    <tr class="@(run.Id == viewRun?.Id ? "sel" : "")">
+                        <td>@(i + 1) @if (run.Id == bestRun.Id) { <span class="chip">best</span> }</td>
+                        <td><b>@Algorithms.Label(run.Algorithm)</b> <span class="muted small">run @run.Number</span></td>
+                        <td class="right"><b>@run.Summary.Score.ToString("0.###")</b></td>
+                        <td class="right">@(current.Task == ModelTask.Regression ? Stats.Fmt(run.Summary.Mae) : run.Summary.Accuracy?.ToString("P1"))</td>
+                        <td class="right">@run.Seconds.ToString("0.0") s</td>
+                        <td class="small">@run.Settings</td>
+                        <td class="right"><button class="btn small ghost" @onclick="() => viewRun = run">@UiText.Tr("Details")</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+
+@if (current is not null && viewRun is not null)
+{
+    var v = viewRun;
+    <section class="panel">
+        <div class="panel-head"><h2>Run @v.Number · @Algorithms.Label(v.Algorithm): @v.Summary.ScoreName @v.Summary.Score.ToString("0.###")</h2>
+            <div class="actions" style="margin:0">
+                @if (canEdit) { <input class="small" style="width:160px" placeholder="@UiText.Tr("model name")" @bind="regName[v.Id]" /> <button class="btn small primary" disabled="@Busy" @onclick="() => Register(v)">@UiText.Tr("Register model")</button> }
+                <button class="btn small ghost" @onclick="() => viewRun = null">@UiText.Tr("Close")</button>
+            </div></div>
+        <p class="small muted">@v.Summary.TrainRows.ToString("N0") training rows, @v.Summary.TestRows.ToString("N0") test rows · @v.Settings · trained in @v.Seconds.ToString("0.0") s by @v.By</p>
+        <dl class="status-list">
+            @if (v.Summary.R2 is { } r2) { <dt>R²</dt><dd><b>@r2.ToString("0.000")</b></dd><dt>MAE</dt><dd>@Stats.Fmt(v.Summary.Mae ?? double.NaN)</dd><dt>RMSE</dt><dd>@Stats.Fmt(v.Summary.Rmse ?? double.NaN)</dd> }
+            @if (v.Summary.Accuracy is { } acc) { <dt>@UiText.Tr("Accuracy")</dt><dd><b>@acc.ToString("P1")</b></dd> }
+            @if (v.Summary.Auc is { } auc) { <dt>AUC</dt><dd>@auc.ToString("0.000")</dd> }
+            @if (v.Summary.MacroF1 is { } f1) { <dt>@UiText.Tr("Macro F1")</dt><dd>@f1.ToString("0.000")</dd> }
+        </dl>
+        @foreach (var n in v.Summary.Notes) { <div class="small warn-text">@n</div> }
+        @if (v.Importance.Count > 0) { <ModelInsights Importance="v.Importance" Shap="v.Shap" Of="@(v.Scoring is { } vs ? AutoMl.Of(vs) : current.Target)" Dependence="v.Dependence" ScoreName="@(current.Task == ModelTask.Regression ? "R²" : current.Task == ModelTask.BinaryClassification ? "AUC" : "accuracy")" /> }
+        else { <p class="muted small">Runs trained with "Train linear" show their weights above; run AutoML to get importance and dependence charts.</p> }
+    </section>
+}
+
+@if (current is { Runs.Count: > 0 })
+{
+    var bestId = current.Runs.MaxBy(r => r.Summary.Score)!.Id;
+    <section class="panel">
+        <h2>@UiText.Tr("Compare runs")</h2>
+        <table class="data">
+            <thead><tr><th title="@UiText.Tr("Pick two runs to compare them side by side")">⇄</th><th>#</th><th>@UiText.Tr("When")</th><th>@UiText.Tr("Algorithm")</th><th>@UiText.Tr("Data")</th><th>@UiText.Tr("Features")</th><th>@UiText.Tr("Settings")</th><th class="right">@current.Runs[0].Summary.ScoreName</th><th class="right">@(current.Task == ModelTask.Regression ? "MAE" : "Accuracy")</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var run in current.Runs.OrderByDescending(r => r.Number))
+                {
+                    var rr = run;
+                    <tr class="@(rr.Id == bestId ? "sel" : "")">
+                        <td><input type="checkbox" aria-label="@UiText.F("Compare run {0}", rr.Number)" checked="@pick.Contains(rr.Id)" @onchange="e => Pick(rr.Id, (bool)(e.Value ?? false))" /></td>
+                        <td>@rr.Number @if (rr.Id == bestId) { <span class="chip">best</span> }</td>
+                        <td class="small nowrap">@Clock.Format(rr.At, "dd MMM HH:mm")<div class="muted">@rr.By</div></td>
+                        <td class="small"><a href="" @onclick="() => viewRun = rr" @onclick:preventDefault>@Algorithms.Label(rr.Algorithm)</a></td>
+                        <td class="small mono" title="@(rr.DatasetFingerprint.Length > 0 ? UiText.F("{0:N0} rows read from the source", rr.DatasetSourceRows) : UiText.Tr("not recorded (trained before 1.63)"))">@(rr.DatasetFingerprint.Length > 0 ? rr.DatasetFingerprint[..8] : "—")</td>
+                        <td class="small">@string.Join(", ", rr.Model.Features.Select(f => f.Column))@(rr.TopK is { } k ? $" (top {k} of {rr.Features.Count})" : "")</td>
+                        <td class="small">test @rr.TestShare.ToString("P0") · seed @rr.Seed · @(rr.Algorithm == Algorithms.Linear ? $"λ {rr.Lambda}" : rr.Settings)</td>
+                        <td class="right"><b>@rr.Summary.Score.ToString("0.###")</b></td>
+                        <td class="right">@(current.Task == ModelTask.Regression ? Stats.Fmt(rr.Summary.Mae) : rr.Summary.Accuracy?.ToString("P1"))</td>
+                        <td class="right nowrap">@if (canEdit) { <input class="small" style="width:150px" placeholder="@UiText.Tr("model name")" @bind="regName[rr.Id]" /> <button class="btn small" disabled="@Busy" @onclick="() => Register(rr)">@UiText.Tr("Register")</button> }</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (pick.Count == 2 && current.Runs.Where(r => pick.Contains(r.Id)).OrderBy(r => r.Number).ToList() is [var ra, var rb])
+        {
+            <h3 id="run-compare">@UiText.F("Run {0} and run {1} side by side", ra.Number, rb.Number)</h3>
+            @if (ra.DatasetFingerprint.Length > 0 && rb.DatasetFingerprint.Length > 0)
+            {
+                <p class="small @(ra.DatasetFingerprint == rb.DatasetFingerprint ? "ok-text" : "warn-text")">@(ra.DatasetFingerprint == rb.DatasetFingerprint
+                    ? UiText.Tr("Both runs trained on identical data, so the metrics compare like for like.")
+                    : UiText.Tr("The data changed between these runs; part of any difference in the metrics comes from the data."))</p>
+            }
+            <table class="data compact">
+                <thead><tr><th></th><th>@UiText.F("Run {0}", ra.Number)</th><th>@UiText.F("Run {0}", rb.Number)</th></tr></thead>
+                <tbody>@foreach (var d in TrainingRuns.Compare(ra, rb)) { <tr class="@(d.Differs ? "diff" : "")"><td>@UiText.Tr(d.Aspect)</td><td class="small">@d.A</td><td class="small">@d.B</td></tr> }</tbody>
+            </table>
+        }
+    </section>
+}
+
+@code {
+    HashSet<Guid> pick = [];
+    void Pick(Guid id, bool on) { if (on) { if (pick.Count == 2) pick.Remove(pick.First()); pick.Add(id); } else pick.Remove(id); }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    bool canEdit, creating, confirmDelete;
+    List<Experiment> experiments = [];
+    Experiment? current;
+    ExploreView? newView, curView;
+    Guid newConn; string newPath = "", newName = "", newTarget = "", newDesc = "";
+    List<string> features = [];
+    double testShare = 0.2, lambda = 0.001; int seed = 42; int? topK;
+    (ExperimentRun Run, TrainResult Result)? last;
+    Explanation? explanation;
+    Dictionary<Guid, string> regName = [];
+    HashSet<string> algos = [.. AutoMlModes.For(AutoMlModes.Quick).Algorithms];
+    string mode = AutoMlModes.Quick;
+    bool tune;
+    void SetMode(string m)
+    {
+        mode = m;
+        if (m == AutoMlModes.Custom) { _ = CheckPython(); return; }
+        var (a, t) = AutoMlModes.For(m);
+        algos = [.. a]; tune = t;
+    }
+    List<ExperimentRun> board = [];
+    ExperimentRun? viewRun;
+
+    PythonStatus? py;
+    async Task CheckPython()
+    {
+        if (py is not null) return;
+        try { py = await Iq.PythonStatusAsync(); } catch (Exception ex) { py = new(false, ex.Message); }
+        await InvokeAsync(StateHasChanged);
+    }
+    void Toggle(string a, bool on) { if (on) algos.Add(a); else algos.Remove(a); }
+
+    TrainingJob? job;
+    Timer? poll;
+
+    /// <summary>AutoML runs in the background training queue; this page checks on it every 2 seconds.</summary>
+    async Task RunAutoMl()
+    {
+        if (await Run(async () => { explanation = null; last = null; job = await Ops.QueueAutoMlAsync(current!.Id, new AutoMlSpec(features, Algorithms.All.Concat(Algorithms.Python).Where(algos.Contains).ToList(), testShare, seed, tune)); }))
+            Watch();
+    }
+
+    void Watch()
+    {
+        poll?.Dispose();
+        poll = new Timer(async _ => await InvokeAsync(async () =>
+        {
+            if (job is null) return;
+            try { job = await Ops.JobAsync(job.Id); } catch (AppException) { return; }
+            if (job is null || !job.IsFinished) { StateHasChanged(); return; }
+            poll?.Dispose(); poll = null;
+            await JobFinished(job);
+            StateHasChanged();
+        }), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
+    }
+
+    async Task JobFinished(TrainingJob j)
+    {
+        if (j.Status == TrainingJobStatus.Failed) { Fail(j.Outcome); return; }
+        await Load();
+        if (experiments.FirstOrDefault(x => x.Id == j.ExperimentId) is not { } e) return;
+        if (current?.Id == e.Id) current = e;
+        foreach (var r in e.Runs) regName.TryAdd(r.Id, e.Name);
+        board = e.Runs.Where(r => j.RunIds.Contains(r.Id)).ToList();
+        viewRun = board.MaxBy(r => double.IsNaN(r.Summary.Score) ? double.MinValue : r.Summary.Score);
+        Ok(j.Outcome);
+    }
+
+    public void Dispose() { poll?.Dispose(); CopilotCtx.Release(this); }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Load();
+        TellCopilot();
+    }
+
+    async Task Load() => await Run(async () => experiments = (await Iq.ExperimentsAsync()).ToList());
+
+    async Task NewPicked((Guid Connection, string Path) d)
+    {
+        newConn = d.Connection; newPath = d.Path;
+        newTarget = "";   // the target belongs to the previous table; a stale one gave "'X' is not a column of …"
+        await Run(async () => newView = await Iq.ExploreAsync(newConn, newPath));
+        TellCopilot();
+    }
+
+    /// <summary>The copilot panel knows which table is chosen here, so "train a model to predict X" acts on it instead of giving generic help.</summary>
+    void TellCopilot()
+    {
+        var view = creating ? newView : curView;
+        var (conn, path) = creating ? (newConn, newPath) : (current?.Dataset.ConnectionId ?? Guid.Empty, current?.Dataset.ObjectPath ?? "");
+        if (view is null || path.Length == 0) { CopilotCtx.SetPage(this, new DataEngineering.Application.Platform.CopilotPage("/experiments"), CopilotAction); return; }
+        var cols = view.Columns.Where(c => c.Kind is not IqKind.Date).OrderBy(c => c.Kind == IqKind.Text ? 1 : 0).Select(c => c.Name).ToList();   // likely targets first
+        CopilotCtx.SetPage(this, new DataEngineering.Application.Platform.CopilotPage("/experiments", Columns: cols, DatasetConnection: conn, DatasetPath: path, ItemName: creating ? null : current?.Name), CopilotAction);
+    }
+
+    /// <summary>"target:&lt;column&gt;" creates the experiment on the chosen table; "automl" trains the open experiment.</summary>
+    async Task<string> CopilotAction(string action)
+    {
+        if (action.StartsWith("target:", StringComparison.OrdinalIgnoreCase))
+        {
+            var col = action["target:".Length..].Trim();
+            if (!creating || newView is null) return UiText.Tr("Choose the dataset first (press + New experiment and pick the table).");
+            var match = newView.Columns.FirstOrDefault(c => string.Equals(c.Name, col, StringComparison.OrdinalIgnoreCase));
+            if (match is null) return UiText.F("'{0}' is not a column of {1}.", col, newPath);
+            newTarget = match.Name;
+            if (newName.Trim().Length == 0) newName = UiText.F("Predict {0}", match.Name);
+            await Create();
+            await InvokeAsync(StateHasChanged);
+            return current is not null && current.Target == match.Name
+                ? UiText.F("Created '{0}' ({1} of {2} on {3}). Tick the features you want and press Train, or say \"train a model\".", current.Name, current.Task, current.Target, newPath)
+                : MessageIsError ? Message ?? "" : UiText.Tr("The experiment was not created.");
+        }
+        if (action.Equals("automl", StringComparison.OrdinalIgnoreCase))
+        {
+            if (current is null) return UiText.Tr("Open an experiment first.");
+            if (features.Count == 0) return UiText.Tr("Tick at least one feature column on the page first.");
+            await RunAutoMl();
+            await InvokeAsync(StateHasChanged);
+            return job is not null ? UiText.F("Training '{0}' started; the page shows the leaderboard when it finishes.", current.Name) : (MessageIsError ? Message ?? "" : UiText.Tr("Training did not start."));
+        }
+        return UiText.Tr("I don't know that action.");
+    }
+
+    async Task Create()
+    {
+        Experiment? e = null;
+        if (await Run(async () => e = await Iq.CreateExperimentAsync(newName, newConn, newPath, newTarget, newDesc)))
+        {
+            creating = false; newView = null; newName = newTarget = newDesc = "";
+            await Load(); await Open(experiments.First(x => x.Id == e!.Id));
+            return;
+        }
+    }
+
+    async Task Open(Experiment e)
+    {
+        current = e; last = null; explanation = null; confirmDelete = false; viewRun = null;
+        var lastBatch = e.Runs.Where(r => r.Batch is not null).MaxBy(r => r.Number)?.Batch;
+        board = lastBatch is null ? [] : e.Runs.Where(r => r.Batch == lastBatch).ToList();
+        foreach (var r in e.Runs) regName.TryAdd(r.Id, e.Name);
+        await Run(async () => curView = await Iq.ExploreAsync(e.Dataset.ConnectionId, e.Dataset.ObjectPath));
+        var latest = e.Runs.MaxBy(r => r.Number);
+        // An AutoML job still running for this experiment (started earlier, perhaps on another visit) keeps being followed here.
+        job = (await Ops.JobsAsync(experimentId: e.Id)).FirstOrDefault(x => x.Kind == TrainingJobKind.AutoMl && !x.IsFinished);
+        if (job is not null) Watch(); else { poll?.Dispose(); poll = null; }
+        features = latest?.Features.ToList() ?? curView?.Columns.Where(c => c.Name != e.Target && c.Kind is IqKind.Numeric or IqKind.Category or IqKind.Boolean).Select(c => c.Name).Take(8).ToList() ?? [];
+        TellCopilot();
+    }
+
+    async Task RunExperiment()
+    {
+        viewRun = null;
+        if (await Run(async () => { explanation = null; last = await Iq.RunExperimentAsync(current!.Id, new TrainSpec(current.Target, features, testShare, seed, lambda, topK)); }))
+        {
+            var id = current!.Id; await Load(); current = experiments.First(x => x.Id == id);
+            foreach (var r in current.Runs) regName.TryAdd(r.Id, current.Name);
+        }
+    }
+
+    async Task Register(ExperimentRun r)
+    {
+        RegisteredModel? m = null;
+        if (await Run(async () => m = await Iq.RegisterAsync(current!.Id, r.Id, regName.GetValueOrDefault(r.Id) ?? current.Name)))
+            Ok($"Registered {m!.Name} v{m.Version} in Staging. Promote it on Predictions › Model registry.");
+    }
+
+    async Task Delete()
+    {
+        if (await Run(() => Iq.DeleteExperimentAsync(current!.Id), "Experiment deleted.")) { current = null; last = null; var m = Message; await Load(); Ok(m!); }
+    }
+
+    async Task ExplainRun() => await Run(async () =>
+    {
+        var (run, r) = last!.Value;
+        explanation = await Iq.ExplainAsync($"Model predicting {current!.Target}", new
+        {
+            task = r.Model.Task.ToString(), trainRows = r.TrainRows, testRows = r.TestRows,
+            r2 = r.Regression is { } g ? Math.Round(g.R2, 3) : (double?)null, mae = r.Regression is { } g2 ? Math.Round(g2.Mae, 3) : (double?)null,
+            accuracyPct = r.Classification is { } c ? Math.Round(100 * c.Accuracy, 1) : (double?)null, auc = r.Classification?.Auc is { } a ? Math.Round(a, 3) : (double?)null,
+            features = r.Ranking.Where(f => f.Selected).Select(f => new { f.Column, association = Math.Round(f.Association, 3), weight = Math.Round(f.Weight, 3) }),
+            notes = run.Summary.Notes,
+        });
+    });
+}

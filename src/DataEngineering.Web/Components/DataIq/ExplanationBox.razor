@@ -1,0 +1,13 @@
+@if (Value is not null)
+{
+    <div class="explain">
+        <div class="small muted"><b>AI explanation</b> of the numbers above. The LLM saw only these computed results, never the rows.</div>
+        <p>@Value.Text</p>
+        @if (Value.UnverifiedNumbers.Count > 0)
+        {
+            <div class="small warn-text">Not computed here, treat with caution: @string.Join(", ", Value.UnverifiedNumbers)</div>
+        }
+        else { <div class="small ok-text">Every number in the explanation matches a computed result.</div> }
+    </div>
+}
+@code { [Parameter] public Explanation? Value { get; set; } }

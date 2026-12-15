@@ -1,0 +1,199 @@
+@page "/dashboards/{Id:guid}"
+@inherits AppPage
+@implements IDisposable
+@using DataEngineering.Application.Governance
+@inject ChartService Charts
+@inject NavigationManager Nav
+@inject DisplayClock Clock
+
+<PageTitle>@(dash?.Name ?? "Dashboard") · Daxora ETL</PageTitle>
+@if (dash is null && !Ready) { <Loading /> }
+@if (dash is not null)
+{
+    <PageHeader Title="@dash.Name" Subtitle="@(dash.Description.Length > 0 ? dash.Description : $"Updated {Clock.Format(loadedAt)}{(dash.RefreshMinutes > 0 ? $" · refreshes every {dash.RefreshMinutes} min" : "")} · click a bar or slice to filter the dashboard")">
+        <button class="btn" disabled="@Busy" @onclick="RefreshAll">↻ @UiText.Tr("Refresh")</button>
+        <button class="btn @(mailOpen ? "primary" : "")" @onclick="() => mailOpen = !mailOpen"><Icon Name="mail" Size="15" /> @UiText.Tr("E-mail")@(dash.Subscriptions.Count > 0 ? $" ({dash.Subscriptions.Count})" : "")</button>
+        @if (canEdit) { <button class="btn @(edit ? "primary" : "")" @onclick="ToggleEdit">@UiText.Tr(edit ? "Done" : "Edit")</button> }
+    </PageHeader>
+    <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+    @if (mailOpen) { <DashboardMailPanel Dashboard="dash" CanEdit="canEdit" OnClose="() => mailOpen = false" OnChanged="ReloadDash" /> }
+
+    @if (edit)
+    {
+        <section class="panel dash-edit">
+            <div class="form-grid three">
+                <label>@UiText.Tr("Name")<input @bind="dash.Name" @bind:after="Save" /></label>
+                <label>@UiText.Tr("Description")<input @bind="dash.Description" @bind:after="Save" /></label>
+                <label>@UiText.Tr("Auto refresh (minutes, 0 = off)")<input type="number" min="0" max="1440" @bind="dash.RefreshMinutes" @bind:after="Save" /></label>
+            </div>
+            <div class="inline-form">
+                <span class="small">@UiText.Tr("Add chart")</span>
+                <select aria-label="@UiText.Tr("Add")" @bind="addId"><option value="@Guid.Empty">@UiText.Tr("Choose a chart")</option>@foreach (var c in all) { <option value="@c.Id">@c.Name (@c.Type)</option> }</select>
+                <button class="btn small primary" disabled="@(addId == Guid.Empty)" @onclick="AddTile">@UiText.Tr("Add")</button>
+                <a class="btn small ghost" href="/charts/edit">+ Create a new chart</a>
+                <span class="push"></span>
+                <button class="btn small ghost danger" @onclick="DeleteDash">@UiText.Tr("Delete dashboard")</button>
+            </div>
+            <div class="dash-filters-edit">
+                <span class="small"><b>@UiText.Tr("Dashboard filters")</b> <span class="muted">@UiText.Tr("(pick up to 6 columns; a filter box for each appears above the charts and applies to every chart that has that column)")</span></span>
+                @if (FilterOptions.Count == 0) { <p class="small muted">@UiText.Tr("Add a chart first: its columns are offered here.")</p> }
+                <div class="chips">
+                    @foreach (var col in FilterOptions)
+                    {
+                        var cc = col;
+                        var on = dash.FilterColumns.Contains(cc, StringComparer.OrdinalIgnoreCase);
+                        <button class="chip-btn @(on ? "on" : "")" disabled="@(!on && dash.FilterColumns.Count >= 6)" @onclick="() => ToggleFilter(cc)">@cc</button>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (dash.FilterColumns.Count > 0 || filterValues.Count > 0)
+    {
+        <div class="dash-filters">
+            @foreach (var col in dash.FilterColumns)
+            {
+                var cc = col;
+                <label><span class="small">@cc</span>
+                    <input list="@($"df-{cc}")" value="@(filterValues.GetValueOrDefault(cc) ?? "")" placeholder="All" @onchange="@(e => SetFilter(cc, e.Value?.ToString()))" />
+                    <datalist id="@($"df-{cc}")">@foreach (var v in filterOptions.GetValueOrDefault(cc) ?? []) { <option value="@v" /> }</datalist>
+                </label>
+            }
+            @foreach (var kv in filterValues.Where(kv => !dash.FilterColumns.Contains(kv.Key, StringComparer.OrdinalIgnoreCase)).ToList())
+            {
+                var k = kv.Key;
+                <span class="drill-chip" title="Set by clicking a chart">@k = <b>@kv.Value</b><button title="Remove" @onclick="@(() => SetFilter(k, null))">✕</button></span>
+            }
+            @if (filterValues.Count > 0) { <button class="btn small ghost" @onclick="ClearFilters">@UiText.Tr("Clear filters")</button> }
+        </div>
+    }
+
+    @if (dash.Tiles.Count == 0)
+    {
+        <EmptyState Icon="bars" Title="This dashboard is empty" Text="@(canEdit ? "Click Edit, then add charts." : "Ask an editor to add charts.")" />
+    }
+    <div class="dash-grid">
+        @for (var i = 0; i < dash.Tiles.Count; i++)
+        {
+            var ix = i;
+            var t = dash.Tiles[ix];
+            var c = all.FirstOrDefault(x => x.Id == t.ChartId);
+            <section class="panel dash-tile" style="grid-column:span @t.Width">
+                <div class="dt-head">
+                    <b>@(c?.Name ?? UiText.Tr("Chart removed"))</b>
+                    @if (edit)
+                    {
+                        <span class="dt-tools">
+                            <button class="btn small ghost" title="Move left" disabled="@(ix == 0)" @onclick="() => Move(ix, -1)">←</button>
+                            <button class="btn small ghost" title="Move right" disabled="@(ix == dash.Tiles.Count - 1)" @onclick="() => Move(ix, 1)">→</button>
+                            <button class="btn small ghost" title="Narrower" @onclick="() => Resize(t, -3, 0)">－</button>
+                            <button class="btn small ghost" title="Wider" @onclick="() => Resize(t, 3, 0)">＋</button>
+                            <button class="btn small ghost" title="Shorter" @onclick="() => Resize(t, 0, -80)">▲</button>
+                            <button class="btn small ghost" title="Taller" @onclick="() => Resize(t, 0, 80)">▼</button>
+                            <button class="btn small ghost" title="Remove" @onclick="() => Remove(ix)">✕</button>
+                        </span>
+                    }
+                    else if (c is not null && canEdit) { <a class="small muted" href="/charts/edit?id=@c.Id">@UiText.Tr("edit")</a> }
+                </div>
+                @if (c is not null) { <ChartView Chart="c" Filters="Filters" Height="@(t.Height - 48)" Refresh="refresh" ShowNote="false" OnDrill="Drill" /> }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "edit")] public string? EditQ { get; set; }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    Dashboard? dash;
+    List<ChartDefinition> all = [];
+    /// <summary>Columns the dashboard's charts group or filter by: the natural filters for this dashboard.</summary>
+    List<string> FilterOptions => dash is null ? [] : dash.Tiles.Select(t => all.FirstOrDefault(c => c.Id == t.ChartId)).OfType<ChartDefinition>()
+        .SelectMany(c => new[] { c.X, c.Series }.Concat(c.Filters.Select(f => f.Column)))
+        .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).Concat(dash.FilterColumns)
+        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+    async Task ToggleFilter(string col)
+    {
+        if (dash!.FilterColumns.RemoveAll(x => string.Equals(x, col, StringComparison.OrdinalIgnoreCase)) == 0 && dash.FilterColumns.Count < 6) dash.FilterColumns.Add(col);
+        await Save();
+    }
+    bool canEdit, edit, mailOpen;
+    Guid addId;
+    int refresh;
+    DateTimeOffset loadedAt = DateTimeOffset.UtcNow;
+    readonly Dictionary<string, string> filterValues = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, List<string>> filterOptions = new(StringComparer.OrdinalIgnoreCase);
+    List<ChartFilter> Filters = [];
+    System.Threading.Timer? timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        edit = canEdit && EditQ == "1";
+        await Run(async () =>
+        {
+            dash = await Charts.DashboardAsync(Id) ?? throw new NotFoundException("The dashboard no longer exists.");
+            all = (await Charts.OpenableAsync()).ToList();
+            canEdit = canEdit && await Charts.CanEditAsync(dash.ProjectId);
+            edit = canEdit && EditQ == "1";
+            await LoadFilterOptions();
+        });
+        if (dash is { RefreshMinutes: > 0 } d)
+            timer = new System.Threading.Timer(async _ => { await InvokeAsync(() => { refresh++; loadedAt = DateTimeOffset.UtcNow; StateHasChanged(); }); }, null, TimeSpan.FromMinutes(d.RefreshMinutes), TimeSpan.FromMinutes(d.RefreshMinutes));
+    }
+
+    public void Dispose() => timer?.Dispose();
+
+    async Task LoadFilterOptions()
+    {
+        filterOptions.Clear();
+        foreach (var col in dash!.FilterColumns)
+            foreach (var c in all.Where(c => dash.Tiles.Any(t => t.ChartId == c.Id)).DistinctBy(c => (c.ConnectionId, c.ObjectPath)))
+            {
+                try
+                {
+                    var (_, _, cols) = await Charts.DataAsync(c.ConnectionId, c.ObjectPath);
+                    if (cols.FirstOrDefault(x => x.Name.Equals(col, StringComparison.OrdinalIgnoreCase)) is { } found) { filterOptions[col] = found.TopValues.ToList(); break; }
+                }
+                catch (AppException) { }
+            }
+    }
+
+    void SetFilter(string col, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) filterValues.Remove(col); else filterValues[col] = value.Trim();
+        Filters = filterValues.Select(kv => new ChartFilter { Column = kv.Key, Op = FilterOp.Equals, Value = kv.Value }).ToList();
+    }
+
+    void Drill((string Column, string Value) d)
+    {
+        if (filterValues.TryGetValue(d.Column, out var cur) && cur.Equals(d.Value, StringComparison.OrdinalIgnoreCase)) SetFilter(d.Column, null);   // second click toggles off
+        else SetFilter(d.Column, d.Value);
+    }
+
+    void ClearFilters() { filterValues.Clear(); Filters = []; }
+
+    void RefreshAll() { refresh++; loadedAt = DateTimeOffset.UtcNow; }
+
+    async Task ReloadDash() { if (await Charts.DashboardAsync(Id) is { } d) dash!.Subscriptions = d.Subscriptions; }
+
+    async Task ToggleEdit() { edit = !edit; if (!edit) await Save(); }
+
+    async Task Save() { if (dash is not null) await Run(async () => { dash = await Charts.SaveDashboardAsync(dash); await LoadFilterOptions(); }); }
+
+    async Task AddTile()
+    {
+        var c = all.First(x => x.Id == addId);
+        dash!.Tiles.Add(new DashboardTile { ChartId = c.Id, Width = c.Type == ChartType.Kpi ? 3 : 6, Height = c.Type == ChartType.Kpi ? 160 : 340 });
+        addId = Guid.Empty;
+        await Save();
+    }
+
+    async Task Move(int i, int d) { (dash!.Tiles[i], dash.Tiles[i + d]) = (dash.Tiles[i + d], dash.Tiles[i]); await Save(); }
+    async Task Resize(DashboardTile t, int w, int h) { t.Width = Math.Clamp(t.Width + w, 3, 12); t.Height = Math.Clamp(t.Height + h, 160, 720); await Save(); }
+    async Task Remove(int i) { dash!.Tiles.RemoveAt(i); await Save(); }
+    async Task DeleteDash() { if (await Run(() => Charts.DeleteDashboardAsync(dash!.Id))) Nav.NavigateTo("/dashboards"); }
+}

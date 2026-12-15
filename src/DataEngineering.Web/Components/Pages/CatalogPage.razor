@@ -1,0 +1,124 @@
+@page "/catalog"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@inject SettingsAppService ClsSettings
+@inject CatalogAppService CatalogSvc
+@inject ConnectionAppService Connections
+@inject DisplayClock Clock
+
+<PageTitle>@UiText.Tr("Data Catalog · Daxora ETL")</PageTitle>
+<PageHeader Title="Data Catalog" Subtitle="Find any table or file, what it means, who owns it and how fresh it is.">
+    <Help>@UiText.Tr("Every table, view, sheet and file the platform knows: description, owner, tags, classification, sensitive columns, freshness, quality and the pipelines that use it.") <b>@UiText.Tr("Scan a connection")</b> @UiText.Tr("to register all its objects; open an item to describe it (or let AI draft the description for your approval).")</Help>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (canManage)
+{
+    <section class="panel">
+        <div class="inline-form">
+            <span class="small">@UiText.Tr("Register every object of a connection")</span>
+            <select aria-label="@UiText.Tr("Connection to scan")" @bind="scanId">
+                <option value="@Guid.Empty">@UiText.Tr("Choose a source connection")</option>
+                @foreach (var c in sources) { <option value="@c.Id">@c.Name (@c.ConnectorName)</option> }
+            </select>
+            <button class="btn" disabled="@(Busy || scanId == Guid.Empty)" @onclick="Scan">@UiText.Tr("Scan")</button>
+            <span class="muted small">@UiText.Tr("Objects also appear here when they are profiled or used by a pipeline.")</span>
+        </div>
+    </section>
+}
+
+<section class="panel">
+    <div class="toolbar">
+        <input type="search" placeholder="@UiText.Tr("Search names, descriptions, tags, owners and column names")" @bind="query" @bind:event="oninput" style="flex:1;min-width:260px" />
+        <select aria-label="@UiText.Tr("Connection")" @bind="connFilter"><option value="">@UiText.Tr("All connections")</option>@foreach (var c in items.Select(i => i.ConnectionName).Distinct().Order()) { <option>@c</option> }</select>
+        <select aria-label="@UiText.Tr("Classification")" @bind="classFilter"><option value="">@UiText.Tr("Any classification")</option>@foreach (var k in Enum.GetValues<DataClassification>()) { <option value="@k">@ClassificationLabels.Label(k, clsScheme)</option> }</select>
+        <label class="check"><input type="checkbox" @bind="sensitiveOnly" /> @UiText.Tr("Has sensitive columns")</label>
+        <label class="check"><input type="checkbox" @bind="certifiedOnly" /> @UiText.Tr("Certified")</label>
+    </div>
+    @if (Tags.Count > 0)
+    {
+        <div class="tag-row">@foreach (var t in Tags) { <button class="tag @(tagFilter == t ? "on" : "")" @onclick="() => tagFilter = tagFilter == t ? null : t">#@t</button> }</div>
+    }
+    <p class="muted small">@Filtered.Count() of @items.Count objects</p>
+    @if (items.Count == 0 && !Ready) { <Loading /> }
+    @if (items.Count == 0 && Ready)
+    {
+        <EmptyState Icon="book" Title="Nothing catalogued yet" Text="Scan a connection to register all its tables and files, or profile an object." />
+    }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>@UiText.Tr("Object")</th><th>@UiText.Tr("Classification")</th><th>@UiText.Tr("Tags")</th><th class="right">@UiText.Tr("Columns")</th><th>@UiText.Tr("Used by")</th><th>@UiText.Tr("Freshness")</th><th>@UiText.Tr("Quality")</th><th>@UiText.Tr("Profiled")</th></tr></thead>
+            <tbody>
+                @foreach (var i in Filtered)
+                {
+                    <tr>
+                        <td><div class="with-badge"><ConnectorBadge Key="@i.ConnectorKey" /><div><a href="@($"/catalog/item?c={i.ConnectionId}&o={Uri.EscapeDataString(i.ObjectPath)}")"><b>@i.Name</b></a>
+                            @if (i.Entry?.Certified == true) { <span class="cert" title="Certified by @i.Entry.CertifiedBy">✓ Certified</span> }
+                            <div class="muted small">@i.ConnectionName · @i.ObjectPath</div>
+                            @if (i.Entry?.Description is { Length: > 0 } d) { <div class="small">@Clip(d, 140)</div> }</div></div></td>
+                        <td>@if (i.Entry is { Classification: not DataClassification.Unclassified } en) { <span class="cls cls-@en.Classification.ToString().ToLowerInvariant()">@ClassificationLabels.Label(en.Classification, clsScheme)</span> } else { <span class="muted small">—</span> }</td>
+                        <td>@foreach (var t in i.Entry?.Tags ?? []) { <span class="chip">#@t</span> }</td>
+                        <td class="right">@i.Columns.Count @if (i.SensitiveColumns > 0) { <div class="small warn-text" title="@UiText.Tr("Columns marked or detected as personal data")">@i.SensitiveColumns sensitive</div> }</td>
+                        <td class="small">@foreach (var g in i.UsedBy.GroupBy(u => u.Usage)) { <div>@g.Key: @string.Join(", ", g.Select(u => u.Pipeline.Name).Distinct())</div> }</td>
+                        <td class="small nowrap">@(i.Health.LastLoadedAt is null ? "—" : i.Freshness)</td>
+                        <td class="small nowrap">@if (i.Health.QualityScore is { } q) { <span class="qscore @(q >= 95 ? "good" : q >= 80 ? "warn" : "bad")">@q.ToString("0.#")%</span> } else { <span>—</span> }</td>
+                        <td class="small nowrap">@(i.Profile is null ? "—" : Clock.Format(i.Profile.ProfiledAt, "dd MMM yyyy"))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    string clsScheme = "Standard";
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!first) return;
+        var sc = (await ClsSettings.BrandingAsync()).ClassificationScheme;
+        if (sc != clsScheme) { clsScheme = sc; StateHasChanged(); }
+    }
+
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<CatalogItem> items = [];
+    List<ConnectionView> sources = [];
+    string query = "", connFilter = "", classFilter = "";
+    string? tagFilter;
+    bool sensitiveOnly, certifiedOnly, canManage;
+    Guid scanId;
+
+    List<string> Tags => items.SelectMany(i => i.Entry?.Tags ?? []).Distinct().Order().ToList();
+
+    IEnumerable<CatalogItem> Filtered => CatalogAppService.Search(items, query).Where(i =>
+        (connFilter == "" || i.ConnectionName == connFilter)
+        && (classFilter == "" || (i.Entry?.Classification ?? DataClassification.Unclassified).ToString() == classFilter)
+        && (!sensitiveOnly || i.SensitiveColumns > 0)
+        && (!certifiedOnly || i.Entry?.Certified == true)
+        && (tagFilter is null || (i.Entry?.Tags.Contains(tagFilter) ?? false)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canManage = RolePermissions.Has(r, Permission.ManageCatalog);
+        await Load();
+    }
+
+    async Task Load() => await Run(async () =>
+    {
+        items = (await CatalogSvc.ListAsync()).ToList();
+        if (canManage) sources = (await Connections.ListAsync(false)).Where(c => c.CanRead).ToList();
+    });
+
+    async Task Scan()
+    {
+        var added = 0;
+        if (await Run(async () => added = await CatalogSvc.ScanAsync(scanId)))
+        {
+            await Load();
+            Ok(added == 0 ? "Scan complete: no new objects; column lists refreshed." : $"Scan complete: {added} new object(s) registered with their columns.");
+        }
+    }
+
+    static string Clip(string s, int n) => s.Length <= n ? s : s[..n] + "…";
+}

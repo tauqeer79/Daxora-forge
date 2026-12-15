@@ -1,0 +1,108 @@
+@page "/notebooks"
+@inherits AppPage
+@using DataEngineering.Application.Code
+@inject NotebookService Notebooks
+@inject ConnectionAppService Connections
+@inject NavigationManager Nav
+@inject DisplayClock Clock
+
+<PageTitle>Notebooks · Daxora ETL</PageTitle>
+<PageHeader Title="Notebooks" Subtitle="Explore a sample of any table, file or API with SQL and Python cells, then turn a cell into a pipeline step. Notebooks only read: nothing is written anywhere.">
+    @if (canEdit) { <button class="btn primary" @onclick="() => creating = !creating">+ New notebook</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+@if (creating)
+{
+    <section class="panel">
+        <div class="inline-form wrap">
+            <label>Name<input @bind="name" placeholder="Customer churn exploration" /></label>
+            <label>Connection
+                <select value="@conn" @onchange="ConnChanged"><option value="@Guid.Empty">Choose</option>@foreach (var c in conns) { <option value="@c.Id">@c.Display</option> }</select></label>
+            <label>Table, file or endpoint
+                @if (discovering) { <span class="muted small"><span class="spinner"></span>@UiText.Tr("Reading the list of tables…")</span> }
+                else if (objects.Count > 0)
+                {
+                    <select @bind="path"><option value="">@UiText.Tr("Choose")</option>@foreach (var o in objects) { <option value="@o">@o</option> }</select>
+                }
+                else { <input @bind="path" placeholder="dbo.Customers" disabled="@(conn == Guid.Empty)" /> }
+            </label>
+            <label>Sample rows<input type="number" min="10" max="50000" @bind="sample" style="width:7rem" /></label>
+            <button class="btn primary" disabled="@(Busy || conn == Guid.Empty || string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(name))" @onclick="Create">Create</button>
+        </div>
+    </section>
+}
+@if (list is not null)
+{
+    @if (list.Count == 0 && !creating) { <EmptyState Icon="notebook" Title="No notebooks yet" Text="Create one on a dataset to profile it with SQL, try pandas code, and promote what works into a pipeline." /> }
+    <div class="proj-cards">
+        @foreach (var n in list)
+        {
+            var nn = n;
+            <div class="proj-card nb-card">
+                <a href="/notebooks/@nn.Id" class="nb-open">
+                    <div class="pc-head"><b>@nn.Name</b><span class="chip">@nn.Cells.Count cell(s)</span></div>
+                    <p class="small muted">@nn.ObjectPath · @nn.SampleRows.ToString("N0") sample rows</p>
+                    <div class="pc-counts"><span>@nn.Cells.Count(c => c.Kind == NotebookCellKind.Sql) SQL</span><span>@nn.Cells.Count(c => c.Kind == NotebookCellKind.Python) Python</span><span>updated @Clock.Format(nn.UpdatedAt)</span></div>
+                </a>
+                @if (canEdit)
+                {
+                    <div class="nb-actions">
+                        @if (confirmDelete == nn.Id) { <button class="btn small danger" @onclick="() => Delete(nn.Id)">@UiText.Tr("Confirm delete")</button><button class="btn small ghost" @onclick="() => confirmDelete = null">@UiText.Tr("Keep")</button> }
+                        else { <button class="btn small ghost" @onclick="() => confirmDelete = nn.Id">@UiText.Tr("Delete")</button> }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<Notebook>? list;
+    List<ConnectionView> conns = [];
+    List<string> objects = [];
+    bool canEdit, creating, discovering;
+    Guid? confirmDelete;
+    async Task Delete(Guid id)
+    {
+        if (await Run(() => Notebooks.DeleteAsync(id), UiText.Tr("Notebook deleted."))) { list = (await Notebooks.ListAsync()).ToList(); confirmDelete = null; }
+    }
+    string name = "", path = "";
+    Guid conn;
+    int sample = 1000;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Run(async () =>
+        {
+            list = (await Notebooks.ListAsync()).ToList();
+            conns = (await Connections.ListAsync(false)).Where(c => c.Capabilities.HasFlag(ConnectorCapabilities.Read)).ToList();
+        });
+    }
+
+    async Task ConnChanged(ChangeEventArgs e)
+    {
+        conn = Guid.TryParse(e.Value?.ToString(), out var g) ? g : Guid.Empty;
+        path = ""; objects = [];
+        if (conn == Guid.Empty) return;
+        discovering = true; StateHasChanged();
+        try { objects = (await Connections.DiscoverAsync(conn)).Objects.Select(o => o.Path).OrderBy(o => o).ToList(); } catch (AppException ex) { Fail(ex.Message); }
+        discovering = false;
+        if (objects.Count == 1) path = objects[0];
+        if (string.IsNullOrWhiteSpace(name)) name = $"Explore {conns.FirstOrDefault(c => c.Id == conn)?.Name}";
+    }
+
+    async Task Create()
+    {
+        Notebook? n = null;
+        var starter = new List<NotebookCell>
+        {
+            new() { Kind = NotebookCellKind.Note, Source = "Explore the sample. SQL cells query it as `input`; Python cells get it as `df` (pandas)." },
+            new() { Kind = NotebookCellKind.Sql, Source = "SELECT *\nFROM input\nLIMIT 20" },
+            new() { Kind = NotebookCellKind.Python, Source = "df.describe(include='all')" },
+        };
+        if (await Run(async () => n = await Notebooks.SaveAsync(new Notebook { Name = name, ConnectionId = conn, ObjectPath = path.Trim(), SampleRows = sample, Cells = starter })) && n is not null)
+            Nav.NavigateTo($"/notebooks/{n.Id}");
+    }
+}

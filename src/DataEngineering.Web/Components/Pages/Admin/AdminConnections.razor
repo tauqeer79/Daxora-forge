@@ -1,0 +1,76 @@
+@page "/admin/connections"
+@attribute [Authorize(Roles = "Administrator")]
+@inherits AppPage
+@inject ConnectionAppService Connections
+@inject UserAppService Users
+
+<PageTitle>@UiText.Tr("Connection ownership · Daxora ETL")</PageTitle>
+<PageHeader Title="Connections" Subtitle="Ownership and status of every saved connection. Settings are edited in Data Sources." />
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <table class="data">
+        <thead><tr><th>@UiText.Tr("Connection")</th><th>@UiText.Tr("Type")</th><th>@UiText.Tr("Status")</th><th>@UiText.Tr("Owner")</th><th>@UiText.Tr("Transfer to")</th><th class="right">@UiText.Tr("Actions")</th></tr></thead>
+        <tbody>
+            @foreach (var c in items)
+            {
+                var row = c;
+                <tr class="@(row.IsDisabled ? "row-disabled" : "")">
+                    <td><b>@row.Name</b></td>
+                    <td>@row.ConnectorName</td>
+                    <td>@if (row.IsDisabled) { <StatusPill Kind="muted" Text="Disabled" /> } else { <StatusPill Ok="row.LastTestSucceeded" /> }</td>
+                    <td>@row.OwnerName</td>
+                    <td>
+                        <select aria-label="@UiText.Tr("Choice")" @onchange="@(e => targets[row.Id] = e.Value?.ToString() ?? string.Empty)">
+                            <option value="">@UiText.Tr("Choose a user")</option>
+                            @foreach (var u in owners.Where(u => u.Id != row.OwnerId)) { <option value="@u.Id">@u.UserName (@UiText.Role(u.Role))</option> }
+                        </select>
+                    </td>
+                    <td class="right nowrap">
+                        <button class="btn small" disabled="@(!targets.TryGetValue(row.Id, out var t) || t.Length == 0)" @onclick="() => Transfer(row)">@UiText.Tr("Transfer")</button>
+                        <a class="btn small" href="/data-sources?edit=@row.Id">@UiText.Tr("Edit")</a>
+                        <button class="btn small ghost" @onclick="() => Toggle(row)">@(row.IsDisabled ? "Enable" : "Disable")</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (items.Count == 0) { <p class="muted">@UiText.Tr("No connections saved.")</p> }
+    <p class="muted small">@UiText.Tr("Connections imported from v2.1 are owned by \"(imported)\" until transferred. Only users who can manage connections (Data Engineer, Administrator) are useful owners.")</p>
+</section>
+
+@code {
+    List<ConnectionView> items = [];
+    List<AppUser> owners = [];
+    readonly Dictionary<Guid, string> targets = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Reload();
+        await Run(async () => owners = (await Users.ListActiveAsync())
+            .Where(u => RolePermissions.Has(u.Role, Permission.ManageOwnConnections)).ToList());
+    }
+
+    async Task Reload() => await Run(async () => items = (await Connections.ListAsync()).ToList());
+
+    async Task Transfer(ConnectionView c)
+    {
+        var owner = owners.FirstOrDefault(u => u.Id.ToString() == targets[c.Id]);
+        if (owner is null) return;
+        if (await Run(() => Connections.TransferOwnershipAsync(c.Id, owner)))
+        {
+            targets.Remove(c.Id);
+            await Reload();
+            Ok($"'{c.Name}' now belongs to {owner.UserName}.");
+        }
+    }
+
+    async Task Toggle(ConnectionView c)
+    {
+        if (await Run(() => Connections.SetDisabledAsync(c.Id, !c.IsDisabled)))
+        {
+            await Reload();
+            Ok(c.IsDisabled ? $"'{c.Name}' enabled." : $"'{c.Name}' disabled.");
+        }
+    }
+}

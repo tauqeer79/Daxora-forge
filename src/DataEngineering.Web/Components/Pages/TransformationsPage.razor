@@ -1,0 +1,60 @@
+@page "/transformations"
+@inherits AppPage
+@using DataEngineering.Application.Pipelines
+@inject PipelineAppService PipelineService
+
+<PageTitle>Transformations · Daxora ETL</PageTitle>
+<PageHeader Title="Transformations" Subtitle="Every transformation step across your pipelines: filters, calculated columns, cleaning, lookups and more. Open a pipeline to change its steps.">
+    <a class="btn primary" href="/pipelines/new">+ Add transformation</a>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <div class="toolbar">
+        <input type="search" placeholder="Search steps or pipelines" @bind="search" @bind:event="oninput" />
+        <span class="muted small push">@Rows.Count() step(s) in @Rows.Select(r => r.Pipeline.Id).Distinct().Count() pipeline(s)</span>
+    </div>
+    @if (!Rows.Any())
+    {
+        <p class="muted">No steps of this kind yet. Open a pipeline and add a step, or use <b>Build with AI</b> on a new pipeline.</p>
+    }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>Pipeline</th><th>#</th><th>Step</th><th>Type</th><th>Definition</th><th>State</th></tr></thead>
+            <tbody>
+            @foreach (var r in Rows)
+            {
+                <tr>
+                    <td><a href="/pipelines/@r.Pipeline.Id"><b>@r.Pipeline.Name</b></a></td>
+                    <td>@(r.Index + 1)</td>
+                    <td>@(string.IsNullOrWhiteSpace(r.Step.Name) ? r.Step.Kind.ToString() : r.Step.Name)</td>
+                    <td><span class="chip">@r.Step.Kind</span></td>
+                    <td class="mono small">@r.Step.Describe()</td>
+                    <td>@(r.Step.Enabled ? "On" : "Off")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    sealed record Row(PipelineDefinition Pipeline, int Index, StepDefinition Step);
+    List<Row> all = [];
+    string search = "";
+
+    IEnumerable<Row> Rows => all.Where(r => search.Length == 0
+        || r.Pipeline.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || r.Step.Describe().Contains(search, StringComparison.OrdinalIgnoreCase)
+        || r.Step.Name.Contains(search, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Run(async () =>
+        {
+            foreach (var p in await PipelineService.ListAsync())
+                all.AddRange(p.Pipeline.Steps.Select((s, i) => new Row(p.Pipeline, i, s)).Where(x => { var s = x.Step; return s.Kind != StepKind.Aggregate && s.Kind != StepKind.Pivot; }));
+        });
+    }
+}

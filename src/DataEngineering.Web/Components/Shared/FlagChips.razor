@@ -1,0 +1,15 @@
+@foreach (var f in Enum.GetValues<ColumnFlags>().Where(f => f != ColumnFlags.None && (Flags & f) == f))
+{
+    <span class="chip chip-@f.ToString().ToLowerInvariant()" title="@Tip(f)">@Label(f)</span>
+}
+@code {
+    [Parameter] public ColumnFlags Flags { get; set; }
+    static string Label(ColumnFlags f) => f switch { ColumnFlags.PrimaryKeyCandidate => "PK candidate", _ => f.ToString() };
+    static string Tip(ColumnFlags f) => f switch
+    {
+        ColumnFlags.PrimaryKeyCandidate => "Every value is present and unique in the profiled rows",
+        ColumnFlags.Sensitive => "Looks like personal data; its values are never sent to the LLM",
+        ColumnFlags.Constant => "Only one distinct value",
+        _ => ""
+    };
+}

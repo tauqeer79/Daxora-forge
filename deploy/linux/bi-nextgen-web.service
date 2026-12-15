@@ -1,0 +1,21 @@
+# /etc/systemd/system/bi-nextgen-web.service  — published web folder in /opt/bi-nextgen/web
+[Unit]
+Description=BI NextGen Data Engineering (control plane)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/bi-nextgen/web
+ExecStart=/usr/bin/dotnet /opt/bi-nextgen/web/DataEngineering.Web.dll
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5180
+Environment=DataEngineering__DataPath=/var/lib/bi-nextgen
+User=binextgen
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/bi-nextgen
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

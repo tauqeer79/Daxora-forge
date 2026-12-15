@@ -1,0 +1,159 @@
+@page "/schema-drift"
+@inherits AppPage
+@using DataEngineering.Application.Governance
+@inject DriftAppService DriftSvc
+@inject DisplayClock Clock
+
+<PageTitle>Schema Drift · Daxora ETL</PageTitle>
+<PageHeader Title="Schema Drift" Subtitle="Source columns that were added, removed or changed type since a pipeline was compiled. Found by every run before it reads rows, or by a check from here.">
+    @if (canCheck) { <button class="btn" disabled="@Busy" @onclick="CheckAll">@(Busy && checking ? "Checking…" : "Check all now")</button> }
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+@if (checks is not null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Check results</h2><button class="btn small ghost" @onclick="() => checks = null">Close</button></div>
+        <table class="data">
+            <thead><tr><th>Pipeline</th><th>Result</th></tr></thead>
+            <tbody>
+                @foreach (var c in checks)
+                {
+                    <tr><td><a href="/pipelines/@c.Pipeline.Id">@c.Pipeline.Name</a></td>
+                        <td>@if (c.Error is not null) { <span class="warn-text">Could not read the source: @c.Error</span> }
+                            else if (c.Changes.Count == 0) { <StatusPill Ok="true" Text="No changes" /> }
+                            else { <StatusPill Kind="@(c.WouldStop ? "bad" : "warn")" Text="@(c.WouldStop ? "Next run will stop" : "Changed, runs continue")" /> <span class="small">@string.Join("; ", c.Changes.Select(x => x.ToString()))</span>
+                                   @if (c.Impact.Count > 0) { <div class="small muted">Downstream impact: @string.Join(" → ", c.Impact)</div> } }</td></tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+
+<section class="panel">
+    <div class="toolbar">
+        <label class="check"><input type="checkbox" @bind="showAcknowledged" @bind:after="Load" /> Show acknowledged</label>
+        <span class="muted small push">@items.Count event(s)</span>
+    </div>
+    @if (items.Count == 0 && !Ready) { <Loading /> }
+    @if (items.Count == 0 && Ready)
+    {
+        <p class="muted">@(showAcknowledged ? "No schema changes have been recorded." : "No open schema changes. Every source matches the columns its pipeline was compiled against.")</p>
+    }
+    else
+    {
+        <div class="toolbar">
+            <input type="search" placeholder="@UiText.Tr("Search pipeline, table or column")" @bind="search" @bind:event="oninput" @bind:after="() => page = 1" />
+            <select aria-label="@UiText.Tr("Show")" @bind="kind" @bind:after="() => page = 1">
+                <option value="">@UiText.Tr("All changes")</option>
+                <option value="breaking">@UiText.Tr("Breaking (a column the pipeline reads changed)")</option>
+                <option value="info">@UiText.Tr("Non-breaking (only new or unused columns)")</option>
+            </select>
+            @if (canAck && Shown.Any(x => !x.Acknowledged && !Breaking(x)))
+            {
+                <button class="btn small" disabled="@Busy" @onclick="AckNonBreaking">@UiText.F("Acknowledge all non-breaking ({0})", Shown.Count(x => !x.Acknowledged && !Breaking(x)))</button>
+            }
+        </div>
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th></th><th>@UiText.Tr("Pipeline")</th><th>@UiText.Tr("Source table")</th><th>@UiText.Tr("What changed")</th><th>@UiText.Tr("Impact")</th><th>@UiText.Tr("Last seen")</th><th class="right">@UiText.Tr("Actions")</th></tr></thead>
+            <tbody>
+            @foreach (var e in Pager.Slice(Shown, Math.Min(page, Math.Max(1, (Shown.Count + size - 1) / size)), size))
+            {
+                var ev = e;
+                var open = expanded.Contains(ev.Id);
+                <tr class="@(ev.Acknowledged ? "row-disabled" : "")">
+                    <td><button class="btn small ghost" aria-expanded="@(open ? "true" : "false")" title="@UiText.Tr("Show the columns")" @onclick="() => { if (!expanded.Add(ev.Id)) expanded.Remove(ev.Id); }">@(open ? "▾" : "▸")</button></td>
+                    <td><a href="/pipelines/@ev.PipelineId">@ev.PipelineName</a> <span class="muted small">v@(ev.Version)</span></td>
+                    <td class="small">@ev.ConnectionName · @ev.ObjectPath</td>
+                    <td class="small">@Summary(ev)</td>
+                    <td>@if (ev.StoppedRun) { <StatusPill Ok="false" Text="Stopped a run" /> } else if (Breaking(ev)) { <StatusPill Kind="bad" Text="Breaking" /> } else { <StatusPill Kind="warn" Text="Non-breaking" /> }</td>
+                    <td class="small nowrap">@Clock.Format(ev.LastSeenAt)@(ev.Occurrences > 1 ? $" · {ev.Occurrences}×" : "")</td>
+                    <td class="right nowrap">
+                        <a class="btn small" href="/pipelines/@ev.PipelineId" title="@UiText.Tr("Open the pipeline and use Refresh columns from source")">@UiText.Tr("Fix in pipeline")</a>
+                        @if (!ev.Acknowledged && canAck) { <button class="btn small ghost" disabled="@Busy" @onclick="() => Ack(ev)">@UiText.Tr("Acknowledge")</button> }
+                        @if (ev.RunId is { } rid) { <a class="btn small ghost" href="/runs/@rid">@UiText.Tr("Run")</a> }
+                    </td>
+                </tr>
+                @if (open)
+                {
+                    <tr class="sc-detail"><td></td><td colspan="6">
+                        <table class="data compact">
+                            <thead><tr><th>Change</th><th>Column</th><th>Was</th><th>Now</th><th>Read by the pipeline</th></tr></thead>
+                            <tbody>
+                                @foreach (var c in ev.Changes.OrderByDescending(c => c.Mapped))
+                                {
+                                    <tr><td><span class="chip">@c.Kind</span></td><td><b>@c.Column</b></td><td class="mono small">@(c.Expected.Length > 0 ? c.Expected : "—")</td><td class="mono small">@(c.Actual.Length > 0 ? c.Actual : "—")</td><td>@(c.Mapped ? "Yes" : "No")</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (ev.Acknowledged) { <p class="small muted">Acknowledged by @ev.AcknowledgedBy @Clock.Format(ev.AcknowledgedAt)@(ev.Note.Length > 0 ? $": {ev.Note}" : "")</p> }
+                        else if (canAck) { <div class="inline-form"><input placeholder="Note (what was done)" @bind="notes[ev.Id]" /><button class="btn small primary" @onclick="() => Ack(ev)">Acknowledge with note</button></div> }
+                    </td></tr>
+                }
+            }
+            </tbody>
+        </table></div>
+        <Pager Total="Shown.Count" Page="@Math.Min(page, Math.Max(1, (Shown.Count + size - 1) / size))" PageChanged="p => page = p" Size="size" SizeChanged_="n => size = n" />
+    }
+    <p class="muted small">Acknowledging records that someone reviewed the change. To make the pipeline match the new schema, open it, use "Refresh columns from source", save, and deploy the new version.</p>
+</section>
+
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<SchemaDriftEvent> items = [];
+    List<DriftCheckResult>? checks;
+    Dictionary<Guid, string> notes = [];
+    bool showAcknowledged, canAck, canCheck, checking;
+    string search = "", kind = "";
+    int page = 1, size = 25;
+    readonly HashSet<Guid> expanded = [];
+    static bool Breaking(SchemaDriftEvent e) => e.StoppedRun || e.Changes.Any(c => c.Breaking);
+    static string Summary(SchemaDriftEvent e) => string.Join(", ", e.Changes.GroupBy(c => c.Kind).Select(g =>
+        $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}" + (g.Count() <= 2 ? $" ({string.Join(", ", g.Select(c => c.Column))})" : "")));
+    List<SchemaDriftEvent> Shown => items.Where(e =>
+        (search.Trim().Length == 0 || e.PipelineName.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || e.ObjectPath.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
+            || e.Changes.Any(c => c.Column.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)))
+        && (kind == "" || (kind == "breaking") == Breaking(e)))
+        .OrderByDescending(Breaking).ThenByDescending(e => e.LastSeenAt).ToList();
+
+    async Task AckNonBreaking()
+    {
+        var list = Shown.Where(x => !x.Acknowledged && !Breaking(x)).ToList();
+        if (await Run(async () => { foreach (var e in list) await DriftSvc.AcknowledgeAsync(e.Id, "Non-breaking: new or unused columns only."); }, UiText.F("Acknowledged {0} non-breaking change(s).", list.Count)))
+        { var m = Message; await Load(); Ok(m!); }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r)
+        {
+            canAck = RolePermissions.Has(r, Permission.ManagePipelines);
+            canCheck = RolePermissions.Has(r, Permission.RunPipelines);
+        }
+        await Load();
+    }
+
+    async Task Load() => await Run(async () =>
+    {
+        items = (await DriftSvc.ListAsync(showAcknowledged)).ToList();
+        foreach (var e in items) notes.TryAdd(e.Id, "");
+    });
+
+    async Task CheckAll()
+    {
+        checking = true;
+        if (await Run(async () => checks = (await DriftSvc.CheckAllAsync()).ToList()))
+        {
+            var changed = checks!.Count(c => c.Changes.Count > 0);
+            await Load();
+            Ok(changed == 0 ? $"Checked {checks!.Count} pipeline(s): no schema changes." : $"Checked {checks!.Count} pipeline(s): {changed} with changes.");
+        }
+        checking = false;
+    }
+
+    async Task Ack(SchemaDriftEvent e)
+    {
+        if (await Run(() => DriftSvc.AcknowledgeAsync(e.Id, notes.GetValueOrDefault(e.Id)), "Acknowledged.")) { var m = Message; await Load(); Ok(m!); }
+    }
+}

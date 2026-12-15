@@ -1,0 +1,19 @@
+@using DataEngineering.Application.GenAi
+@if (Rows.Count == 0) { <p class="muted small">No calls in this period.</p> }
+else
+{
+    <table class="data compact">
+        <thead><tr><th></th><th class="right">Calls</th><th class="right">Tokens</th><th class="right">Cost</th><th class="right">Failed</th></tr></thead>
+        <tbody>
+            @foreach (var g in Rows)
+            {
+                <tr><td class="small">@g.Key</td><td class="right">@g.Calls.ToString("N0")</td><td class="right">@((g.InputTokens + g.OutputTokens).ToString("N0"))</td>
+                    <td class="right">@Money(g.Cost)</td><td class="right">@(g.Failures > 0 ? g.Failures.ToString() : "")</td></tr>
+            }
+        </tbody>
+    </table>
+}
+@code {
+    static string Money(decimal m) => m == 0 ? "0" : m < 0.01m ? m.ToString("0.####") : m.ToString("N2");
+    [Parameter] public IReadOnlyList<UsageGroup> Rows { get; set; } = [];
+}

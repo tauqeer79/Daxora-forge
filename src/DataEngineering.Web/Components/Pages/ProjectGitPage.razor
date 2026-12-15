@@ -1,0 +1,174 @@
+@page "/projects/{Id:guid}/git"
+@inherits AppPage
+@using DataEngineering.Application.Collaboration
+@using DataEngineering.Application.Operations
+@inject GitService Git
+@inject ProjectService Projects
+@inject DisplayClock Clock
+
+<PageTitle>Git · @(project?.Name ?? "Project") · Daxora ETL</PageTitle>
+<PageHeader Title="@($"Git · {project?.Name}")" Subtitle="Version this project's pipelines and scenarios in a Git repository: commit and push, compare with a branch, pull a colleague's changes (saved as new versions; deploying stays separate), work on branches.">
+    <a class="btn ghost" href="/projects/@Id">Back to the project</a>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+
+<section class="panel">
+    <div class="panel-head"><h2>Repository</h2>@if (status?.Link is not null && !editing) { <button class="btn small ghost" @onclick="() => editing = true">Change</button> }</div>
+    @if (status?.Link is null || editing)
+    {
+        <div class="form-grid">
+            <label class="span-2">Repository address<input @bind="url" @bind:event="oninput" placeholder="https://github.com/acme/data-designs.git or git@github.com:acme/data-designs.git" /><small>HTTPS with an access token, or SSH with a deploy key. GitHub, GitLab, Azure DevOps, Bitbucket or a company Git server.</small></label>
+            <label>Branch<input @bind="branch" placeholder="main" /></label>
+            <label>Folder in the repository<input @bind="folder" placeholder="dataforge" /></label>
+            @if (IsSsh)
+            {
+            <label class="span-2">Deploy key (private key, without a passphrase)
+                <textarea rows="4" class="mono" autocomplete="off" spellcheck="false" @bind="sshKey" placeholder="@(status?.HasSshKey == true ? "Stored encrypted. Leave blank to keep it." : "-----BEGIN OPENSSH PRIVATE KEY-----")"></textarea>
+                <small>Create one for this repository only: <code>ssh-keygen -t ed25519 -N "" -f dataforge_deploy</code>. Add <code>dataforge_deploy.pub</code> to the repository's deploy keys with write access, and paste the private file here. It is stored encrypted and written to a private temporary file only while git runs.</small></label>
+            <label class="span-2">Server host key
+                <textarea rows="3" class="mono" spellcheck="false" @bind="knownHosts" placeholder="github.com ssh-ed25519 AAAA…"></textarea>
+                <div class="actions"><button class="btn small" disabled="@(Busy || !canEdit)" @onclick="ScanHostKey">Fetch the server's key</button></div>
+                @if (fingerprints is { Count: > 0 })
+                {
+                    <div class="token-box small"><b>Check these fingerprints against the ones your Git provider publishes before saving:</b>
+                        <ul>@foreach (var f in fingerprints) { <li><code>@f</code></li> }</ul></div>
+                }
+                <small>Pinned: if the server ever shows a different key, Daxora ETL stops and sends nothing.</small></label>
+            }
+            else
+            {
+            <label class="span-2">Personal access token
+                <input type="password" autocomplete="new-password" @bind="token" placeholder="@(status?.HasToken == true ? "Stored encrypted. Leave blank to keep it." : "Needs read and write access to the repository's code")" />
+                @if (status?.HasToken == true) { <label class="check"><input type="checkbox" @bind="clearToken" /> Remove the stored token</label> }
+                <small>Stored encrypted on the server and sent only as an HTTP header to the repository; it never goes into the repository, the address or a command line.</small></label>
+            }
+        </div>
+        <div class="actions"><button class="btn primary" disabled="@(Busy || !canEdit)" @onclick="SaveLink">Save and connect</button>
+            @if (editing) { <button class="btn ghost" @onclick="() => editing = false">Cancel</button> }</div>
+    }
+    else
+    {
+        var l = status.Link;
+        <p><code>@l.RemoteUrl</code> · branch <b>@l.Branch</b> · folder <code>@l.Folder</code>@(status.HasSshKey ? " · SSH deploy key stored" : status.HasToken ? " · token stored" : " · no token")</p>
+        @if (status.HasSshKey && l.KnownHosts.Length > 0) { <p class="small muted">Host key pinned: @string.Join(" · ", GitService.Fingerprints(l.KnownHosts))</p> }
+        <p class="small muted">@(l.LastPushAt is { } lp ? $"Last push {Clock.Format(lp, "dd MMM HH:mm")} by {l.LastPushedBy} ({l.LastCommit?[..8]})" : "Not pushed from here yet")@(l.LastPullAt is { } lpl ? $" · last pull {Clock.Format(lpl, "dd MMM HH:mm")}" : "")</p>
+    }
+    @if (status?.Error is { } err) { <p class="bad-text">@err</p> }
+</section>
+
+@if (status?.Link is not null && status.Error is null)
+{
+    var s = status;
+    <div class="two-col">
+        <section class="panel">
+            <div class="panel-head"><h2>This project vs <code>@s.Link!.Branch</code></h2><button class="btn small ghost" disabled="@Busy" @onclick="Load">Refresh</button></div>
+            @if (!s.BranchExists) { <p class="small muted">The branch does not exist in the repository yet; the first push creates it.</p> }
+            <table class="data compact">
+                <thead><tr><th>Design file</th><th>Status</th></tr></thead>
+                <tbody>@foreach (var f in s.Files) { <tr><td class="small"><code>@f.Path</code></td><td><StatusPill Kind="@(f.Status == "Same" ? "ok" : f.Status == "Changed" ? "warn" : "muted")" Text="@f.Status" /></td></tr> }</tbody>
+            </table>
+            <p class="muted small">"Only here": not in Git yet. "Only in Git": in the branch but not in this project (pull to bring it in). Pulling never deletes pipelines here.</p>
+            @if (canEdit)
+            {
+                <div class="inline-form">
+                    <input style="flex:1" @bind="message" placeholder="What changed (commit message)" />
+                    <button class="btn primary" disabled="@(Busy || message.Trim().Length == 0)" @onclick="Push">⬆ Commit and push</button>
+                </div>
+                <div class="inline-form">
+                    <button class="btn" disabled="@(Busy || !s.BranchExists)" @onclick="PreviewPull">⬇ Compare and pull…</button>
+                </div>
+            }
+            @if (pull is not null)
+            {
+                <h3 class="small">Pulling <code>@s.Link.Branch</code> would:</h3>
+                <table class="data compact"><thead><tr><th>Pipeline</th><th>Change</th><th>Notes</th></tr></thead>
+                    <tbody>@foreach (var i in pull) { <tr><td>@i.Pipeline</td><td>@i.Change</td><td class="small warn-text">@string.Join("; ", i.Problems)</td></tr> }</tbody></table>
+                @if (!pulled && pull.Any(i => i.Change is "New" or "Changed")) { <button class="btn primary" disabled="@Busy" @onclick="ApplyPull">Pull: save as new versions</button> }
+            }
+        </section>
+        <section class="panel">
+            <h2>Branches</h2>
+            <ul class="run-list">
+                @foreach (var b in s.Branches)
+                {
+                    var bb = b;
+                    <li class="@(bb == s.Link.Branch ? "sel" : "")"><span><code>@bb</code>@if (bb == s.Link.Branch) { <span class="chip">this project</span> }</span>
+                        @if (canEdit && bb != s.Link.Branch) { <button class="btn small ghost" disabled="@Busy" @onclick="() => Switch(bb)">Work on this branch</button> }</li>
+                }
+            </ul>
+            @if (canEdit)
+            {
+                <div class="inline-form"><input @bind="newBranch" placeholder="feature/vat-rules" /><button class="btn small" disabled="@(Busy || newBranch.Trim().Length == 0)" @onclick="CreateBranch">New branch from @s.Link.Branch</button></div>
+                <p class="muted small">Switching only changes where this project pushes and pulls; pull to bring the branch's designs in. Merge branches with a pull request in your Git service, then pull the target branch here.</p>
+            }
+            <h2>History of <code>@s.Link.Branch</code></h2>
+            @if (s.History.Count == 0) { <p class="muted small">No commits yet.</p> }
+            <ul class="git-log">
+                @foreach (var c in s.History) { <li><code>@c.Hash[..8]</code> <b>@c.Message</b><div class="muted small">@c.Author · @Clock.Format(c.At, "dd MMM yyyy HH:mm")</div></li> }
+            </ul>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    Project? project;
+    GitStatusView? status;
+    IReadOnlyList<DesignImportItem>? pull;
+    bool canEdit, editing, clearToken, pulled;
+    string url = "", branch = "main", folder = "dataforge", token = "", message = "", newBranch = "", sshKey = "", knownHosts = "";
+    IReadOnlyList<string>? fingerprints;
+    bool IsSsh => GitService.SshAddress(url.Trim()) is not null;
+
+    async Task ScanHostKey() => await Run(async () => { var r = await Git.ScanHostKeyAsync(url); knownHosts = r.KnownHosts; fingerprints = r.Fingerprints; });
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null && (await AuthState).User.Role() is { } r) canEdit = RolePermissions.Has(r, Permission.ManagePipelines);
+        await Run(async () => project = await Projects.GetAsync(Id));
+        await Load();
+    }
+
+    async Task Load()
+    {
+        await Run(async () => status = await Git.StatusAsync(Id));
+        if (status?.Link is { } l) { url = l.RemoteUrl; branch = l.Branch; folder = l.Folder; knownHosts = l.KnownHosts; }
+    }
+
+    async Task SaveLink()
+    {
+        if (await Run(() => Git.SaveLinkAsync(Id, url, branch, folder, token, clearToken, IsSsh ? sshKey : null, IsSsh ? knownHosts : null), "Connected."))
+        { token = ""; sshKey = ""; fingerprints = null; clearToken = false; editing = false; var m = Message; await Load(); if (status?.Error is null) Ok(m!); }
+    }
+
+    async Task Push()
+    {
+        string? hash = null;
+        if (await Run(async () => hash = await Git.PushAsync(Id, message)))
+        {
+            pull = null; message = "";
+            await Load();
+            if (hash is null) Ok("Nothing to commit: the branch already has these designs."); else Ok($"Pushed {hash[..8]} to {status?.Link?.Branch}.");
+        }
+    }
+
+    async Task PreviewPull() { pulled = false; await Run(async () => pull = await Git.PullAsync(Id, apply: false)); }
+
+    async Task ApplyPull()
+    {
+        if (await Run(async () => pull = await Git.PullAsync(Id, apply: true)))
+        { pulled = true; var p = pull; await Load(); pull = p; Ok("Pulled. Changed pipelines were saved as new versions; deploy them on the Deployments page when ready."); }
+    }
+
+    async Task CreateBranch()
+    {
+        if (await Run(() => Git.CreateBranchAsync(Id, newBranch), $"Created '{newBranch.Trim()}' and switched this project to it.")) { newBranch = ""; var m = Message; await Load(); Ok(m!); }
+    }
+
+    async Task Switch(string b)
+    {
+        if (await Run(() => Git.SwitchBranchAsync(Id, b), $"This project now works on '{b}'. Compare and pull to bring its designs in.")) { pull = null; var m = Message; await Load(); Ok(m!); }
+    }
+}

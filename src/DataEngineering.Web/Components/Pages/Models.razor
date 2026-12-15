@@ -1,0 +1,51 @@
+@page "/models"
+@inherits AppPage
+@using DataEngineering.Application.Modeling
+@inject ModelAppService ModelService
+@inject DisplayClock Clock
+
+<PageTitle>Models · Daxora ETL</PageTitle>
+<PageHeader Title="Models" Subtitle="Organise your tables into facts, dimensions and relationships.">
+    <Help>A model groups profiled tables, gives them business names and roles (fact or dimension), and measures relationships between them. <b>Analyze with AI</b> suggests roles, names and joins; every relationship is checked against the real data. Then <b>Generate pipelines</b> builds the loads for you.</Help>
+    <ChildContent>@if (canManage) { <a class="btn primary" href="/models/new"><Icon Name="plus" Size="16" /> New model</a> }</ChildContent>
+</PageHeader>
+<Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
+<section class="panel">
+    @if (items.Count == 0 && !Ready) { <Loading /> }
+    @if (items.Count == 0 && Ready)
+    {
+        <EmptyState Icon="boxes" Title="No models yet" Text="Pick a few tables; they are profiled, joins are measured from the data, and AI proposes the model.">
+            @if (canManage) { <a class="btn primary" href="/models/new"><Icon Name="plus" Size="16" /> New model</a> }
+        </EmptyState>
+    }
+    else
+    {
+        <table class="data">
+            <thead><tr><th>Model</th><th>Style</th><th class="right">Entities</th><th>Relationships</th><th>AI</th><th>Updated</th></tr></thead>
+            <tbody>
+                @foreach (var m in items)
+                {
+                    <tr>
+                        <td><a href="/models/@m.Id"><b>@m.Name</b></a><div class="muted small">owner @m.OwnerName</div></td>
+                        <td>@m.Style</td>
+                        <td class="right">@m.Entities.Count <span class="muted small">(@m.Entities.Count(e => e.Role == EntityRole.Fact) facts)</span></td>
+                        <td class="small">@m.Relationships.Count(r => r.Status == RelationshipStatus.Accepted) accepted · @m.Relationships.Count(r => r.Status == RelationshipStatus.Proposed) proposed</td>
+                        <td class="small">@(m.AiAnalyzedAt is null ? "not analysed" : $"{m.AiModel} · {Clock.Format(m.AiAnalyzedAt)}")</td>
+                        <td class="small">@Clock.Format(m.UpdatedAt)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+@code {
+    [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    List<DataModel> items = [];
+    bool canManage;
+    protected override async Task OnInitializedAsync()
+    {
+        await Clock.InitAsync();
+        if (AuthState is not null) canManage = (await AuthState).User.Can(Permission.ManagePipelines);
+        await Run(async () => items = (await ModelService.ListAsync()).ToList());
+    }
+}

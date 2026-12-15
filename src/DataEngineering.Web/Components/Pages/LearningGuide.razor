@@ -1,0 +1,150 @@
+@page "/guide"
+@inherits AppPage
+
+<PageTitle>Learning guide · Daxora ETL</PageTitle>
+<PageHeader Title="Learning guide" Subtitle="Daxora ETL has about 60 screens, but daily work uses about 10 of them: connect a source, build a pipeline, run it, watch it. Learn those first, then the rest by menu group." />
+
+<section class="panel guide-stages" aria-label="@UiText.Tr("How the work flows")">
+    <ol class="guide-flow">
+        <li><b>1 · @UiText.Tr("Connect")</b><span>@UiText.Tr("Data Sources") · @UiText.Tr("Quick load") · @UiText.Tr("Projects")</span></li>
+        <li class="main"><b>2 · @UiText.Tr("Build")</b><span>@UiText.Tr("Pipelines") · @UiText.Tr("Models") · @UiText.Tr("Data Quality")</span></li>
+        <li><b>3 · @UiText.Tr("Run")</b><span>@UiText.Tr("Schedules") · @UiText.Tr("Scenarios") · @UiText.Tr("Runs")</span></li>
+        <li><b>4 · @UiText.Tr("Monitor")</b><span>@UiText.Tr("Needs attention") · @UiText.Tr("Freshness") · @UiText.Tr("Lineage")</span></li>
+    </ol>
+    <p class="muted small">@UiText.Tr("Build is where you spend most time; the other menus support one of these four stages. Admin settings sit underneath all of them.")</p>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>@UiText.Tr("Five-day learning path")</h2></div>
+    <p class="muted">@UiText.Tr("One focused hour a day covers what most users need. Do each day's exercise before moving on.")</p>
+    <div class="table-wrap"><table class="grid">
+        <thead><tr><th>@UiText.Tr("Day")</th><th>@UiText.Tr("Learn")</th><th>@UiText.Tr("Screens")</th><th>@UiText.Tr("You can do this after")</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Days.Length; i++)
+        {
+            var d = Days[i];
+            <tr><td>@(i + 1)</td><td><b>@UiText.Tr(d.Learn)</b></td><td>@string.Join(" · ", d.Screens.Split(", ").Select(UiText.Tr))</td><td>@UiText.Tr(d.After)</td></tr>
+        }
+        </tbody>
+    </table></div>
+</section>
+
+<section class="panel">
+    <div class="toolbar"><input type="search" aria-label="@UiText.Tr("Search the guide")" placeholder="@UiText.Tr("Search the guide, e.g. schedule, quality, backup")" @bind="search" @bind:event="oninput" /></div>
+    @foreach (var s in Sections)
+    {
+        var rows = s.Rows.Where(Matches).ToList();
+        if (rows.Count == 0) continue;
+        <h2 class="guide-h">@UiText.Tr(s.Title)</h2>
+        <p class="muted">@UiText.Tr(s.Lead)</p>
+        <div class="table-wrap"><table class="grid">
+            <thead><tr><th>@UiText.Tr("Screen")</th><th>@UiText.Tr("What it does")</th><th>@UiText.Tr("Use it when")</th></tr></thead>
+            <tbody>
+            @foreach (var r in rows)
+            {
+                <tr><td class="nowrap"><a href="@r.Href">@UiText.Tr(r.Screen)</a></td><td>@UiText.Tr(r.Does)</td><td>@UiText.Tr(r.When)</td></tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    @if (!Sections.Any(s => s.Rows.Any(Matches))) { <p class="muted">@UiText.Tr("Nothing in the guide matches your search.")</p> }
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>@UiText.Tr("Practice exercises")</h2></div>
+    <p class="muted">@UiText.Tr("Use a test file or database, never production.")</p>
+    <ol class="guide-ex">
+        @foreach (var e in Exercises) { <li>@UiText.Tr(e)</li> }
+    </ol>
+</section>
+
+@code {
+    string search = "";
+    bool Matches((string Screen, string Href, string Does, string When) r) =>
+        search.Trim().Length == 0 || new[] { r.Screen, r.Does, r.When, UiText.Tr(r.Screen), UiText.Tr(r.Does), UiText.Tr(r.When) }
+            .Any(t => t.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    static readonly (string Title, string Lead, (string Screen, string Href, string Does, string When)[] Rows)[] Sections = [
+        ("Start here (daily work)", "These screens are the core of the product. The bar at the top of each page (Connect, Build, Run, Monitor) follows the same order.", [
+            ("Home", "/overview", "Summary of runs, failures and freshness", "You start the day"),
+            ("Needs attention", "/attention", "Failed runs, stale tables, broken connections and lagging change capture, each with a suggested fix", "Something is red"),
+            ("Inbox", "/inbox", "Approvals and messages addressed to you", "Someone needs your decision"),
+            ("Projects", "/projects", "Group connections and pipelines by team or subject, with project roles; create new connections and pipelines from a project", "You organise work for a team"),
+            ("Quick load", "/quick-load", "Pick tables and get a warehouse built in one go: copy as-is, star schema, snowflake or one wide table", "You want a fast first warehouse"),
+            ("Data Sources", "/data-sources", "Add, search and test connections: databases, files, cloud storage, business apps and warehouses", "You connect anything"),
+            ("Flow", "/flow", "Visual map of sources, pipelines and destinations", "You want the big picture"),
+            ("Pipelines", "/pipelines", "Design loads: source, column mapping, steps, destination, write mode and incremental loading", "You build or change a load"),
+            ("Runs", "/runs", "Every run with rows read, written and rejected, logs and one-click fixes", "You check or debug a run"),
+            ("Backfills", "/backfills", "Reload a past date range in slices", "History needs reloading"),
+            ("Rolling aggregates", "/rolling-aggregates", "Keep running totals such as 7-day, 30-day and month-to-date up to date", "You need moving sums or averages"),
+            ("Schedules", "/schedules", "When each pipeline runs, with time zone", "One pipeline runs on its own timer"),
+            ("Scenarios", "/scenarios", "Run several pipelines in dependency order: dimensions, then facts, then aggregates", "A whole warehouse loads together"),
+            ("Monitoring", "/monitoring", "Agents, queue, durations and trends", "You watch the platform"),
+            ("Cost & capacity", "/cost", "Run time, rows and AI tokens per pipeline and project", "You plan capacity or charge teams"),
+            ("Freshness", "/freshness", "How old each table is against its target", "You promise data by a time"),
+        ]),
+        ("Explore & design", "Use these to understand data before you load it and to design the warehouse.", [
+            ("Discovery", "/discovery", "Browse and search every table and file across connections", "You look for where data lives"),
+            ("Notebooks", "/notebooks", "SQL and Python cells against your connections, with charts", "You explore or prototype"),
+            ("Code library", "/library", "Reusable SQL snippets, expressions and Python functions", "You repeat the same logic"),
+            ("Run forms", "/run-forms", "Run a pipeline by filling in a short form (region, dates…)", "Business users need to run a load with their own values"),
+            ("Step groups", "/step-groups", "Reusable sets of pipeline steps; improve once, update every pipeline", "Several pipelines clean data the same way"),
+            ("Profiling", "/profiling", "Row counts, empty values, distinct values, ranges, likely keys and personal data", "You meet a new table"),
+            ("Data Catalog", "/catalog", "Descriptions, owners, tags and sensitive columns for every table", "You document data or hide sensitive columns"),
+            ("Models", "/models", "Fact and dimension roles and warehouse style; generates pipelines", "You design a warehouse"),
+            ("Relationships", "/relationships", "Links found between tables, with confidence; accept or reject them", "A join is missing or wrong"),
+            ("Transformations", "/transformations", "Step types: filter, derive, lookup, join, union, aggregate, pivot, remove duplicates, SQL, Python and AI", "You shape data inside a pipeline"),
+            ("Aggregations", "/aggregations", "Summary tables built from facts", "Reports need fast totals"),
+        ]),
+        ("Release & govern", "Use these to move work safely to production and keep data trustworthy.", [
+            ("Deployments", "/deployments", "Promote a pipeline version, with optional approval", "You release to production"),
+            ("Data Quality", "/data-quality", "Rules such as not empty, unique, range and pattern, which reject, warn or fail", "You must trust the numbers"),
+            ("Schema Drift", "/schema-drift", "Columns added, removed or retyped at the source", "A source changed"),
+            ("Lineage", "/lineage", "Column-level path from source to report", "You ask where a number comes from"),
+            ("Impact analysis", "/impact", "What breaks downstream if a column or table changes", "Before you change anything"),
+            ("Diagnostics", "/diagnostics", "Connection and agent health checks", "Something will not connect"),
+            ("Notifications", "/notifications", "Email alerts on failure, success or staleness", "You want to be told, not to look"),
+        ]),
+        ("Intelligence", "Use these to get value from loaded data. AI features stay off until an administrator connects a language model.", [
+            ("Dashboards", "/dashboards", "Pages of charts and numbers, emailed on a schedule", "You share results regularly"),
+            ("Charts", "/charts", "Single charts, with Arabic labels", "You need one visual"),
+            ("Ask your data", "/ask", "Approved questions people ask in plain language", "Business users want answers without SQL"),
+            ("Data IQ", "/data-iq", "Automatic insights: trends, outliers and changes", "You look for what is interesting"),
+            ("Predictions", "/predictions", "Forecasts and scores on your tables", "You need a forecast"),
+            ("Experiments", "/experiments", "Compare A/B groups with significance tests", "You measure a change"),
+            ("Prompt Studio", "/prompts", "Write and test prompts used by AI steps", "You use AI in pipelines"),
+            ("Knowledge banks", "/knowledge", "Documents the AI can search when answering", "AI answers need your company's context"),
+        ]),
+        ("Admin", "Only administrators see this group. Set it up once, then revisit rarely.", [
+            ("Organisation", "/admin/organization", "Name, time zone, public address, language and theme", "First setup"),
+            ("Compliance", "/admin/compliance", "Retention, personal-data redaction and audit retention", "Auditors ask"),
+            ("Users & Roles", "/admin/users", "Users, roles, single sign-on, group-to-role mapping and provisioning", "People join or leave"),
+            ("Connections", "/admin/connections", "Every connection across projects, with owners", "You review access to sources"),
+            ("LLM Settings", "/admin/llm", "Connect a language model and set a monthly budget", "You turn on AI features"),
+            ("AI usage", "/admin/ai-usage", "Tokens and cost per model and feature", "You watch AI spending"),
+            ("Plugins", "/admin/plugins", "Extra connectors and steps", "You extend the product"),
+            ("Runtime Settings", "/admin/runtime", "Agents, retries, time limits and Python steps", "You tune how runs execute"),
+            ("Change capture slots", "/admin/change-streams", "PostgreSQL, MySQL and MariaDB change streams and their lag", "You use real-time change capture"),
+            ("Lineage export", "/admin/lineage", "Send lineage to OpenLineage tools", "Another catalog needs your lineage"),
+            ("Email Settings", "/admin/email", "Mail server and the daily summary email", "Alerts must reach people"),
+            ("Audit", "/admin/audit", "Who did what and when; cannot be edited", "You investigate or prove compliance"),
+            ("Backup", "/admin/backup", "Download or restore metadata, audit and keys", "Before upgrades, and regularly"),
+        ]),
+    ];
+    static readonly (string Learn, string Screens, string After)[] Days = [
+        ("Connect and load", "Data Sources, Quick load, Pipelines, Runs", "Copy a file or database table into your warehouse"),
+        ("Shape the data", "Pipelines, Transformations, Data Quality", "Clean, join, derive columns and reject bad rows"),
+        ("Automate", "Schedules, Scenarios, Backfills, Needs attention", "Run loads nightly in the right order and fix failures"),
+        ("Model and understand", "Profiling, Relationships, Models, Lineage", "Build a star schema or one wide table and trace data"),
+        ("Use and govern", "Dashboards, Ask your data, Deployments, Users & Roles", "Share results, release safely and control access"),
+    ];
+    static readonly string[] Exercises = [
+        "Add a file in Data Sources and a destination, then use Quick load with \"Copy tables as they are\" and read the run log.",
+        "Build one pipeline by hand; change a column type and set the write mode to Upsert.",
+        "Add a derive, a lookup and a filter step, and check the preview.",
+        "Add a not-empty quality rule that rejects rows, then load a file with a blank value.",
+        "Schedule the pipeline nightly, break the source on purpose and fix it from Needs attention.",
+        "Profile four related tables, accept their links, then build a star schema with Quick load.",
+        "Make a dashboard from the fact table and approve one question in Ask your data.",
+        "Create a project, add a teammate as Viewer and deploy a pipeline.",
+    ];}

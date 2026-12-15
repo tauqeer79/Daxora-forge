@@ -11,6 +11,7 @@ public sealed class RunMetrics
     public string ExecutionLocation { get; set; } = "";
     /// <summary>The WHERE clause sent to the source, when filters or the watermark were pushed down.</summary>
     public string? PushedFilter { get; set; }
+    public long QuarantinedRows { get; set; }
     public long BytesReadEstimate { get; set; }
     public long BytesWrittenEstimate { get; set; }
     public int BatchSize { get; set; }

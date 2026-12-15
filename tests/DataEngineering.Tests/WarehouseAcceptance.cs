@@ -520,7 +520,16 @@ internal static class WarehouseAcceptance
                     Assert.Equal(policy == WarehouseOrphanPolicy.Strict ? RunStatus.Failed : RunStatus.Succeeded, outcome.Run.Status);
                     Assert.Equal(1L, outcome.Run.Quality.Single(q => q.Kind == QualityRuleKind.ReferenceExists).Failed);
                     await Verify(policy == WarehouseOrphanPolicy.Defer ? 12 : 11, policy == WarehouseOrphanPolicy.Defer ? 135.50m : 127.50m);
-                    if (policy == WarehouseOrphanPolicy.Quarantine) Assert.Equal(1L, outcome.Run.RowsRejected);
+                    if (policy == WarehouseOrphanPolicy.Quarantine)
+                    {
+                        Assert.Equal(1L, outcome.Run.RowsRejected);
+                        Assert.Equal(1L, outcome.Run.Metrics!.QuarantinedRows);
+                        policyFact.QualityRules.Single(r => r.Kind == QualityRuleKind.ReferenceExists).Severity = QualitySeverity.Reject;
+                        await h.Get<PipelineAppService>().SaveAsync(policyFact);
+                        var unaccounted = await agent.RunAsync(policyFact.Id);
+                        Assert.Equal(RunStatus.Failed, unaccounted.Run.Status);
+                        await Verify(11, 127.50m);
+                    }
                     policyChecks.Add(new
                     {
                         Policy = policy.ToString(),

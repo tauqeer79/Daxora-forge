@@ -50,6 +50,9 @@ public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId,
     WarehouseDatasetSemantics Semantics, IReadOnlyList<PublishedWarehouseColumn> OutputColumns, long RowsRead, long RowsWritten,
     long RowsRejected, double? QualityScore, bool? Reconciled)
 {
+    public long QuarantinedRows { get; init; }
+    public double? ExecutionSeconds { get; init; }
+    public long? AgentPeakMemoryMb { get; init; }
     public IReadOnlyList<PublishedQualityCheck> QualityChecks { get; init; } = [];
     public DeclaredSchema? DestinationCatalog { get; init; }
     public string LoadMode { get; init; } = "";

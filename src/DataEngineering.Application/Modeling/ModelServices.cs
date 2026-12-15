@@ -565,6 +565,7 @@ public sealed class ModelAppService(
             throw new ValidationException("A generated destination overlaps a selected source table. Choose another destination schema.");
         foreach (var generated in results)
         {
+            if (generated.Design.Target.Reconcile) generated.Design.Target.ReconcileFailOnMismatch = true;
             foreach (var step in generated.Design.Steps.Where(s => s.Kind is StepKind.Lookup or StepKind.DimensionMember or StepKind.Aggregate))
                 step.PreserveKeyText = true;
             foreach (var rule in generated.Design.QualityRules.Where(r => r.Kind is QualityRuleKind.ReferenceExists or QualityRuleKind.Unique))

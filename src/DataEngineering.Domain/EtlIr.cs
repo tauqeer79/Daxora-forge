@@ -63,6 +63,7 @@ public sealed record IrPipeline(
     IReadOnlyList<IrStep> Steps,
     IrLoadPolicy Load)
 {
+    public bool RequireAccountedRows { get; init; }
     public bool CaptureWarehouseSchema { get; init; }
 }
 

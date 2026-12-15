@@ -159,7 +159,8 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         {
             if (step.RunId is not Guid runId) throw new ValidationException("A warehouse load has no execution receipt.");
             var table = await runs.WarehouseManifestAsync(runId, ct);
-            if (table.Reconciled == false) throw new ValidationException($"Reconciliation failed for {table.DestinationTable}.");
+            if (table.Reconciled != true) throw new ValidationException($"A passing reconciliation receipt is required for {table.DestinationTable}.");
+            if (table.RowsRejected != table.QuarantinedRows) throw new ValidationException($"Unaccounted rejected rows prevent publication of {table.DestinationTable}.");
             manifests.Add(table);
         }
         if (!job.GeneratedPipelines.ToHashSet().SetEquals(manifests.Select(m => m.PipelineId)))

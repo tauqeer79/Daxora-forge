@@ -26,14 +26,16 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
         return s is not null && (await projectService.ScopeAsync(ct)).CanOpen(s.ProjectId) ? s : null;
     }
 
-    public async Task<Scenario> SaveAsync(ScenarioInput input, CancellationToken ct = default)
+    public Task<Scenario> SaveAsync(ScenarioInput input, CancellationToken ct = default) => SaveCoreAsync(input, false, ct);
+
+    private async Task<Scenario> SaveCoreAsync(ScenarioInput input, bool governedWarehouse, CancellationToken ct)
     {
         var user = await guard.RequireAsync(Permission.ManageSchedules, ct);
         var errors = new List<string>();
         var name = Text.Clean(input.Name);
         if (name.Length is 0 or > 120) errors.Add("Give the scenario a name (up to 120 characters).");
         if (input.Steps.Count == 0) errors.Add("Add at least one pipeline.");
-        if (input.Steps.Count > MaxSteps) errors.Add($"A scenario can have at most {MaxSteps} steps.");
+        if (!governedWarehouse && input.Steps.Count > MaxSteps) errors.Add($"A scenario can have at most {MaxSteps} steps.");
         var scope = await projectService.ScopeAsync(ct);
         var byId = (await pipelines.ListAsync(ct)).Where(p => scope.CanOpen(p.ProjectId)).ToDictionary(p => p.Id);
         var steps = new List<ScenarioStep>();
@@ -137,14 +139,14 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
         var all = (await pipelines.ListAsync(ct)).Where(p => scope.CanOpen(p.ProjectId)).ToList();
         var chosen = (pipelineIds.Count == 0 ? all.Where(p => !p.IsDisabled) : all.Where(p => pipelineIds.Contains(p.Id))).ToList();
         if (chosen.Count == 0) throw new ValidationException("Choose at least one pipeline.");
-        if (chosen.Count > MaxSteps) throw new ValidationException($"A scenario can have at most {MaxSteps} steps; choose fewer pipelines.");
+        if (!requireAcyclic && chosen.Count > MaxSteps) throw new ValidationException($"A scenario can have at most {MaxSteps} steps; choose fewer pipelines.");
         if (requireAcyclic && chosen.Any(p => p.DeployedVersion == null)) throw new ValidationException("Every governed step needs an approved deployment.");
         var (order, notes) = Order(chosen);
         if (requireAcyclic && notes.Any(n => n.StartsWith("Circular dependency", StringComparison.Ordinal)))
             throw new ValidationException("Review the circular destination dependencies before publishing.");
         var existing = (await scenarios.ListAsync(ct)).FirstOrDefault(x => string.Equals(x.Name, Text.Clean(name), StringComparison.OrdinalIgnoreCase));
-        var sc = await SaveAsync(new ScenarioInput(existing?.Id, name, "Built automatically from pipeline dependencies.",
-            order.Select(p => new ScenarioStep { PipelineId = p.Id, ApprovedVersion = requireAcyclic ? p.DeployedVersion : null, Condition = ScenarioCondition.AfterSuccess }).ToList(), cron, timeZone, true, ScenarioAlert.OnFailure, ""), ct);
+        var sc = await SaveCoreAsync(new ScenarioInput(existing?.Id, name, "Built automatically from pipeline dependencies.",
+            order.Select(p => new ScenarioStep { PipelineId = p.Id, ApprovedVersion = requireAcyclic ? p.DeployedVersion : null, Condition = ScenarioCondition.AfterSuccess }).ToList(), cron, timeZone, true, ScenarioAlert.OnFailure, ""), requireAcyclic, ct);
         if (replaceOwnSchedules && cron.Length > 0)
         {
             var ids = order.Select(p => p.Id).ToHashSet();
@@ -284,7 +286,6 @@ public sealed class ScenarioRunner(IScenarioRepository scenarios, IPipelineRepos
                     var version = RunAppService.VersionToRun(p, env, scheduled: s.Current!.Scheduled || step.ApprovedVersion.HasValue, out var why);
                     if (step.ApprovedVersion.HasValue && p.DeployedVersion != step.ApprovedVersion) problem = "The approved deployment changed. Review the warehouse again.";
                     else if (version is null) problem = why;
-
                     else
                     {
                         try

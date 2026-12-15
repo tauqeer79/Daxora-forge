@@ -14,9 +14,10 @@
 @if (loading) { <p class="muted">Discovering objects…</p> }
 else if (objects.Count > 0)
 {
+    var visible = objects.Where(o => filter.Length == 0 || o.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
     <div class="pick-list">
-        <label class="check"><input type="checkbox" checked="@(Selected.Count == objects.Count)" @onchange="@(e => All((bool)e.Value!))" /> <b>Select all (@objects.Count)</b></label>
-        @foreach (var o in objects.Where(o => filter.Length == 0 || o.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)))
+        <label class="check"><input type="checkbox" disabled="@(visible.Count == 0)" checked="@(visible.Count > 0 && visible.All(o => Selected.Contains(o.Path)))" @onchange="@(e => All(visible, (bool)e.Value!))" /> <b>@(filter.Length == 0 ? "Select all" : "Select all matching") (@visible.Count)</b></label>
+        @foreach (var o in visible)
         {
             var obj = o;
             <label class="check"><input type="checkbox" checked="@Selected.Contains(obj.Path)" @onchange="@(e => Toggle(obj.Path, (bool)e.Value!))" />
@@ -65,10 +66,10 @@ else if (objects.Count > 0)
         await SelectionChanged.InvokeAsync();
     }
 
-    async Task All(bool on)
+    async Task All(IReadOnlyList<CatalogObject> visible, bool on)
     {
-        Selected.Clear();
-        if (on) foreach (var o in objects) Selected.Add(o.Path);
+        foreach (var o in visible)
+            if (on) Selected.Add(o.Path); else Selected.Remove(o.Path);
         await SelectionChanged.InvokeAsync();
     }
 }

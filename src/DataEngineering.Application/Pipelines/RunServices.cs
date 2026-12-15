@@ -52,6 +52,7 @@ public sealed class RunAppService(
             design.Target.Schema, design.Target.Table, semantics, flow.Final.Select(c =>
                 new PublishedWarehouseColumn(c.Name, c.Type.ToString(), c.Nullable, c.Sources, c.Ops)).ToList(),
             run.RowsRead, run.RowsWritten, run.RowsRejected, run.QualityScore, run.ReconcilePassed) {
+                QuarantinedRows = run.Metrics?.QuarantinedRows ?? 0, ExecutionSeconds = run.Metrics?.TotalSeconds, AgentPeakMemoryMb = run.Metrics?.AgentPeakMemoryMb,
                 DestinationCatalog = run.PublishedSchema, LoadMode = design.LoadMode.ToString(), WatermarkColumn = design.WatermarkColumn, Watermark = run.WatermarkTo,
                 QualityChecks = run.Quality.Select(q => new PublishedQualityCheck(q.Name,q.Kind.ToString(),q.Severity.ToString(),q.Checked,q.Failed,q.Passed)).ToList()
             };

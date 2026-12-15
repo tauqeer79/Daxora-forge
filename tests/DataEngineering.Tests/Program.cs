@@ -63,6 +63,41 @@ Test("Warehouse identifiers preserve distinct business names within the PostgreS
     Assert.Equal("Total_Amount", TypeInference.SuggestTargetName("Total Amount", used, 63));
     return Task.CompletedTask;
 });
+foreach (var databaseKind in new[] { "postgresql", "sqlserver" })
+    Test($"Warehouse receipt persists one immutable document under concurrency in {databaseKind}", async () =>
+    {
+        var postgres = databaseKind == "postgresql";
+        var host = Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST");
+        var port = Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT");
+        if (postgres ? port is null : host is null) { TestCoverage.Omit("Private database fixture unavailable"); return; }
+        var secret = postgres ? Environment.GetEnvironmentVariable("PGPASSWORD") : null;
+        var fields = postgres ? new Dictionary<string,string> { ["host"]="127.0.0.1", ["port"]=port!, ["database"]="postgres", ["username"]="daxora", ["ssl"]="Disable" }
+            : new Dictionary<string,string> { ["host"]=host!, ["database"]="DaxoraMetadataFixture", ["auth"]="Windows Integrated", ["trustServerCertificate"]="true" };
+        await using System.Data.Common.DbConnection db = postgres
+            ? new Npgsql.NpgsqlConnection(new Npgsql.NpgsqlConnectionStringBuilder { Host="127.0.0.1", Port=int.Parse(port!), Database="postgres", Username="daxora", Password=secret }.ConnectionString)
+            : new Microsoft.Data.SqlClient.SqlConnection(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource=host, InitialCatalog="DaxoraMetadataFixture", IntegratedSecurity=true, TrustServerCertificate=true }.ConnectionString);
+        await db.OpenAsync();
+        var schema = "receipt_" + Guid.NewGuid().ToString("N");
+        async Task Execute(string sql) { await using var cmd=db.CreateCommand(); cmd.CommandText=sql; await cmd.ExecuteNonQueryAsync(); }
+        await Execute($"CREATE SCHEMA {schema}");
+        try
+        {
+            IWarehousePublicationSink sink = postgres ? new DbSql.PostgresConnector() : new DataEngineering.Connectors.SqlServer.SqlServerConnector();
+            var context = new ConnectorContext(fields, secret, TimeSpan.FromSeconds(20));
+            var original = new PublishedWarehouse(1, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, [], []);
+            var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(i =>
+                sink.StorePublicationAsync(context, schema, original with { ValidatedAt=original.ValidatedAt.AddMinutes(i) }, default)));
+            Assert.Equal(1, results.Select(x => x.ValidatedAt).Distinct().Count());
+            await Assert.Throws<InvalidOperationException>(() => sink.StorePublicationAsync(context, schema, original with { ModelId=Guid.NewGuid() }, default));
+            await using var count=db.CreateCommand(); count.CommandText=$"SELECT COUNT(*) FROM {schema}.daxora_warehouse_publications_v1";
+            Assert.Equal(1, Convert.ToInt32(await count.ExecuteScalarAsync()));
+        }
+        finally
+        {
+            if (postgres) await Execute($"DROP SCHEMA {schema} CASCADE");
+            else await Execute($"DROP TABLE IF EXISTS {schema}.daxora_warehouse_publications_v1; DROP SCHEMA {schema}");
+        }
+    });
 Test("Published composite verification measures empty, nullable, orphaned and duplicate-target references", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT") is not { } port)

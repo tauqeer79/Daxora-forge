@@ -429,8 +429,11 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             if (quarantine is not null)
             {
                 await quarantine.DisposeAsync();
+                metrics.QuarantinedRows = quarantine.Rows;
                 state.Warn($"{quarantine.Rows:N0} row(s) quarantined to {quarantine.Path}.");
             }
+            if (package.Pipeline.RequireAccountedRows && state.RowsRejected > metrics.QuarantinedRows)
+                throw new InvalidOperationException($"Warehouse publication stopped before commit: {state.RowsRejected - metrics.QuarantinedRows} rejected rows have no quarantine receipt.");
             if (outside > 0) state.Info($"{outside:N0} row(s) outside this partition were skipped.");
             if (!inDb && engine.ModelScores.Count > 0) modelScores = engine.ModelScores;
             foreach (var st in inDb ? [] : engine.Stats)

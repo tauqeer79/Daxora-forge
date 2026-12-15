@@ -1,0 +1,17 @@
+PostgreSQL 18.6 on private loopback; SQL Server LocalDB test instance; isolated, generated relational fixtures.
+First CDC invocation could not find the PostgreSQL CLI on PATH. The final invocation used the installed local binary.
+Ordered catalog test: passed; self-reference fixture with six reporting lines, one root, zero orphan rows. DatabaseSchemaReader two-table reflection 364 ms.
+
+        [postgres] initial load: Succeeded read 1000 written 1000 watermark 26138600
+        [postgres] inserts, updates, deletes, a row changed twice in one transaction: Succeeded read 10 written 7 watermark 26140576
+        [postgres] quiet run: Succeeded read 0 written 0 watermark 26140640
+        [postgres] after a control-plane restart: Succeeded read 2 written 2 watermark 26140968
+        [postgres] destination connection lost before COMMIT: Failed read 4 written 0 watermark 26140968 error: IOException: injected: connection lost before commit
+        [postgres] next run after the failure: Succeeded read 4 written 3 watermark 26205008
+        [postgres] acknowledgement lost after COMMIT: Failed read 3 written 0 watermark 26205008 error: IOException: injected: connection lost after commit
+        [postgres] next run after the lost acknowledgement: Succeeded read 2 written 2 watermark 26205752
+        [postgres] lost run now: Succeeded, written 2
+        [postgres] quiet run at the end: Succeeded read 0 written 0 watermark 26205816
+        [postgres] destination 1000 rows = source; ledger rows 8
+  PASS  CDC end to end, PostgreSQL logical slot → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery
+1 passed, 0 failed, 0 skipped, 0 partial

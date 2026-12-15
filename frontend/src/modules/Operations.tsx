@@ -1,3 +1,4 @@
+import { ProductsScreen } from "./Products";
 import { EmailScreen } from "./Email";
 import { DiagnosticsScreen } from "./Diagnostics";
 import { QualityScreen, CostScreen } from "./QualityCost";
@@ -25,7 +26,9 @@ import { RunsScreen } from "./Runs";
 import { SchedulesScreen } from "./Schedules";
 
 export const operationsRoutes = [
-  "/admin/email", "/diagnostics",
+  "/data-products",
+  "/admin/email",
+  "/diagnostics",
   "/data-quality",
   "/cost",
   "/deployments",
@@ -54,8 +57,12 @@ export const operationsRoutes = [
 ];
 export function OperationsScreen({ path }: { path: string }) {
   switch (path) {
-    case "/admin/email": return <EmailScreen />;
-    case "/diagnostics": return <DiagnosticsScreen />;
+    case "/data-products":
+      return <ProductsScreen />;
+    case "/admin/email":
+      return <EmailScreen />;
+    case "/diagnostics":
+      return <DiagnosticsScreen />;
     case "/data-quality":
       return <QualityScreen />;
     case "/cost":
@@ -108,4 +115,3 @@ export function OperationsScreen({ path }: { path: string }) {
   const backfill = /^\/backfills\/([a-f\d-]+)$/i.exec(path);
   return backfill ? <BackfillScreen id={backfill[1]} /> : null;
 }
-

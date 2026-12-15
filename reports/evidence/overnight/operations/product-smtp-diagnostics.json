@@ -1,0 +1,9 @@
+[
+  "/admin/email",
+  "SMTP sender change persisted after reload and was restored. No email sent.",
+  "/diagnostics",
+  "Authorized diagnostics control available; no live checks requested",
+  "/data-products",
+  "Data product created with consumers and pipeline output, edited, and publication blocked for missing active output contract",
+  "Draft product deletion persisted"
+]

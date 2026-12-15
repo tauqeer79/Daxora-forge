@@ -1,0 +1,26 @@
+{
+  "checks": [
+    "Classic displays actual owner, source, destination and edit link",
+    "Classic cancel delete retains disposable pipeline",
+    "React displays actual owner, source, destination and edit link",
+    "React cancel delete retains disposable pipeline",
+    "React list queues actual background job and destination contains exactly two venues",
+    "Classic links same terminal run, correct row count and edit route",
+    "React links same terminal run, correct row count and edit route",
+    "Anonymous API returns 401 before viewing data",
+    "Anonymous protected page redirects to sign in",
+    "Classic viewer can open shared design and cannot edit, run or delete",
+    "React viewer can open shared design and cannot edit, run or delete",
+    "Viewer protected page keeps access-denied redirect",
+    "Role-protected administrative API returns 403",
+    "Viewer mutation rejected by backend and saved pipeline remains enabled"
+  ],
+  "run": "212351",
+  "viewer_write_status": 403,
+  "viewer_response_path": "/api/warehouse/v1/designer/pipelines/282eca46-5b0c-4c0b-ad57-6304886a56a2/disabled",
+  "saved_disabled_after_attempt": false,
+  "status": "passed",
+  "pipeline": "282eca46-5b0c-4c0b-ad57-6304886a56a2",
+  "job": "c610b3cd-b767-4803-84cf-831bc7a6cd60",
+  "schema": "designer_plist_212351"
+}

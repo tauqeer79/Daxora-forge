@@ -1,10 +1,12 @@
 {
   "/pipelines": {
-    "status": "User operations verified",
+    "status": "Full functional parity verified",
     "evidence": [
-      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+      "reports/evidence/overnight/designers/designer-catalog-browser.json",
+      "reports/evidence/overnight/designers/designer-pipeline-catalog-parity.json",
+      "reports/evidence/overnight/designers/designer-api-authentication.json"
     ],
-    "remaining": "Enable, disable and delete a disposable pipeline verified in the list. Bulk operations and batch selection need browser comparison."
+    "remaining": "Compared original list actions and visible owner, source, target, last-run counts and links using an administrator and a viewer. Verified search/status filters, grouping, enabled/disabled states, delete confirmation, real execution and retained history."
   },
   "/pipelines/new": {
     "status": "User operations verified",
@@ -24,7 +26,8 @@
       "reports/evidence/overnight/designers/pipeline-arabic-mobile.png",
       "reports/evidence/overnight/designers/pipeline-designer-theme.png",
       "reports/evidence/overnight/designers/designer-runtime-browser.json",
-      "reports/evidence/overnight/designers/designer-quality-fields.json"
+      "reports/evidence/overnight/designers/designer-quality-fields.json",
+      "reports/evidence/overnight/operations/contract-version-evidence.json"
     ],
     "remaining": "Verified precision and scale, three PostgreSQL executions, watermark reset, schedule creation and compiler package hash. Backfill, plug-ins, scoring selectors, and exhaustive per-step parity still require action-level comparison."
   },

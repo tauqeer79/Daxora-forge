@@ -1,0 +1,8 @@
+  PASS  large capped parent keys retain database-verified undocumented references
+        seed=39341 width=4 tp=1 fp=0 fn=0 orphanRows=4 elapsedMs=477
+  PASS  Published composite verification measures empty, nullable, orphaned and duplicate-target references
+  PASS  ODBC driver reflection against isolated SQL Server
+  PASS  library architecture: live SQL Server ordered catalog metadata
+  PASS  Governed warehouse scenario pins its deployed version and refuses a later deployment
+  PASS  REST connector: Link header, has-more, capped page size, APIs that ignore paging, API key in the query, login token
+  PASS  live view (read-only virtualization): the saved design computed from the source without writing, masked, capped, partial answers refused

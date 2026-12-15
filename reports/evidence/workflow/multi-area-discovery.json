@@ -1,0 +1,269 @@
+{
+  "domains": 8,
+  "tables": 32,
+  "deterministic_roles_correct": 32,
+  "ai_roles_correct": 32,
+  "roles": [
+    {
+      "table": "adjuster",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "asset",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "booking_channel",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "campus",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "carrier",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "charge",
+      "expected": "Fact",
+      "profiled": "Fact",
+      "suggested": "Fact",
+      "confidence": 0.9,
+      "correct": true
+    },
+    {
+      "table": "claim",
+      "expected": "Fact",
+      "profiled": "Fact",
+      "suggested": "Fact",
+      "confidence": 0.9,
+      "correct": true
+    },
+    {
+      "table": "commodity",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "course",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "department",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "depot",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "earning",
+      "expected": "Fact",
+      "profiled": "Fact",
+      "suggested": "Fact",
+      "confidence": 0.9,
+      "correct": true
+    },
+    {
+      "table": "employee",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "grade",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "hotel",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "network",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "peril",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "policy",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "purchase",
+      "expected": "Fact",
+      "profiled": "Fact",
+      "suggested": "Fact",
+      "confidence": 0.9,
+      "correct": true
+    },
+    {
+      "table": "room_class",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "route",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "service",
+      "expected": "Fact",
+      "profiled": "Fact",
+      "suggested": "Fact",
+      "confidence": 0.9,
+      "correct": true
+    },
+    {
+      "table": "shipment",
+      "expected": "Fact",
+      "profiled": "Fact",
+      "suggested": "Fact",
+      "confidence": 0.9,
+      "correct": true
+    },
+    {
+      "table": "stay",
+      "expected": "Fact",
+      "profiled": "Fact",
+      "suggested": "Fact",
+      "confidence": 0.9,
+      "correct": true
+    },
+    {
+      "table": "student",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "subscriber",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "supplier",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "tariff",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "technician",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "tuition",
+      "expected": "Fact",
+      "profiled": "Fact",
+      "suggested": "Fact",
+      "confidence": 0.9,
+      "correct": true
+    },
+    {
+      "table": "warehouse",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    },
+    {
+      "table": "workshop",
+      "expected": "Dimension",
+      "profiled": "Dimension",
+      "suggested": "Dimension",
+      "confidence": 0.95,
+      "correct": true
+    }
+  ],
+  "expected_edges": 24,
+  "declared_edges_correct": 24,
+  "unexpected_edges": [],
+  "missing_edges": [],
+  "other_proposals": []
+}

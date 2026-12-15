@@ -1,0 +1,18 @@
+[
+  {
+    "engine": "SQL Server",
+    "schema": "tip_analytics",
+    "publication_id": "aa69173a-10ff-4b0d-a3ff-4e5af3e73b6a",
+    "tables": 1,
+    "api_matches_database": true,
+    "relationship_checks": 0
+  },
+  {
+    "engine": "PostgreSQL",
+    "schema": "wh_contract_catalog",
+    "publication_id": "a8c8ee5a-129e-475a-ae8f-b98698a12410",
+    "tables": 2,
+    "api_matches_database": true,
+    "relationship_checks": 1
+  }
+]

@@ -1,0 +1,184 @@
+{
+  "source_type": "generated acceptance fixture",
+  "domains": {
+    "purchasing": {
+      "fact": "purchase",
+      "dimensions": [
+        "supplier",
+        "warehouse",
+        "commodity"
+      ],
+      "facts": 5,
+      "amount": "37.50"
+    },
+    "claims": {
+      "fact": "claim",
+      "dimensions": [
+        "policy",
+        "adjuster",
+        "peril"
+      ],
+      "facts": 5,
+      "amount": "37.50"
+    },
+    "transport": {
+      "fact": "shipment",
+      "dimensions": [
+        "carrier",
+        "depot",
+        "route"
+      ],
+      "facts": 5,
+      "amount": "37.50"
+    },
+    "payroll": {
+      "fact": "earning",
+      "dimensions": [
+        "employee",
+        "department",
+        "grade"
+      ],
+      "facts": 5,
+      "amount": "37.50"
+    },
+    "maintenance": {
+      "fact": "service",
+      "dimensions": [
+        "asset",
+        "technician",
+        "workshop"
+      ],
+      "facts": 5,
+      "amount": "37.50"
+    },
+    "telecom": {
+      "fact": "charge",
+      "dimensions": [
+        "subscriber",
+        "network",
+        "tariff"
+      ],
+      "facts": 5,
+      "amount": "37.50"
+    },
+    "hospitality": {
+      "fact": "stay",
+      "dimensions": [
+        "hotel",
+        "room_class",
+        "booking_channel"
+      ],
+      "facts": 5,
+      "amount": "37.50"
+    },
+    "education": {
+      "fact": "tuition",
+      "dimensions": [
+        "student",
+        "course",
+        "campus"
+      ],
+      "facts": 5,
+      "amount": "37.50"
+    }
+  },
+  "expected_edges": [
+    [
+      "purchase",
+      "supplier"
+    ],
+    [
+      "purchase",
+      "warehouse"
+    ],
+    [
+      "purchase",
+      "commodity"
+    ],
+    [
+      "claim",
+      "policy"
+    ],
+    [
+      "claim",
+      "adjuster"
+    ],
+    [
+      "claim",
+      "peril"
+    ],
+    [
+      "shipment",
+      "carrier"
+    ],
+    [
+      "shipment",
+      "depot"
+    ],
+    [
+      "shipment",
+      "route"
+    ],
+    [
+      "earning",
+      "employee"
+    ],
+    [
+      "earning",
+      "department"
+    ],
+    [
+      "earning",
+      "grade"
+    ],
+    [
+      "service",
+      "asset"
+    ],
+    [
+      "service",
+      "technician"
+    ],
+    [
+      "service",
+      "workshop"
+    ],
+    [
+      "charge",
+      "subscriber"
+    ],
+    [
+      "charge",
+      "network"
+    ],
+    [
+      "charge",
+      "tariff"
+    ],
+    [
+      "stay",
+      "hotel"
+    ],
+    [
+      "stay",
+      "room_class"
+    ],
+    [
+      "stay",
+      "booking_channel"
+    ],
+    [
+      "tuition",
+      "student"
+    ],
+    [
+      "tuition",
+      "course"
+    ],
+    [
+      "tuition",
+      "campus"
+    ]
+  ],
+  "expected_rows": 112
+}

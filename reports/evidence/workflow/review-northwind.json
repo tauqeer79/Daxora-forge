@@ -1,0 +1,404 @@
+{
+  "contractVersion": 1,
+  "modelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+  "revision": "2026-12-15T14:52:37.5980667+00:00",
+  "model": "deepseek-v4.1-flash",
+  "style": "Snowflake",
+  "loads": [
+    {
+      "source": "public.nw_customers",
+      "schema": "wh_review_fixture",
+      "table": "Dim_Customers",
+      "role": "Dimension",
+      "grain": "one row per customer_id",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "customer_id",
+          "target": "Customer_ID",
+          "type": "String(max)",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "company_name",
+          "target": "Company_Name",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "country",
+          "target": "Country",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [
+        {
+          "kind": "Outer whitespace",
+          "sourceColumns": [
+            "customer_id"
+          ],
+          "count": 1,
+          "countUnit": "rows",
+          "profiledRows": 93,
+          "completeProfile": true,
+          "recommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        },
+        {
+          "kind": "Missing value",
+          "sourceColumns": [
+            "country"
+          ],
+          "count": 2,
+          "countUnit": "rows",
+          "profiledRows": 93,
+          "completeProfile": true,
+          "recommendedAction": "Review whether missing values are valid for this business attribute."
+        }
+      ],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+        "preparation": "Preserve customer_id as-is; do not trim identifiers. For descriptive attributes, consider trimming whitespace if needed, but review missing country values before imputing.",
+        "aggregation": "Count distinct customer_id is valid; no measures to aggregate."
+      }
+    },
+    {
+      "source": "public.nw_categories",
+      "schema": "wh_review_fixture",
+      "table": "Dim_ProductCategories",
+      "role": "Dimension",
+      "grain": "one row per category_id",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "category_id",
+          "target": "Category_ID",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "category_name",
+          "target": "Category_Name",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+        "preparation": "No preparation needed; category_id unique and non-null.",
+        "aggregation": "Count distinct category_id is valid; no measures to aggregate."
+      }
+    },
+    {
+      "source": "public.nw_products",
+      "schema": "wh_review_fixture",
+      "table": "Dim_Products",
+      "role": "Dimension",
+      "grain": "one row per product_id",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "product_id",
+          "target": "Product_ID",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "product_name",
+          "target": "Product_Name",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "category_id",
+          "target": "Category_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "unit_price",
+          "target": "List_Unit_Price",
+          "type": "Decimal(38,10)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Product Categories"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.nw_categories",
+          "members": [
+            {
+              "source": "category_id",
+              "target": "category_id"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 8,
+          "matchedDistinct": 8,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Category_ID",
+              "target": "Category_ID"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 77,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_review_fixture.Dim_ProductCategories",
+          "publishedForeignKey": "Category_ID",
+          "publishedTargetKey": "Category_ID"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+        "preparation": "No preparation needed; product_id unique and non-null.",
+        "aggregation": "Count distinct product_id is valid; unit_price is a list price and should not be summed across products. Use for reference only."
+      }
+    },
+    {
+      "source": "public.nw_orders",
+      "schema": "wh_review_fixture",
+      "table": "Fact_Orders",
+      "role": "Fact",
+      "grain": "one row per order_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "order_id",
+          "target": "Order_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "customer_id",
+          "target": "Customer_ID",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "order_date",
+          "target": "Order_Date",
+          "type": "DateTime",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "freight",
+          "target": "Freight_Charge",
+          "type": "Decimal(38,10)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Customers"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.nw_customers",
+          "members": [
+            {
+              "source": "customer_id",
+              "target": "customer_id"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 53,
+          "matchedDistinct": 53,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Customer_ID",
+              "target": "Customer_ID"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 100,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_review_fixture.Dim_Customers",
+          "publishedForeignKey": "Customer_ID",
+          "publishedTargetKey": "Customer_ID"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+        "preparation": "No preparation needed; order_id is unique and non-null.",
+        "aggregation": "Sum freight at order grain is valid; do not sum freight across orders without grouping by order or date. For order-level totals, sum freight per order. For line-level totals, join to lines but avoid double-counting freight."
+      }
+    },
+    {
+      "source": "public.nw_lines",
+      "schema": "wh_review_fixture",
+      "table": "Fact_OrderLines",
+      "role": "Fact",
+      "grain": "one row per order_id + product_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "order_id",
+          "target": "Order_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "product_id",
+          "target": "Product_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "unit_price",
+          "target": "Unit_Price",
+          "type": "Decimal(38,10)",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "quantity",
+          "target": "Quantity",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "discount",
+          "target": "Discount_Rate",
+          "type": "Decimal(38,10)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Orders",
+        "Reference to Products"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.nw_orders",
+          "members": [
+            {
+              "source": "order_id",
+              "target": "order_id"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 100,
+          "matchedDistinct": 100,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Order_ID",
+              "target": "Order_ID"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 269,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_review_fixture.Fact_Orders",
+          "publishedForeignKey": "Order_ID",
+          "publishedTargetKey": "Order_ID"
+        },
+        {
+          "targetSource": "public.nw_products",
+          "members": [
+            {
+              "source": "product_id",
+              "target": "product_id"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 72,
+          "matchedDistinct": 72,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Product_ID",
+              "target": "Product_ID"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 269,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_review_fixture.Dim_Products",
+          "publishedForeignKey": "Product_ID",
+          "publishedTargetKey": "Product_ID"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+        "preparation": "No preparation needed; compound key (order_id, product_id) is unique and non-null.",
+        "aggregation": "Sum quantity and sum derived sale amount are valid at line grain. Do not sum unit_price or discount. When rolling up to order grain, sum line amounts and quantities separately from freight."
+      }
+    }
+  ],
+  "dependencies": [
+    "Northwind five-table warehouse: load Products (4) runs after Northwind five-table warehouse: load Product Categories (4) (it reads their tables).",
+    "Northwind five-table warehouse: load Orders (4) runs after Northwind five-table warehouse: load Customers (4) (it reads their tables).",
+    "Northwind five-table warehouse: load Order Lines (4) runs after Northwind five-table warehouse: load Orders (4), Northwind five-table warehouse: load Products (4) (it reads their tables)."
+  ],
+  "qualityConcerns": [
+    "public.nw_customers.customer_id: 1 profiled values contain outer whitespace.",
+    "AI: public.nw_customers.customer_id has one value with outer whitespace; preserve identifiers as-is and do not trim without review.",
+    "AI: public.nw_customers.country has 2 missing values (0.0215% null); review whether missing values are valid before imputing or excluding.",
+    "AI: public.nw_customers.company_name has 92 distinct values for 93 rows, indicating one duplicate company name; not necessarily an error.",
+    "AI: No unambiguous change markers were measured for any table; full reads are required unless native change capture is confirmed.",
+    "AI: public.nw_lines has a compound primary key (order_id, product_id); ensure both columns are preserved in any key or join.",
+    "AI: Freight is at order grain and must not be summed together with line-level sale amounts without reconciling grains."
+  ]
+}

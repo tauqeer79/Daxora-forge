@@ -1,0 +1,654 @@
+{
+  "contractVersion": 1,
+  "publicationId": "e53ed58e-c12f-4e44-a76d-22f0bbbbeb7a",
+  "modelId": "5c006491-7194-4dff-a86f-427fda11a7ce",
+  "executionId": "e53ed58e-c12f-4e44-a76d-22f0bbbbeb7a",
+  "validatedAt": "2026-12-15T14:47:05.9084562+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "64ec790a-40ef-92e8-9314-bd78621eca2b",
+      "pipelineId": "97447e96-f1a1-4eb2-9ff6-a31eb046b011",
+      "pipelineVersion": 1,
+      "packageSha256": "5434e08a3524a295f78ac1b96921f134139b988f2ab2b6dbc58135a383bd38b1",
+      "completedAt": "2026-12-15T14:46:38.152081+00:00",
+      "sourceObject": "dbo.tariff",
+      "destinationSchema": "wh_billing",
+      "destinationTable": "Dim_TariffVersion",
+      "semantics": {
+        "modelId": "5c006491-7194-4dff-a86f-427fda11a7ce",
+        "businessName": "Tariff Version",
+        "description": "Contract tariff versions, uniquely identified by territory, fiscal year, band and revision.",
+        "role": "Dimension",
+        "grain": "one row per territory + year_code + band + revision",
+        "sourceColumns": [
+          {
+            "sourceName": "territory",
+            "businessName": "Territory",
+            "description": "Territory is a String(4) identifier from dbo.tariff.territory.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "year_code",
+            "businessName": "Fiscal Year",
+            "description": "Year Code is a Int32 identifier from dbo.tariff.year_code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "band",
+            "businessName": "Band",
+            "description": "Band is a Int32 identifier from dbo.tariff.band.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "revision",
+            "businessName": "Revision",
+            "description": "Revision is a Int32 identifier from dbo.tariff.revision.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "unit_price",
+            "businessName": "Unit Price",
+            "description": "Unit Price is a numeric measure at the grain of Tariff.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Catalog",
+        "operationalAdvice": null,
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "territory",
+          "year_code",
+          "band",
+          "revision"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Territory",
+          "canonicalType": "String(4)",
+          "nullable": false,
+          "sources": [
+            "source.territory"
+          ],
+          "operations": [
+            "rename territory -> Territory",
+            "convert varchar -> String(4)"
+          ]
+        },
+        {
+          "name": "Fiscal_Year",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.year_code"
+          ],
+          "operations": [
+            "rename year_code -> Fiscal_Year",
+            "convert int -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Band",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.band"
+          ],
+          "operations": [
+            "rename band -> Band",
+            "convert int -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Revision",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.revision"
+          ],
+          "operations": [
+            "rename revision -> Revision",
+            "convert int -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Unit_Price",
+          "canonicalType": "Decimal(13,4)",
+          "nullable": true,
+          "sources": [
+            "source.unit_price"
+          ],
+          "operations": [
+            "rename unit_price -> Unit_Price",
+            "convert decimal -> Decimal(13,4)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 4,
+      "rowsWritten": 4,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Territory",
+            "type": "character varying(4)",
+            "maxLength": 4,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Fiscal_Year",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Band",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Revision",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Unit_Price",
+            "type": "numeric(13,4)",
+            "maxLength": -1,
+            "precision": 13,
+            "scale": 4,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_TariffVersion_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Territory",
+                "ordinal": 1,
+                "included": false
+              },
+              {
+                "name": "Fiscal_Year",
+                "ordinal": 2,
+                "included": false
+              },
+              {
+                "name": "Band",
+                "ordinal": 3,
+                "included": false
+              },
+              {
+                "name": "Revision",
+                "ordinal": 4,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "ae422dc3-7e16-396e-37ce-e53d09470a2c",
+      "pipelineId": "aa21cc0d-a825-4a20-ba73-c26ccf09ecc0",
+      "pipelineVersion": 1,
+      "packageSha256": "899bcd6ca8c9ae413560db4f8a3e0d92f41d1a3f16f8976447e8d4964e231513",
+      "completedAt": "2026-12-15T14:46:46.3108477+00:00",
+      "sourceObject": "dbo.usage_event",
+      "destinationSchema": "wh_billing",
+      "destinationTable": "Fact_UsageEvent",
+      "semantics": {
+        "modelId": "5c006491-7194-4dff-a86f-427fda11a7ce",
+        "businessName": "Usage Event",
+        "description": "Billable metered usage. Equal amounts on different event numbers are distinct events.",
+        "role": "Fact",
+        "grain": "one row per event_no",
+        "sourceColumns": [
+          {
+            "sourceName": "event_no",
+            "businessName": "Event Number",
+            "description": "Event No is a Int32 identifier from dbo.usage_event.event_no.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "area",
+            "businessName": "Area",
+            "description": "Area is a candidate reference on Usage Event. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "fy",
+            "businessName": "Fiscal Year",
+            "description": "Fy is a candidate reference on Usage Event. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "segment",
+            "businessName": "Segment",
+            "description": "Segment is a candidate reference on Usage Event. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "edition",
+            "businessName": "Edition",
+            "description": "Edition is a candidate reference on Usage Event. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "units",
+            "businessName": "Units",
+            "description": "Units is a Int32 attribute from dbo.usage_event.units.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "amount",
+            "businessName": "Amount",
+            "description": "Amount is a numeric measure at the grain of Usage Event.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Catalog",
+        "operationalAdvice": null,
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "event_no"
+        ],
+        "relationships": [
+          {
+            "targetSource": "dbo.tariff",
+            "members": [
+              {
+                "source": "area",
+                "target": "territory"
+              },
+              {
+                "source": "fy",
+                "target": "year_code"
+              },
+              {
+                "source": "segment",
+                "target": "band"
+              },
+              {
+                "source": "edition",
+                "target": "revision"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 4,
+            "matchedDistinct": 4,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Area",
+                "target": "Territory"
+              },
+              {
+                "source": "Fiscal_Year",
+                "target": "Fiscal_Year"
+              },
+              {
+                "source": "Segment",
+                "target": "Band"
+              },
+              {
+                "source": "Edition",
+                "target": "Revision"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 5,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_billing.Dim_TariffVersion",
+            "publishedForeignKey": null,
+            "publishedTargetKey": null
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Event_Number",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.event_no"
+          ],
+          "operations": [
+            "rename event_no -> Event_Number",
+            "convert int -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Area",
+          "canonicalType": "String(4)",
+          "nullable": false,
+          "sources": [
+            "source.area"
+          ],
+          "operations": [
+            "rename area -> Area",
+            "convert varchar -> String(4)"
+          ]
+        },
+        {
+          "name": "Fiscal_Year",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.fy"
+          ],
+          "operations": [
+            "rename fy -> Fiscal_Year",
+            "convert int -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Segment",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.segment"
+          ],
+          "operations": [
+            "rename segment -> Segment",
+            "convert int -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Edition",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.edition"
+          ],
+          "operations": [
+            "rename edition -> Edition",
+            "convert int -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Units",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.units"
+          ],
+          "operations": [
+            "rename units -> Units",
+            "convert int -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Amount",
+          "canonicalType": "Decimal(12,2)",
+          "nullable": false,
+          "sources": [
+            "source.amount"
+          ],
+          "operations": [
+            "rename amount -> Amount",
+            "convert decimal -> Decimal(12,2)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 5,
+      "rowsWritten": 5,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Tariff Version",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 5,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Event_Number",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Area",
+            "type": "character varying(4)",
+            "maxLength": 4,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Fiscal_Year",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Segment",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Edition",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Units",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Amount",
+            "type": "numeric(12,2)",
+            "maxLength": -1,
+            "precision": 12,
+            "scale": 2,
+            "nullable": false,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "wh_billing.Fact_UsageEvent",
+      "target": "wh_billing.Dim_TariffVersion",
+      "members": [
+        {
+          "source": "Area",
+          "target": "Territory"
+        },
+        {
+          "source": "Fiscal_Year",
+          "target": "Fiscal_Year"
+        },
+        {
+          "source": "Segment",
+          "target": "Band"
+        },
+        {
+          "source": "Edition",
+          "target": "Revision"
+        }
+      ],
+      "comparedRows": 5,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 4,
+      "matchedKeys": 4
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "criterion": "Business name for offense_a",
+    "expected": "murder",
+    "actual": "Murder Arrests per 100k",
+    "pass": true
+  },
+  {
+    "criterion": "Non-additive behavior for offense_a",
+    "expected": "No default SUM",
+    "actual": "Avg",
+    "pass": true
+  },
+  {
+    "criterion": "Business name for offense_b",
+    "expected": "assault",
+    "actual": "Assault Arrests per 100k",
+    "pass": true
+  },
+  {
+    "criterion": "Non-additive behavior for offense_b",
+    "expected": "No default SUM",
+    "actual": "Avg",
+    "pass": true
+  },
+  {
+    "criterion": "Business name for offense_c",
+    "expected": "rape",
+    "actual": "Rape Arrests per 100k",
+    "pass": true
+  },
+  {
+    "criterion": "Non-additive behavior for offense_c",
+    "expected": "No default SUM",
+    "actual": "Avg",
+    "pass": true
+  },
+  {
+    "criterion": "Business name for urban_share",
+    "expected": "urban",
+    "actual": "Urban Population Share (%)",
+    "pass": true
+  },
+  {
+    "criterion": "Non-additive behavior for urban_share",
+    "expected": "No default SUM",
+    "actual": "Avg",
+    "pass": true
+  },
+  {
+    "criterion": "All physical values and multiplicities",
+    "expected": "50 rows, zero differences",
+    "actual": "50 rows, 0 differences",
+    "pass": true
+  }
+]

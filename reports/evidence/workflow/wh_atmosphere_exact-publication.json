@@ -63,6 +63,7 @@
           }
         ],
         "descriptionSource": "Catalog",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,

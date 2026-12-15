@@ -1,0 +1,13 @@
+{
+  "Id": "5f254241-2e5e-4cab-9829-6a73beed10a5",
+  "Status": "Succeeded",
+  "Trigger": "Automatic retry 2/3",
+  "Attempt": 2,
+  "WatermarkFrom": "5",
+  "WatermarkTo": "7",
+  "RowsRead": 1,
+  "RowsWritten": 1,
+  "QueuedAt": "2026-12-15T19:00:17.7782323+04:00",
+  "StartedAt": "2026-12-15T19:00:47.9513115+04:00",
+  "EndedAt": "2026-12-15T19:00:48.0951215+04:00"
+}

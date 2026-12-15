@@ -1,0 +1,71 @@
+{
+  "contractVersion": 1,
+  "modelId": "4b5ee3b7-40e1-42f3-b01d-d53d6e98e505",
+  "revision": "2026-12-15T14:52:40.2273561+00:00",
+  "model": "deepseek-v4.1-flash",
+  "style": "CuratedViews",
+  "loads": [
+    {
+      "source": "public.state_observations",
+      "schema": "wh_review_fixture",
+      "table": "Fact_StateArrestStatistics(1973)",
+      "role": "Fact",
+      "grain": "one row per area",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "area",
+          "target": "State",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "offense_a",
+          "target": "Murder_Arrests_per_100k",
+          "type": "Decimal(6,1)",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "offense_b",
+          "target": "Assault_Arrests_per_100k",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "urban_share",
+          "target": "Urban_Population_Share",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "offense_c",
+          "target": "Rape_Arrests_per_100k",
+          "type": "Decimal(6,1)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is safe for a small, static dataset.",
+        "preparation": "No preparation needed; data is complete with no nulls or duplicates.",
+        "aggregation": "Measures offense_a and offense_c can be summed or averaged across states; offense_b and urban_share are attributes and should not be aggregated without grouping."
+      }
+    }
+  ],
+  "dependencies": [],
+  "qualityConcerns": [
+    "AI: The catalog description for offense_b (assault arrests) is flagged as Dimension in the profile, but it is a numeric measure; this may indicate a data type or semantic mismatch.",
+    "AI: No change marker was measured; refresh strategy relies on full read."
+  ]
+}

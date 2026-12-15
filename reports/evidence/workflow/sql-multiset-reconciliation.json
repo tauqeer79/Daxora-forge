@@ -81,6 +81,48 @@
       "destination_minus_source": 0
     }
   ],
+  "wh_progress-publication": [
+    {
+      "table": "Dim_Customers",
+      "source": "public.nw_customers",
+      "rows": 93,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_ProductCategories",
+      "source": "public.nw_categories",
+      "rows": 8,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Products",
+      "source": "public.nw_products",
+      "rows": 77,
+      "columns_checked": 4,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Orders",
+      "source": "public.nw_orders",
+      "rows": 100,
+      "columns_checked": 4,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_OrderLines",
+      "source": "public.nw_lines",
+      "rows": 269,
+      "columns_checked": 5,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ],
   "wh_state_rates-publication": [
     {
       "table": "Fact_StateArrestStatistics1973",

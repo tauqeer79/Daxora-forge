@@ -1,0 +1,85 @@
+{
+  "contractVersion": 1,
+  "modelId": "99f96a80-9759-4786-9186-8c0d3c913b0e",
+  "revision": "2026-12-15T14:52:28.9906357+00:00",
+  "model": "deepseek-v4.1-flash",
+  "style": "Star",
+  "loads": [
+    {
+      "source": "public.payment_events",
+      "schema": "wh_review_fixture",
+      "table": "Fact_PaymentEvents",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Incremental",
+      "writeMode": "Upsert",
+      "watermark": "Update_Sequence",
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Event_ID",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "amount",
+          "target": "Amount",
+          "type": "Decimal(12,2)",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "business_day",
+          "target": "Business_Day",
+          "type": "DateTime",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "updated_seq",
+          "target": "Update_Sequence",
+          "type": "Int64",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "label",
+          "target": "Label",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [
+        {
+          "kind": "Outer whitespace",
+          "sourceColumns": [
+            "label"
+          ],
+          "count": 1,
+          "countUnit": "rows",
+          "profiledRows": 3,
+          "completeProfile": true,
+          "recommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        }
+      ],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "Watermark",
+        "refreshReason": "updated_seq is a monotonically increasing change sequence assigned on every committed insert and update, including corrections to old business dates. It can serve as a reliable watermark for incremental loads.",
+        "preparation": "Trim outer whitespace from label as per quality evidence. Preserve event_id and updated_seq as identifiers. Do not deduplicate or impute amounts.",
+        "aggregation": "Sum amount only when filtered to a consistent business_day and label context; otherwise use None. Count distinct event_id for event counts."
+      }
+    }
+  ],
+  "dependencies": [],
+  "qualityConcerns": [
+    "public.payment_events.label: 1 profiled values contain outer whitespace.",
+    "AI: Outer whitespace detected in label column (1 row); trim before analysis.",
+    "AI: No measured relationships; potential foreign keys unknown.",
+    "AI: Amounts are signed; aggregation must be restricted to consistent business_day and label context."
+  ]
+}

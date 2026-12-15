@@ -1,0 +1,7 @@
+{
+  "analysis_job": "1133bcc9-c14e-4a10-88ab-625cf2be3dea",
+  "status": "Failed",
+  "attempts": 3,
+  "error": "The monthly token budget of 'GovAI warehouse' (1,000 tokens) is used up (26,577 this month). An administrator can raise it in Admin \u203a LLM Settings.",
+  "unapproved_publication_jobs": 0
+}

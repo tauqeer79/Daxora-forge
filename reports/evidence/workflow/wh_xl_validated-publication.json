@@ -50,6 +50,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,
@@ -198,6 +199,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [
           {
             "kind": "Outer whitespace",
@@ -389,6 +391,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,
@@ -545,6 +548,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,
@@ -680,6 +684,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,
@@ -828,6 +833,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [
           {
             "kind": "Outer whitespace",
@@ -1035,6 +1041,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,
@@ -1323,6 +1330,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,
@@ -1569,6 +1577,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,
@@ -1886,6 +1895,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,
@@ -2140,6 +2150,7 @@
           }
         ],
         "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
         "profileFindings": [],
         "factPattern": null,
         "factPatternEvidence": null,

@@ -1,0 +1,6 @@
+CREATE TABLE dbo.tariff(territory varchar(4) NOT NULL, year_code int NOT NULL, band int NOT NULL, revision int NOT NULL, unit_price decimal(13,4), PRIMARY KEY(territory,year_code,band,revision));
+CREATE TABLE dbo.usage_event(event_no int PRIMARY KEY, area varchar(4) NOT NULL, fy int NOT NULL, segment int NOT NULL, edition int NOT NULL, units int NOT NULL, amount decimal(12,2) NOT NULL, CONSTRAINT FK_usage_price FOREIGN KEY(area,fy,segment,edition) REFERENCES dbo.tariff(territory,year_code,band,revision));
+INSERT dbo.tariff VALUES ('E',2025,1,1,12.5000),('E',2025,1,2,11.0000),('W',2025,1,1,12.5000),('W',2026,2,1,10.0000);
+INSERT dbo.usage_event VALUES (1,'E',2025,1,1,2,25.00),(2,'E',2025,1,1,2,25.00),(3,'W',2026,2,1,2,20.00),(4,'E',2025,1,2,2,22.00),(5,'W',2025,1,1,3,37.50);
+EXEC sys.sp_addextendedproperty @name=N'MS_Description',@value=N'Contract tariff versions, uniquely identified by territory, fiscal year, band and revision.',@level0type=N'SCHEMA',@level0name='dbo',@level1type='TABLE',@level1name='tariff';
+EXEC sys.sp_addextendedproperty @name=N'MS_Description',@value=N'Billable metered usage. Equal amounts on different event numbers are distinct events.',@level0type=N'SCHEMA',@level0name='dbo',@level1type='TABLE',@level1name='usage_event';

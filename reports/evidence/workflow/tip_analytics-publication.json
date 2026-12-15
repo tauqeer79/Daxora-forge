@@ -1,0 +1,337 @@
+{
+  "contractVersion": 1,
+  "publicationId": "aa69173a-10ff-4b0d-a3ff-4e5af3e73b6a",
+  "modelId": "87fa613d-9402-4106-8aff-d2ef70db313a",
+  "executionId": "aa69173a-10ff-4b0d-a3ff-4e5af3e73b6a",
+  "validatedAt": "2026-12-15T14:49:50.4971624+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "2d81e9e7-d2ef-b3ed-6821-6c7788ba32fc",
+      "pipelineId": "21c9c502-579b-4dc7-a6b4-79e4b0e4abaf",
+      "pipelineVersion": 1,
+      "packageSha256": "03c470d96750f89408e9cbb8545cd1630ee5cf035552e6c0be020d1e03308f20",
+      "completedAt": "2026-12-15T14:49:46.8576209+00:00",
+      "sourceObject": "public.tips",
+      "destinationSchema": "tip_analytics",
+      "destinationTable": "Fact_Tips",
+      "semantics": {
+        "modelId": "87fa613d-9402-4106-8aff-d2ef70db313a",
+        "businessName": "Tips",
+        "description": "Restaurant bills with total bill amount, tip amount, and attributes of the payer and party. Amounts are in US dollars.",
+        "role": "Fact",
+        "grain": "one row per receipt",
+        "sourceColumns": [
+          {
+            "sourceName": "receipt",
+            "businessName": "Receipt Number",
+            "description": "Receipt is a Int32 identifier from public.tips.receipt.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "total_bill",
+            "businessName": "Total Bill (USD)",
+            "description": "Bill in US dollars.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "tip",
+            "businessName": "Tip Amount (USD)",
+            "description": "Tip in US dollars.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "sex",
+            "businessName": "Payer Sex",
+            "description": "Sex of the bill payer.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Catalog",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "smoker",
+            "businessName": "Smoker Status",
+            "description": "Whether there were smokers in the party.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Catalog",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "day",
+            "businessName": "Day of Week",
+            "description": "Day is a String(max) code from public.tips.day.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "time",
+            "businessName": "Meal Time",
+            "description": "Time is a String(max) code from public.tips.time.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "size",
+            "businessName": "Party Size",
+            "description": "Size is a Int32 attribute from public.tips.size.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": null,
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "receipt"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Receipt_Number",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.receipt"
+          ],
+          "operations": [
+            "rename receipt -> Receipt_Number",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Total_Bill_USD",
+          "canonicalType": "Decimal(12,2)",
+          "nullable": true,
+          "sources": [
+            "source.total_bill"
+          ],
+          "operations": [
+            "rename total_bill -> Total_Bill_USD",
+            "convert numeric -> Decimal(12,2)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Tip_Amount_USD",
+          "canonicalType": "Decimal(12,2)",
+          "nullable": true,
+          "sources": [
+            "source.tip"
+          ],
+          "operations": [
+            "rename tip -> Tip_Amount_USD",
+            "convert numeric -> Decimal(12,2)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Payer_Sex",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.sex"
+          ],
+          "operations": [
+            "rename sex -> Payer_Sex",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Smoker_Status",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.smoker"
+          ],
+          "operations": [
+            "rename smoker -> Smoker_Status",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Day_of_Week",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.day"
+          ],
+          "operations": [
+            "rename day -> Day_of_Week",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Meal_Time",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.time"
+          ],
+          "operations": [
+            "rename time -> Meal_Time",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Party_Size",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.size"
+          ],
+          "operations": [
+            "rename size -> Party_Size",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 244,
+      "rowsWritten": 244,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Receipt_Number",
+            "type": "int",
+            "maxLength": 4,
+            "precision": 10,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Total_Bill_USD",
+            "type": "decimal",
+            "maxLength": 9,
+            "precision": 12,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Tip_Amount_USD",
+            "type": "decimal",
+            "maxLength": 9,
+            "precision": 12,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Payer_Sex",
+            "type": "nvarchar",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Smoker_Status",
+            "type": "nvarchar",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Day_of_Week",
+            "type": "nvarchar",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Meal_Time",
+            "type": "nvarchar",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Party_Size",
+            "type": "int",
+            "maxLength": 4,
+            "precision": 10,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": []
+}

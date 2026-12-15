@@ -1,0 +1,12 @@
+{
+  "expected": "5|5|129.50|11|0",
+  "columns": [
+    "joined rows",
+    "distinct events",
+    "total amount",
+    "total units",
+    "unmatched parent"
+  ],
+  "destination": "5|5|129.50|11|0",
+  "source": "5|5|129.50|11|0"
+}

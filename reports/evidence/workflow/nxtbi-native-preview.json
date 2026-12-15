@@ -1,0 +1,28 @@
+{
+  "Component": "Analytics.Generation, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "Execution": "isolated process using installed NxtBI binaries and an in-memory preview store",
+  "LivePortalHttpStatus": 401,
+  "Objects": [
+    "wh_contract_catalog.Dim_TariffVersion",
+    "wh_contract_catalog.Fact_UsageEvent",
+    "wh_contract_catalog.daxora_warehouse_publications_v1"
+  ],
+  "Previews": [
+    {
+      "TableName": "Dim_TariffVersion",
+      "Records": 4,
+      "Columns": 5
+    },
+    {
+      "TableName": "Fact_UsageEvent",
+      "Records": 5,
+      "Columns": 7
+    },
+    {
+      "TableName": "daxora_warehouse_publications_v1",
+      "Records": 1,
+      "Columns": 4
+    }
+  ],
+  "Total": 129.50
+}

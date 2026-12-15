@@ -88,5 +88,95 @@
     "OutputTokens": 619,
     "Estimated": false,
     "Ok": true
+  },
+  {
+    "At": "2026-12-15T18:39:06.9098557+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 2534,
+    "InputTokens": 1035,
+    "OutputTokens": 816,
+    "Estimated": false,
+    "Ok": true
+  },
+  {
+    "At": "2026-12-15T18:41:50.4391082+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 0,
+    "InputTokens": 0,
+    "OutputTokens": 0,
+    "Estimated": false,
+    "Ok": false
+  },
+  {
+    "At": "2026-12-15T18:41:50.4540086+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 0,
+    "InputTokens": 0,
+    "OutputTokens": 0,
+    "Estimated": false,
+    "Ok": false
+  },
+  {
+    "At": "2026-12-15T18:41:50.4622789+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 0,
+    "InputTokens": 0,
+    "OutputTokens": 0,
+    "Estimated": false,
+    "Ok": false
+  },
+  {
+    "At": "2026-12-15T18:41:55.4746175+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 2316,
+    "InputTokens": 1035,
+    "OutputTokens": 754,
+    "Estimated": false,
+    "Ok": true
+  },
+  {
+    "At": "2026-12-15T18:46:05.1047322+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 4826,
+    "InputTokens": 1457,
+    "OutputTokens": 1933,
+    "Estimated": false,
+    "Ok": true
+  },
+  {
+    "At": "2026-12-15T18:52:25.6312086+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 3331,
+    "InputTokens": 1153,
+    "OutputTokens": 877,
+    "Estimated": false,
+    "Ok": true
+  },
+  {
+    "At": "2026-12-15T18:52:29.050354+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 8543,
+    "InputTokens": 2356,
+    "OutputTokens": 3392,
+    "Estimated": false,
+    "Ok": true
+  },
+  {
+    "At": "2026-12-15T18:52:37.6133577+04:00",
+    "Model": "deepseek-v4.1-flash",
+    "Purpose": "model recommendation",
+    "Milliseconds": 2609,
+    "InputTokens": 1161,
+    "OutputTokens": 794,
+    "Estimated": false,
+    "Ok": true
   }
 ]

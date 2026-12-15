@@ -346,8 +346,7 @@ else
     {
         if (await Run(async () =>
         {
-            await ModelService.ApplyAiSuggestionsAsync(Id, 0.7, reviewedRevision: model!.UpdatedAt, approveDeclared: true);
-            await Jobs.SubmitGenerationAsync(Id, genTarget, genSchema, genAggregates, publishApproved: true);
+            await Jobs.ApproveWarehouseAsync(Id, model!.UpdatedAt, genTarget, genSchema, genAggregates);
         })) Nav.NavigateTo("/models");
     }
 

@@ -98,6 +98,121 @@ foreach (var databaseKind in new[] { "postgresql", "sqlserver" })
             else await Execute($"DROP TABLE IF EXISTS {schema}.daxora_warehouse_publications_v1; DROP SCHEMA {schema}");
         }
     });
+Test("PostgreSQL warehouse activation rolls back both views on second-table incompatibility", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT") is not { } port)
+    { TestCoverage.Omit("Private PostgreSQL unavailable"); return; }
+    var secret = Environment.GetEnvironmentVariable("PGPASSWORD");
+    var fields = new Dictionary<string,string> { ["host"]="127.0.0.1", ["port"]=port, ["database"]="postgres", ["username"]="daxora", ["ssl"]="Disable" };
+    var context = new ConnectorContext(fields, secret, TimeSpan.FromSeconds(10));
+    var app = new DbSql.PostgresConnector();
+    var service = "atomic_test_" + Guid.NewGuid().ToString("N");
+    var model = Guid.NewGuid();
+    await using var db = new Npgsql.NpgsqlConnection(new Npgsql.NpgsqlConnectionStringBuilder {
+        Host="127.0.0.1", Port=int.Parse(port), Database="postgres", Username="daxora", Password=secret }.ConnectionString);
+    await db.OpenAsync();
+    async Task Exec(string sql) { await using var command = new Npgsql.NpgsqlCommand(sql, db); await command.ExecuteNonQueryAsync(); }
+    async Task<int> Value(string sql) { await using var command = new Npgsql.NpgsqlCommand(sql, db); return Convert.ToInt32(await command.ExecuteScalarAsync()); }
+    var fixtures = new List<string> { service };
+    async Task<PublishedWarehouse> Stage(int value, bool incompatible)
+    {
+        var id = Guid.NewGuid();
+        var stage = "dx_stage_" + id.ToString("N");
+        fixtures.Add(stage); fixtures.Add("dx_release_" + id.ToString("N"));
+        await Exec($"CREATE SCHEMA {stage}; CREATE TABLE {stage}.a AS SELECT {value} AS amount; CREATE TABLE {stage}.b AS SELECT {value}::{(incompatible ? "text" : "integer")} AS amount");
+        var tables = new[] {"a","b"}.Select(t => new PublishedWarehouseManifest(1, Guid.NewGuid(), Guid.NewGuid(), 1, "test", DateTimeOffset.UtcNow,
+            t, stage, t, new(model,t,t,"Fact","one row",[]),[],1,1,0,100,true)).ToList();
+        return new(1,id,model,id,DateTimeOffset.UtcNow,tables,[]);
+    }
+    try
+    {
+        var first = await Stage(15,false);
+        await app.ActivateAsync(context,service,first,default);
+        var incompatible = await Stage(99,true);
+        await Assert.Throws<InvalidOperationException>(() => app.ActivateAsync(context,service,incompatible,default));
+        Assert.Equal(30,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        Assert.Equal(1,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1"));
+        var next = await Stage(20,false);
+        // An independent reader pins the two previous views while a newer activation waits for DDL locks.
+        await using (var reader = new Npgsql.NpgsqlConnection(db.ConnectionString))
+        {
+            // Persist Security Info is disabled on db; reuse its original credential explicitly.
+            var readerSettings = new Npgsql.NpgsqlConnectionStringBuilder(db.ConnectionString) { Password = secret };
+            reader.ConnectionString = readerSettings.ConnectionString;
+            await reader.OpenAsync();
+            await using var transaction = await reader.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead);
+            await using var snapshot = new Npgsql.NpgsqlCommand($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b",reader,transaction);
+            Assert.Equal(30,Convert.ToInt32(await snapshot.ExecuteScalarAsync()));
+            using var cancelled = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            await Assert.Throws<OperationCanceledException>(() => app.ActivateAsync(context,service,next,cancelled.Token));
+            Assert.Equal(30,Convert.ToInt32(await snapshot.ExecuteScalarAsync()));
+            await transaction.CommitAsync();
+        }
+        await app.ActivateAsync(context,service,next,default);
+        await Exec($"UPDATE dx_stage_{next.PublicationId:N}.a SET amount=999");
+        Assert.Equal(40,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        await app.ActivateAsync(context,service,next,default);
+        Assert.Equal(2,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1"));
+    }
+    finally { foreach (var schema in fixtures) await Exec($"DROP SCHEMA IF EXISTS {schema} CASCADE"); }
+});
+Test("SQL Server warehouse activation rolls back both views on a conflicting unmanaged table", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is not { } host)
+    { TestCoverage.Omit("Private SQL Server unavailable"); return; }
+    var fields = new Dictionary<string,string> { ["host"]=host, ["database"]="DaxoraMetadataFixture", ["auth"]="Windows Integrated", ["trustServerCertificate"]="true" };
+    var context = new ConnectorContext(fields, null, TimeSpan.FromSeconds(10));
+    var app = new DataEngineering.Connectors.SqlServer.SqlServerConnector();
+    var service = "atomic_test_" + Guid.NewGuid().ToString("N");
+    var model = Guid.NewGuid();
+    await using var db = new Microsoft.Data.SqlClient.SqlConnection(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder {
+        DataSource=host, InitialCatalog="DaxoraMetadataFixture", IntegratedSecurity=true, TrustServerCertificate=true }.ConnectionString);
+    await db.OpenAsync();
+    async Task Exec(string sql) { await using var command = new Microsoft.Data.SqlClient.SqlCommand(sql, db); await command.ExecuteNonQueryAsync(); }
+    async Task<int> Value(string sql) { await using var command = new Microsoft.Data.SqlClient.SqlCommand(sql, db); return Convert.ToInt32(await command.ExecuteScalarAsync()); }
+    var fixtures = new List<string> { service };
+    async Task<PublishedWarehouse> Stage(int value, bool incompatible)
+    {
+        var id = Guid.NewGuid();
+        var stage = "dx_stage_" + id.ToString("N");
+        fixtures.Add(stage); fixtures.Add("dx_release_" + id.ToString("N"));
+        await Exec($"CREATE SCHEMA {stage}");
+        var names = incompatible ? new[] {"a","b","z"} : new[] {"a","b"};
+        foreach (var name in names) await Exec($"SELECT {value} AS amount INTO {stage}.{name}");
+        var tables = names.Select(t => new PublishedWarehouseManifest(1, Guid.NewGuid(), Guid.NewGuid(), 1, "test", DateTimeOffset.UtcNow,
+            t, stage, t, new(model,t,t,"Fact","one row",[]),[],1,1,0,100,true)).ToList();
+        return new(1,id,model,id,DateTimeOffset.UtcNow,tables,[]);
+    }
+    try
+    {
+        var first = await Stage(15,false);
+        await app.ActivateAsync(context,service,first,default);
+        await Exec($"CREATE TABLE {service}.z (original int)");
+        var incompatible = await Stage(99,true);
+        await Assert.Throws<Microsoft.Data.SqlClient.SqlException>(() => app.ActivateAsync(context,service,incompatible,default));
+        Assert.Equal(30,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        Assert.Equal(1,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1"));
+        var next = await Stage(20,false);
+        using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
+        await Assert.Throws<OperationCanceledException>(() => app.ActivateAsync(context,service,next,cancelled.Token));
+        Assert.Equal(30,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        await app.ActivateAsync(context,service,next,default);
+        await Exec($"UPDATE dx_stage_{next.PublicationId:N}.a SET amount=999");
+        Assert.Equal(40,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
+        await app.ActivateAsync(context,service,next,default);
+        Assert.Equal(2,await Value($"SELECT COUNT(*) FROM {service}.daxora_warehouse_publications_v1"));
+    }
+    finally
+    {
+        // Only remove the unique schemas and named objects created by this test.
+        foreach (var schema in fixtures)
+        {
+            foreach (var name in new[] {"a","b","z","daxora_warehouse_publications_v1"})
+                await Exec($"IF OBJECT_ID('{schema}.{name}', 'V') IS NOT NULL DROP VIEW {schema}.{name}; IF OBJECT_ID('{schema}.{name}','U') IS NOT NULL DROP TABLE {schema}.{name}");
+            await Exec($"DROP SCHEMA IF EXISTS {schema}");
+        }
+    }
+});
 Test("Published composite verification measures empty, nullable, orphaned and duplicate-target references", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT") is not { } port)

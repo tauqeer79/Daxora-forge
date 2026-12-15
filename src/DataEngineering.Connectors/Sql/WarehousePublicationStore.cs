@@ -10,7 +10,7 @@ internal static class WarehousePublicationStore
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     internal static async Task<PublishedWarehouse> SaveAsync(DbConnection db, string table, bool postgres,
-        PublishedWarehouse publication, TimeSpan timeout, CancellationToken ct)
+        PublishedWarehouse publication, TimeSpan timeout, CancellationToken ct, string? servingSchema = null, Func<string,string>? quote = null)
     {
         await using var connection = db;
         await connection.OpenAsync(ct);
@@ -33,6 +33,17 @@ internal static class WarehousePublicationStore
             """;
         await cmd.ExecuteNonQueryAsync(ct);
         cmd.Parameters.Clear();
+        if (servingSchema is not null)
+        {
+            if (servingSchema.StartsWith("dx_stage_", StringComparison.OrdinalIgnoreCase) ||
+                servingSchema.StartsWith("dx_release_", StringComparison.OrdinalIgnoreCase) ||
+                (postgres ? System.Text.Encoding.UTF8.GetByteCount(servingSchema) > 63 : servingSchema.Length > 128))
+                throw new InvalidOperationException("Choose a valid dedicated publication schema.");
+            if (!postgres) { Parameter("schema", servingSchema); Parameter("quoted", quote!(servingSchema)); }
+            cmd.CommandText = postgres ? $"CREATE SCHEMA IF NOT EXISTS {quote!(servingSchema)}"
+                : "IF SCHEMA_ID(@schema) IS NULL EXEC(N'CREATE SCHEMA ' + @quoted)";
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
         if (!postgres) Parameter("objectName", table);
         cmd.CommandText = postgres
             ? $"CREATE TABLE IF NOT EXISTS {table} (publication_id uuid PRIMARY KEY, model_id uuid NOT NULL, validated_at timestamptz NOT NULL, manifest jsonb NOT NULL)"
@@ -50,6 +61,85 @@ internal static class WarehousePublicationStore
             await tx.CommitAsync(ct);
             return receipt;
         }
+        if (servingSchema is not null)
+        {
+            var stage = "dx_stage_" + publication.PublicationId.ToString("N");
+            var release = "dx_release_" + publication.PublicationId.ToString("N");
+            if (publication.Tables.Count == 0 || publication.Tables.Any(t => t.DestinationSchema != stage))
+                throw new InvalidOperationException("Only isolated, verified staging tables can be activated.");
+            cmd.CommandText = postgres ? $"SELECT manifest::text FROM {table} ORDER BY validated_at DESC LIMIT 1"
+                : $"SELECT TOP (1) manifest FROM {table} ORDER BY validated_at DESC";
+            var prior = await cmd.ExecuteScalarAsync(ct) as string;
+            var previous = prior is null ? null : JsonSerializer.Deserialize<PublishedWarehouse>(prior, Json);
+            if (publication.PreviousPublicationId.HasValue && publication.PreviousPublicationId != previous?.PublicationId)
+                throw new InvalidOperationException("The prior warehouse version changed. Refresh from the active version.");
+            if (previous?.RequestedAt > publication.RequestedAt)
+                throw new InvalidOperationException("A newer approved publication is already active.");
+            if (previous is not null && (previous.ModelId != publication.ModelId ||
+                previous.Tables.ExceptBy(publication.Tables.Select(t => t.DestinationTable), t => t.DestinationTable).Any()))
+                throw new InvalidOperationException("Changing ownership or retiring published tables requires an explicit migration.");
+            cmd.Parameters.Clear();
+            cmd.CommandText = $"CREATE SCHEMA {quote!(release)}";
+            await cmd.ExecuteNonQueryAsync(ct);
+            var sources = publication.Tables.Select(t => quote(stage) + "." + quote(t.DestinationTable)).Order(StringComparer.Ordinal);
+            cmd.CommandText = postgres ? $"LOCK TABLE {string.Join(", ", sources)} IN SHARE MODE"
+                : string.Join(";", sources.Select(source => $"SELECT COUNT_BIG(*) FROM {source} WITH (TABLOCK,HOLDLOCK)"));
+            await cmd.ExecuteNonQueryAsync(ct);
+            // Stage writers are excluded for the remainder of activation. Recheck row counts and
+            // composite references under those same locks before copying the immutable version.
+            var count = postgres ? "COUNT(*)" : "COUNT_BIG(*)";
+            var stagedTables = publication.Tables.ToDictionary(t => stage + "." + t.DestinationTable,
+                t => quote(stage) + "." + quote(t.DestinationTable), StringComparer.Ordinal);
+            async Task<long> CountAsync(string query)
+            {
+                cmd.CommandText = query;
+                return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct));
+            }
+            foreach (var t in publication.Tables)
+                if (await CountAsync($"SELECT {count} FROM {stagedTables[stage + "." + t.DestinationTable]}") != t.RowsWritten)
+                    throw new InvalidOperationException($"Staging row count changed before activation of {t.DestinationTable}.");
+            foreach (var edge in publication.ReferenceChecks)
+            {
+                if (!stagedTables.ContainsKey(edge.Source) || !stagedTables.ContainsKey(edge.Target))
+                    throw new InvalidOperationException("A relationship references a table outside the staged release.");
+                var result = await CompositeCatalogEvidence.MeasureAsync(cmd, edge.Source, edge.Target, edge.Members.ToList(),
+                    null, quote, postgres ? CatalogMeasureDialect.PostgreSql : CatalogMeasureDialect.SqlServer, ct, includeEmpty: true);
+                if (result is null || result.ComparedRows != edge.ComparedRows || result.OrphanRows != edge.OrphanRows ||
+                    result.NullRows != edge.NullRows || result.DistinctTuples != edge.DistinctKeys || result.MatchedTuples != edge.MatchedKeys)
+                    throw new InvalidOperationException($"Staged relationship changed before activation of {edge.Source}.");
+            }
+            foreach (var item in publication.Tables.OrderBy(t => t.DestinationTable, StringComparer.Ordinal))
+            {
+                var name = quote(item.DestinationTable);
+                // A separate materialized copy prevents later pipeline edits or executions from mutating an active release.
+                cmd.CommandText = postgres ? $"CREATE MATERIALIZED VIEW {quote(release)}.{name} AS SELECT * FROM {quote(stage)}.{name}"
+                    : $"SELECT * INTO {quote(release)}.{name} FROM {quote(stage)}.{name}";
+                await cmd.ExecuteNonQueryAsync(ct);
+                var replace = previous?.Tables.Any(t => t.DestinationTable == item.DestinationTable) == true;
+                if (replace)
+                {
+                    var existing = await ColumnsAsync(cmd, quote(servingSchema) + "." + name, ct);
+                    var replacement = await ColumnsAsync(cmd, quote(release) + "." + name, ct);
+                    if (replacement.Count < existing.Count || !existing.SequenceEqual(replacement.Take(existing.Count)))
+                        throw new InvalidOperationException($"The replacement changes published column names or types for {item.DestinationTable}.");
+                }
+                var action = replace ? (postgres ? "CREATE OR REPLACE" : "ALTER") : "CREATE";
+                cmd.CommandText = $"{action} VIEW {quote(servingSchema)}.{name} AS SELECT * FROM {quote(release)}.{name}";
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+            string PathAt(string path) => path.StartsWith(stage + ".", StringComparison.Ordinal) ? servingSchema + path[stage.Length..] : path;
+            publication = publication with {
+                ReleaseSchema = release,
+                Tables = publication.Tables.Select(t => t with { DestinationSchema = servingSchema,
+                    DestinationCatalog = t.DestinationCatalog is null ? null : t.DestinationCatalog with { Indexes = [], ForeignKeys = [] },
+                    Semantics = t.Semantics with { Relationships = t.Semantics.Relationships.Select(r => r with {
+                        PublishedTarget = r.PublishedTarget is null ? null : PathAt(r.PublishedTarget),
+                        DestinationConstraintName = null, DestinationConstraintState = "Validated logical relationship" }).ToList() } }).ToList(),
+                ReferenceChecks = publication.ReferenceChecks.Select(r => r with { Source = PathAt(r.Source), Target = PathAt(r.Target) }).ToList()
+            };
+        }
+        cmd.Parameters.Clear();
+        Parameter("id", publication.PublicationId);
         Parameter("model", publication.ModelId);
         Parameter("at", publication.ValidatedAt.ToUniversalTime());
         Parameter("manifest", JsonSerializer.Serialize(publication, Json));
@@ -58,4 +148,15 @@ internal static class WarehousePublicationStore
         await tx.CommitAsync(ct);
         return publication;
     }
+    private sealed record ColumnSignature(string? Name, string? Type, int? Size, int? Precision, int? Scale);
+
+    private static async Task<List<ColumnSignature>> ColumnsAsync(DbCommand cmd, string path, CancellationToken ct)
+    {
+        cmd.CommandText = $"SELECT * FROM {path} WHERE 1=0";
+        await using var reader = await cmd.ExecuteReaderAsync(System.Data.CommandBehavior.SchemaOnly, ct);
+        return reader.GetColumnSchema().Select(column => new ColumnSignature(column.ColumnName, column.DataTypeName,
+            column.ColumnSize, column.NumericPrecision, column.NumericScale)).ToList();
+    }
+
 }
+

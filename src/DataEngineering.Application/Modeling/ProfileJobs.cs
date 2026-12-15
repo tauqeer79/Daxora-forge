@@ -28,6 +28,9 @@ public sealed class ProfileJob
     public Guid TargetConnectionId { get; init; }
     public string TargetSchema { get; init; } = "";
     public bool IncludeAggregates { get; init; }
+    public bool ActivationStarted { get; set; }
+    public Guid? PreviousPublicationId { get; init; }
+    public string? StagingSchema { get; set; }
     public bool PublishApproved { get; init; }
     public Guid? ScenarioId { get; set; }
     public PublishedWarehouse? Publication { get; set; }
@@ -99,10 +102,30 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         return job;
     }
 
-    public async Task<ProfileJob> SubmitGenerationAsync(Guid modelId, Guid target, string schema, bool aggregates, CancellationToken ct=default, bool publishApproved = false)
+    public async Task<ProfileJob> ApproveWarehouseAsync(Guid modelId, DateTimeOffset revision, Guid target, string schema, bool aggregates, CancellationToken ct = default)
+    {
+        await guard.RequireAsync(Permission.ManageSchedules, ct);
+        await guard.RequireAsync(Permission.RunPipelines, ct);
+        var applied = await models.ApplyReviewedSuggestionsAsync(modelId, 0.7, ct, revision, approveDeclared: true);
+        return await SubmitGenerationAsync(modelId, target, schema, aggregates, ct, publishApproved: true, reviewedRevision: applied.Revision);
+    }
+
+    public async Task<ProfileJob> RefreshPublishedAsync(Guid publicationId, CancellationToken ct = default)
+    {
+        var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
+        var approved = await jobs.GetAsync(publicationId, ct);
+        if (approved?.OwnerId != user.Id || approved.Status != RunStatus.Succeeded || approved.Publication is null ||
+            approved.StagingSchema is null || approved.GenerationModelId is not Guid model)
+            throw new ValidationException("Select a completed versioned warehouse publication to refresh.");
+        return await SubmitGenerationAsync(model, approved.TargetConnectionId, approved.TargetSchema, approved.IncludeAggregates,
+            ct, publishApproved: true, reviewedRevision: approved.DesignRevision, previousPublicationId: publicationId);
+    }
+
+    public async Task<ProfileJob> SubmitGenerationAsync(Guid modelId, Guid target, string schema, bool aggregates, CancellationToken ct=default, bool publishApproved = false, DateTimeOffset? reviewedRevision = null, Guid? previousPublicationId = null)
     {
         var user=await guard.RequireAsync(Permission.ManagePipelines,ct);
         var model=await models.GetAsync(modelId,ct);
+        if (reviewedRevision.HasValue && reviewedRevision != model.UpdatedAt) throw new ValidationException("The approved model revision changed. Review it again.");
         if (publishApproved)
         {
             await guard.RequireAsync(Permission.ManageSchedules, ct);
@@ -110,8 +133,16 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             if (model.AiAnalyzedAt is null) throw new ValidationException("Review a complete warehouse analysis before publishing.");
         }
         if (target == Guid.Empty || !(await connections.GetAsync(target, ct)).CanWrite) throw new ValidationException("Choose a writable destination connection.");
-        var job=new ProfileJob { OwnerId=user.Id,GenerationModelId=model.Id,DesignRevision=model.UpdatedAt,ModelName=model.Name,
+        var job=new ProfileJob { PreviousPublicationId=previousPublicationId,OwnerId=user.Id,GenerationModelId=model.Id,DesignRevision=model.UpdatedAt,ModelName=model.Name,
             TargetConnectionId=target,TargetSchema=schema.Trim(),IncludeAggregates=aggregates,PublishApproved=publishApproved };
+        if (publishApproved)
+        {
+            var destination = await connectionStore.GetAsync(target, ct) ?? throw new NotFoundException("Destination unavailable.");
+            if (connectors.Get(destination.ConnectorKey) is IAtomicWarehousePublisher)
+                job.StagingSchema = "dx_stage_" + job.Id.ToString("N");
+            else if (model.Entities.Count > 1 || aggregates || model.IncludeCalendar)
+                throw new ValidationException("This destination cannot atomically activate a multi-table warehouse. Choose a PostgreSQL or SQL Server publication destination.");
+        }
         return (await jobs.ChangeAsync(all =>
         {
             if (publishApproved && all.Any(j => (j.AnalysisModelId == modelId || j.AnalyzeAfterDiscovery && j.ModelId == modelId) &&
@@ -119,7 +150,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                 throw new ValidationException("The latest requested warehouse analysis is pending or unsuccessful. Complete it before approving publication.");
             return all.FirstOrDefault(j => j.OwnerId == user.Id && j.GenerationModelId == modelId &&
                 j.DesignRevision == job.DesignRevision && j.TargetConnectionId == target && j.TargetSchema == job.TargetSchema &&
-                j.IncludeAggregates == aggregates && j.PublishApproved == publishApproved &&
+                j.IncludeAggregates == aggregates && j.PublishApproved == publishApproved && j.PreviousPublicationId == previousPublicationId &&
                 (j.Status is RunStatus.Queued or RunStatus.Running || publishApproved && j.Status == RunStatus.Succeeded)) ?? job;
         }, ct))!;
     }
@@ -183,7 +214,10 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                     evidence.OrphanRows, evidence.NullRows, evidence.DistinctTuples, evidence.MatchedTuples));
             }
         }
-        var publication = new PublishedWarehouse(1, job.Id, job.GenerationModelId!.Value, execution.Id, DateTimeOffset.UtcNow, manifests, checks);
+        var publication = new PublishedWarehouse(1, job.Id, job.GenerationModelId!.Value, execution.Id, DateTimeOffset.UtcNow, manifests, checks) { RequestedAt = job.Submitted, PreviousPublicationId = job.PreviousPublicationId };
+        if (job.StagingSchema is not null && connectors.Get(connection.ConnectorKey) is IAtomicWarehousePublisher publisher)
+            return await publisher.ActivateAsync(connections.BuildContext(connection, TimeSpan.FromMinutes(10)),
+                string.IsNullOrWhiteSpace(job.TargetSchema) ? "dbo" : job.TargetSchema, publication, ct);
         if (connectors.Get(connection.ConnectorKey) is IWarehousePublicationSink sink)
             return await sink.StorePublicationAsync(connections.BuildContext(connection, TimeSpan.FromMinutes(2)),
                 manifests.Select(m => m.DestinationSchema).Distinct(StringComparer.Ordinal).Single(), publication, ct);
@@ -196,6 +230,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         var cancelled = await jobs.ChangeAsync(all =>
         {
             var job = all.SingleOrDefault(j => j.Id == id && j.OwnerId == user.Id) ?? throw new NotFoundException("Profiling job unavailable.");
+            if (job.ActivationStarted) throw new ValidationException("Activation has started. Check the publication result.");
             if (job.Status is RunStatus.Queued or RunStatus.Running) job.Status = RunStatus.Cancelled;
             return job;
         }, ct);
@@ -260,7 +295,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                 {
                     if ((await models.GetAsync(generationId,work.Token)).UpdatedAt != job.DesignRevision)
                         throw new ValidationException("The model changed since generation was requested. Review the new design.");
-                    var composed=await models.ComposePipelinesAsync(generationId,job.TargetConnectionId,job.TargetSchema,job.IncludeAggregates,null,work.Token);
+                    var composed=await models.ComposePipelinesAsync(generationId,job.TargetConnectionId,job.StagingSchema ?? job.TargetSchema,job.IncludeAggregates,null,work.Token);
                     if ((await models.GetAsync(generationId,work.Token)).UpdatedAt != job.DesignRevision)
                         throw new ValidationException("The model changed while drafting pipelines. Review the new design.");
                     await Update(j=> { j.Drafts=composed.Select(d=>d.Design).ToList(); j.Status=RunStatus.Queued; j.LeaseUntil=null; j.Attempts=0; },ct);
@@ -308,6 +343,9 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                     if (execution is null) { await WaitFor("Loading warehouse in dependency order"); return true; }
                     if (execution.Status != ScenarioStatus.Succeeded)
                         throw new ValidationException($"Warehouse scenario ended with {execution.Status}. Review the pipeline run evidence.");
+                    if (job.StagingSchema is not null &&
+                        await Update(j => { j.ActivationStarted = true; j.Progress = "Activating verified warehouse"; }, work.Token) is null)
+                        throw new OperationCanceledException("Approval was cancelled before activation.", work.Token);
                     var verified = await VerifyPublicationAsync(job, execution, work.Token);
                     await Update(j => { j.Publication = verified; j.ModelId = generationId; j.Status = RunStatus.Succeeded;
                         j.Progress = "Warehouse verified and published"; j.Drafts = null; j.Error = ""; j.LeaseUntil = null; }, ct);

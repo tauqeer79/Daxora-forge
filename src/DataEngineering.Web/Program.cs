@@ -262,6 +262,7 @@ app.MapSsoEndpoints();
 app.MapScimEndpoints();
 app.MapSamlEndpoints();
 app.MapLineageEndpoints();
+app.MapWarehouseWorkflowEndpoints();
 app.MapTriggerEndpoints();
 app.MapAgentEndpoints();
 app.MapAgentTrainingEndpoints();

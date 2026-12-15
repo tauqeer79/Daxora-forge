@@ -10,6 +10,17 @@ internal static class CompositeCatalogEvidence
 {
     internal static async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, string targetPath, List<ForeignKeyMember> members, string? declaration, Func<DbConnection> open, Func<string,string> quote, CatalogMeasureDialect dialect, CancellationToken ct, bool includeEmpty = false)
     {
+        await using var db = open();
+        await db.OpenAsync(ct);
+        await using var cmd = db.CreateCommand();
+        cmd.CommandTimeout = (int)Math.Max(30, context.Timeout.TotalSeconds);
+        return await MeasureAsync(cmd, path, targetPath, members, declaration, quote, dialect, ct, includeEmpty);
+    }
+
+    internal static async Task<CompositeLink?> MeasureAsync(DbCommand cmd, string path, string targetPath,
+        List<ForeignKeyMember> members, string? declaration, Func<string,string> quote, CatalogMeasureDialect dialect,
+        CancellationToken ct, bool includeEmpty)
+    {
         var integer = dialect switch { CatalogMeasureDialect.MySql => "SIGNED", CatalogMeasureDialect.Oracle => "NUMBER(19)", _ => "bigint" };
         var count = dialect == CatalogMeasureDialect.SqlServer ? "COUNT_BIG" : "COUNT";
         if (members.Count == 0) return null;
@@ -24,10 +35,6 @@ internal static class CompositeCatalogEvidence
         var projections = string.Join(", ", sourceColumns.Select((k, i) => $"{k} AS k{i}"));
         var nulls = string.Join(" OR ", members.Select((_, i) => $"g.k{i} IS NULL"));
         var matches = string.Join(" AND ", members.Select((k, i) => $"t.{quote(k.Target)} = g.k{i}"));
-        await using var db = open();
-        await db.OpenAsync(ct);
-        await using var cmd = db.CreateCommand();
-        cmd.CommandTimeout = (int)Math.Max(30, context.Timeout.TotalSeconds);
         cmd.CommandText = $"""
             WITH grouped AS (SELECT {projections}, {count}(*) AS n FROM {Table(path)} s GROUP BY {groups}),
             measured AS (SELECT g.n, CASE WHEN {nulls} THEN 0 ELSE 1 END AS usable,

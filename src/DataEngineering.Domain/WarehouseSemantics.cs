@@ -8,6 +8,8 @@ public sealed record WarehouseSourceColumn(string SourceName, string BusinessNam
     public string? CalendarTable { get; init; }
     public string? CalendarJoin { get; init; }
     public string? MeasurementContext { get; init; }
+    public IReadOnlyList<string> AggregationContextSources { get; init; } = [];
+    public string? DateRole { get; init; }
 }
 public sealed record WarehouseProfileFinding(string Kind, IReadOnlyList<string> SourceColumns, long Count, string CountUnit,
     long ProfiledRows, bool CompleteProfile, string RecommendedAction);
@@ -64,4 +66,9 @@ public sealed record PublishedReferenceCheck(string Source, string Target, IRead
     long ComparedRows, long? OrphanRows, long NullRows, long DistinctKeys, long MatchedKeys);
 public sealed record PublishedWarehouse(int ContractVersion, Guid PublicationId, Guid ModelId, Guid ExecutionId,
     DateTimeOffset ValidatedAt, IReadOnlyList<PublishedWarehouseManifest> Tables,
-    IReadOnlyList<PublishedReferenceCheck> ReferenceChecks);
+    IReadOnlyList<PublishedReferenceCheck> ReferenceChecks)
+{
+    public DateTimeOffset? RequestedAt { get; init; }
+    public Guid? PreviousPublicationId { get; init; }
+    public string? ReleaseSchema { get; init; }
+}

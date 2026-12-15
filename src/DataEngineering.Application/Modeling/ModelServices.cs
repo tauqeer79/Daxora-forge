@@ -431,9 +431,19 @@ public sealed class ModelAppService(
                     });
                 }
             }
+            var measurementContexts = e.Columns.Where(c => c.MeasurementContext is not null).Select(c => c.SourceName).ToList();
+            var snapshotDates = e.Columns.Where(c => e.FactPattern == "Snapshot candidate" && c.Semantic == ColumnSemantic.Date &&
+                primaryColumns.Contains(c.SourceName)).Select(c => c.SourceName).ToList();
+            var aggregationContexts = measurementContexts.Concat(snapshotDates).Distinct().ToList();
+            if (e.Columns.Any(c => c.Include && c.Semantic == ColumnSemantic.Measure) &&
+                aggregationContexts.Any(source => !columns.Any(c => c.Include && c.SourceName == source)))
+                throw new ValidationException("Include the unit, currency and snapshot date fields needed to interpret the selected measures.");
             def.WarehouseSemantics = new(model.Id, e.FriendlyName, e.Description, e.Role.ToString(), e.Grain,
                 e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
                     c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext, DescriptionSource=c.DescriptionSource,
+                    AggregationContextSources = c.Semantic == ColumnSemantic.Measure ? aggregationContexts : [],
+                    DateRole = c.Semantic != ColumnSemantic.Date ? null : snapshotDates.Contains(c.SourceName) ? "SnapshotDate"
+                        : e.WatermarkSource == c.SourceName ? "ChangeMarker" : "CalendarDate",
                     TextPreparation = columns.FirstOrDefault(m=>m.SourceName==c.SourceName && m.TargetType.Type==CanonicalType.String) is { } mapped ? (mapped.Trim ? "Trim outer whitespace" : "Preserve text") : null,
                     ObservedPaddedRows = profile?.Columns.FirstOrDefault(p=>p.Name==c.SourceName)?.PaddedTextRows }).ToList()) {
                     SourceConstraintCoverage=profile?.DeclaredSchema?.ConstraintCoverage ?? ConstraintCatalogCoverage.Unavailable,
@@ -729,6 +739,9 @@ public sealed class ModelAppService(
                     : ModelAdvisor.HasDescriptiveTextEvidence(c,p.DeclaredSchema) ? ColumnSemantic.Text
                     : ModelAdvisor.Semantic(c, false);
                 var context = ModelAdvisor.MeasurementContext(c);
+                if (context is not null && sem != ColumnSemantic.ForeignKey &&
+                    p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) != true)
+                    sem = ColumnSemantic.Code;
                 var catalogDescription = p.DeclaredSchema?.Columns.FirstOrDefault(col => col.Name == c.Name)?.Description;
                 e.Columns.Add(new ModelColumn
                 {
@@ -769,7 +782,7 @@ public sealed class ModelAppService(
                 Finding("Missing value",[c.Name],c.Nulls,"rows","Review whether missing values are valid for this business attribute.");
                 Finding("Conversion failed",[c.Name],c.Unconvertible,"rows","Review the source format and quarantine rejected values before changing the mapping.");
                 Finding("Outer whitespace",[c.Name],c.PaddedTextRows,"rows","Preserve identifiers; approved text preparation may trim descriptive attributes.");
-                if(c.Is(ColumnFlags.Identifier) && !c.DistinctCapped && !fks.Contains(c.Name) && !declaredKey.Contains(c.Name))
+                if(c.Is(ColumnFlags.Identifier) && ModelAdvisor.MeasurementContext(c) is null && !c.DistinctCapped && !fks.Contains(c.Name) && !declaredKey.Contains(c.Name))
                     Finding("Repeated identifier",[c.Name],c.NonNull-c.Distinct,"excess non-null occurrences",
                         "Check transaction grain, composite keys and history before treating repeated identifiers as errors.");
                 if (c.PaddedTextRows > 0) model.QualityConcerns.Add($"{p.ObjectPath}.{c.Name}: {c.PaddedTextRows:N0} profiled values contain outer whitespace.");
@@ -1052,7 +1065,10 @@ public sealed class ModelAppService(
     }
 
     /// <summary>Applies AI names, roles, grains and column semantics at or above the confidence threshold. Relationships are not touched.</summary>
-    public async Task<int> ApplyAiSuggestionsAsync(Guid modelId, double minConfidence, CancellationToken ct = default, DateTimeOffset? reviewedRevision = null, bool approveDeclared = false)
+    public async Task<int> ApplyAiSuggestionsAsync(Guid modelId, double minConfidence, CancellationToken ct = default, DateTimeOffset? reviewedRevision = null, bool approveDeclared = false) =>
+        (await ApplyReviewedSuggestionsAsync(modelId, minConfidence, ct, reviewedRevision, approveDeclared)).Changed;
+
+    internal async Task<(int Changed, DateTimeOffset Revision)> ApplyReviewedSuggestionsAsync(Guid modelId, double minConfidence, CancellationToken ct = default, DateTimeOffset? reviewedRevision = null, bool approveDeclared = false)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         if (reviewedRevision.HasValue && model.UpdatedAt != reviewedRevision)
@@ -1064,7 +1080,7 @@ public sealed class ModelAppService(
         if (n > 0) model.UpdatedAt = DateTimeOffset.UtcNow;
         if (!await models.TrySaveRevisionAsync(model, revision, ct)) throw new ValidationException("The model changed during approval. Reload the recommendations.");
         await audit.WriteAsync(user.UserName, "model.ai-apply", model.Name, $"{n} changes at confidence ≥ {minConfidence:P0}", ct: ct);
-        return n;
+        return (n, model.UpdatedAt);
     }
 
     private async Task<int> ApplyRecommendationsAsync(DataModel model, double minConfidence, bool approveDeclared,

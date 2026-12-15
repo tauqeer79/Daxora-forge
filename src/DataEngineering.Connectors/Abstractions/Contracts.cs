@@ -98,6 +98,11 @@ public sealed record CatalogObject(
 public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool Truncated, string? Note = null);
 
 
+public interface IAtomicWarehousePublisher
+{
+    Task<PublishedWarehouse> ActivateAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct);
+}
+
 public interface IWarehousePublicationSink
 {
     Task<PublishedWarehouse> StorePublicationAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct);

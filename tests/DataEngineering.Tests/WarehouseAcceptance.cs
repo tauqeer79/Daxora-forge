@@ -69,6 +69,9 @@ internal static class WarehouseAcceptance
             await using(var labels=new NpgsqlCommand($"SELECT count(*) FROM {destination}.\"{component.Target.Table}\" WHERE \"{key.TargetName}\" IN (' A','A ') AND \"{description.TargetName}\"=btrim(\"{description.TargetName}\")",db))
                 Assert.Equal(2L,(long)(await labels.ExecuteScalarAsync())!);
             var position=plans.Single(p=>p.WarehouseSemantics?.FactPattern=="Snapshot candidate" && p.WarehouseSemantics.Role=="Fact");
+            Assert.Equal("SnapshotDate", position.WarehouseSemantics!.SourceColumns.Single(c => c.SourceName == "as_of").DateRole);
+            Assert.True(position.WarehouseSemantics.SourceColumns.Single(c => c.SourceName == "quantity").AggregationContextSources.Contains("as_of"),
+                "published balances require their as-of date");
             string Column(PipelineDefinition p,string sourceName) => "\"" + p.Columns.Single(c=>c.SourceName==sourceName).TargetName+"\"";
             await using var q=new NpgsqlCommand($"""
                 SELECT {Column(position,"as_of")}::date,sum({Column(position,"quantity")}),count(*) FROM {destination}."{position.Target.Table}" GROUP BY 1 ORDER BY 1
@@ -460,6 +463,9 @@ internal static class WarehouseAcceptance
             await CheckAggregate(initialTotal, amounts.Length);
             if (currencies)
             {
+                Assert.Equal(ColumnSemantic.Code, entity.Columns.Single(c => c.SourceName == "currency_code").Semantic);
+                Assert.True(basePipeline.WarehouseSemantics!.SourceColumns.Single(c => c.SourceName == "amount").AggregationContextSources.Contains("currency_code"),
+                    "published monetary measures retain their denomination source");
                 Assert.True(aggregate is not null, "monetary aggregate generated");
                 var step = aggregate!.Steps.Single(s => s.Kind == StepKind.Aggregate);
                 var currency = Column("currency_code");

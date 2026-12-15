@@ -1,3 +1,6 @@
+import { RuntimeScreen } from "./Runtime";
+import { AggregatesScreen } from "./Aggregates";
+import { OrganizationScreen } from "./Organization";
 import { ProductsScreen } from "./Products";
 import { EmailScreen } from "./Email";
 import { DiagnosticsScreen } from "./Diagnostics";
@@ -26,6 +29,10 @@ import { RunsScreen } from "./Runs";
 import { SchedulesScreen } from "./Schedules";
 
 export const operationsRoutes = [
+  "/admin/runtime",
+  "/rolling-aggregates",
+  "/rolling-aggregates/:id",
+  "/admin/organization",
   "/data-products",
   "/admin/email",
   "/diagnostics",
@@ -57,6 +64,12 @@ export const operationsRoutes = [
 ];
 export function OperationsScreen({ path }: { path: string }) {
   switch (path) {
+    case "/admin/runtime":
+      return <RuntimeScreen />;
+    case "/rolling-aggregates":
+      return <AggregatesScreen />;
+    case "/admin/organization":
+      return <OrganizationScreen />;
     case "/data-products":
       return <ProductsScreen />;
     case "/admin/email":
@@ -110,6 +123,9 @@ export function OperationsScreen({ path }: { path: string }) {
     case "/backfills":
       return <BackfillsScreen />;
   }
+  const aggregate = /^\/rolling-aggregates\/([a-f\d-]+)$/i.exec(path);
+  if (aggregate)
+    return <AggregatesScreen key={aggregate[1]} id={aggregate[1]} />;
   const run = /^\/runs\/([a-f\d-]+)$/i.exec(path);
   if (run) return <RunDetailScreen key={run[1]} id={run[1]} />;
   const backfill = /^\/backfills\/([a-f\d-]+)$/i.exec(path);

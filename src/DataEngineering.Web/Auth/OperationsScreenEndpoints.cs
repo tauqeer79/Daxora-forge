@@ -21,6 +21,8 @@ internal static partial class OperationsScreenEndpoints
         MapPipelineOperations(ops);
         MapEnvironment(ops);
         MapProducts(ops);
+        MapAggregateScreens(ops);
+        MapRuntimeScreens(ops);
         ops.MapGet("/runs", async (Guid? pipeline, RunAppService runs, DisplayClock clock, CancellationToken ct) =>
         {
             await clock.InitAsync();
@@ -121,5 +123,7 @@ internal static partial class OperationsScreenEndpoints
             view.Done, view.Running, view.Failed, view.RowsWritten };
     }
 }
+
+
 
 

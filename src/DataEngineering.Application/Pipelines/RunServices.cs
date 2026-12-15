@@ -39,7 +39,10 @@ public sealed class RunAppService(
         return new(1, run.Id, run.PipelineId, run.Version, version.Sha256, run.EndedAt, design.Source.ObjectPath,
             design.Target.Schema, design.Target.Table, semantics, flow.Final.Select(c =>
                 new PublishedWarehouseColumn(c.Name, c.Type.ToString(), c.Nullable, c.Sources, c.Ops)).ToList(),
-            run.RowsRead, run.RowsWritten, run.RowsRejected, run.QualityScore, run.ReconcilePassed);
+            run.RowsRead, run.RowsWritten, run.RowsRejected, run.QualityScore, run.ReconcilePassed) {
+                DestinationCatalog = run.PublishedSchema, LoadMode = design.LoadMode.ToString(), WatermarkColumn = design.WatermarkColumn, Watermark = run.WatermarkTo,
+                QualityChecks = run.Quality.Select(q => new PublishedQualityCheck(q.Name,q.Kind.ToString(),q.Severity.ToString(),q.Checked,q.Failed,q.Passed)).ToList()
+            };
     }
 
     public Task<RunNowResult> RunNowAsync(Guid pipelineId, CancellationToken ct = default) => RunNowAsync(pipelineId, null, ct);
@@ -418,6 +421,7 @@ public sealed class AgentGateway(
         run.QualityScore = DataQuality.QualityEvaluator.Score(run.Quality);
         run.Drift = c.Drift?.ToList() ?? [];
         run.Reconciliation = c.Reconciliation?.Take(50).Select(l => Trunc(l, 400)).ToList();
+        run.PublishedSchema = c.PublishedSchema;
         run.ReconcilePassed = c.ReconcilePassed;
         run.ModelScores = status == RunStatus.Succeeded ? c.ModelScores?.Take(20).ToList() ?? [] : [];
         if (c.Metrics is { } m)

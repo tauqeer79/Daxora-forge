@@ -68,6 +68,7 @@ public static class InfrastructureRegistration
         services.AddSingleton<IRunLogStore>(sp => sp.GetRequiredService<FileRunLogStore>());
         services.AddSingleton<IAgentRepository, JsonAgentRepository>();
         services.AddSingleton<IWatermarkRepository, JsonWatermarkRepository>();
+        services.AddSingleton<DataEngineering.Application.Modeling.IProfileJobStore, ProfileJobStore>();
         services.AddSingleton<IProfileStore, FileProfileStore>();
         services.AddSingleton<IModelRepository, JsonModelRepository>();
         services.AddSingleton<IScheduleRepository, JsonScheduleRepository>();

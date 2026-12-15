@@ -38,10 +38,52 @@ using PI = DataEngineering.Application.Intelligence;
 var tests = new List<(string Name, Func<Task> Body)>();
 void Test(string name, Func<Task> body) => tests.Add((name, body));
 
+if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_WAREHOUSE_SEED"),out var warehouseSeed))
+    Test("seeded warehouse publication", () => WarehouseAcceptance.Publish("seeded","transaction_event",
+        (warehouseSeed % 4) switch { 0 => [], 1 => ["location"], 2 => ["branch","account","product"], _ => ["customer","product","ledger","market"] }, warehouseSeed));
+
+Test("warehouse publication currency - treasury", () => WarehouseAcceptance.Publish("treasury","posting",[]));
 Test("warehouse publication 1 - laboratory", () => WarehouseAcceptance.Publish("laboratory","assay",[]));
 Test("warehouse publication 2 - insurance", () => WarehouseAcceptance.Publish("insurance","settlement",["policy"]));
 Test("warehouse publication 4 - purchasing", () => WarehouseAcceptance.Publish("purchasing","receipt",["supplier","depot","article"]));
 Test("warehouse publication 10 - logistics", () => WarehouseAcceptance.Publish("logistics","charge",["carrier","depot","route","customer","contract","zone","vehicle","service","terminal"]));
+
+Test("background profiling survives a disconnected caller and an expired worker lease", async () =>
+{
+    using var original = await Harness.CreateAsync();
+    await original.As(AppRole.DataEngineer);
+    var file = await CsvConnection(original, "weather", ("weather.csv","Station,Reading\nA,12.5\nB,14.1\n"));
+    var jobs = original.Get<ProfileJobs>();
+    var cancelled = await jobs.SubmitAsync(file.Id,["weather.csv"],null);
+    await jobs.CancelAsync(cancelled.Id);
+    var queued = await jobs.SubmitAsync(file.Id,["weather.csv"],null);
+    await original.Get<IProfileJobStore>().ChangeAsync(all => {
+        var interrupted=all.Single(j=>j.Id==queued.Id);
+        interrupted.Status=RunStatus.Running;
+        interrupted.Lease=Guid.NewGuid();
+        interrupted.LeaseUntil=DateTimeOffset.UtcNow.AddSeconds(-1);
+        return interrupted;
+    },default);
+    using var restored = await Harness.CreateAsync(seedAdmin:false,dataPath:original.Options.DataPath);
+    var store=restored.Get<IProfileJobStore>();
+    var worker=restored.Services.GetServices<IHostedService>().OfType<ProfileJobWorker>().Single();
+    using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    await worker.StartAsync(timeout.Token);
+    try
+    {
+        ProfileJob? result;
+        do
+        {
+            await Task.Delay(50,timeout.Token);
+            result=await store.GetAsync(queued.Id,timeout.Token);
+        } while(result?.Status is RunStatus.Queued or RunStatus.Running);
+        Assert.Equal(RunStatus.Succeeded,result!.Status);
+        Assert.Equal(1,result.ProfileIds.Count);
+        Assert.Equal(2L,(await restored.Get<IProfileStore>().GetAsync(result.ProfileIds.Single()))!.RowsScanned);
+        Assert.Equal(RunStatus.Cancelled,(await store.GetAsync(cancelled.Id,default))!.Status);
+    }
+    finally { await worker.StopAsync(default); }
+});
 
 Test("phase 2 PostgreSQL ordered catalog", PostgresDiscoveryTests.OrderedCatalog);
 
@@ -1899,7 +1941,11 @@ static string? Psql(string sql)
     // Sandbox/CI only: runs SQL on a local PostgreSQL when PG_TEST_PORT is set (psql on PATH); otherwise the check is skipped.
     var port = Environment.GetEnvironmentVariable("PG_TEST_PORT");
     if (port is null) return null;
-    var psi = new ProcessStartInfo("psql", $"-h /tmp -p {port} -U postgres -v ON_ERROR_STOP=1 -At -f -") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+    var psi = new ProcessStartInfo("psql") { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+        StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8 };
+    foreach (var arg in new[] { "-h", OperatingSystem.IsWindows() ? "127.0.0.1" : "/tmp", "-p", port, "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-At", "-f", "-" })
+        psi.ArgumentList.Add(arg);
+    psi.Environment["PGCLIENTENCODING"]="UTF8";
     if (Environment.GetEnvironmentVariable("PG_TEST_PASSWORD") is { Length: > 0 } pgPw) psi.Environment["PGPASSWORD"] = pgPw;
     using var p = Process.Start(psi)!;
     p.StandardInput.Write(sql); p.StandardInput.Close();
@@ -7787,7 +7833,9 @@ static async Task<object?> SqlScalar(string cs, string sql)
     cmd.CommandText = sql;
     return await cmd.ExecuteScalarAsync();
 }
+static bool CrossDatabaseLocalDb() => OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("DAXORA_CROSS_DATABASE_LOCALDB") == "1";
 static string? SqlServerLive(string database = "master") =>
+    CrossDatabaseLocalDb() ? new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource=@"(localdb)\DaxoraLibraryReview", InitialCatalog=database, IntegratedSecurity=true, TrustServerCertificate=true }.ConnectionString :
     Environment.GetEnvironmentVariable("SQLSERVER_TEST_PASSWORD") is { Length: > 0 } pw
         ? $"Data Source={Environment.GetEnvironmentVariable("SQLSERVER_TEST_HOST") ?? "localhost"},{Environment.GetEnvironmentVariable("SQLSERVER_TEST_PORT") ?? "1433"};Initial Catalog={database};User ID=sa;Password={pw};TrustServerCertificate=True;Encrypt=True"
         : null;
@@ -7797,6 +7845,12 @@ static ConnectionInput SqlServerInput(string name, string database)
     i.Settings["host"] = Environment.GetEnvironmentVariable("SQLSERVER_TEST_HOST") ?? "localhost";
     i.Settings["port"] = Environment.GetEnvironmentVariable("SQLSERVER_TEST_PORT") ?? "1433";
     i.Settings["database"] = database; i.Settings["username"] = "sa"; i.Settings["trustServerCertificate"] = "true";
+    if (CrossDatabaseLocalDb())
+    {
+        i.Settings["host"]=@"(localdb)\DaxoraLibraryReview";
+        i.Settings["auth"]="Windows Integrated";
+        i.Settings.Remove("port");
+    }
     return i;
 }
 

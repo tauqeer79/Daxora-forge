@@ -5,6 +5,32 @@ namespace DataEngineering.Modeling;
 /// <summary>Bounded two-column inclusion dependencies for review. Scalar lookup paths must never consume one member alone.</summary>
 public static class CompositeRelationships
 {
+    // Prune by the target's declared tuple and observed scalar inclusion, without enumerating column permutations.
+    public static IEnumerable<(string Source, string Target, List<ForeignKeyMember> Members)> CatalogCandidates(IReadOnlyList<ProfiledObject> objects)
+    {
+        foreach (var target in objects)
+        {
+            var key = target.Profile.DeclaredSchema?.PrimaryColumns();
+            if (key is not { Count: >= 2 }) continue;
+            foreach (var source in objects.Where(o=>o!=target && o.Profile.ConnectionId==target.Profile.ConnectionId &&
+                o.Profile.DeclaredSchema?.ForeignKeys.Any(f=>f.TargetPath==target.Name)!=true))
+            {
+                var members=new List<ForeignKeyMember>();
+                foreach(var part in key)
+                {
+                    var targetColumn=target.Profile.Columns.SingleOrDefault(c=>c.Name==part);
+                    if(targetColumn is null || target.ValueSet(part) is not { Length: >= 2 } parentValues) break;
+                    var viable=source.Profile.Columns.Where(c => c.HasValueSet && RelationshipFinder.Compatible(c.Type.Type,targetColumn.Type.Type).Item1 &&
+                        source.ValueSet(c.Name) is { Length: >= 2 } childValues &&
+                        RelationshipFinder.CountIntersection(childValues,parentValues) >= childValues.Length*RelationshipEvidence.AcceptCoverage).ToList();
+                    if(viable.Count!=1 || members.Any(m=>m.Source==viable[0].Name)) break;
+                    members.Add(new(viable[0].Name,part));
+                }
+                if(members.Count==key.Count) yield return (source.Name,target.Name,members);
+            }
+        }
+    }
+
     public static List<CompositeLink> Find(IReadOnlyList<ObjectProfile> profiles)
     {
         var links = new List<CompositeLink>();

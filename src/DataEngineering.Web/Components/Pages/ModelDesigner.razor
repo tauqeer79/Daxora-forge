@@ -32,6 +32,14 @@ else
             <label>Style
                 <select @bind="model.Style" disabled="@(!canEdit)">@foreach (var s in Enum.GetValues<ModelStyle>()) { <option value="@s">@s</option> }</select>
             </label>
+            <label>Unmatched references
+                <select @bind="model.OrphanPolicy" disabled="@(!canEdit)">
+                    <option value="">No generated reference checks</option>
+                    <option value="Defer">Keep rows and report unresolved keys</option>
+                    <option value="Quarantine">Quarantine rows with unresolved keys</option>
+                    <option value="Strict">Reject the load on an unresolved key</option>
+                </select>
+            </label>
             <p class="small"><b>Rule-based:</b> @model.StyleReason</p>
             @if (model.AiStyle is not null) { <p class="small"><b>AI suggests @model.AiStyle:</b> @model.AiStyleReasoning</p> }
             @if (canEdit) { <button class="btn small" @onclick="RecomputeStyle">Recompute from current roles</button> }
@@ -214,6 +222,18 @@ else
                 <label class="check"><input type="checkbox" @bind="ent.KeepHistory" disabled="@(!canEdit)" /> @UiText.Tr("Keep history (SCD Type 2) when generating its pipeline")</label>
                 @if (ent.HistoryReason.Length > 0) { <small class="muted">@UiText.Tr("Recommended:") @ent.HistoryReason</small> }
             }
+            <div class="form-grid">
+                <label>Refresh strategy<select @bind="ent.Refresh" disabled="@(!canEdit)">
+                    @foreach (var mode in Enum.GetValues<WarehouseRefresh>()) { <option value="@mode">@mode</option> }
+                </select><small>@ent.RefreshReason</small></label>
+                @if (ent.Refresh is WarehouseRefresh.IncrementalAppend or WarehouseRefresh.IncrementalUpsert)
+                {
+                    <label>Approved change marker<select @bind="ent.WatermarkSource" disabled="@(!canEdit)">
+                        <option value="">Choose a column</option>
+                        @foreach (var c in ent.Columns.Where(c=>c.Include)) { <option value="@c.SourceName">@c.SourceName</option> }
+                    </select></label>
+                }
+            </div>
             <label>Description<input @bind="ent.Description" disabled="@(!canEdit)" /></label>
             <div class="table-scroll">
                 <table class="data compact-edit">

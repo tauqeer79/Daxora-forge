@@ -304,6 +304,7 @@ public sealed class RunRecord
     public List<SchemaChange> Drift { get; set; } = [];
     /// <summary>Destination reconciliation lines (rows and totals before vs after); null when not checked.</summary>
     public List<string>? Reconciliation { get; set; }
+    public DeclaredSchema? PublishedSchema { get; set; }
     public bool? ReconcilePassed { get; set; }
     /// <summary>Per Score step: input and prediction distributions seen in this run (drift monitoring).</summary>
     public List<ModelScoreStats> ModelScores { get; set; } = [];

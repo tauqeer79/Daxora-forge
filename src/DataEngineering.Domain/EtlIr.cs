@@ -61,7 +61,10 @@ public sealed record IrPipeline(
     IrSource Source,
     IrTarget Target,
     IReadOnlyList<IrStep> Steps,
-    IrLoadPolicy Load);
+    IrLoadPolicy Load)
+{
+    public bool CaptureWarehouseSchema { get; init; }
+}
 
 /// <summary>transformations.json</summary>
 /// <summary>Columns = source mapping; Steps run after it in order; Output = final schema written to the target.</summary>

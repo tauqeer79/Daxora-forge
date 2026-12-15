@@ -97,7 +97,7 @@ public sealed class QualityEvaluator
                 case QualityRuleKind.ReferenceExists:
                     if (r.Reference is null || r.Reference.ConnectionId == Guid.Empty || string.IsNullOrWhiteSpace(r.Reference.ObjectPath))
                         errors.Add($"{label}: choose the reference connection and object.");
-                    else if (string.IsNullOrWhiteSpace(r.ReferenceColumn)) errors.Add($"{label}: choose the reference column.");
+                    else if (r.ReferencedKey().Count != r.Columns.Count || r.ReferencedKey().Any(string.IsNullOrWhiteSpace)) errors.Add($"{label}: pair every source column with one reference column.");
                     break;
                 case QualityRuleKind.RowCountVariance:
                     if (r.TolerancePercent is not > 0) errors.Add($"{label}: give the allowed change in percent (for example 20).");
@@ -246,9 +246,10 @@ public sealed class QualityEvaluator
                     _checked++;
                     return ValueConverter.TryConvert(v, _r.ExpectedType!, null, true, out _, out _) || Fail(v);
                 case QualityRuleKind.ReferenceExists:
-                    if (v is null || _reference is null) return true;
+                    if (_reference is null || _ix.Any(i => row[i] is null)) return true;
                     _checked++;
-                    return _reference.Contains(KeyText(v)) || Fail(v);
+                    var referenceKey = ReferenceKey(row, _ix);
+                    return _reference.Contains(referenceKey) || Fail(referenceKey);
                 case QualityRuleKind.Freshness:
                     if (v is null) return true;
                     _checked++;
@@ -319,6 +320,9 @@ public sealed class QualityEvaluator
     }
 
     /// <summary>Comparable text for reference matching: numbers lose trailing zeros so 7, 7L and 7.00m match.</summary>
+    public static string ReferenceKey(object?[] row, int[] indices) =>
+        indices.Length == 1 ? KeyText(row[indices[0]]) : StepEngine.Key(row, indices);
+
     public static string KeyText(object? v) => v switch
     {
         int or long or short or byte or decimal or double or float => Convert.ToDecimal(v, CultureInfo.InvariantCulture).ToString("0.############################", CultureInfo.InvariantCulture),

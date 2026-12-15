@@ -1,11 +1,29 @@
 namespace DataEngineering.Domain;
 
-public sealed record WarehouseSourceColumn(string SourceName, string BusinessName, string Description, string Role, string Aggregation);
+public sealed record WarehouseSourceColumn(string SourceName, string BusinessName, string Description, string Role, string Aggregation)
+{
+    public string? MeasurementContext { get; init; }
+}
 public sealed record WarehouseDatasetSemantics(Guid ModelId, string BusinessName, string Description, string Role,
-    string Grain, List<WarehouseSourceColumn> SourceColumns);
+    string Grain, List<WarehouseSourceColumn> SourceColumns)
+{
+    public IReadOnlyList<string> DeclaredSourceKey { get; init; } = [];
+    public IReadOnlyList<WarehouseRelationship> Relationships { get; init; } = [];
+    public WarehouseOrphanPolicy? OrphanPolicy { get; init; }
+}
+public sealed record WarehouseRelationship(string TargetSource, IReadOnlyList<ForeignKeyMember> Members, string Cardinality,
+    long? ComparedDistinct, long? MatchedDistinct, bool CompleteEvidence);
+public sealed record PublishedQualityCheck(string Name, string Kind, string Severity, long Checked, long Failed, bool Passed);
 public sealed record PublishedWarehouseColumn(string Name, string CanonicalType, bool Nullable,
     IReadOnlyList<string> Sources, IReadOnlyList<string> Operations);
 public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId, Guid PipelineId, int PipelineVersion,
     string PackageSha256, DateTimeOffset? CompletedAt, string SourceObject, string DestinationSchema, string DestinationTable,
     WarehouseDatasetSemantics Semantics, IReadOnlyList<PublishedWarehouseColumn> OutputColumns, long RowsRead, long RowsWritten,
-    long RowsRejected, double? QualityScore, bool? Reconciled);
+    long RowsRejected, double? QualityScore, bool? Reconciled)
+{
+    public IReadOnlyList<PublishedQualityCheck> QualityChecks { get; init; } = [];
+    public DeclaredSchema? DestinationCatalog { get; init; }
+    public string LoadMode { get; init; } = "";
+    public string? Watermark { get; init; }
+    public string? WatermarkColumn { get; init; }
+}

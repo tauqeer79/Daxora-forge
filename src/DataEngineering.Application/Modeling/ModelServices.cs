@@ -22,7 +22,7 @@ public sealed class ProfilingAppService(
         {
             var paths = group.Select(p => p.ObjectPath).ToHashSet(StringComparer.Ordinal);
             var candidates = group.SelectMany(p => (p.DeclaredSchema?.ForeignKeys ?? []).Where(f => !f.Disabled && !f.Untrusted
-                && f.Columns.Count > 1 && f.TargetPath != p.ObjectPath && paths.Contains(f.TargetPath)).Select(f => (p.ObjectPath, Key: f))).ToList();
+                && f.Columns.Count > 0 && f.TargetPath != p.ObjectPath && paths.Contains(f.TargetPath)).Select(f => (p.ObjectPath, Key: f))).ToList();
             if (candidates.Count == 0) continue;
             var connection = await connectionStore.GetAsync(group.Key, ct);
             if (connection is null || connection.IsDisabled || !connection.CanRead
@@ -30,6 +30,27 @@ public sealed class ProfilingAppService(
             var context = connections.BuildContext(connection, TimeSpan.FromMinutes(5));
             foreach (var candidate in candidates)
                 if (await source.MeasureAsync(context, candidate.ObjectPath, candidate.Key, ct) is { } evidence) results.Add(evidence);
+        }
+        return results;
+    }
+
+    internal async Task<List<CompositeLink>> MeasureInferredAsync(IReadOnlyList<ProfiledObject> objects,List<string> concerns,CancellationToken ct)
+    {
+        var results=new List<CompositeLink>();
+        const int budget=24;
+        foreach(var group in objects.GroupBy(o=>o.Profile.ConnectionId))
+        {
+            var connection=await connectionStore.GetAsync(group.Key,ct);
+            if(connection is null || connection.IsDisabled || !connection.CanRead || registry.Get(connection.ConnectorKey) is not ICompositeEvidenceSource source) continue;
+            var candidates=CompositeRelationships.CatalogCandidates(group.ToList()).Take(budget+1).ToList();
+            if(candidates.Count>budget) concerns.Add($"The database verification budget of {budget} inferred tuples was reached for {connection.Name}. Select a smaller subject area to verify additional candidates.");
+            var context=connections.BuildContext(connection,TimeSpan.FromSeconds(30));
+            foreach(var candidate in candidates.Take(budget))
+            {
+                var measured=await source.VerifyCandidateAsync(context,candidate.Source,candidate.Target,candidate.Members,ct);
+                if(measured is { DistinctTuples: >=3 } && measured.MatchedTuples >= measured.DistinctTuples*RelationshipEvidence.AcceptCoverage)
+                    results.Add(measured);
+            }
         }
         return results;
     }
@@ -210,7 +231,8 @@ public sealed class ModelAppService(
     private async Task<List<GeneratedDesign>> ComposeAsync(DataModel model, Guid targetConnectionId, string schema,
         bool includeAggregates, ModelStyle? shape, CancellationToken ct)
     {
-        var (absorbed, merges) = ShapePlan(model, shape ?? ModelStyle.Snowflake);
+        var (absorbed, merges) = ShapePlan(model, shape ?? model.Style);
+        shape ??= model.Style;
         var connRepo = (IConnectionRepository)services.GetService(typeof(IConnectionRepository))!;
         var pipelinesSvc = (Pipelines.PipelineAppService)services.GetService(typeof(Pipelines.PipelineAppService))!;
         schema = string.IsNullOrWhiteSpace(schema) ? "dbo" : schema.Trim();
@@ -295,9 +317,63 @@ public sealed class ModelAppService(
                                  WriteMode = canHistory && hasKey && e.KeepHistory && e.Role == EntityRole.Dimension ? WriteMode.History
                                      : canUpsert && hasKey && e.Role != EntityRole.Fact ? WriteMode.Upsert : WriteMode.Replace },
             };
+            if (e.Refresh != WarehouseRefresh.Default)
+            {
+                if(e.KeepHistory) throw new ValidationException("Select the default refresh strategy for a historical dimension.");
+                var keyed = e.Refresh is WarehouseRefresh.Upsert or WarehouseRefresh.IncrementalUpsert or WarehouseRefresh.ChangeCapture;
+                if(keyed)
+                {
+                    if(!canUpsert || primaryColumns.Count==0 || primaryColumns.Any(k=>!columns.Any(c=>c.Include && c.SourceName==k)))
+                        throw new ValidationException($"A supported upsert destination and a complete declared key are required for {e.FriendlyName}.");
+                    foreach(var c in columns) { c.IsKey=primaryColumns.Contains(c.SourceName); if(c.IsKey) c.Nullable=false; }
+                    def.Target.KeyColumns=columns.Where(c=>c.IsKey).Select(c=>c.TargetName).ToList();
+                }
+                def.Target.WriteMode = keyed ? WriteMode.Upsert : e.Refresh==WarehouseRefresh.IncrementalAppend ? WriteMode.Append : WriteMode.Replace;
+                if(e.Refresh is WarehouseRefresh.IncrementalAppend or WarehouseRefresh.IncrementalUpsert)
+                {
+                    var marker=columns.SingleOrDefault(c=>c.Include && c.SourceName==e.WatermarkSource);
+                    if(marker is null || marker.TargetType.Type is not (CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset))
+                        throw new ValidationException("Select an included numeric or temporal change marker.");
+                    def.LoadMode=LoadMode.Incremental;
+                    def.WatermarkColumn=marker.TargetName;
+                }
+                if(e.Refresh==WarehouseRefresh.ChangeCapture)
+                {
+                    if(profile is null || !registry.Get(profile.ConnectorKey).Descriptor.Supports(ConnectorCapabilities.Cdc))
+                        throw new ValidationException("The source does not advertise native change capture.");
+                    def.LoadMode=LoadMode.ChangeTracking;
+                }
+            }
+            if (model.OrphanPolicy is { } policy)
+            {
+                foreach (var edge in DesignRelationships(model).Where(r => r.FromEntityId == e.Id && r.Status == RelationshipStatus.Accepted))
+                {
+                    var parent = model.Entities.Single(x => x.Id == edge.ToEntityId);
+                    var referenceConnection = await connRepo.GetAsync(parent.ConnectionId, ct)
+                        ?? throw new ValidationException("The approved relationship source is unavailable.");
+                    IReadOnlyList<ForeignKeyMember> members = edge.JoinColumns.Count > 0 ? edge.JoinColumns : [new(edge.FromColumn, edge.ToColumn)];
+                    var mapped = members.Select(k => columns.FirstOrDefault(c => c.Include && c.SourceName == k.Source)?.TargetName).ToList();
+                    if (mapped.Any(c => c is null)) throw new ValidationException("Include all approved relationship columns before enforcing the orphan policy.");
+                    def.QualityRules.Add(new QualityRule {
+                        Name = $"Reference to {parent.FriendlyName}", Kind = QualityRuleKind.ReferenceExists,
+                        Severity = policy switch { WarehouseOrphanPolicy.Strict => QualitySeverity.Fail,
+                            WarehouseOrphanPolicy.Quarantine => QualitySeverity.Quarantine, _ => QualitySeverity.Warn },
+                        Columns = mapped.Select(c => c!).ToList(),
+                        Reference = new OtherSource { ConnectionId = parent.ConnectionId, ConnectionName = referenceConnection.Name,
+                            ConnectorKey = referenceConnection.ConnectorKey, ObjectPath = parent.ObjectPath },
+                        ReferenceColumns = members.Select(k => k.Target).ToList(), ReferenceColumn = members[0].Target
+                    });
+                }
+            }
             def.WarehouseSemantics = new(model.Id, e.FriendlyName, e.Description, e.Role.ToString(), e.Grain,
                 e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
-                    c.Description, c.Semantic.ToString(), c.Aggregation.ToString())).ToList());
+                    c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext }).ToList()) {
+                    DeclaredSourceKey = primaryColumns, OrphanPolicy = model.OrphanPolicy,
+                    Relationships = DesignRelationships(model).Where(r => r.Status == RelationshipStatus.Accepted && r.FromEntityId == e.Id)
+                        .Select(r => new WarehouseRelationship(model.Entities.Single(x => x.Id == r.ToEntityId).ObjectPath,
+                            r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
+                            r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true)).ToList()
+                };
             results.Add(new(e, def, false));
 
             if (includeAggregates && e.Role == EntityRole.Fact)
@@ -314,7 +390,10 @@ public sealed class ModelAppService(
                 var measures = e.Columns.Where(c => c.Include && c.Semantic == ColumnSemantic.Measure && c.Aggregation != AggregationKind.None && included.Any(i => i.SourceName == c.SourceName)).ToList();
                 if (measures.Count == 0 && fks.Count == 0) continue;
                 var steps = new List<StepDefinition>();
-                var groupBy = new List<string>(fks);
+                var contexts = e.Columns.Where(c => c.MeasurementContext is not null).ToList();
+                if (contexts.Any(c => !included.Any(m => m.SourceName == c.SourceName)))
+                    throw new ValidationException("Include the unit and currency columns before generating aggregates.");
+                var groupBy = fks.Concat(contexts.Select(c => NameOf(c.SourceName))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (date is not null)
                 {
                     steps.Add(new StepDefinition { Kind = StepKind.Derive, Name = "Month", OutputColumn = "Month", Expression = $"DATE_TRUNC('month', [{NameOf(date.SourceName)}])", OutputType = new(CanonicalType.Date) });
@@ -340,6 +419,7 @@ public sealed class ModelAppService(
                     Steps = steps,
                     Target = new() { ConnectionId = targetConnectionId, Schema = schema, Table = Table("Agg_", e.FriendlyName + (date is null ? "" : " Monthly")), WriteMode = WriteMode.Replace },
                 };
+                agg.QualityRules = def.QualityRules.ToList();
                 agg.WarehouseSemantics = def.WarehouseSemantics with { Role = "Aggregate",
                     Grain = groupBy.Count == 0 ? "one summary row" : "one row per " + string.Join(" + ", groupBy) };
                 results.Add(new(e, agg, true));
@@ -363,21 +443,41 @@ public sealed class ModelAppService(
     public async Task<bool> LlmConfiguredAsync(CancellationToken ct = default) => (await settings.GetAsync(ct)).Llm.IsConfigured;
 
     /// <summary>Profiles the chosen objects (or reuses fresh profiles), finds relationships with evidence, and drafts roles and style.</summary>
-    public async Task<DataModel> CreateAsync(string name, string description, IReadOnlyList<ObjectRef> objects,
-        long? maxRows, bool reprofile, CancellationToken ct = default)
+    public Task<DataModel> CreateAsync(string name, string description, IReadOnlyList<ObjectRef> objects,
+        long? maxRows, bool reprofile, CancellationToken ct = default) =>
+        CreateCoreAsync(name,description,objects,maxRows,reprofile,null,null,ct);
+
+    internal Task<DataModel> CreateCheckpointedAsync(string name,string description,IReadOnlyList<ObjectRef> objects,
+        Guid jobId,IReadOnlyList<Guid> profileIds,CancellationToken ct) =>
+        CreateCoreAsync(name,description,objects,null,false,jobId,profileIds,ct);
+
+    private async Task<DataModel> CreateCoreAsync(string name,string description,IReadOnlyList<ObjectRef> objects,
+        long? maxRows,bool reprofile,Guid? jobId,IReadOnlyList<Guid>? profileIds,CancellationToken ct)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         name = Text.Clean(name);
+        if (jobId is Guid id && await models.GetAsync(id,ct) is { } existingJobModel && existingJobModel.OwnerId==user.Id)
+            return existingJobModel;
         if (name.Length == 0) throw new ValidationException("Model name is required.");
         if ((await models.ListAsync(ct)).Any(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new ValidationException($"A model named '{name}' already exists.");
 
         if (objects.Count == 0) throw new ValidationException("Add at least one object to the model.");
-        if (objects.Count > 30) throw new ValidationException("A model can start from at most 30 objects.");
+        if (objects.Count > 50) throw new ValidationException("A model can start from at most 50 objects.");
         if (objects.Select(o => o.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != objects.Count)
             throw new ValidationException("Two chosen objects have the same name; rename one source so entities stay distinguishable.");
         var objectProfiles = new List<ObjectProfile>();
-        foreach (var group in objects.GroupBy(o => o.ConnectionId))
+        if (profileIds is not null)
+        {
+            for (int i=0; i<objects.Count; i++)
+            {
+                var pinned=await profiles.GetAsync(profileIds[i],ct);
+                if(pinned is null || pinned.ConnectionId!=objects[i].ConnectionId || pinned.ObjectPath!=objects[i].Path)
+                    throw new ValidationException("A checkpointed source profile is unavailable.");
+                objectProfiles.Add(pinned);
+            }
+        }
+        else foreach (var group in objects.GroupBy(o => o.ConnectionId))
         {
             var toProfile = new List<string>();
             foreach (var o in group)
@@ -388,7 +488,7 @@ public sealed class ModelAppService(
             if (toProfile.Count > 0) objectProfiles.AddRange(await profiling.ProfileAsync(group.Key, toProfile, maxRows, ct));
         }
 
-        var model = new DataModel { Name = name, Description = Text.Clean(description), OwnerId = user.Id, OwnerName = user.UserName };
+        var model = new DataModel { Id=jobId ?? Guid.NewGuid(), OrphanPolicy = WarehouseOrphanPolicy.Defer, Name = name, Description = Text.Clean(description), OwnerId = user.Id, OwnerName = user.UserName };
         var po = new List<ProfiledObject>();
         foreach (var p in objectProfiles) po.Add(await ProfiledAsync(p, ct));
         var byPath = new Dictionary<string, ModelEntity>();
@@ -404,13 +504,31 @@ public sealed class ModelAppService(
             model.Entities.Add(e);
         }
 
-        model.CompositeCandidates = await profiling.MeasureDeclaredAsync(objectProfiles, ct);
+        var measured = await profiling.MeasureDeclaredAsync(objectProfiles, ct);
+        model.CompositeCandidates = measured.Where(link => link.Columns.Count > 1).ToList();
+        var verifiedKeys = new HashSet<(string Source, string Column)>();
+        foreach (var link in measured.Where(link => link.Columns.Count == 1))
+        {
+            var member = link.Columns[0];
+            verifiedKeys.Add((link.Source, member.Source));
+            var evidence = new RelationshipEvidence {
+                DeclaredConstraint = link.DeclaredConstraint, TypeCompatible = true, TypeNote = "Database-verified foreign key",
+                FromDistinct = link.DistinctTuples, Matched = link.MatchedTuples, Orphans = link.DistinctTuples-link.MatchedTuples,
+                Coverage = (double)link.MatchedTuples/link.DistinctTuples, ToUnique = true, FromUnique = link.SourceUnique,
+                FromNullPct = (double)link.NullRows / (link.NullRows + link.ComparedRows), Exact = true,
+                Cardinality = link.SourceUnique ? Cardinality.OneToOne : Cardinality.ManyToOne
+            };
+            model.Relationships.Add(new ModelRelationship { FromEntityId = byPath[link.Source].Id, ToEntityId = byPath[link.Target].Id,
+                FromColumn = member.Source, ToColumn = member.Target, Origin = RelationshipOrigin.Profiling, Evidence = evidence,
+                Confidence = RelationshipFinder.Score(evidence) });
+        }
+        model.CompositeCandidates.AddRange(await profiling.MeasureInferredAsync(po,model.QualityConcerns,ct));
         var declaredIds = model.CompositeCandidates.Select(c => c.DecisionId).ToHashSet();
         model.CompositeCandidates.AddRange(CompositeRelationships.Find(objectProfiles).Where(c => !declaredIds.Contains(c.DecisionId)));
         foreach (var link in model.CompositeCandidates)
             model.QualityConcerns.Add($"Review a possible composite relationship from {link.Source} to {link.Target}: {string.Join(", ", link.Columns.Select(c => c.Source + " → " + c.Target))}. {link.MatchedTuples}/{link.DistinctTuples} distinct tuples matched.");
 
-        foreach (var cand in RelationshipFinder.Find(po))
+        foreach (var cand in RelationshipFinder.Find(po).Where(c => !verifiedKeys.Contains((c.From.Name,c.FromColumn.Name))))
         {
             model.Relationships.Add(new ModelRelationship
             {
@@ -420,27 +538,37 @@ public sealed class ModelAppService(
             });
         }
 
-        var designEdges = DesignRelationships(model);
+        var allEdges = DesignRelationships(model);
+        var designEdges = allEdges.Where(r => r.Evidence?.AmbiguousIdentity != true &&
+            (r.JoinColumns.Count > 0 || !allEdges.Any(other => other.Id != r.Id && other.FromEntityId == r.FromEntityId &&
+                other.FromColumn == r.FromColumn && other.ToEntityId != r.ToEntityId))).ToList();
         foreach (var p in objectProfiles)
         {
             var e = byPath[p.ObjectPath];
             var outgoing = designEdges.Count(r => r.FromEntityId == e.Id);
             var incoming = designEdges.Count(r => r.ToEntityId == e.Id);
             (e.Role, e.RoleReason) = ModelAdvisor.SuggestRole(p, outgoing, incoming);
+            e.WatermarkSource = ModelAdvisor.CandidateWatermark(p);
+            e.RefreshReason = e.WatermarkSource is { } marker
+                ? $"Confirm that {marker} advances on every committed change before enabling an incremental load. Earlier business dates can then be loaded safely."
+                : "No unambiguous change marker was measured. Use a full read or confirm native change capture.";
             var pk = p.Columns.FirstOrDefault(c => c.Is(ColumnFlags.PrimaryKeyCandidate) && c.Is(ColumnFlags.Identifier));
             e.Grain = pk is not null ? $"one row per {pk.Name}" : p.DuplicatePct > 0 ? "no unique key found (duplicate rows present)" : "no single-column key found";
             if (p.DeclaredSchema?.PrimaryColumns() is { Count: > 0 } primary)
                 e.Grain = "one row per " + string.Join(" + ", primary);
             else if (pk is null && p.ObservedCompositeKeys.Count == 1)
                 e.Grain = "observed one row per " + string.Join(" + ", p.ObservedCompositeKeys[0]) + " (validate business grain)";
-            var fks = model.Relationships.Where(r => r.FromEntityId == e.Id).Select(r => r.FromColumn).ToHashSet();
+            var fks = designEdges.Where(r => r.FromEntityId == e.Id)
+                .SelectMany(r => r.JoinColumns.Count > 0 ? r.JoinColumns.Select(k=>k.Source) : [r.FromColumn]).ToHashSet();
             foreach (var c in p.Columns)
             {
                 var sem = ModelAdvisor.Semantic(c, fks.Contains(c.Name));
+                var context = ModelAdvisor.MeasurementContext(c);
                 e.Columns.Add(new ModelColumn
                 {
                     SourceName = c.Name, FriendlyName = ModelAdvisor.FriendlyName(c.Name), Semantic = sem,
-                    Aggregation = ModelAdvisor.DefaultAggregation(c, sem), Include = !c.Is(ColumnFlags.Constant) || p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true,
+                    MeasurementContext = context, Aggregation = ModelAdvisor.DefaultAggregation(c, sem),
+                    Include = context is not null || sem == ColumnSemantic.Measure || !c.Is(ColumnFlags.Constant) || p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true,
                     Description = p.DeclaredSchema?.Columns.FirstOrDefault(col => col.Name == c.Name)?.Description ?? "",
                 });
             }
@@ -479,12 +607,15 @@ public sealed class ModelAppService(
         model.Name = name;
         model.Description = Text.Clean(input.Description);
         model.Style = input.Style;
+        model.OrphanPolicy = input.OrphanPolicy;
         foreach (var e in model.Entities)
         {
             var src = input.Entities.FirstOrDefault(x => x.Id == e.Id);
             if (src is null) continue;
             e.FriendlyName = Text.Clean(src.FriendlyName) is { Length: > 0 } fn ? fn : e.FriendlyName;
             e.Role = src.Role;
+            e.Refresh = src.Refresh;
+            e.WatermarkSource = src.WatermarkSource;
             e.KeepHistory = src.KeepHistory && src.Role == EntityRole.Dimension;
             e.Grain = Text.Clean(src.Grain);
             e.Description = Text.Clean(src.Description);

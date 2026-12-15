@@ -10,8 +10,12 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource
     // Executed only for full profiles of two selected objects with a declared, enabled and trusted constraint.
     public async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct)
     {
-        return await DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context, path, key, () => new SqlConnection(BuildConnectionString(context)), SqlServerTypes.Quote, true, ct);
+        if (key.Disabled || key.Untrusted) return null;
+        return await DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => new SqlConnection(BuildConnectionString(context)), SqlServerTypes.Quote, true, ct);
     }
+
+    public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct) =>
+        DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context,source,target,members,null,() => new SqlConnection(BuildConnectionString(context)),SqlServerTypes.Quote,true,ct);
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
     {

@@ -36,6 +36,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
         string? newWatermark = null;
         WriteSummary? summary = null;
         var drift = new List<SchemaChange>();
+        DeclaredSchema? publishedSchema = null;
         IReadOnlyList<QualityResult> qualityResults = [];
         IReadOnlyList<ModelScoreStats>? modelScores = null;
         var llmMeter = new LlmMeter();
@@ -554,6 +555,19 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             if (fence is not null)
                 fence.Watermark = changes is not null ? changes.SyncPosition ?? lease.Watermark : wmMax is not null ? Watermarks.Format(wmMax) : lease.Watermark;
             summary = await writer.CompleteAsync(cancel.Token);
+            if (package.Pipeline.CaptureWarehouseSchema && targetConnector is IDeclaredSchemaSource catalog)
+            {
+                try
+                {
+                    using var catalogTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                    var path = ConnectorExtensions.JoinObjectPath(package.Pipeline.Target.Schema, package.Pipeline.Target.Table);
+                    publishedSchema = await catalog.ReadDeclaredSchemaAsync(target, path, catalogTimeout.Token);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    state.Warn($"Warehouse data committed. Could not capture its destination catalog: {ex.Message}");
+                }
+            }
             Stage("Commit the destination", "Commit", DestinationDb, rowsOut: state.RowsWritten, note: package.Pipeline.Target.WriteMode switch
             {
                 WriteMode.Upsert => $"MERGE from the staged rows: {summary.Inserted:N0} inserted, {summary.Updated:N0} updated",
@@ -657,7 +671,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             status == RunStatus.Succeeded ? newWatermark : null, summary?.Inserted ?? 0, summary?.Updated ?? 0, retryable,
             qualityResults, drift, stoppedByDrift, status == RunStatus.Succeeded ? null : state.Step,
             reconciliation?.Lines, reconciliation?.Passed, modelScores, llmMeter.Calls > 0 ? llmMeter.Usage : null, status == RunStatus.Succeeded ? report : null, metrics,
-            alreadyCommitted, recovered, status == RunStatus.Succeeded && (fence?.Applied ?? false)), CancellationToken.None);
+            alreadyCommitted, recovered, status == RunStatus.Succeeded && (fence?.Applied ?? false), publishedSchema), CancellationToken.None);
         log.LogInformation("Run {RunId} {Status}: read {Read}, written {Written}, rejected {Rejected}{Error}",
             lease.RunId, status, state.RowsRead, committed, state.RowsRejected, string.IsNullOrEmpty(error) ? "" : "; " + error);
     }
@@ -701,19 +715,24 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
                 var ctx = await ContextForAsync(lease, r.Reference!.ConnectionId, package, workDir, ct);
                 var connector = _registry.Get(r.Reference.ConnectorKey) as ISourceConnector ?? throw new RunFailedException($"Connector {r.Reference.ConnectorKey} cannot read.");
                 await using var reader = await connector.OpenReaderAsync(ctx, r.Reference.ObjectPath, new ReadOptions(), ct);
-                var ix = reader.Columns.ToList().FindIndex(c => string.Equals(c.Name, r.ReferenceColumn, StringComparison.OrdinalIgnoreCase));
-                if (ix < 0) throw new RunFailedException($"{r.Reference.ObjectPath} has no column {r.ReferenceColumn}.");
+                var indices = r.ReferencedKey().Select(name => reader.Columns.ToList().FindIndex(c =>
+                    string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))).ToArray();
+                if (indices.Any(i => i < 0)) throw new RunFailedException($"A key column was missing from {r.Reference.ObjectPath}.");
                 var set = new HashSet<string>(StringComparer.Ordinal);
                 await foreach (var row in reader.ReadAsync(ct))
                 {
-                    if (row[ix] is { } v) set.Add(QualityEvaluator.KeyText(v));
-                    if (set.Count >= QualityEvaluator.MaxReferenceKeys) { state.Warn($"Reference {r.Reference.ObjectPath}.{r.ReferenceColumn} has over {QualityEvaluator.MaxReferenceKeys:N0} values; only the first are used."); break; }
+                    if (indices.Any(i => row[i] is null)) continue;
+                    set.Add(QualityEvaluator.ReferenceKey(row, indices));
+                    if (set.Count > QualityEvaluator.MaxReferenceKeys)
+                        throw new RunFailedException($"Reference {r.Reference.ObjectPath} exceeds the {QualityEvaluator.MaxReferenceKeys:N0} distinct key budget.");
                 }
                 sets[r.Id] = set;
                 state.Info($"Reference values for '{r.Describe()}': {set.Count:N0} distinct.");
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                if (r.Severity != QualitySeverity.Warn)
+                    throw new RunFailedException($"Cannot enforce {r.Describe()} without complete reference values: {ex.Message}");
                 state.Warn($"Could not read reference values for '{r.Describe()}': {ex.Message}");
             }
         }

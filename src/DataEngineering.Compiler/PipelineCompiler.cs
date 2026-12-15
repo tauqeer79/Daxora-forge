@@ -229,7 +229,7 @@ public static class PipelineCompiler
             ? new IrLoadPolicy("Incremental", columns.First(c => string.Equals(c.TargetName, d.WatermarkColumn!.Trim(), StringComparison.OrdinalIgnoreCase)).TargetName, keys)
             : d.LoadMode == LoadMode.ChangeTracking ? new IrLoadPolicy("ChangeTracking", ChangeTrackingInfo.VersionColumn, keys, d.KeepChangeHistory)
             : new IrLoadPolicy("Full", null, keys);
-        var pipeline = new IrPipeline(d.Id, d.Name.Trim(), input.Version, source, target, steps, load);
+        var pipeline = new IrPipeline(d.Id, d.Name.Trim(), input.Version, source, target, steps, load) { CaptureWarehouseSchema = d.WarehouseSemantics is not null };
         var manifest = new PackageManifest(IrInfo.Format, IrInfo.Version, d.Id, d.Name.Trim(), input.Version, DateTimeOffset.UtcNow,
             input.CompiledBy, CompilerVersion, new Dictionary<string, string>());
         var output = flow.Final.Select(c => new IrOutputColumn(c.Name, c.Type, c.Nullable && !(keys?.Contains(c.Name, StringComparer.OrdinalIgnoreCase) ?? false))).ToList();

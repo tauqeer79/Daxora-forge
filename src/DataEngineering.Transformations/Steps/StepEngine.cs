@@ -510,7 +510,12 @@ public sealed class StepEngine
     {
         if (idx.Length == 1) return KeyPart(r[idx[0]]);
         var sb = new StringBuilder();
-        foreach (var i in idx) sb.Append(KeyPart(r[i])).Append('\u001F');
+        foreach (var i in idx)
+        {
+            if (r[i] is null or DBNull) { sb.Append("-:"); continue; }
+            var part = KeyPart(r[i]);
+            sb.Append(part.Length).Append(':').Append(part);
+        }
         return sb.ToString();
     }
 

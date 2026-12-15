@@ -3,6 +3,7 @@
 @using DataEngineering.Application.Modeling
 @inject ProfilingAppService ProfilingService
 @inject DisplayClock Clock
+@inject ProfileJobs Jobs
 
 <PageTitle>Profiling · Daxora ETL</PageTitle>
 <PageHeader Title="Profiling" Subtitle="Measure your data before you load it.">
@@ -31,6 +32,19 @@
     </section>
 }
 
+@if (jobs.Count > 0)
+{
+    <section class="panel">
+        <h2>My profiling jobs</h2>
+        <button class="btn" @onclick="Load">Refresh</button>
+        <table class="data"><thead><tr><th>Submitted</th><th>Status</th><th>Objects completed</th><th>Action</th></tr></thead>
+        <tbody>@foreach (var job in jobs)
+        {
+            <tr><td>@Clock.Format(job.Submitted)</td><td>@job.Status @job.Error</td><td>@job.ProfileIds.Count / @job.Paths.Count</td>
+            <td>@if (job.Status is RunStatus.Queued or RunStatus.Running) { <button class="btn" @onclick="() => Cancel(job.Id)">Cancel</button> }</td></tr>
+        }</tbody></table>
+    </section>
+}
 <section class="panel">
     <h2>Profiles</h2>
     @if (items.Count == 0 && !Ready) { <Loading /> }
@@ -59,6 +73,7 @@
 
 @code {
     [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
+    IReadOnlyList<ProfileJob> jobs = [];
     List<ObjectProfile> items = [];
     Guid connectionId;
     HashSet<string> selected = [];
@@ -72,15 +87,22 @@
         await Load();
     }
 
-    async Task Load() => await Run(async () => items = (await ProfilingService.ListAsync()).GroupBy(p => p.Key).Select(g => g.First()).ToList());
+    async Task Load() => await Run(async () => {
+        items = (await ProfilingService.ListAsync()).GroupBy(p => p.Key).Select(g => g.First()).ToList();
+        jobs = (await Jobs.MineAsync()).Where(j=>j.ModelName is null).ToList();
+    });
+
+    async Task Cancel(Guid id)
+    {
+        if (await Run(() => Jobs.CancelAsync(id))) await Load();
+    }
 
     async Task RunProfile()
     {
-        IReadOnlyList<ObjectProfile>? done = null;
-        if (await Run(async () => done = await ProfilingService.ProfileAsync(connectionId, selected.ToList(), ProfilingAppService.SampleSizes[sampleIndex])))
+        if (await Run(async () => { await Jobs.SubmitAsync(connectionId, selected.ToList(), ProfilingAppService.SampleSizes[sampleIndex]); }))
         {
             await Load();
-            Ok($"Profiled {done!.Count} object(s): {done.Sum(p => p.RowsScanned):N0} rows in {done.Sum(p => p.Seconds):N1} s.");
+            Ok("Profiling queued. You can close this page.");
         }
     }
 }

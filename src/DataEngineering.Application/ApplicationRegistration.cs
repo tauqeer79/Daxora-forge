@@ -52,6 +52,8 @@ public static class ApplicationRegistration
         services.AddScoped<AgentAppService>();
         services.AddScoped<AgentGateway>();
         services.AddScoped<ProfilingAppService>();
+        services.AddScoped<ProfileJobs>();
+        services.AddHostedService<ProfileJobWorker>();
         services.AddScoped<ModelAppService>();
         services.AddScoped<Operations.RunAlerts>();
         services.AddScoped<Operations.NotificationAppService>();

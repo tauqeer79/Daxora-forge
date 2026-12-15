@@ -2,7 +2,7 @@
 @attribute [Authorize(Roles = "Administrator,DataEngineer")]
 @inherits AppPage
 @using DataEngineering.Application.Modeling
-@inject ModelAppService ModelService
+@inject ProfileJobs Jobs
 @inject NavigationManager Nav
 @inject ConnectionAppService Connections
 
@@ -72,8 +72,7 @@
 
     async Task Create()
     {
-        DataModel? m = null;
-        if (await Run(async () => m = await ModelService.CreateAsync(name, description, basket, ProfilingAppService.SampleSizes[sampleIndex], reprofile)))
-            Nav.NavigateTo($"/models/{m!.Id}");
+        if (await Run(async () => { await Jobs.SubmitModelAsync(name, description, basket, ProfilingAppService.SampleSizes[sampleIndex], reprofile); }))
+            Nav.NavigateTo("/models");
     }
 }

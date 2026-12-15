@@ -44,7 +44,7 @@ public sealed record RunCompletion(RunStatus Status, string Error, long RowsRead
     IReadOnlyList<QualityResult>? Quality = null, IReadOnlyList<SchemaChange>? Drift = null, bool StoppedByDrift = false, string? FailedStep = null,
     IReadOnlyList<string>? Reconciliation = null, bool? ReconcilePassed = null, IReadOnlyList<ModelScoreStats>? ModelScores = null, LlmRunUsage? LlmUsage = null,
     RunReportFile? Report = null, RunMetrics? Metrics = null,
-    LedgerCommitInfo? AlreadyCommitted = null, LedgerCommitInfo? Recovered = null, bool Fenced = false);
+    LedgerCommitInfo? AlreadyCommitted = null, LedgerCommitInfo? Recovered = null, bool Fenced = false, DeclaredSchema? PublishedSchema = null);
 
 public static class AgentApi
 {

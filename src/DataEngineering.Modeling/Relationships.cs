@@ -64,6 +64,11 @@ public static class RelationshipFinder
                 if (ev.Coverage < 0.5) continue;
                 if (declared is null && name < 0.5 && ev.Coverage < 0.98) continue;
                 ev.DeclaredConstraint = declared?.Name;
+                // Two unique descriptive attributes can have identical dictionaries in unrelated dimensions.
+                // Keep the observed match for review without using it as a structural foreign key.
+                ev.AmbiguousIdentity = declared is null && col.Unique && key.Unique
+                    && HasDifferentDeclaredKey(from.Profile.DeclaredSchema, col.Name)
+                    && HasDifferentDeclaredKey(to.Profile.DeclaredSchema, key.Name);
                 found.Add(new(from, col, to, key, ev, Score(ev)));
             }
         }
@@ -75,6 +80,10 @@ public static class RelationshipFinder
     }
 
     /// <summary>"CUSTOMER_ID" in CUSTOMERS, with at least 80% distinct values: the table's identifier, even with duplicate rows.</summary>
+    private static bool HasDifferentDeclaredKey(DeclaredSchema? schema, string column) =>
+        schema?.PrimaryColumns().Count > 0 && !schema.Indexes.Any(i => i.Unique && !i.Disabled && i.Filter is null &&
+            i.Columns.Where(m => !m.Included).Select(m => m.Name).SequenceEqual([column]));
+
     static bool OwnIdentifier(ProfiledObject o, ColumnProfile c)
     {
         var rows = o.Profile.RowsScanned;
@@ -243,9 +252,33 @@ public static class ModelAdvisor
         : (c.MaxLength ?? 0) > 200 ? ColumnSemantic.Text
         : ColumnSemantic.Attribute;
 
+    public static string? CandidateWatermark(ObjectProfile profile)
+    {
+        var candidates = profile.Columns.Where(c => c.NonNull > 1 && c.Nulls == 0 && c.Distinct > 1 &&
+            (c.Type.Type is CanonicalType.DateTime or CanonicalType.DateTimeOffset && ChangeDate.IsMatch(c.Name) ||
+             c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 && System.Text.RegularExpressions.Regex.IsMatch(
+                 FriendlyName(c.Name), @"^(revision|change sequence|change version|update sequence)$",
+                 System.Text.RegularExpressions.RegexOptions.IgnoreCase))).Take(2).ToList();
+        return candidates.Count == 1 ? candidates[0].Name : null;
+    }
+
+    public static string? MeasurementContext(ColumnProfile c)
+    {
+        if (c.Type.Type != CanonicalType.String || c.NonNull == 0) return null;
+        var words = FriendlyName(c.Name).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Contains("Currency", StringComparer.OrdinalIgnoreCase) || words.Contains("CCY", StringComparer.OrdinalIgnoreCase))
+            return "Currency";
+        if (words.Contains("Unit", StringComparer.OrdinalIgnoreCase) || words.Contains("UOM", StringComparer.OrdinalIgnoreCase))
+            return "Unit";
+        return null;
+    }
+
     public static AggregationKind DefaultAggregation(ColumnProfile c, ColumnSemantic s) => s switch
     {
-        ColumnSemantic.Measure when System.Text.RegularExpressions.Regex.IsMatch(c.Name, "(price|rate|ratio|percent|pct|avg|average|score|age)", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.Avg,
+        ColumnSemantic.Measure when System.Text.RegularExpressions.Regex.IsMatch(FriendlyName(c.Name),
+            @"\b(rate|ratio|percent|percentage|pct|balance)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.None,
+        ColumnSemantic.Measure when System.Text.RegularExpressions.Regex.IsMatch(FriendlyName(c.Name),
+            @"\b(price|avg|average|score|age)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.Avg,
         ColumnSemantic.Measure => AggregationKind.Sum,
         ColumnSemantic.Identifier => AggregationKind.CountDistinct,
         _ => AggregationKind.None

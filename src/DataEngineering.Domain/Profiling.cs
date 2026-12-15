@@ -70,6 +70,7 @@ public sealed record CompositeLink(string Source, string Target, List<ForeignKey
     [System.Text.Json.Serialization.JsonIgnore]
     public Guid DecisionId => new(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { Source, Target, Columns })).AsSpan(0, 16));
     public string? DeclaredConstraint { get; init; }
+    public long? OrphanRows { get; init; }
     public RelationshipStatus Status { get; set; } = RelationshipStatus.Proposed;
 }
 
@@ -126,6 +127,7 @@ public sealed class RelationshipEvidence
     public long Orphans { get; set; }
     public bool ToUnique { get; set; }
     public bool FromUnique { get; set; }
+    public bool AmbiguousIdentity { get; set; }
     public double FromNullPct { get; set; }
     public double NameScore { get; set; }
     public Cardinality Cardinality { get; set; }
@@ -146,6 +148,7 @@ public sealed class ModelColumn
 {
     public string SourceName { get; set; } = "";
     public string FriendlyName { get; set; } = "";
+    public string? MeasurementContext { get; set; }
     public ColumnSemantic Semantic { get; set; } = ColumnSemantic.Attribute;
     public AggregationKind Aggregation { get; set; }
     public bool Include { get; set; } = true;
@@ -157,8 +160,13 @@ public sealed class ModelColumn
     public AggregationKind? AiAggregation { get; set; }
 }
 
+public enum WarehouseRefresh { Default, Replace, Upsert, IncrementalUpsert, IncrementalAppend, ChangeCapture }
+
 public sealed class ModelEntity
 {
+    public WarehouseRefresh Refresh { get; set; }
+    public string? WatermarkSource { get; set; }
+    public string RefreshReason { get; set; } = "";
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ConnectionId { get; set; }
     public string ObjectPath { get; set; } = "";
@@ -201,8 +209,11 @@ public sealed class ModelRelationship
     public string? OverrideReason { get; set; }
 }
 
+public enum WarehouseOrphanPolicy { Defer, Quarantine, Strict }
+
 public sealed class DataModel
 {
+    public WarehouseOrphanPolicy? OrphanPolicy { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";

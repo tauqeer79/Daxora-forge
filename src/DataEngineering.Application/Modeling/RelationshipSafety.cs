@@ -28,6 +28,7 @@ public static class RelationshipSafety
         if (e is null) return (RelationshipVerdict.Weak, ["No measured evidence: the two columns were not profiled with their values."]);
         var weak = false; var ambiguous = false;
         reasons.Add($"{e.Coverage:P1} of {e.FromDistinct:N0} distinct values found a match{(e.Orphans > 0 ? $" ({e.Orphans:N0} without one)" : "")}{(e.Exact ? "" : "; measured on sampled rows")}.");
+        if (e.AmbiguousIdentity) { ambiguous = true; reasons.Add("Both tables have other declared keys. Matching descriptions do not establish identity."); }
         if (!e.Exact) { ambiguous = true; reasons.Add("A complete profile is required for automatic approval."); }
         if (e.Orphans > 0) { ambiguous = true; reasons.Add("Review the unmatched keys before approving this join."); }
         if (e.Coverage < WeakCoverage) { weak = true; reasons.Add("Most values have no match, so this is probably not the same identifier."); }

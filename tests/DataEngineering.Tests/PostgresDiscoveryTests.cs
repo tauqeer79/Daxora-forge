@@ -59,6 +59,29 @@ internal static class PostgresDiscoveryTests
                     "unenforced declaration cannot establish a relationship");
             }
 
+            // Three differently named source columns have overlapping scalar domains; only whole tuples count.
+            cmd.CommandText = $"""
+                CREATE TABLE {schema}.locator (section int, lane int, bay int, PRIMARY KEY (lane, bay, section));
+                INSERT INTO {schema}.locator SELECT 100+s,200+l,300+b FROM generate_series(1,3) s, generate_series(1,3) l, generate_series(1,3) b WHERE s+l+b<>9;
+                CREATE TABLE {schema}.visit (a int,b int,c int);
+                INSERT INTO {schema}.visit SELECT section,lane,bay FROM {schema}.locator;
+                INSERT INTO {schema}.visit VALUES (103,203,303),(103,203,303);
+                """;
+            await cmd.ExecuteNonQueryAsync();
+            using var harness=await Harness.CreateAsync();
+            await harness.As(DataEngineering.Domain.AppRole.Administrator);
+            var entry=await harness.Connections.SaveAsync(new DataEngineering.Application.Connections.ConnectionInput {
+                Name="three-part locator",ConnectorKey="postgresql",NewSecret=password,Role=DataEngineering.Domain.ConnectionRole.Source,
+                Settings=context.Settings.ToDictionary(k=>k.Key,k=>k.Value) });
+            var models=harness.Get<DataEngineering.Application.Modeling.ModelAppService>();
+            var model=await models.CreateAsync("Unlabeled tuple","",new[] {"locator","visit"}.Select(t=>new DataEngineering.Application.Modeling.ObjectRef(entry.Id,"source",schema+"."+t)).ToArray(),null,true);
+            var inferred=model.CompositeCandidates.Single(c=>c.Columns.Count==3);
+            Assert.True(inferred.DeclaredConstraint is null,"inferred from full data");
+            Assert.Equal("b/lane,c/bay,a/section",string.Join(",",inferred.Columns.Select(c=>c.Source+"/"+c.Target)));
+            Assert.Equal(27L,inferred.DistinctTuples);
+            Assert.Equal(26L,inferred.MatchedTuples);
+            Assert.Equal(2L,inferred.OrphanRows!.Value);
+            await Assert.Throws<DataEngineering.Application.ValidationException>(()=>models.DecideCompositeAsync(model.Id,inferred,true));
             // Compare reflection against the same independently declared keys as the native adapter.
             using var comparisonDb = new NpgsqlConnection(settings.ConnectionString);
             using var reflection = new DatabaseSchemaReader.DatabaseReader(comparisonDb,

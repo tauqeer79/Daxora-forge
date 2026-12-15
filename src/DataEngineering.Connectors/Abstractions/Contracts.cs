@@ -100,6 +100,7 @@ public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool 
 
 public interface ICompositeEvidenceSource
 {
+    Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct);
     Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct);
 }
 

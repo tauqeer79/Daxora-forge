@@ -40,6 +40,8 @@ public sealed class QualityRule
     /// SqlCheck: the connection the query runs on.</summary>
     public OtherSource? Reference { get; set; }
     public string? ReferenceColumn { get; set; }
+    public List<string> ReferenceColumns { get; set; } = [];
+    public IReadOnlyList<string> ReferencedKey() => ReferenceColumns.Count > 0 ? ReferenceColumns : ReferenceColumn is { Length: > 0 } c ? [c] : [];
     /// <summary>SqlCheck: a read-only SELECT written by a person (never generated) returning one number, checked against Min/Max.</summary>
     public string? Query { get; set; }
 
@@ -57,7 +59,7 @@ public sealed class QualityRule
             QualityRuleKind.RowCount => $"row count between {Min ?? "0"} and {Max ?? "∞"}",
             QualityRuleKind.Freshness => $"newest {c} within {MaxAgeHours:0.##} h",
             QualityRuleKind.DataType => $"{c} converts to {ExpectedType}",
-            QualityRuleKind.ReferenceExists => $"{c} exists in {Reference?.ObjectPath}.{ReferenceColumn}",
+            QualityRuleKind.ReferenceExists => $"{c} exists in {Reference?.ObjectPath}.({string.Join(", ", ReferencedKey())})",
             QualityRuleKind.RowCountVariance => $"row count within ±{TolerancePercent:0.##}% of the previous run",
             QualityRuleKind.SqlCheck => $"SQL check on {Reference?.ConnectionName} between {Min ?? "−∞"} and {Max ?? "+∞"}",
             _ => Kind.ToString(),

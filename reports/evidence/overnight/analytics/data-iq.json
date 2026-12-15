@@ -1,0 +1,14 @@
+{
+  "source": "Private PostgreSQL maintenance records",
+  "rows": 64,
+  "expectedCost": "16892.00",
+  "actualCost": "16892",
+  "sample": 8,
+  "columnFindings": 2,
+  "rowFlags": 1,
+  "clusters": [
+    63,
+    1
+  ],
+  "blazorScripts": 0
+}

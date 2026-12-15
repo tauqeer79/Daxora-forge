@@ -46,6 +46,7 @@ public sealed class DataIqService(
     IntelligenceOptions options,
     IqStore store,
     FrameCache cache,
+    SensitiveDataService sensitive,
     IConnectionRepository connections,
     IConnectorRegistry registry,
     ConnectionAppService connectionService,
@@ -64,7 +65,7 @@ public sealed class DataIqService(
     public async Task<IReadOnlyList<DatasetOption>> DatasetsAsync(CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.TestConnections, ct);
-        var conns = (await connections.ListAsync(ct)).Where(c => c.CanRead && !c.IsDisabled).ToDictionary(c => c.Id);
+        var conns = (await connectionService.ListAsync(false,ct)).Where(c => c.CanRead).ToDictionary(c => c.Id);
         return (await catalog.ListAsync(ct)).Where(i => conns.ContainsKey(i.ConnectionId))
             .Select(i =>
             {
@@ -85,7 +86,7 @@ public sealed class DataIqService(
     public async Task<IReadOnlyList<(Guid Id, string Name)>> SourceConnectionsAsync(CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.TestConnections, ct);
-        return (await connections.ListAsync(ct)).Where(c => c.CanRead && !c.IsDisabled).OrderBy(c => c.Name).Select(c => (c.Id, c.Name)).ToList();
+        return (await connectionService.ListAsync(false,ct)).Where(c => c.CanRead).OrderBy(c => c.Name).Select(c => (c.Id, c.Name)).ToList();
     }
 
     public async Task<Frame> LoadAsync(Guid connectionId, string objectPath, CancellationToken ct = default)
@@ -93,8 +94,9 @@ public sealed class DataIqService(
         await guard.RequireAsync(Permission.TestConnections, ct);
         var c = await connections.GetAsync(connectionId, ct) ?? throw new NotFoundException("The connection no longer exists.");
         if (c.IsDisabled || !c.CanRead) throw new ValidationException($"'{c.Name}' is not an enabled source connection.");
-        var key = $"{c.Id:N}|{objectPath}|{c.UpdatedAt.UtcTicks}";
-        if (cache.TryGet(key) is { } hit) return hit;
+        await connectionService.GetAsync(connectionId,ct);
+        var key = $"{TenantContext.Current}|{c.Id:N}|{objectPath}|{c.UpdatedAt.UtcTicks}";
+        if (cache.TryGet(key) is { } hit) return await RedactedAsync(hit);
         if (!registry.TryGet(c.ConnectorKey, out var connector) || connector is not ISourceConnector source)
             throw new ValidationException($"The {c.ConnectorKey} connector cannot read data.");
         try
@@ -104,11 +106,17 @@ public sealed class DataIqService(
             await using var reader = await source.OpenReaderAsync(connectionService.BuildContext(c, TimeSpan.FromMinutes(5)), objectPath, new ReadOptions(options.MaxReadRows), cts.Token);
             var frame = await Frame.SampleAsync(reader.Columns.Select(x => x.Name).ToList(), reader.ReadAsync(cts.Token), options.MaxRows, cts.Token);
             cache.Set(key, frame);
-            return frame;
+            return await RedactedAsync(frame);
         }
         catch (Exception ex) when (ex is not AppException && !ct.IsCancellationRequested)
         {
             throw new ValidationException($"Could not read {objectPath}: {ex.Message}");
+        }
+
+        async Task<Frame> RedactedAsync(Frame frame)
+        {
+            var (_, hidden) = await sensitive.ApplyAsync(connectionId, objectPath, frame.Columns.Select(c => c.Name).ToList(), [], ct);
+            return hidden.Count == 0 ? frame : frame.RedactColumns(hidden.ToHashSet(StringComparer.OrdinalIgnoreCase), value => SensitiveDataService.MaskValue(value)?.ToString());
         }
     }
 

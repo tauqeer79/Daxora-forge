@@ -224,3 +224,58 @@ export function ChartView({
     </div>
   );
 }
+export function ComputedPlot({
+  label,
+  option,
+  height = 250,
+}: {
+  label: string;
+  option: Record<string, unknown>;
+  height?: number;
+}) {
+  const id = "plot-" + useId().replaceAll(":", "");
+  const [error, report] = useState("");
+  const key = JSON.stringify(option);
+  useEffect(() => {
+    let alive = true;
+    report("");
+    const draw = () => {
+      if (
+        alive &&
+        window.dfCharts &&
+        !window.dfCharts.render(id, JSON.parse(key))
+      )
+        report(t("Unable to display chart."));
+    };
+    loadLibrary(false)
+      .then(draw)
+      .catch((e) => {
+        if (alive) report(e.message);
+      });
+    const observer = new MutationObserver(() => {
+      window.dfCharts?.dispose(id);
+      draw();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => {
+      alive = false;
+      observer.disconnect();
+      window.dfCharts?.dispose(id);
+    };
+  }, [id, key]);
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      <div
+        className="echart"
+        role="img"
+        aria-label={label}
+        id={id}
+        style={{ height, width: "100%" }}
+      />
+    </>
+  );
+}

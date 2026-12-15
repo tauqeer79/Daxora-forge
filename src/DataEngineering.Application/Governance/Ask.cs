@@ -124,12 +124,14 @@ public static class AskProtocol
 /// The AI picks the query and its declared filters (validated); the SQL that runs is always the approved, human-written one.
 /// </summary>
 public sealed class AskService(IApprovedQueryRepository repo, IConnectionRepository connections, Connections.ConnectionAppService connectionService, Pipelines.PipelineAppService reader, ISettingsStore settings,
-    ILlmChat chat, ISecretProtector secrets, AccessGuard guard, AuditWriter audit, SensitiveDataService sensitive)
+    ILlmChat chat, ISecretProtector secrets, AccessGuard guard, AuditWriter audit, SensitiveDataService sensitive, Platform.ProjectService projects)
 {
     public async Task<IReadOnlyList<ApprovedQuery>> ListAsync(CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return await repo.ListAsync(ct);
+        var scope = await projects.ScopeAsync(ct);
+        var sources = (await connections.ListAsync(ct)).Where(c=>!c.IsDisabled && scope.CanOpen(c.ProjectId)).Select(c=>c.Id).ToHashSet();
+        return (await repo.ListAsync(ct)).Where(q=>sources.Contains(q.ConnectionId)).ToList();
     }
 
     /// <summary>
@@ -193,6 +195,8 @@ public sealed class AskService(IApprovedQueryRepository repo, IConnectionReposit
         if (input.DefaultLimit is < 1 or > AskProtocol.MaxLimit) errors.Add($"Default rows must be 1 to {AskProtocol.MaxLimit}.");
         if (errors.Count > 0) throw new ValidationException(string.Join(" ", errors));
         var q = input.Id is { } id ? await repo.GetAsync(id, ct) ?? throw new NotFoundException("The approved query no longer exists.") : new ApprovedQuery { CreatedBy = user.UserName };
+        await RequireEditSourceAsync(input.ConnectionId,ct);
+        if (input.Id.HasValue && input.ConnectionId!=q.ConnectionId) await RequireEditSourceAsync(q.ConnectionId,ct);
         q.Name = Text.Clean(input.Name); q.Description = Text.Clean(input.Description);
         q.ExampleQuestions = input.ExampleQuestions.Select(Text.Clean).Where(x => x.Length > 0).Take(10).ToList();
         q.ConnectionId = input.ConnectionId; q.ObjectPath = sql is null ? input.ObjectPath.Trim() : ""; q.Sql = sql;
@@ -207,11 +211,18 @@ public sealed class AskService(IApprovedQueryRepository repo, IConnectionReposit
         return q;
     }
 
+    private async Task RequireEditSourceAsync(Guid id,CancellationToken ct)
+    {
+        var c=await connections.GetAsync(id,ct) ?? throw new NotFoundException("The query source is unavailable.");
+        await projects.RequireEditAsync(c.ProjectId,ct);
+    }
+
     /// <summary>A second person approves; an administrator may approve their own (recorded as such) for single-person teams.</summary>
     public async Task ApproveAsync(Guid id, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.DeployPipelines, ct);
         var q = await repo.GetAsync(id, ct) ?? throw new NotFoundException("The approved query no longer exists.");
+        await RequireEditSourceAsync(q.ConnectionId,ct);
         var own = string.Equals(q.CreatedBy, user.UserName, StringComparison.OrdinalIgnoreCase);
         if (own && user.Role != AppRole.Administrator) throw new ValidationException("You wrote this query, so someone else must approve it.");
         q.Approved = true; q.ApprovedBy = user.UserName + (own ? " (own, administrator)" : ""); q.ApprovedAt = DateTimeOffset.UtcNow;
@@ -223,6 +234,7 @@ public sealed class AskService(IApprovedQueryRepository repo, IConnectionReposit
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         var q = await repo.GetAsync(id, ct) ?? throw new NotFoundException("The approved query no longer exists.");
+        await RequireEditSourceAsync(q.ConnectionId,ct);
         await repo.DeleteAsync(id, ct);
         await audit.WriteAsync(user.UserName, "ask.query-delete", q.Name, ct: ct);
     }
@@ -232,7 +244,7 @@ public sealed class AskService(IApprovedQueryRepository repo, IConnectionReposit
         var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
         question = Text.Clean(question);
         if (question.Length is 0 or > 500) throw new ValidationException("Ask a question of up to 500 characters.");
-        var approved = (await repo.ListAsync(ct)).Where(q => q.Approved).ToList();
+        var approved = (await ListAsync(ct)).Where(q => q.Approved).ToList();
         if (approved.Count == 0) throw new ValidationException("There are no approved queries yet. Add one under Manage questions and have it approved.");
         var s = await settings.GetAsync(ct);
         AskChoice? choice; string how; string? reason = null;

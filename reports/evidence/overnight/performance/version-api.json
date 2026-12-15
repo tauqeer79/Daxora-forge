@@ -1,0 +1,30 @@
+{
+  "versions": [
+    {
+      "id": "c39eee24-0b77-4753-93e6-d7afdbc22fcf",
+      "validatedAt": "2026-12-15T19:21:20.008073+00:00",
+      "active": true,
+      "rows": 112,
+      "tables": 32,
+      "storageBytes": 720896,
+      "retained": true
+    },
+    {
+      "id": "3ca28733-92c3-4da7-a1a1-36fc16a1451c",
+      "validatedAt": "2026-12-15T19:19:41.00012+00:00",
+      "active": false,
+      "rows": 112,
+      "tables": 32,
+      "storageBytes": 720896,
+      "retained": true
+    }
+  ],
+  "restoreStatus": 204,
+  "staleRestoreStatus": 409,
+  "restoreBackStatus": 204,
+  "defaultRetention": {
+    "enabled": false,
+    "keepVersions": 3,
+    "minimumAgeDays": 30
+  }
+}

@@ -14,6 +14,9 @@ internal static class AnalyticsScreenEndpoints
 
     internal static void MapAnalyticsScreens(this RouteGroupBuilder api)
     {
+        api.MapDataIqScreens();
+        api.MapAskScreens();
+        api.MapFeatureScreens();
         var charts = api.MapGroup("/analytics/charts");
         charts.MapGet("", async (HttpContext http, ChartService service, CancellationToken ct) =>
             new { canEdit=http.User.Can(Permission.ManagePipelines), items=await service.ListAsync(ct) });

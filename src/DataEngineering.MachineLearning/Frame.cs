@@ -93,6 +93,11 @@ public sealed class Frame
     /// <summary>A new frame with extra columns appended (same rows).</summary>
     public Frame With(IEnumerable<IqColumn> extra) => new([.. Columns, .. extra], Rows) { SourceRows = SourceRows, Sampled = Sampled };
 
+    /// <summary>Redact sensitive fields without duplicating unaffected columns or retaining numeric/date values.</summary>
+    public Frame RedactColumns(IReadOnlySet<string> hidden, Func<string?,string?> mask) =>
+        new(Columns.Select(c => hidden.Contains(c.Name) ? new IqColumn { Name=c.Name, Kind=IqKind.Text, Str=c.Str.Select(mask).ToArray() } : c).ToList(), Rows)
+        { SourceRows=SourceRows, Sampled=Sampled };
+
     /// <summary>A new frame with the selected rows (indexes into this frame), keeping column types.</summary>
     public Frame Take(IReadOnlyList<int> rows)
     {

@@ -1,0 +1,28 @@
+{
+  "source": "PostgreSQL fixture",
+  "sourceRows": 4,
+  "expectedUsd": {
+    "Ward": "36.00",
+    "Surgery": "70.00"
+  },
+  "actual": [
+    [
+      "Surgery",
+      70.0
+    ],
+    [
+      "Ward",
+      36.0
+    ]
+  ],
+  "choice": "The AI (qwen4-35b-a3b) chose the approved query",
+  "resultRows": 2,
+  "approvedSqlOnly": true,
+  "operations": [
+    "create",
+    "approve",
+    "ask",
+    "delete"
+  ],
+  "blazorScripts": 0
+}

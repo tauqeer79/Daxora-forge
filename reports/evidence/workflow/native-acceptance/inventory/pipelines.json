@@ -1,0 +1,1414 @@
+[
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+      "BusinessName": "Component",
+      "Description": "Component. Recommended role: Dimension. Profiled grain: one row per sku.",
+      "Role": "Dimension",
+      "Grain": "one row per sku",
+      "SourceColumns": [
+        {
+          "SourceName": "sku",
+          "BusinessName": "Sku",
+          "Description": "Sku is a String(max) identifier from inventory_ba34d2ccdced.component.sku.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 2,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "description",
+          "BusinessName": "Description",
+          "Description": "Description is a String(max) text from inventory_ba34d2ccdced.component.description.",
+          "Role": "Text",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Trim outer whitespace",
+          "ObservedPaddedRows": 2,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "sku"
+          ],
+          "Count": 2,
+          "CountUnit": "rows",
+          "ProfiledRows": 2,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        },
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "description"
+          ],
+          "Count": 2,
+          "CountUnit": "rows",
+          "ProfiledRows": 2,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "sku"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "b2774312-8075-45db-b615-16f30dc97733",
+    "Name": "Stores: load Component",
+    "Description": "Generated from model \u0027Stores\u0027 (Dimension, grain: one row per sku).",
+    "Source": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "ObjectPath": "inventory_ba34d2ccdced.component",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "sku",
+        "SourceType": "text",
+        "TargetName": "Sku",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "description",
+        "SourceType": "text",
+        "TargetName": "Description",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "Schema": "dw_ba34d2ccdced",
+      "Table": "Dim_Component",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c08fe0a9-7bfa-488f-9f3a-02fbe06a710a",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T14:37:19.9795732+00:00",
+    "UpdatedAt": "2026-12-15T14:37:19.9797174+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+      "BusinessName": "Daily Position",
+      "Description": "Daily Position. Snapshot candidate. Profiled grain: one row per sku \u002B as_of.",
+      "Role": "Fact",
+      "Grain": "one row per sku \u002B as_of",
+      "SourceColumns": [
+        {
+          "SourceName": "sku",
+          "BusinessName": "Sku",
+          "Description": "Sku is a candidate reference on Daily Position. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 4,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "as_of",
+          "BusinessName": "As Of",
+          "Description": "As Of is a DateTime temporal attribute of Daily Position.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "quantity",
+          "BusinessName": "Quantity",
+          "Description": "Quantity is a numeric measure at the grain of Daily Position.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "sku"
+          ],
+          "Count": 4,
+          "CountUnit": "rows",
+          "ProfiledRows": 4,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        }
+      ],
+      "FactPattern": "Snapshot candidate",
+      "FactPatternEvidence": "A date and a recurring entity reference share the declared grain (sku, as_of). Confirm whether these values represent a balance or activity before summing across dates.",
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "sku",
+        "as_of"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "inventory_ba34d2ccdced.component",
+          "Members": [
+            {
+              "Source": "sku",
+              "Target": "sku"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 2,
+          "MatchedDistinct": 2,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Sku",
+              "Target": "Sku"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 4,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_ba34d2ccdced.Dim_Component",
+          "PublishedForeignKey": "Sku",
+          "PublishedTargetKey": "Sku"
+        }
+      ],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "5cafb8e2-0241-46bf-ada3-bfae0ae29535",
+    "Name": "Stores: load Daily Position",
+    "Description": "Generated from model \u0027Stores\u0027 (Fact, grain: one row per sku \u002B as_of).",
+    "Source": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "ObjectPath": "inventory_ba34d2ccdced.daily_position",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "sku",
+        "SourceType": "text",
+        "TargetName": "Sku",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "as_of",
+        "SourceType": "date",
+        "TargetName": "As_Of",
+        "TargetType": {
+          "Type": 7,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 7,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "quantity",
+        "SourceType": "numeric",
+        "TargetName": "Quantity",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 12,
+          "Scale": 2,
+          "RequireExactDecimal": true
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 2,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "Schema": "dw_ba34d2ccdced",
+      "Table": "Fact_DailyPosition",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Quantity"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c08fe0a9-7bfa-488f-9f3a-02fbe06a710a",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T14:37:20.0541997+00:00",
+    "UpdatedAt": "2026-12-15T14:37:20.0542057+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "020ba3a9",
+        "Name": "Reference to Component",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Sku"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+          "ConnectionName": "Stores",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "inventory_ba34d2ccdced.component",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "sku",
+        "ReferenceColumns": [
+          "sku"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+      "BusinessName": "Daily Position",
+      "Description": "Daily Position. Snapshot candidate. Profiled grain: one row per sku \u002B as_of.",
+      "Role": "Aggregate",
+      "Grain": "one row per Sku \u002B Month",
+      "SourceColumns": [
+        {
+          "SourceName": "sku",
+          "BusinessName": "Sku",
+          "Description": "Sku is a candidate reference on Daily Position. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 4,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "as_of",
+          "BusinessName": "As Of",
+          "Description": "As Of is a DateTime temporal attribute of Daily Position.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "quantity",
+          "BusinessName": "Quantity",
+          "Description": "Quantity is a numeric measure at the grain of Daily Position.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "sku"
+          ],
+          "Count": 4,
+          "CountUnit": "rows",
+          "ProfiledRows": 4,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        }
+      ],
+      "FactPattern": "Snapshot candidate",
+      "FactPatternEvidence": "A date and a recurring entity reference share the declared grain (sku, as_of). Confirm whether these values represent a balance or activity before summing across dates.",
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "sku",
+        "as_of"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "inventory_ba34d2ccdced.component",
+          "Members": [
+            {
+              "Source": "sku",
+              "Target": "sku"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 2,
+          "MatchedDistinct": 2,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Sku",
+              "Target": "Sku"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 4,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_ba34d2ccdced.Dim_Component",
+          "PublishedForeignKey": "Sku",
+          "PublishedTargetKey": "Sku"
+        }
+      ],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "ccb760e0-e496-4336-9589-efba0d8a439c",
+    "Name": "Stores: Daily Position monthly aggregate",
+    "Description": "Generated aggregate of \u0027Daily Position\u0027 by Sku, Month.",
+    "Source": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "ObjectPath": "inventory_ba34d2ccdced.daily_position",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "sku",
+        "SourceType": "text",
+        "TargetName": "Sku",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "as_of",
+        "SourceType": "date",
+        "TargetName": "As_Of",
+        "TargetType": {
+          "Type": 7,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 7,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "quantity",
+        "SourceType": "numeric",
+        "TargetName": "Quantity",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 12,
+          "Scale": 2,
+          "RequireExactDecimal": true
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 2,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [
+      {
+        "Id": "aa43d00d-4dc8-4b1b-a8f5-7e6a3630e718",
+        "Kind": 1,
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Month",
+        "Enabled": true,
+        "Expression": "DATE_TRUNC(\u0027month\u0027, [As_Of])",
+        "OutputColumn": "Month",
+        "OutputType": {
+          "Type": 6,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "RuleAction": 0,
+        "Columns": [],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": 0,
+        "CleanOptions": [],
+        "NullAction": 0,
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": false,
+        "JoinType": 0,
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": 0,
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": 0,
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": 0,
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": 0,
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      },
+      {
+        "Id": "4d6c408a-7905-412e-a9dd-9e9196796839",
+        "Kind": 12,
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Monthly aggregate",
+        "Enabled": true,
+        "Expression": null,
+        "OutputColumn": null,
+        "OutputType": null,
+        "RuleAction": 0,
+        "Columns": [
+          "Sku",
+          "Month"
+        ],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": 0,
+        "CleanOptions": [],
+        "NullAction": 0,
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [
+          {
+            "Output": "Row_Count",
+            "Function": 1,
+            "Column": null
+          }
+        ],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": true,
+        "JoinType": 0,
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": 0,
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": 0,
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": 0,
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": 0,
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      }
+    ],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "Schema": "dw_ba34d2ccdced",
+      "Table": "Agg_DailyPositionMonthly",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c08fe0a9-7bfa-488f-9f3a-02fbe06a710a",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T14:37:20.0734273+00:00",
+    "UpdatedAt": "2026-12-15T14:37:20.073432+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "020ba3a9",
+        "Name": "Reference to Component",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Sku"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+          "ConnectionName": "Stores",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "inventory_ba34d2ccdced.component",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "sku",
+        "ReferenceColumns": [
+          "sku"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+      "BusinessName": "Inspection",
+      "Description": "Inspection. Factless occurrence. Profiled grain: one row per sku \u002B inspected_on.",
+      "Role": "Fact",
+      "Grain": "one row per sku \u002B inspected_on",
+      "SourceColumns": [
+        {
+          "SourceName": "sku",
+          "BusinessName": "Sku",
+          "Description": "Sku is a candidate reference on Inspection. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 3,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "inspected_on",
+          "BusinessName": "Inspected On",
+          "Description": "Inspected On is a DateTime temporal attribute of Inspection.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "sku"
+          ],
+          "Count": 3,
+          "CountUnit": "rows",
+          "ProfiledRows": 3,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        }
+      ],
+      "FactPattern": "Factless occurrence",
+      "FactPatternEvidence": "A date and a recurring entity reference share the declared grain (sku, inspected_on). Count occurrences at this grain.",
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "sku",
+        "inspected_on"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "inventory_ba34d2ccdced.component",
+          "Members": [
+            {
+              "Source": "sku",
+              "Target": "sku"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 2,
+          "MatchedDistinct": 2,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Sku",
+              "Target": "Sku"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_ba34d2ccdced.Dim_Component",
+          "PublishedForeignKey": "Sku",
+          "PublishedTargetKey": "Sku"
+        }
+      ],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "009a4894-24bc-4357-9fae-183efa876f34",
+    "Name": "Stores: load Inspection",
+    "Description": "Generated from model \u0027Stores\u0027 (Fact, grain: one row per sku \u002B inspected_on).",
+    "Source": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "ObjectPath": "inventory_ba34d2ccdced.inspection",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "sku",
+        "SourceType": "text",
+        "TargetName": "Sku",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "inspected_on",
+        "SourceType": "date",
+        "TargetName": "Inspected_On",
+        "TargetType": {
+          "Type": 7,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 7,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "Schema": "dw_ba34d2ccdced",
+      "Table": "Fact_Inspection",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c08fe0a9-7bfa-488f-9f3a-02fbe06a710a",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T14:37:20.0909092+00:00",
+    "UpdatedAt": "2026-12-15T14:37:20.0909139+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "9cd83fe1",
+        "Name": "Reference to Component",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Sku"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+          "ConnectionName": "Stores",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "inventory_ba34d2ccdced.component",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "sku",
+        "ReferenceColumns": [
+          "sku"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+      "BusinessName": "Inspection",
+      "Description": "Inspection. Factless occurrence. Profiled grain: one row per sku \u002B inspected_on.",
+      "Role": "Aggregate",
+      "Grain": "one row per Sku \u002B Month",
+      "SourceColumns": [
+        {
+          "SourceName": "sku",
+          "BusinessName": "Sku",
+          "Description": "Sku is a candidate reference on Inspection. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 3,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "inspected_on",
+          "BusinessName": "Inspected On",
+          "Description": "Inspected On is a DateTime temporal attribute of Inspection.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "sku"
+          ],
+          "Count": 3,
+          "CountUnit": "rows",
+          "ProfiledRows": 3,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        }
+      ],
+      "FactPattern": "Factless occurrence",
+      "FactPatternEvidence": "A date and a recurring entity reference share the declared grain (sku, inspected_on). Count occurrences at this grain.",
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "sku",
+        "inspected_on"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "inventory_ba34d2ccdced.component",
+          "Members": [
+            {
+              "Source": "sku",
+              "Target": "sku"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 2,
+          "MatchedDistinct": 2,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Sku",
+              "Target": "Sku"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_ba34d2ccdced.Dim_Component",
+          "PublishedForeignKey": "Sku",
+          "PublishedTargetKey": "Sku"
+        }
+      ],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "4da81114-5961-4b24-9377-1da4962c4081",
+    "Name": "Stores: Inspection monthly aggregate",
+    "Description": "Generated aggregate of \u0027Inspection\u0027 by Sku, Month.",
+    "Source": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "ObjectPath": "inventory_ba34d2ccdced.inspection",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "sku",
+        "SourceType": "text",
+        "TargetName": "Sku",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "inspected_on",
+        "SourceType": "date",
+        "TargetName": "Inspected_On",
+        "TargetType": {
+          "Type": 7,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 7,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [
+      {
+        "Id": "5b9db7d9-5029-4404-8085-94fc0e240a34",
+        "Kind": 1,
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Month",
+        "Enabled": true,
+        "Expression": "DATE_TRUNC(\u0027month\u0027, [Inspected_On])",
+        "OutputColumn": "Month",
+        "OutputType": {
+          "Type": 6,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "RuleAction": 0,
+        "Columns": [],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": 0,
+        "CleanOptions": [],
+        "NullAction": 0,
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": false,
+        "JoinType": 0,
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": 0,
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": 0,
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": 0,
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": 0,
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      },
+      {
+        "Id": "63ff72f4-7ba0-4d81-b753-9bdd1c634181",
+        "Kind": 12,
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Monthly aggregate",
+        "Enabled": true,
+        "Expression": null,
+        "OutputColumn": null,
+        "OutputType": null,
+        "RuleAction": 0,
+        "Columns": [
+          "Sku",
+          "Month"
+        ],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": 0,
+        "CleanOptions": [],
+        "NullAction": 0,
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [
+          {
+            "Output": "Row_Count",
+            "Function": 1,
+            "Column": null
+          }
+        ],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": true,
+        "JoinType": 0,
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": 0,
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": 0,
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": 0,
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": 0,
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      }
+    ],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+      "Schema": "dw_ba34d2ccdced",
+      "Table": "Agg_InspectionMonthly",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c08fe0a9-7bfa-488f-9f3a-02fbe06a710a",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T14:37:20.0974665+00:00",
+    "UpdatedAt": "2026-12-15T14:37:20.0974707+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "9cd83fe1",
+        "Name": "Reference to Component",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Sku"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "e19beaf4-de15-4f1a-b84f-5bfd96283def",
+          "ConnectionName": "Stores",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "inventory_ba34d2ccdced.component",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "sku",
+        "ReferenceColumns": [
+          "sku"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  }
+]

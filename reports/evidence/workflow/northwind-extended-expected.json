@@ -1,0 +1,85 @@
+{
+  "source": "https://github.com/jpwhite3/northwind-SQLite3",
+  "sha256": "2f4f5c68dfcd33ba27373eae48c7a4869800c68095ee0f9f0da494f83382a877",
+  "cases": {
+    "xl_suppliers": {
+      "rows": 29
+    },
+    "xl_shippers": {
+      "rows": 3
+    },
+    "xl_employees": {
+      "rows": 9
+    },
+    "xl_regions": {
+      "rows": 4
+    },
+    "xl_territories": {
+      "rows": 53
+    },
+    "xl_assignments": {
+      "rows": 49
+    },
+    "xl_categories": {
+      "rows": 8
+    },
+    "xl_products": {
+      "rows": 77
+    },
+    "xl_customers": {
+      "rows": 93
+    },
+    "xl_orders": {
+      "rows": 100
+    },
+    "xl_lines": {
+      "rows": 269
+    }
+  },
+  "expected_edges": [
+    [
+      "xl_lines",
+      "xl_orders"
+    ],
+    [
+      "xl_lines",
+      "xl_products"
+    ],
+    [
+      "xl_products",
+      "xl_categories"
+    ],
+    [
+      "xl_orders",
+      "xl_customers"
+    ],
+    [
+      "xl_territories",
+      "xl_regions"
+    ],
+    [
+      "xl_assignments",
+      "xl_territories"
+    ],
+    [
+      "xl_assignments",
+      "xl_employees"
+    ],
+    [
+      "xl_products",
+      "xl_suppliers"
+    ],
+    [
+      "xl_orders",
+      "xl_shippers"
+    ],
+    [
+      "xl_orders",
+      "xl_employees"
+    ]
+  ],
+  "expected_freight": "2509.00",
+  "expected_quantity": 6036,
+  "expected_gross": "134081.1",
+  "expected_net": "124898.395"
+}

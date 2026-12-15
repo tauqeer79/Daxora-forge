@@ -1,0 +1,43 @@
+{
+  "source": "https://github.com/jpwhite3/northwind-SQLite3",
+  "sha256": "2f4f5c68dfcd33ba27373eae48c7a4869800c68095ee0f9f0da494f83382a877",
+  "cases": {
+    "nw_categories": {
+      "rows": 8
+    },
+    "nw_products": {
+      "rows": 77
+    },
+    "nw_customers": {
+      "rows": 93
+    },
+    "nw_orders": {
+      "rows": 100
+    },
+    "nw_lines": {
+      "rows": 269
+    }
+  },
+  "expected_edges": [
+    [
+      "nw_lines",
+      "nw_orders"
+    ],
+    [
+      "nw_lines",
+      "nw_products"
+    ],
+    [
+      "nw_products",
+      "nw_categories"
+    ],
+    [
+      "nw_orders",
+      "nw_customers"
+    ]
+  ],
+  "expected_freight": "2509.00",
+  "expected_quantity": 6036,
+  "expected_gross": "134081.1",
+  "expected_net": "124898.395"
+}

@@ -1,0 +1,14 @@
+{
+  "source": "R datasets co2, Mauna Loa atmospheric CO2",
+  "url": "https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/co2.html",
+  "sha256": "16f9baa6f3986f31d5b4585d14f5479471a719906638626570ea96faab038807",
+  "rows": 468,
+  "distinct_months": 468,
+  "min_ppm": "313.18",
+  "max_ppm": "366.84",
+  "mean_ppm": "337.0535256410256410256410256",
+  "expected_role": "snapshot fact",
+  "grain": "one measurement per month",
+  "unit": "parts per million",
+  "aggregation": "mean, min or max across months; sum is invalid"
+}

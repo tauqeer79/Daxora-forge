@@ -1,0 +1,1167 @@
+{
+  "contractVersion": 1,
+  "publicationId": "f0202c25-8c97-465a-8b14-2050ac584913",
+  "modelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+  "executionId": "f0202c25-8c97-465a-8b14-2050ac584913",
+  "validatedAt": "2026-12-15T14:29:08.5660989+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "de073a94-e671-c006-24a3-a0c2e05a72e2",
+      "pipelineId": "d5604f3a-9978-4f0e-9e21-f210a814de3b",
+      "pipelineVersion": 1,
+      "packageSha256": "feca70f9eb2782a65e9e02ead83e8735043452c5e4e1ce4b146e7bc87c20bb1d",
+      "completedAt": "2026-12-15T14:27:38.2517645+00:00",
+      "sourceObject": "public.nw_customers",
+      "destinationSchema": "wh_nw_validated",
+      "destinationTable": "Dim_Customers",
+      "semantics": {
+        "modelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+        "businessName": "Customers",
+        "description": "Customer master with company name and country.",
+        "role": "Dimension",
+        "grain": "one row per customer_id",
+        "sourceColumns": [
+          {
+            "sourceName": "customer_id",
+            "businessName": "Customer ID",
+            "description": "Customer Id is a String(max) identifier from public.nw_customers.customer_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 1,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "company_name",
+            "businessName": "Company Name",
+            "description": "Company Name is a String(max) attribute from public.nw_customers.company_name.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "country",
+            "businessName": "Country",
+            "description": "Country is a String(max) code from public.nw_customers.country.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [
+          {
+            "kind": "Outer whitespace",
+            "sourceColumns": [
+              "customer_id"
+            ],
+            "count": 1,
+            "countUnit": "rows",
+            "profiledRows": 93,
+            "completeProfile": true,
+            "recommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          },
+          {
+            "kind": "Missing value",
+            "sourceColumns": [
+              "country"
+            ],
+            "count": 2,
+            "countUnit": "rows",
+            "profiledRows": 93,
+            "completeProfile": true,
+            "recommendedAction": "Review whether missing values are valid for this business attribute."
+          }
+        ],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "customer_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Customer_ID",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.customer_id"
+          ],
+          "operations": [
+            "rename customer_id -> Customer_ID",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Company_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.company_name"
+          ],
+          "operations": [
+            "rename company_name -> Company_Name",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Country",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.country"
+          ],
+          "operations": [
+            "rename country -> Country",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 93,
+      "rowsWritten": 93,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Customer_ID",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Company_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Country",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Customers_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Customer_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "17de9bad-9b41-827f-d1dd-c543bab1d5e0",
+      "pipelineId": "cdce967a-b5ec-4796-ba2c-4457bab50d27",
+      "pipelineVersion": 1,
+      "packageSha256": "f297592373333a2e367d5a5f53423b5d21072ec3bd13627463b2ad8acc9621c1",
+      "completedAt": "2026-12-15T14:27:46.4092002+00:00",
+      "sourceObject": "public.nw_categories",
+      "destinationSchema": "wh_nw_validated",
+      "destinationTable": "Dim_ProductCategories",
+      "semantics": {
+        "modelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+        "businessName": "Product Categories",
+        "description": "Product category lookup.",
+        "role": "Dimension",
+        "grain": "one row per category_id",
+        "sourceColumns": [
+          {
+            "sourceName": "category_id",
+            "businessName": "Category ID",
+            "description": "Category Id is a Int32 identifier from public.nw_categories.category_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "category_name",
+            "businessName": "Category Name",
+            "description": "Category Name is a String(max) identifier from public.nw_categories.category_name.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "category_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Category_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.category_id"
+          ],
+          "operations": [
+            "rename category_id -> Category_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Category_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.category_name"
+          ],
+          "operations": [
+            "rename category_name -> Category_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 8,
+      "rowsWritten": 8,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Category_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Category_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_ProductCategories_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Category_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "741f5a55-0fc6-2459-e941-f00022f895dd",
+      "pipelineId": "ba9394c8-416b-434c-8450-9756ac08f9ad",
+      "pipelineVersion": 1,
+      "packageSha256": "9d9fa4001b0c87aee4dafccb79fed9ba5f7f01772041dcb80e4f915618299ae3",
+      "completedAt": "2026-12-15T14:28:06.7053972+00:00",
+      "sourceObject": "public.nw_products",
+      "destinationSchema": "wh_nw_validated",
+      "destinationTable": "Dim_Products",
+      "semantics": {
+        "modelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+        "businessName": "Products",
+        "description": "Product master with category and list price.",
+        "role": "Dimension",
+        "grain": "one row per product_id",
+        "sourceColumns": [
+          {
+            "sourceName": "product_id",
+            "businessName": "Product ID",
+            "description": "Product Id is a Int32 identifier from public.nw_products.product_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "product_name",
+            "businessName": "Product Name",
+            "description": "Product Name is a String(max) identifier from public.nw_products.product_name.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "category_id",
+            "businessName": "Category ID",
+            "description": "Category Id is a candidate reference on Nw Products. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "unit_price",
+            "businessName": "Unit Price",
+            "description": "Unit Price is a numeric measure at the grain of Nw Products.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "product_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.nw_categories",
+            "members": [
+              {
+                "source": "category_id",
+                "target": "category_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 8,
+            "matchedDistinct": 8,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Category_ID",
+                "target": "Category_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 77,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_nw_validated.Dim_ProductCategories",
+            "publishedForeignKey": "Category_ID",
+            "publishedTargetKey": "Category_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Product_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.product_id"
+          ],
+          "operations": [
+            "rename product_id -> Product_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Product_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.product_name"
+          ],
+          "operations": [
+            "rename product_name -> Product_Name",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Category_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.category_id"
+          ],
+          "operations": [
+            "rename category_id -> Category_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Unit_Price",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.unit_price"
+          ],
+          "operations": [
+            "rename unit_price -> Unit_Price",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 77,
+      "rowsWritten": 77,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Product Categories",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 77,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Product_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Product_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Category_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Unit_Price",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Products_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Product_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "71b33712-4949-28de-2355-12d1abd2bc7c",
+      "pipelineId": "d7c537d7-3656-40a7-b397-463379f3aafe",
+      "pipelineVersion": 1,
+      "packageSha256": "f73ec0f59f4a0c075c15bac6627cf580b48316959eae3ec5d75856efb8f8cd6c",
+      "completedAt": "2026-12-15T14:28:26.9474881+00:00",
+      "sourceObject": "public.nw_orders",
+      "destinationSchema": "wh_nw_validated",
+      "destinationTable": "Fact_Orders",
+      "semantics": {
+        "modelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+        "businessName": "Orders",
+        "description": "Order header with customer, order date, and freight charges.",
+        "role": "Fact",
+        "grain": "one row per order_id",
+        "sourceColumns": [
+          {
+            "sourceName": "order_id",
+            "businessName": "Order ID",
+            "description": "Order Id is a Int32 identifier from public.nw_orders.order_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "customer_id",
+            "businessName": "Customer ID",
+            "description": "Customer Id is a candidate reference on Nw Orders. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "order_date",
+            "businessName": "Order Date",
+            "description": "Order Date is a DateTime temporal attribute of Nw Orders.",
+            "role": "Date",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "freight",
+            "businessName": "Freight",
+            "description": "Freight is a numeric measure at the grain of Nw Orders.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "order_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.nw_customers",
+            "members": [
+              {
+                "source": "customer_id",
+                "target": "customer_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 53,
+            "matchedDistinct": 53,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Customer_ID",
+                "target": "Customer_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 100,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_nw_validated.Dim_Customers",
+            "publishedForeignKey": "Customer_ID",
+            "publishedTargetKey": "Customer_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Order_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.order_id"
+          ],
+          "operations": [
+            "rename order_id -> Order_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Customer_ID",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.customer_id"
+          ],
+          "operations": [
+            "rename customer_id -> Customer_ID",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Order_Date",
+          "canonicalType": "DateTime",
+          "nullable": true,
+          "sources": [
+            "source.order_date"
+          ],
+          "operations": [
+            "rename order_date -> Order_Date",
+            "convert timestamp without time zone -> DateTime",
+            "trim"
+          ]
+        },
+        {
+          "name": "Freight",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.freight"
+          ],
+          "operations": [
+            "rename freight -> Freight",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 100,
+      "rowsWritten": 100,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Customers",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 100,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Order_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Customer_ID",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Order_Date",
+            "type": "timestamp without time zone",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Freight",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "a6c0aca0-436f-d1e4-c1f0-e44a3f3c947f",
+      "pipelineId": "e12064b5-7279-4cd5-9f0d-bc1459d69a0e",
+      "pipelineVersion": 1,
+      "packageSha256": "65ae1ccd470dfde51131df1ac63920d8217d100ff89c095cd500ccc9f5949b7c",
+      "completedAt": "2026-12-15T14:28:47.2469924+00:00",
+      "sourceObject": "public.nw_lines",
+      "destinationSchema": "wh_nw_validated",
+      "destinationTable": "Fact_OrderLines",
+      "semantics": {
+        "modelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+        "businessName": "Order Lines",
+        "description": "Order line items with product, unit price, quantity, and discount.",
+        "role": "Fact",
+        "grain": "one row per order_id + product_id",
+        "sourceColumns": [
+          {
+            "sourceName": "order_id",
+            "businessName": "Order ID",
+            "description": "Order Id is a candidate reference on Nw Lines. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "product_id",
+            "businessName": "Product ID",
+            "description": "Product Id is a candidate reference on Nw Lines. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "unit_price",
+            "businessName": "Unit Price",
+            "description": "Unit Price is a numeric measure at the grain of Nw Lines.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "quantity",
+            "businessName": "Quantity",
+            "description": "Quantity is a numeric measure at the grain of Nw Lines.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "discount",
+            "businessName": "Discount",
+            "description": "Discount is a numeric measure at the grain of Nw Lines.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "order_id",
+          "product_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.nw_orders",
+            "members": [
+              {
+                "source": "order_id",
+                "target": "order_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 100,
+            "matchedDistinct": 100,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Order_ID",
+                "target": "Order_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 269,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_nw_validated.Fact_Orders",
+            "publishedForeignKey": "Order_ID",
+            "publishedTargetKey": "Order_ID"
+          },
+          {
+            "targetSource": "public.nw_products",
+            "members": [
+              {
+                "source": "product_id",
+                "target": "product_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 72,
+            "matchedDistinct": 72,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Product_ID",
+                "target": "Product_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 269,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_nw_validated.Dim_Products",
+            "publishedForeignKey": "Product_ID",
+            "publishedTargetKey": "Product_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Order_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.order_id"
+          ],
+          "operations": [
+            "rename order_id -> Order_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Product_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.product_id"
+          ],
+          "operations": [
+            "rename product_id -> Product_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Unit_Price",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.unit_price"
+          ],
+          "operations": [
+            "rename unit_price -> Unit_Price",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Quantity",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.quantity"
+          ],
+          "operations": [
+            "rename quantity -> Quantity",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Discount",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.discount"
+          ],
+          "operations": [
+            "rename discount -> Discount",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 269,
+      "rowsWritten": 269,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Orders",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 269,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Products",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 269,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Order_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Product_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Unit_Price",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Quantity",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Discount",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "wh_nw_validated.Dim_Products",
+      "target": "wh_nw_validated.Dim_ProductCategories",
+      "members": [
+        {
+          "source": "Category_ID",
+          "target": "Category_ID"
+        }
+      ],
+      "comparedRows": 77,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 8,
+      "matchedKeys": 8
+    },
+    {
+      "source": "wh_nw_validated.Fact_Orders",
+      "target": "wh_nw_validated.Dim_Customers",
+      "members": [
+        {
+          "source": "Customer_ID",
+          "target": "Customer_ID"
+        }
+      ],
+      "comparedRows": 100,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 53,
+      "matchedKeys": 53
+    },
+    {
+      "source": "wh_nw_validated.Fact_OrderLines",
+      "target": "wh_nw_validated.Fact_Orders",
+      "members": [
+        {
+          "source": "Order_ID",
+          "target": "Order_ID"
+        }
+      ],
+      "comparedRows": 269,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 100,
+      "matchedKeys": 100
+    },
+    {
+      "source": "wh_nw_validated.Fact_OrderLines",
+      "target": "wh_nw_validated.Dim_Products",
+      "members": [
+        {
+          "source": "Product_ID",
+          "target": "Product_ID"
+        }
+      ],
+      "comparedRows": 269,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 72,
+      "matchedKeys": 72
+    }
+  ]
+}

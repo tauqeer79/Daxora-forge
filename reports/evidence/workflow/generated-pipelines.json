@@ -1,0 +1,4190 @@
+[
+  {
+    "Id": "26b1431b-ad44-403f-8d83-bd189a30685b",
+    "Name": "Documented tips: load Tips",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.tips",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_documented_tips",
+      "Table": "Fact_Tips",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Total_Bill_USD",
+        "Tip_Amount_USD"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "receipt",
+        "SourceType": "integer",
+        "TargetName": "Receipt_Number",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "total_bill",
+        "SourceType": "numeric",
+        "TargetName": "Total_Bill_USD",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 12,
+          "Scale": 2,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "tip",
+        "SourceType": "numeric",
+        "TargetName": "Tip_Amount_USD",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 12,
+          "Scale": 2,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "sex",
+        "SourceType": "text",
+        "TargetName": "Payer_Sex",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "smoker",
+        "SourceType": "text",
+        "TargetName": "Smoker_Status",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "day",
+        "SourceType": "text",
+        "TargetName": "Day_of_Week",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "time",
+        "SourceType": "text",
+        "TargetName": "Meal_Time",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "size",
+        "SourceType": "integer",
+        "TargetName": "Party_Size",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "87fa613d-9402-4106-8aff-d2ef70db313a",
+      "BusinessName": "Tips",
+      "Description": "Restaurant bills with total bill amount, tip amount, and attributes of the payer and party. Amounts are in US dollars.",
+      "Role": "Fact",
+      "Grain": "one row per receipt",
+      "SourceColumns": [
+        {
+          "SourceName": "receipt",
+          "BusinessName": "Receipt Number",
+          "Description": "Receipt is a Int32 identifier from public.tips.receipt.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "total_bill",
+          "BusinessName": "Total Bill (USD)",
+          "Description": "Bill in US dollars.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "tip",
+          "BusinessName": "Tip Amount (USD)",
+          "Description": "Tip in US dollars.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "sex",
+          "BusinessName": "Payer Sex",
+          "Description": "Sex of the bill payer.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "smoker",
+          "BusinessName": "Smoker Status",
+          "Description": "Whether there were smokers in the party.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "day",
+          "BusinessName": "Day of Week",
+          "Description": "Day is a String(max) code from public.tips.day.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "time",
+          "BusinessName": "Meal Time",
+          "Description": "Time is a String(max) code from public.tips.time.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "size",
+          "BusinessName": "Party Size",
+          "Description": "Size is a Int32 attribute from public.tips.size.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "receipt"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "7f630ca5-d004-4a29-be8d-5473b2e12d37",
+    "Name": "Documented flights: load Monthly International Airline Passengers",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.flights",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_documented_flights",
+      "Table": "Fact_MonthlyInternationalAirlinePassengers",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "year",
+        "SourceType": "integer",
+        "TargetName": "Year",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "month",
+        "SourceType": "text",
+        "TargetName": "Month",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "passengers",
+        "SourceType": "integer",
+        "TargetName": "Passengers_thousands",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "712b5d46-32dc-4ee0-b46e-a54395cdcd12",
+      "BusinessName": "Monthly International Airline Passengers",
+      "Description": "Monthly number of international airline passengers in thousands, from 1949 to 1960.",
+      "Role": "Fact",
+      "Grain": "one row per year + month",
+      "SourceColumns": [
+        {
+          "SourceName": "year",
+          "BusinessName": "Year",
+          "Description": "Year is a Int32 identifier from public.flights.year.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "month",
+          "BusinessName": "Month",
+          "Description": "Month is a String(max) identifier from public.flights.month.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "passengers",
+          "BusinessName": "Passengers (thousands)",
+          "Description": "Monthly number of international airline passengers in thousands.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "year",
+        "month"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "d7c537d7-3656-40a7-b397-463379f3aafe",
+    "Name": "Northwind five-table warehouse: load Orders (3)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.nw_orders",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_nw_validated",
+      "Table": "Fact_Orders",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "order_id",
+        "SourceType": "integer",
+        "TargetName": "Order_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "customer_id",
+        "SourceType": "text",
+        "TargetName": "Customer_ID",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "order_date",
+        "SourceType": "timestamp without time zone",
+        "TargetName": "Order_Date",
+        "TargetType": {
+          "Type": "DateTime",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "DateTime",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "freight",
+        "SourceType": "numeric",
+        "TargetName": "Freight",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+      "BusinessName": "Orders",
+      "Description": "Order header with customer, order date, and freight charges.",
+      "Role": "Fact",
+      "Grain": "one row per order_id",
+      "SourceColumns": [
+        {
+          "SourceName": "order_id",
+          "BusinessName": "Order ID",
+          "Description": "Order Id is a Int32 identifier from public.nw_orders.order_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "customer_id",
+          "BusinessName": "Customer ID",
+          "Description": "Customer Id is a candidate reference on Nw Orders. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "order_date",
+          "BusinessName": "Order Date",
+          "Description": "Order Date is a DateTime temporal attribute of Nw Orders.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "freight",
+          "BusinessName": "Freight",
+          "Description": "Freight is a numeric measure at the grain of Nw Orders.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "order_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.nw_customers",
+          "Members": [
+            {
+              "Source": "customer_id",
+              "Target": "customer_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 53,
+          "MatchedDistinct": 53,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Customer_ID",
+              "Target": "Customer_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 100,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_nw_validated.Dim_Customers",
+          "PublishedForeignKey": "Customer_ID",
+          "PublishedTargetKey": "Customer_ID"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [
+      {
+        "Id": "5d5c969a",
+        "Name": "Reference to Customers",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Customer_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.nw_customers",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "customer_id",
+        "ReferenceColumns": [
+          "customer_id"
+        ],
+        "Query": null
+      }
+    ],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "e12064b5-7279-4cd5-9f0d-bc1459d69a0e",
+    "Name": "Northwind five-table warehouse: load Order Lines (3)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.nw_lines",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_nw_validated",
+      "Table": "Fact_OrderLines",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Unit_Price",
+        "Quantity"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "order_id",
+        "SourceType": "integer",
+        "TargetName": "Order_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "product_id",
+        "SourceType": "integer",
+        "TargetName": "Product_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "unit_price",
+        "SourceType": "numeric",
+        "TargetName": "Unit_Price",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "quantity",
+        "SourceType": "integer",
+        "TargetName": "Quantity",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "discount",
+        "SourceType": "numeric",
+        "TargetName": "Discount",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+      "BusinessName": "Order Lines",
+      "Description": "Order line items with product, unit price, quantity, and discount.",
+      "Role": "Fact",
+      "Grain": "one row per order_id + product_id",
+      "SourceColumns": [
+        {
+          "SourceName": "order_id",
+          "BusinessName": "Order ID",
+          "Description": "Order Id is a candidate reference on Nw Lines. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "product_id",
+          "BusinessName": "Product ID",
+          "Description": "Product Id is a candidate reference on Nw Lines. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "unit_price",
+          "BusinessName": "Unit Price",
+          "Description": "Unit Price is a numeric measure at the grain of Nw Lines.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "quantity",
+          "BusinessName": "Quantity",
+          "Description": "Quantity is a numeric measure at the grain of Nw Lines.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "discount",
+          "BusinessName": "Discount",
+          "Description": "Discount is a numeric measure at the grain of Nw Lines.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "order_id",
+        "product_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.nw_orders",
+          "Members": [
+            {
+              "Source": "order_id",
+              "Target": "order_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 100,
+          "MatchedDistinct": 100,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Order_ID",
+              "Target": "Order_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 269,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_nw_validated.Fact_Orders",
+          "PublishedForeignKey": "Order_ID",
+          "PublishedTargetKey": "Order_ID"
+        },
+        {
+          "TargetSource": "public.nw_products",
+          "Members": [
+            {
+              "Source": "product_id",
+              "Target": "product_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 72,
+          "MatchedDistinct": 72,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Product_ID",
+              "Target": "Product_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 269,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_nw_validated.Dim_Products",
+          "PublishedForeignKey": "Product_ID",
+          "PublishedTargetKey": "Product_ID"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [
+      {
+        "Id": "33e878d2",
+        "Name": "Reference to Orders",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Order_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.nw_orders",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "order_id",
+        "ReferenceColumns": [
+          "order_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "1ab3ffcf",
+        "Name": "Reference to Products",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Product_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.nw_products",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "product_id",
+        "ReferenceColumns": [
+          "product_id"
+        ],
+        "Query": null
+      }
+    ],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "cdce967a-b5ec-4796-ba2c-4457bab50d27",
+    "Name": "Northwind five-table warehouse: load Product Categories (3)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.nw_categories",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_nw_validated",
+      "Table": "Dim_ProductCategories",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "category_id",
+        "SourceType": "integer",
+        "TargetName": "Category_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "category_name",
+        "SourceType": "text",
+        "TargetName": "Category_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+      "BusinessName": "Product Categories",
+      "Description": "Product category lookup.",
+      "Role": "Dimension",
+      "Grain": "one row per category_id",
+      "SourceColumns": [
+        {
+          "SourceName": "category_id",
+          "BusinessName": "Category ID",
+          "Description": "Category Id is a Int32 identifier from public.nw_categories.category_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "category_name",
+          "BusinessName": "Category Name",
+          "Description": "Category Name is a String(max) identifier from public.nw_categories.category_name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "category_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "ba9394c8-416b-434c-8450-9756ac08f9ad",
+    "Name": "Northwind five-table warehouse: load Products (3)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.nw_products",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_nw_validated",
+      "Table": "Dim_Products",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Unit_Price"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "product_id",
+        "SourceType": "integer",
+        "TargetName": "Product_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "product_name",
+        "SourceType": "text",
+        "TargetName": "Product_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "category_id",
+        "SourceType": "integer",
+        "TargetName": "Category_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "unit_price",
+        "SourceType": "numeric",
+        "TargetName": "Unit_Price",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+      "BusinessName": "Products",
+      "Description": "Product master with category and list price.",
+      "Role": "Dimension",
+      "Grain": "one row per product_id",
+      "SourceColumns": [
+        {
+          "SourceName": "product_id",
+          "BusinessName": "Product ID",
+          "Description": "Product Id is a Int32 identifier from public.nw_products.product_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "product_name",
+          "BusinessName": "Product Name",
+          "Description": "Product Name is a String(max) identifier from public.nw_products.product_name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "category_id",
+          "BusinessName": "Category ID",
+          "Description": "Category Id is a candidate reference on Nw Products. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "unit_price",
+          "BusinessName": "Unit Price",
+          "Description": "Unit Price is a numeric measure at the grain of Nw Products.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "product_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.nw_categories",
+          "Members": [
+            {
+              "Source": "category_id",
+              "Target": "category_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 8,
+          "MatchedDistinct": 8,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Category_ID",
+              "Target": "Category_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 77,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_nw_validated.Dim_ProductCategories",
+          "PublishedForeignKey": "Category_ID",
+          "PublishedTargetKey": "Category_ID"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [
+      {
+        "Id": "cbc20bb2",
+        "Name": "Reference to Product Categories",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Category_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.nw_categories",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "category_id",
+        "ReferenceColumns": [
+          "category_id"
+        ],
+        "Query": null
+      }
+    ],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "d5604f3a-9978-4f0e-9e21-f210a814de3b",
+    "Name": "Northwind five-table warehouse: load Customers (3)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.nw_customers",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_nw_validated",
+      "Table": "Dim_Customers",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "customer_id",
+        "SourceType": "text",
+        "TargetName": "Customer_ID",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "company_name",
+        "SourceType": "text",
+        "TargetName": "Company_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "country",
+        "SourceType": "text",
+        "TargetName": "Country",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "b53fba01-80fb-460b-95e4-279018e88a49",
+      "BusinessName": "Customers",
+      "Description": "Customer master with company name and country.",
+      "Role": "Dimension",
+      "Grain": "one row per customer_id",
+      "SourceColumns": [
+        {
+          "SourceName": "customer_id",
+          "BusinessName": "Customer ID",
+          "Description": "Customer Id is a String(max) identifier from public.nw_customers.customer_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 1,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "company_name",
+          "BusinessName": "Company Name",
+          "Description": "Company Name is a String(max) attribute from public.nw_customers.company_name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "country",
+          "BusinessName": "Country",
+          "Description": "Country is a String(max) code from public.nw_customers.country.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "customer_id"
+          ],
+          "Count": 1,
+          "CountUnit": "rows",
+          "ProfiledRows": 93,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        },
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "country"
+          ],
+          "Count": 2,
+          "CountUnit": "rows",
+          "ProfiledRows": 93,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "customer_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "8c2daca8-f541-4681-b3d3-b556692b33b2",
+    "Name": "Northwind operating warehouse: load Orders (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_orders",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Fact_Orders",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "order_id",
+        "SourceType": "integer",
+        "TargetName": "Order_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "customer_id",
+        "SourceType": "text",
+        "TargetName": "Customer_ID",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "order_date",
+        "SourceType": "timestamp without time zone",
+        "TargetName": "Order_Date",
+        "TargetType": {
+          "Type": "DateTime",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "DateTime",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "freight",
+        "SourceType": "numeric",
+        "TargetName": "Freight",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "shipper_id",
+        "SourceType": "integer",
+        "TargetName": "Shipper_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "employee_id",
+        "SourceType": "integer",
+        "TargetName": "Employee_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Orders",
+      "Description": "Order header with customer, employee, shipper, order date, and freight charges.",
+      "Role": "Fact",
+      "Grain": "one row per order_id",
+      "SourceColumns": [
+        {
+          "SourceName": "order_id",
+          "BusinessName": "Order ID",
+          "Description": "Order Id is a Int32 identifier from public.xl_orders.order_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "customer_id",
+          "BusinessName": "Customer ID",
+          "Description": "Customer Id is a candidate reference on Xl Orders. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "order_date",
+          "BusinessName": "Order Date",
+          "Description": "Order Date is a DateTime temporal attribute of Xl Orders.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "freight",
+          "BusinessName": "Freight",
+          "Description": "Freight is a numeric measure at the grain of Xl Orders.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "shipper_id",
+          "BusinessName": "Shipper ID",
+          "Description": "Shipper Id is a candidate reference on Xl Orders. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "employee_id",
+          "BusinessName": "Employee ID",
+          "Description": "Employee Id is a candidate reference on Xl Orders. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "order_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.xl_customers",
+          "Members": [
+            {
+              "Source": "customer_id",
+              "Target": "customer_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 53,
+          "MatchedDistinct": 53,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Customer_ID",
+              "Target": "Customer_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 100,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Customers",
+          "PublishedForeignKey": "Customer_ID",
+          "PublishedTargetKey": "Customer_ID"
+        },
+        {
+          "TargetSource": "public.xl_employees",
+          "Members": [
+            {
+              "Source": "employee_id",
+              "Target": "employee_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 9,
+          "MatchedDistinct": 9,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Employee_ID",
+              "Target": "Employee_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 100,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Employees",
+          "PublishedForeignKey": "Employee_ID",
+          "PublishedTargetKey": "Employee_ID"
+        },
+        {
+          "TargetSource": "public.xl_shippers",
+          "Members": [
+            {
+              "Source": "shipper_id",
+              "Target": "shipper_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 3,
+          "MatchedDistinct": 3,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Shipper_ID",
+              "Target": "Shipper_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 100,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Shippers",
+          "PublishedForeignKey": "Shipper_ID",
+          "PublishedTargetKey": "Shipper_ID"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [
+      {
+        "Id": "7fafc687",
+        "Name": "Reference to Customers",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Customer_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_customers",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "customer_id",
+        "ReferenceColumns": [
+          "customer_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "7ec776c4",
+        "Name": "Reference to Employees",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Employee_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_employees",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "employee_id",
+        "ReferenceColumns": [
+          "employee_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "088fecbf",
+        "Name": "Reference to Shippers",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Shipper_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_shippers",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "shipper_id",
+        "ReferenceColumns": [
+          "shipper_id"
+        ],
+        "Query": null
+      }
+    ],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "1c0ce18e-63fc-41b8-bf33-72dd63a11a2f",
+    "Name": "Northwind operating warehouse: load Order Lines (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_lines",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Fact_OrderLines",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Unit_Price",
+        "Quantity"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "order_id",
+        "SourceType": "integer",
+        "TargetName": "Order_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "product_id",
+        "SourceType": "integer",
+        "TargetName": "Product_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "unit_price",
+        "SourceType": "numeric",
+        "TargetName": "Unit_Price",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "quantity",
+        "SourceType": "integer",
+        "TargetName": "Quantity",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "discount",
+        "SourceType": "numeric",
+        "TargetName": "Discount",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Order Lines",
+      "Description": "Order line items with product, quantity, unit price, and discount.",
+      "Role": "Fact",
+      "Grain": "one row per order_id + product_id",
+      "SourceColumns": [
+        {
+          "SourceName": "order_id",
+          "BusinessName": "Order ID",
+          "Description": "Order Id is a candidate reference on Xl Lines. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "product_id",
+          "BusinessName": "Product ID",
+          "Description": "Product Id is a candidate reference on Xl Lines. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "unit_price",
+          "BusinessName": "Unit Price",
+          "Description": "Unit Price is a numeric measure at the grain of Xl Lines.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "quantity",
+          "BusinessName": "Quantity",
+          "Description": "Quantity is a numeric measure at the grain of Xl Lines.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "discount",
+          "BusinessName": "Discount",
+          "Description": "Discount is a numeric measure at the grain of Xl Lines.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "order_id",
+        "product_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.xl_orders",
+          "Members": [
+            {
+              "Source": "order_id",
+              "Target": "order_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 100,
+          "MatchedDistinct": 100,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Order_ID",
+              "Target": "Order_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 269,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Fact_Orders",
+          "PublishedForeignKey": "Order_ID",
+          "PublishedTargetKey": "Order_ID"
+        },
+        {
+          "TargetSource": "public.xl_products",
+          "Members": [
+            {
+              "Source": "product_id",
+              "Target": "product_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 72,
+          "MatchedDistinct": 72,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Product_ID",
+              "Target": "Product_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 269,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Products",
+          "PublishedForeignKey": "Product_ID",
+          "PublishedTargetKey": "Product_ID"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [
+      {
+        "Id": "683ea5aa",
+        "Name": "Reference to Orders",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Order_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_orders",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "order_id",
+        "ReferenceColumns": [
+          "order_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "af0357c6",
+        "Name": "Reference to Products",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Product_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_products",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "product_id",
+        "ReferenceColumns": [
+          "product_id"
+        ],
+        "Query": null
+      }
+    ],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "ab6469ef-43a4-47e0-b1a2-30520f281c45",
+    "Name": "Northwind operating warehouse: load Categories (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_categories",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Dim_Categories",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "category_id",
+        "SourceType": "integer",
+        "TargetName": "Category_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "category_name",
+        "SourceType": "text",
+        "TargetName": "Category_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Categories",
+      "Description": "Product categories with names.",
+      "Role": "Dimension",
+      "Grain": "one row per category_id",
+      "SourceColumns": [
+        {
+          "SourceName": "category_id",
+          "BusinessName": "Category ID",
+          "Description": "Category Id is a Int32 identifier from public.xl_categories.category_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "category_name",
+          "BusinessName": "Category Name",
+          "Description": "Category Name is a String(max) identifier from public.xl_categories.category_name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "category_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "6ccd96cc-509f-45df-897e-23b8888813ed",
+    "Name": "Northwind operating warehouse: load Products (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_products",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Dim_Products",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "List_Unit_Price"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "product_id",
+        "SourceType": "integer",
+        "TargetName": "Product_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "product_name",
+        "SourceType": "text",
+        "TargetName": "Product_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "category_id",
+        "SourceType": "integer",
+        "TargetName": "Category_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "unit_price",
+        "SourceType": "numeric",
+        "TargetName": "List_Unit_Price",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "supplier_id",
+        "SourceType": "integer",
+        "TargetName": "Supplier_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Products",
+      "Description": "Product master with name, category, supplier, and list unit price.",
+      "Role": "Dimension",
+      "Grain": "one row per product_id",
+      "SourceColumns": [
+        {
+          "SourceName": "product_id",
+          "BusinessName": "Product ID",
+          "Description": "Product Id is a Int32 identifier from public.xl_products.product_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "product_name",
+          "BusinessName": "Product Name",
+          "Description": "Product Name is a String(max) identifier from public.xl_products.product_name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "category_id",
+          "BusinessName": "Category ID",
+          "Description": "Category Id is a candidate reference on Xl Products. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "unit_price",
+          "BusinessName": "List Unit Price",
+          "Description": "Unit Price is a numeric measure at the grain of Xl Products.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "supplier_id",
+          "BusinessName": "Supplier ID",
+          "Description": "Supplier Id is a candidate reference on Xl Products. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "product_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.xl_categories",
+          "Members": [
+            {
+              "Source": "category_id",
+              "Target": "category_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 8,
+          "MatchedDistinct": 8,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Category_ID",
+              "Target": "Category_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 77,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Categories",
+          "PublishedForeignKey": "Category_ID",
+          "PublishedTargetKey": "Category_ID"
+        },
+        {
+          "TargetSource": "public.xl_suppliers",
+          "Members": [
+            {
+              "Source": "supplier_id",
+              "Target": "supplier_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 29,
+          "MatchedDistinct": 29,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Supplier_ID",
+              "Target": "Supplier_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 77,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Suppliers",
+          "PublishedForeignKey": "Supplier_ID",
+          "PublishedTargetKey": "Supplier_ID"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [
+      {
+        "Id": "5c720983",
+        "Name": "Reference to Categories",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Category_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_categories",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "category_id",
+        "ReferenceColumns": [
+          "category_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "d759a913",
+        "Name": "Reference to Suppliers",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Supplier_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_suppliers",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "supplier_id",
+        "ReferenceColumns": [
+          "supplier_id"
+        ],
+        "Query": null
+      }
+    ],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "8945e15b-ea6d-407e-827d-40062406de90",
+    "Name": "Northwind operating warehouse: load Customers (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_customers",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Dim_Customers",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "customer_id",
+        "SourceType": "text",
+        "TargetName": "Customer_ID",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "company_name",
+        "SourceType": "text",
+        "TargetName": "Company_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "country",
+        "SourceType": "text",
+        "TargetName": "Country",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Customers",
+      "Description": "Customer master with company name and country.",
+      "Role": "Dimension",
+      "Grain": "one row per customer_id",
+      "SourceColumns": [
+        {
+          "SourceName": "customer_id",
+          "BusinessName": "Customer ID",
+          "Description": "Customer Id is a String(max) identifier from public.xl_customers.customer_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 1,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "company_name",
+          "BusinessName": "Company Name",
+          "Description": "Company Name is a String(max) attribute from public.xl_customers.company_name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "country",
+          "BusinessName": "Country",
+          "Description": "Country is a String(max) code from public.xl_customers.country.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "customer_id"
+          ],
+          "Count": 1,
+          "CountUnit": "rows",
+          "ProfiledRows": 93,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        },
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "country"
+          ],
+          "Count": 2,
+          "CountUnit": "rows",
+          "ProfiledRows": 93,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "customer_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "2ba6ae17-a5ae-4031-8dd8-252de27b32a1",
+    "Name": "Northwind operating warehouse: load Suppliers (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_suppliers",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Dim_Suppliers",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "supplier_id",
+        "SourceType": "integer",
+        "TargetName": "Supplier_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "company_name",
+        "SourceType": "text",
+        "TargetName": "Company_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "country",
+        "SourceType": "text",
+        "TargetName": "Country",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Suppliers",
+      "Description": "Supplier master with company name and country.",
+      "Role": "Dimension",
+      "Grain": "one row per supplier_id",
+      "SourceColumns": [
+        {
+          "SourceName": "supplier_id",
+          "BusinessName": "Supplier ID",
+          "Description": "Supplier Id is a Int32 identifier from public.xl_suppliers.supplier_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "company_name",
+          "BusinessName": "Company Name",
+          "Description": "Company Name is a String(max) identifier from public.xl_suppliers.company_name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "country",
+          "BusinessName": "Country",
+          "Description": "Country is a String(max) code from public.xl_suppliers.country.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 1,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [
+        {
+          "Kind": "Outer whitespace",
+          "SourceColumns": [
+            "country"
+          ],
+          "Count": 1,
+          "CountUnit": "rows",
+          "ProfiledRows": 29,
+          "CompleteProfile": true,
+          "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "supplier_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "295c7d96-1737-4cc4-81ff-38ea57cb2803",
+    "Name": "Northwind operating warehouse: load Shippers (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_shippers",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Dim_Shippers",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "shipper_id",
+        "SourceType": "integer",
+        "TargetName": "Shipper_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "company_name",
+        "SourceType": "text",
+        "TargetName": "Company_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Shippers",
+      "Description": "Shipper master with company name.",
+      "Role": "Dimension",
+      "Grain": "one row per shipper_id",
+      "SourceColumns": [
+        {
+          "SourceName": "shipper_id",
+          "BusinessName": "Shipper ID",
+          "Description": "Shipper Id is a Int32 identifier from public.xl_shippers.shipper_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "company_name",
+          "BusinessName": "Company Name",
+          "Description": "Company Name is a String(max) identifier from public.xl_shippers.company_name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "shipper_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "d5de7e02-556e-4c86-b57c-0fd550f15447",
+    "Name": "Northwind operating warehouse: load Employees (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_employees",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Dim_Employees",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "employee_id",
+        "SourceType": "integer",
+        "TargetName": "Employee_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "title",
+        "SourceType": "text",
+        "TargetName": "Title",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "region",
+        "SourceType": "text",
+        "TargetName": "Region",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Employees",
+      "Description": "Employee master with title and region.",
+      "Role": "Dimension",
+      "Grain": "one row per employee_id",
+      "SourceColumns": [
+        {
+          "SourceName": "employee_id",
+          "BusinessName": "Employee ID",
+          "Description": "Employee Id is a Int32 identifier from public.xl_employees.employee_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "title",
+          "BusinessName": "Title",
+          "Description": "Title is a String(max) text from public.xl_employees.title.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "region",
+          "BusinessName": "Region",
+          "Description": "Region is a String(max) code from public.xl_employees.region.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "employee_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "e5164795-1a84-4f8f-a53f-7d813569a6f1",
+    "Name": "Northwind operating warehouse: load Regions (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_regions",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Dim_Regions",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "region_id",
+        "SourceType": "integer",
+        "TargetName": "Region_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "region_name",
+        "SourceType": "text",
+        "TargetName": "Region_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Regions",
+      "Description": "Region master with region name.",
+      "Role": "Dimension",
+      "Grain": "one row per region_id",
+      "SourceColumns": [
+        {
+          "SourceName": "region_id",
+          "BusinessName": "Region ID",
+          "Description": "Region Id is a Int32 identifier from public.xl_regions.region_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "region_name",
+          "BusinessName": "Region Name",
+          "Description": "Region Name is a String(max) identifier from public.xl_regions.region_name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "region_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "1e1c8c78-633e-4813-a44c-23522d59601e",
+    "Name": "Northwind operating warehouse: load Territories (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_territories",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Dim_Territories",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "territory_id",
+        "SourceType": "text",
+        "TargetName": "Territory_ID",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "territory_name",
+        "SourceType": "text",
+        "TargetName": "Territory_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "region_id",
+        "SourceType": "integer",
+        "TargetName": "Region_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Territories",
+      "Description": "Territory master with name and region.",
+      "Role": "Dimension",
+      "Grain": "one row per territory_id",
+      "SourceColumns": [
+        {
+          "SourceName": "territory_id",
+          "BusinessName": "Territory ID",
+          "Description": "Territory Id is a candidate reference on Xl Territories. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "territory_name",
+          "BusinessName": "Territory Name",
+          "Description": "Territory Name is a String(max) code from public.xl_territories.territory_name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "region_id",
+          "BusinessName": "Region ID",
+          "Description": "Region Id is a candidate reference on Xl Territories. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "territory_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.xl_regions",
+          "Members": [
+            {
+              "Source": "region_id",
+              "Target": "region_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 4,
+          "MatchedDistinct": 4,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Region_ID",
+              "Target": "Region_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 53,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Regions",
+          "PublishedForeignKey": "Region_ID",
+          "PublishedTargetKey": "Region_ID"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [
+      {
+        "Id": "4f2a80d6",
+        "Name": "Reference to Regions",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Region_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_regions",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "region_id",
+        "ReferenceColumns": [
+          "region_id"
+        ],
+        "Query": null
+      }
+    ],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "f6bc086d-3c9c-4d07-b65a-a83482b62c68",
+    "Name": "Northwind operating warehouse: load Employee Territory Assignments (2)",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.xl_assignments",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_xl_validated",
+      "Table": "Bridge_EmployeeTerritoryAssignments",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "employee_id",
+        "SourceType": "integer",
+        "TargetName": "Employee_ID",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "territory_id",
+        "SourceType": "text",
+        "TargetName": "Territory_ID",
+        "TargetType": {
+          "Type": "String",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+      "BusinessName": "Employee Territory Assignments",
+      "Description": "Assignment of employees to territories.",
+      "Role": "Bridge",
+      "Grain": "one row per employee_id + territory_id",
+      "SourceColumns": [
+        {
+          "SourceName": "employee_id",
+          "BusinessName": "Employee ID",
+          "Description": "Employee Id is a candidate reference on Xl Assignments. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "territory_id",
+          "BusinessName": "Territory ID",
+          "Description": "Territory Id is a candidate reference on Xl Assignments. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Approved AI suggestion",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "employee_id",
+        "territory_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.xl_employees",
+          "Members": [
+            {
+              "Source": "employee_id",
+              "Target": "employee_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 9,
+          "MatchedDistinct": 9,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Employee_ID",
+              "Target": "Employee_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 49,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Employees",
+          "PublishedForeignKey": "Employee_ID",
+          "PublishedTargetKey": "Employee_ID"
+        },
+        {
+          "TargetSource": "public.xl_territories",
+          "Members": [
+            {
+              "Source": "territory_id",
+              "Target": "territory_id"
+            }
+          ],
+          "Cardinality": "OneToOne",
+          "ComparedDistinct": 49,
+          "MatchedDistinct": 49,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Territory_ID",
+              "Target": "Territory_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 49,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "wh_xl_validated.Dim_Territories",
+          "PublishedForeignKey": "Territory_ID",
+          "PublishedTargetKey": "Territory_ID"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [
+      {
+        "Id": "8b5b4c9e",
+        "Name": "Reference to Employees",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Employee_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_employees",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "employee_id",
+        "ReferenceColumns": [
+          "employee_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "e3a9bb10",
+        "Name": "Reference to Territories",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Territory_ID"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+          "ConnectionName": "Independent source and test warehouse",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.xl_territories",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "territory_id",
+        "ReferenceColumns": [
+          "territory_id"
+        ],
+        "Query": null
+      }
+    ],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  },
+  {
+    "Id": "d6e61216-aa6b-46a3-9227-899379e68ef5",
+    "Name": "Atmosphere exact precision: load Atmospheric CO2 Concentration Series",
+    "Source": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "ObjectPath": "public.atmospheric_series",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Target": {
+      "ConnectionId": "279a3be9-e516-4693-a4e3-172302cbc6c6",
+      "Schema": "wh_atmosphere_exact",
+      "Table": "Fact_AtmosphericCO2ConcentrationSeries",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "record_no",
+        "SourceType": "integer",
+        "TargetName": "Record_Number",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "month_of_record",
+        "SourceType": "numeric",
+        "TargetName": "Month_of_Record",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 11,
+          "RequireExactDecimal": true
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "FailRun",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "ambient_level",
+        "SourceType": "numeric",
+        "TargetName": "Ambient_CO2_Level_ppm",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10,
+          "RequireExactDecimal": true
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "FailRun",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "WarehouseSemantics": {
+      "ModelId": "479b7a3a-ac0f-41ca-94a3-2ee4f36b2b9e",
+      "BusinessName": "Atmospheric CO2 Concentration Series",
+      "Description": "Monthly mean atmospheric carbon dioxide concentration measured at Mauna Loa.",
+      "Role": "Fact",
+      "Grain": "one row per month_of_record",
+      "SourceColumns": [
+        {
+          "SourceName": "record_no",
+          "BusinessName": "Record Number",
+          "Description": "Record No is a Int32 identifier from public.atmospheric_series.record_no.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "month_of_record",
+          "BusinessName": "Month of Record",
+          "Description": "Calendar year plus the month offset divided by twelve.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "ambient_level",
+          "BusinessName": "Ambient CO2 Level (ppm)",
+          "Description": "Atmospheric concentration expressed in parts per million.",
+          "Role": "Measure",
+          "Aggregation": "None",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Catalog",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "month_of_record"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "QualityRules": [],
+    "LoadMode": "Full",
+    "WatermarkColumn": null,
+    "CurrentVersion": 1,
+    "DeployedVersion": 1
+  }
+]

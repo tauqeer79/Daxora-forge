@@ -1,0 +1,2694 @@
+{
+  "domain": "purchasing",
+  "source": "src_8be0bbedc4cb",
+  "destination": "dw_8be0bbedc4cb",
+  "SourceTables": 4,
+  "SourceRows": 25,
+  "DeclaredRelationships": 3,
+  "RelationshipAccuracy": {
+    "Correct": 3,
+    "Incorrect": 0,
+    "Missing": 0,
+    "Ambiguous": 6
+  },
+  "Proposals": 9,
+  "PolicyChecks": [],
+  "MeasuredRelationships": [
+    {
+      "Source": "src_8be0bbedc4cb.receipt",
+      "FromColumn": "article_ref",
+      "Target": "src_8be0bbedc4cb.article",
+      "ToColumn": "id",
+      "Evidence": {
+        "DeclaredConstraint": "receipt_article_ref_fkey",
+        "TypeCompatible": true,
+        "TypeNote": "Database-verified foreign key",
+        "ComparedRows": 10,
+        "OrphanRows": 0,
+        "NullRows": 0,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": false,
+        "AmbiguousIdentity": false,
+        "FromNullPct": 0,
+        "NameScore": 0,
+        "Cardinality": 0,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.8999849+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; ManyToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Accepted"
+    },
+    {
+      "Source": "src_8be0bbedc4cb.receipt",
+      "FromColumn": "depot_ref",
+      "Target": "src_8be0bbedc4cb.depot",
+      "ToColumn": "id",
+      "Evidence": {
+        "DeclaredConstraint": "receipt_depot_ref_fkey",
+        "TypeCompatible": true,
+        "TypeNote": "Database-verified foreign key",
+        "ComparedRows": 10,
+        "OrphanRows": 0,
+        "NullRows": 0,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": false,
+        "AmbiguousIdentity": false,
+        "FromNullPct": 0,
+        "NameScore": 0,
+        "Cardinality": 0,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.89999+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; ManyToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Accepted"
+    },
+    {
+      "Source": "src_8be0bbedc4cb.receipt",
+      "FromColumn": "supplier_ref",
+      "Target": "src_8be0bbedc4cb.supplier",
+      "ToColumn": "id",
+      "Evidence": {
+        "DeclaredConstraint": "receipt_supplier_ref_fkey",
+        "TypeCompatible": true,
+        "TypeNote": "Database-verified foreign key",
+        "ComparedRows": 10,
+        "OrphanRows": 0,
+        "NullRows": 0,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": false,
+        "AmbiguousIdentity": false,
+        "FromNullPct": 0,
+        "NameScore": 0,
+        "Cardinality": 0,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.8999908+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; ManyToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Accepted"
+    },
+    {
+      "Source": "src_8be0bbedc4cb.depot",
+      "FromColumn": "label",
+      "Target": "src_8be0bbedc4cb.supplier",
+      "ToColumn": "label",
+      "Evidence": {
+        "DeclaredConstraint": null,
+        "TypeCompatible": true,
+        "TypeNote": "String \u2192 String",
+        "ComparedRows": null,
+        "OrphanRows": null,
+        "NullRows": null,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": true,
+        "AmbiguousIdentity": true,
+        "FromNullPct": 0,
+        "NameScore": 1,
+        "Cardinality": 1,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.9001734+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; OneToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Proposed"
+    },
+    {
+      "Source": "src_8be0bbedc4cb.depot",
+      "FromColumn": "label",
+      "Target": "src_8be0bbedc4cb.article",
+      "ToColumn": "label",
+      "Evidence": {
+        "DeclaredConstraint": null,
+        "TypeCompatible": true,
+        "TypeNote": "String \u2192 String",
+        "ComparedRows": null,
+        "OrphanRows": null,
+        "NullRows": null,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": true,
+        "AmbiguousIdentity": true,
+        "FromNullPct": 0,
+        "NameScore": 1,
+        "Cardinality": 1,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.9003189+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; OneToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Proposed"
+    },
+    {
+      "Source": "src_8be0bbedc4cb.article",
+      "FromColumn": "label",
+      "Target": "src_8be0bbedc4cb.supplier",
+      "ToColumn": "label",
+      "Evidence": {
+        "DeclaredConstraint": null,
+        "TypeCompatible": true,
+        "TypeNote": "String \u2192 String",
+        "ComparedRows": null,
+        "OrphanRows": null,
+        "NullRows": null,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": true,
+        "AmbiguousIdentity": true,
+        "FromNullPct": 0,
+        "NameScore": 1,
+        "Cardinality": 1,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.9001857+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; OneToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Proposed"
+    },
+    {
+      "Source": "src_8be0bbedc4cb.article",
+      "FromColumn": "label",
+      "Target": "src_8be0bbedc4cb.depot",
+      "ToColumn": "label",
+      "Evidence": {
+        "DeclaredConstraint": null,
+        "TypeCompatible": true,
+        "TypeNote": "String \u2192 String",
+        "ComparedRows": null,
+        "OrphanRows": null,
+        "NullRows": null,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": true,
+        "AmbiguousIdentity": true,
+        "FromNullPct": 0,
+        "NameScore": 1,
+        "Cardinality": 1,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.9002546+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; OneToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Proposed"
+    },
+    {
+      "Source": "src_8be0bbedc4cb.supplier",
+      "FromColumn": "label",
+      "Target": "src_8be0bbedc4cb.depot",
+      "ToColumn": "label",
+      "Evidence": {
+        "DeclaredConstraint": null,
+        "TypeCompatible": true,
+        "TypeNote": "String \u2192 String",
+        "ComparedRows": null,
+        "OrphanRows": null,
+        "NullRows": null,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": true,
+        "AmbiguousIdentity": true,
+        "FromNullPct": 0,
+        "NameScore": 1,
+        "Cardinality": 1,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.900243+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; OneToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Proposed"
+    },
+    {
+      "Source": "src_8be0bbedc4cb.supplier",
+      "FromColumn": "label",
+      "Target": "src_8be0bbedc4cb.article",
+      "ToColumn": "label",
+      "Evidence": {
+        "DeclaredConstraint": null,
+        "TypeCompatible": true,
+        "TypeNote": "String \u2192 String",
+        "ComparedRows": null,
+        "OrphanRows": null,
+        "NullRows": null,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": true,
+        "AmbiguousIdentity": true,
+        "FromNullPct": 0,
+        "NameScore": 1,
+        "Cardinality": 1,
+        "Exact": true,
+        "ComputedAt": "2026-12-15T14:37:10.9003105+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; OneToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Proposed"
+    }
+  ],
+  "RecommendedStyle": "Star",
+  "ExpectedInitial": 110.00,
+  "ExpectedFinal": 127.50,
+  "ActualFinal": 127.50,
+  "DurationMs": 2642,
+  "ProcessPeakBytes": 305623040,
+  "Manifests": [
+    {
+      "ContractVersion": 1,
+      "RunId": "4b3c0d8a-e29c-47f3-a981-71529cb393a1",
+      "PipelineId": "4501ed2b-258e-4541-a43b-181ffc2882af",
+      "PipelineVersion": 1,
+      "PackageSha256": "1f9e25acd1a361301f3d72bb53ba3250a197b92db49d0f3741b8231ddd41413b",
+      "CompletedAt": "2026-12-15T14:37:11.2663911+00:00",
+      "SourceObject": "src_8be0bbedc4cb.supplier",
+      "DestinationSchema": "dw_8be0bbedc4cb",
+      "DestinationTable": "Dim_Supplier",
+      "Semantics": {
+        "ModelId": "bf95a6af-599f-4404-a024-a41dfb540ae8",
+        "BusinessName": "Supplier",
+        "Description": "Supplier. Recommended role: Dimension. Profiled grain: one row per id.",
+        "Role": "Dimension",
+        "Grain": "one row per id",
+        "SourceColumns": [
+          {
+            "SourceName": "id",
+            "BusinessName": "Id",
+            "Description": "Id is a Int32 identifier from src_8be0bbedc4cb.supplier.id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "label",
+            "BusinessName": "Label",
+            "Description": "Label is a String(max) identifier from src_8be0bbedc4cb.supplier.label.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.id"
+          ],
+          "Operations": [
+            "rename id -\u003E Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Label",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.label"
+          ],
+          "Operations": [
+            "rename label -\u003E Label",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 5,
+      "RowsWritten": 5,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Label",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_Supplier_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Id",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "305309eb-23ea-4da8-aaa5-cc114e619a5a",
+      "PipelineId": "e2865dc0-9f05-4dbb-8b1e-73f4f9c1c3a4",
+      "PipelineVersion": 1,
+      "PackageSha256": "031edef546d2492712c114850fef2cb40bdd689d16dde669ccc60b429cf5953c",
+      "CompletedAt": "2026-12-15T14:37:11.3820699+00:00",
+      "SourceObject": "src_8be0bbedc4cb.depot",
+      "DestinationSchema": "dw_8be0bbedc4cb",
+      "DestinationTable": "Dim_Depot",
+      "Semantics": {
+        "ModelId": "bf95a6af-599f-4404-a024-a41dfb540ae8",
+        "BusinessName": "Depot",
+        "Description": "Depot. Recommended role: Dimension. Profiled grain: one row per id.",
+        "Role": "Dimension",
+        "Grain": "one row per id",
+        "SourceColumns": [
+          {
+            "SourceName": "id",
+            "BusinessName": "Id",
+            "Description": "Id is a Int32 identifier from src_8be0bbedc4cb.depot.id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "label",
+            "BusinessName": "Label",
+            "Description": "Label is a String(max) identifier from src_8be0bbedc4cb.depot.label.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.id"
+          ],
+          "Operations": [
+            "rename id -\u003E Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Label",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.label"
+          ],
+          "Operations": [
+            "rename label -\u003E Label",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 5,
+      "RowsWritten": 5,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Label",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_Depot_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Id",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "c3e9a40c-c3cd-41b4-8c67-b2521c04376c",
+      "PipelineId": "e4547ad4-b775-4230-a4f7-6f0770f480fa",
+      "PipelineVersion": 1,
+      "PackageSha256": "43773a99aa018861242a667609d4b486dd509b298112669ab2ee01b97971df45",
+      "CompletedAt": "2026-12-15T14:37:11.501618+00:00",
+      "SourceObject": "src_8be0bbedc4cb.article",
+      "DestinationSchema": "dw_8be0bbedc4cb",
+      "DestinationTable": "Dim_Article",
+      "Semantics": {
+        "ModelId": "bf95a6af-599f-4404-a024-a41dfb540ae8",
+        "BusinessName": "Article",
+        "Description": "Article. Recommended role: Dimension. Profiled grain: one row per id.",
+        "Role": "Dimension",
+        "Grain": "one row per id",
+        "SourceColumns": [
+          {
+            "SourceName": "id",
+            "BusinessName": "Id",
+            "Description": "Id is a Int32 identifier from src_8be0bbedc4cb.article.id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "label",
+            "BusinessName": "Label",
+            "Description": "Label is a String(max) identifier from src_8be0bbedc4cb.article.label.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.id"
+          ],
+          "Operations": [
+            "rename id -\u003E Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Label",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.label"
+          ],
+          "Operations": [
+            "rename label -\u003E Label",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 5,
+      "RowsWritten": 5,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Label",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_Article_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Id",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "9e3fc3bb-05e4-4c4e-84e0-5126a4e05456",
+      "PipelineId": "7ee50c2e-5941-49fc-8d84-98b6b8023796",
+      "PipelineVersion": 1,
+      "PackageSha256": "2234bc88618e2823404bfaf9dbb88a7b5d1565852c033d7ac2a80f05497a6f35",
+      "CompletedAt": "2026-12-15T14:37:11.7490223+00:00",
+      "SourceObject": "src_8be0bbedc4cb.receipt",
+      "DestinationSchema": "dw_8be0bbedc4cb",
+      "DestinationTable": "Fact_Receipt",
+      "Semantics": {
+        "ModelId": "bf95a6af-599f-4404-a024-a41dfb540ae8",
+        "BusinessName": "Receipt",
+        "Description": "Receipt. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_8be0bbedc4cb.receipt.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_8be0bbedc4cb.receipt.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Receipt.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "supplier_ref",
+            "BusinessName": "Supplier Ref",
+            "Description": "Supplier Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "depot_ref",
+            "BusinessName": "Depot Ref",
+            "Description": "Depot Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "article_ref",
+            "BusinessName": "Article Ref",
+            "Description": "Article Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_8be0bbedc4cb.article",
+            "Members": [
+              {
+                "Source": "article_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Article_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Article",
+            "PublishedForeignKey": "Article_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.depot",
+            "Members": [
+              {
+                "Source": "depot_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Depot_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Depot",
+            "PublishedForeignKey": "Depot_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.supplier",
+            "Members": [
+              {
+                "Source": "supplier_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Supplier_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Supplier",
+            "PublishedForeignKey": "Supplier_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Supplier_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.supplier_ref"
+          ],
+          "Operations": [
+            "rename supplier_ref -\u003E Supplier_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Depot_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.depot_ref"
+          ],
+          "Operations": [
+            "rename depot_ref -\u003E Depot_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Article_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.article_ref"
+          ],
+          "Operations": [
+            "rename article_ref -\u003E Article_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 10,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Article",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 10,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Depot",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 10,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Supplier",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 10,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Supplier_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Depot_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Article_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "f444c2fc-979f-4ebb-a4b7-15feac57f96b",
+      "PipelineId": "c4139126-b630-4e49-9abe-1a26f1591d01",
+      "PipelineVersion": 1,
+      "PackageSha256": "cdeab9b2ae200943ee70609bdc36c1eb8adc1139b56dfd406f57922e600347df",
+      "CompletedAt": "2026-12-15T14:37:11.9813893+00:00",
+      "SourceObject": "src_8be0bbedc4cb.receipt",
+      "DestinationSchema": "dw_8be0bbedc4cb",
+      "DestinationTable": "Agg_ReceiptMonthly",
+      "Semantics": {
+        "ModelId": "bf95a6af-599f-4404-a024-a41dfb540ae8",
+        "BusinessName": "Receipt",
+        "Description": "Receipt. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Aggregate",
+        "Grain": "one row per Article_Ref \u002B Depot_Ref \u002B Supplier_Ref \u002B Month",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_8be0bbedc4cb.receipt.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_8be0bbedc4cb.receipt.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Receipt.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "supplier_ref",
+            "BusinessName": "Supplier Ref",
+            "Description": "Supplier Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "depot_ref",
+            "BusinessName": "Depot Ref",
+            "Description": "Depot Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "article_ref",
+            "BusinessName": "Article Ref",
+            "Description": "Article Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_8be0bbedc4cb.article",
+            "Members": [
+              {
+                "Source": "article_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Article_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Article",
+            "PublishedForeignKey": "Article_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.depot",
+            "Members": [
+              {
+                "Source": "depot_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Depot_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Depot",
+            "PublishedForeignKey": "Depot_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.supplier",
+            "Members": [
+              {
+                "Source": "supplier_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Supplier_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Supplier",
+            "PublishedForeignKey": "Supplier_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Article_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.article_ref"
+          ],
+          "Operations": [
+            "rename article_ref -\u003E Article_Ref",
+            "convert integer -\u003E Int32",
+            "trim",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Depot_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.depot_ref"
+          ],
+          "Operations": [
+            "rename depot_ref -\u003E Depot_Ref",
+            "convert integer -\u003E Int32",
+            "trim",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Supplier_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.supplier_ref"
+          ],
+          "Operations": [
+            "rename supplier_ref -\u003E Supplier_Ref",
+            "convert integer -\u003E Int32",
+            "trim",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Month",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "derive Month = DATE_TRUNC(\u0027month\u0027, [Posted_On])",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim",
+            "SUM(Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 5,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Article",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 5,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Depot",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 5,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Supplier",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 5,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Article_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Depot_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Supplier_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Month",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "2d9e8064-8cf3-4a2c-9e90-14f58ffcb11b",
+      "PipelineId": "b906268d-e7a0-4199-9350-1d33a0b84bb2",
+      "PipelineVersion": 1,
+      "PackageSha256": "80e723cab489cc6385b33d2589b849f6415548843dedd8a8e89f5c4c2346a825",
+      "CompletedAt": "2026-12-15T14:37:12.4801095+00:00",
+      "SourceObject": "src_8be0bbedc4cb.receipt",
+      "DestinationSchema": "dw_8be0bbedc4cb",
+      "DestinationTable": "Fact_Receipt",
+      "Semantics": {
+        "ModelId": "bf95a6af-599f-4404-a024-a41dfb540ae8",
+        "BusinessName": "Receipt",
+        "Description": "Receipt. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_8be0bbedc4cb.receipt.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_8be0bbedc4cb.receipt.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Receipt.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "supplier_ref",
+            "BusinessName": "Supplier Ref",
+            "Description": "Supplier Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "depot_ref",
+            "BusinessName": "Depot Ref",
+            "Description": "Depot Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "article_ref",
+            "BusinessName": "Article Ref",
+            "Description": "Article Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_8be0bbedc4cb.article",
+            "Members": [
+              {
+                "Source": "article_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Article_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Article",
+            "PublishedForeignKey": "Article_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.depot",
+            "Members": [
+              {
+                "Source": "depot_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Depot_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Depot",
+            "PublishedForeignKey": "Depot_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.supplier",
+            "Members": [
+              {
+                "Source": "supplier_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Supplier_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Supplier",
+            "PublishedForeignKey": "Supplier_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Supplier_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.supplier_ref"
+          ],
+          "Operations": [
+            "rename supplier_ref -\u003E Supplier_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Depot_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.depot_ref"
+          ],
+          "Operations": [
+            "rename depot_ref -\u003E Depot_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Article_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.article_ref"
+          ],
+          "Operations": [
+            "rename article_ref -\u003E Article_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 10,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Article",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 10,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Depot",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 10,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Supplier",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 10,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Supplier_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Depot_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Article_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "10",
+      "WatermarkColumn": "Revision"
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "17ffa15c-6a0c-4d42-94b9-1583f1f5f11b",
+      "PipelineId": "b906268d-e7a0-4199-9350-1d33a0b84bb2",
+      "PipelineVersion": 1,
+      "PackageSha256": "80e723cab489cc6385b33d2589b849f6415548843dedd8a8e89f5c4c2346a825",
+      "CompletedAt": "2026-12-15T14:37:12.7189197+00:00",
+      "SourceObject": "src_8be0bbedc4cb.receipt",
+      "DestinationSchema": "dw_8be0bbedc4cb",
+      "DestinationTable": "Fact_Receipt",
+      "Semantics": {
+        "ModelId": "bf95a6af-599f-4404-a024-a41dfb540ae8",
+        "BusinessName": "Receipt",
+        "Description": "Receipt. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_8be0bbedc4cb.receipt.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_8be0bbedc4cb.receipt.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Receipt.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "supplier_ref",
+            "BusinessName": "Supplier Ref",
+            "Description": "Supplier Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "depot_ref",
+            "BusinessName": "Depot Ref",
+            "Description": "Depot Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "article_ref",
+            "BusinessName": "Article Ref",
+            "Description": "Article Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_8be0bbedc4cb.article",
+            "Members": [
+              {
+                "Source": "article_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Article_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Article",
+            "PublishedForeignKey": "Article_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.depot",
+            "Members": [
+              {
+                "Source": "depot_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Depot_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Depot",
+            "PublishedForeignKey": "Depot_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.supplier",
+            "Members": [
+              {
+                "Source": "supplier_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Supplier_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Supplier",
+            "PublishedForeignKey": "Supplier_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Supplier_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.supplier_ref"
+          ],
+          "Operations": [
+            "rename supplier_ref -\u003E Supplier_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Depot_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.depot_ref"
+          ],
+          "Operations": [
+            "rename depot_ref -\u003E Depot_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Article_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.article_ref"
+          ],
+          "Operations": [
+            "rename article_ref -\u003E Article_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Article",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 1,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Depot",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 1,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Supplier",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 1,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Supplier_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Depot_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Article_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "12",
+      "WatermarkColumn": "Revision"
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "04851eda-e1eb-4027-928d-53adb1f4d541",
+      "PipelineId": "b906268d-e7a0-4199-9350-1d33a0b84bb2",
+      "PipelineVersion": 1,
+      "PackageSha256": "80e723cab489cc6385b33d2589b849f6415548843dedd8a8e89f5c4c2346a825",
+      "CompletedAt": "2026-12-15T14:37:12.9700204+00:00",
+      "SourceObject": "src_8be0bbedc4cb.receipt",
+      "DestinationSchema": "dw_8be0bbedc4cb",
+      "DestinationTable": "Fact_Receipt",
+      "Semantics": {
+        "ModelId": "bf95a6af-599f-4404-a024-a41dfb540ae8",
+        "BusinessName": "Receipt",
+        "Description": "Receipt. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_8be0bbedc4cb.receipt.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_8be0bbedc4cb.receipt.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Receipt.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "supplier_ref",
+            "BusinessName": "Supplier Ref",
+            "Description": "Supplier Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "depot_ref",
+            "BusinessName": "Depot Ref",
+            "Description": "Depot Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "article_ref",
+            "BusinessName": "Article Ref",
+            "Description": "Article Ref is a candidate reference on Receipt. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_8be0bbedc4cb.article",
+            "Members": [
+              {
+                "Source": "article_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Article_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Article",
+            "PublishedForeignKey": "Article_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.depot",
+            "Members": [
+              {
+                "Source": "depot_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Depot_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Depot",
+            "PublishedForeignKey": "Depot_Ref",
+            "PublishedTargetKey": "Id"
+          },
+          {
+            "TargetSource": "src_8be0bbedc4cb.supplier",
+            "Members": [
+              {
+                "Source": "supplier_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Supplier_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_8be0bbedc4cb.Dim_Supplier",
+            "PublishedForeignKey": "Supplier_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Supplier_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.supplier_ref"
+          ],
+          "Operations": [
+            "rename supplier_ref -\u003E Supplier_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Depot_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.depot_ref"
+          ],
+          "Operations": [
+            "rename depot_ref -\u003E Depot_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Article_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.article_ref"
+          ],
+          "Operations": [
+            "rename article_ref -\u003E Article_Ref",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 0,
+      "RowsWritten": 0,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Article",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 0,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Depot",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 0,
+          "Failed": 0,
+          "Passed": true
+        },
+        {
+          "Name": "Reference to Supplier",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 0,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Supplier_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Depot_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Article_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "12",
+      "WatermarkColumn": "Revision"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+  PASS  Published composite verification measures empty, nullable, orphaned and duplicate-target references
+
+1 passed, 0 failed, 0 skipped, 0 partial

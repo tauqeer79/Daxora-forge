@@ -1,0 +1,184 @@
+{
+  "wh_atmosphere-publication": [
+    {
+      "table": "Fact_AtmosphericCO2ConcentrationSeries",
+      "source": "public.atmospheric_series",
+      "rows": 468,
+      "columns_checked": 3,
+      "source_minus_destination": 385,
+      "destination_minus_source": 385
+    }
+  ],
+  "wh_atmosphere_exact-publication": [
+    {
+      "table": "Fact_AtmosphericCO2ConcentrationSeries",
+      "source": "public.atmospheric_series",
+      "rows": 468,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ],
+  "wh_documented_flights-publication": [
+    {
+      "table": "Fact_MonthlyInternationalAirlinePassengers",
+      "source": "public.flights",
+      "rows": 144,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ],
+  "wh_documented_tips-publication": [
+    {
+      "table": "Fact_Tips",
+      "source": "public.tips",
+      "rows": 244,
+      "columns_checked": 8,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ],
+  "wh_nw_validated-publication": [
+    {
+      "table": "Dim_Customers",
+      "source": "public.nw_customers",
+      "rows": 93,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_ProductCategories",
+      "source": "public.nw_categories",
+      "rows": 8,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Products",
+      "source": "public.nw_products",
+      "rows": 77,
+      "columns_checked": 4,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Orders",
+      "source": "public.nw_orders",
+      "rows": 100,
+      "columns_checked": 4,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_OrderLines",
+      "source": "public.nw_lines",
+      "rows": 269,
+      "columns_checked": 5,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ],
+  "wh_state_rates-publication": [
+    {
+      "table": "Fact_StateArrestStatistics1973",
+      "source": "public.state_observations",
+      "rows": 50,
+      "columns_checked": 5,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ],
+  "wh_xl_validated-publication": [
+    {
+      "table": "Dim_Categories",
+      "source": "public.xl_categories",
+      "rows": 8,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Customers",
+      "source": "public.xl_customers",
+      "rows": 93,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Employees",
+      "source": "public.xl_employees",
+      "rows": 9,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Regions",
+      "source": "public.xl_regions",
+      "rows": 4,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Shippers",
+      "source": "public.xl_shippers",
+      "rows": 3,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Suppliers",
+      "source": "public.xl_suppliers",
+      "rows": 29,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Products",
+      "source": "public.xl_products",
+      "rows": 77,
+      "columns_checked": 5,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Dim_Territories",
+      "source": "public.xl_territories",
+      "rows": 53,
+      "columns_checked": 3,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_Orders",
+      "source": "public.xl_orders",
+      "rows": 100,
+      "columns_checked": 6,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Bridge_EmployeeTerritoryAssignments",
+      "source": "public.xl_assignments",
+      "rows": 49,
+      "columns_checked": 2,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    },
+    {
+      "table": "Fact_OrderLines",
+      "source": "public.xl_lines",
+      "rows": 269,
+      "columns_checked": 5,
+      "source_minus_destination": 0,
+      "destination_minus_source": 0
+    }
+  ]
+}

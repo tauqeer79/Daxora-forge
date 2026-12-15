@@ -1,0 +1,165 @@
+{
+  "contractVersion": 1,
+  "publicationId": "305d6230-22cb-428e-bd73-a03f0f734762",
+  "modelId": "479b7a3a-ac0f-41ca-94a3-2ee4f36b2b9e",
+  "executionId": "305d6230-22cb-428e-bd73-a03f0f734762",
+  "validatedAt": "2026-12-15T14:33:50.8284278+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "56decfab-2ab8-1dab-8173-6431fa720b78",
+      "pipelineId": "d6e61216-aa6b-46a3-9227-899379e68ef5",
+      "pipelineVersion": 1,
+      "packageSha256": "bfbd31a4ebb48f6b8e91e83306ad1d9cd7261ee9f874282c636fa42e4b839715",
+      "completedAt": "2026-12-15T14:33:37.5815073+00:00",
+      "sourceObject": "public.atmospheric_series",
+      "destinationSchema": "wh_atmosphere_exact",
+      "destinationTable": "Fact_AtmosphericCO2ConcentrationSeries",
+      "semantics": {
+        "modelId": "479b7a3a-ac0f-41ca-94a3-2ee4f36b2b9e",
+        "businessName": "Atmospheric CO2 Concentration Series",
+        "description": "Monthly mean atmospheric carbon dioxide concentration measured at Mauna Loa.",
+        "role": "Fact",
+        "grain": "one row per month_of_record",
+        "sourceColumns": [
+          {
+            "sourceName": "record_no",
+            "businessName": "Record Number",
+            "description": "Record No is a Int32 identifier from public.atmospheric_series.record_no.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "month_of_record",
+            "businessName": "Month of Record",
+            "description": "Calendar year plus the month offset divided by twelve.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "ambient_level",
+            "businessName": "Ambient CO2 Level (ppm)",
+            "description": "Atmospheric concentration expressed in parts per million.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Catalog",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "month_of_record"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Record_Number",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.record_no"
+          ],
+          "operations": [
+            "rename record_no -> Record_Number",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Month_of_Record",
+          "canonicalType": "Decimal(38,11)",
+          "nullable": false,
+          "sources": [
+            "source.month_of_record"
+          ],
+          "operations": [
+            "rename month_of_record -> Month_of_Record",
+            "convert numeric -> Decimal(38,11)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Ambient_CO2_Level_ppm",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.ambient_level"
+          ],
+          "operations": [
+            "rename ambient_level -> Ambient_CO2_Level_ppm",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 468,
+      "rowsWritten": 468,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Record_Number",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Month_of_Record",
+            "type": "numeric(38,11)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 11,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Ambient_CO2_Level_ppm",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": []
+}

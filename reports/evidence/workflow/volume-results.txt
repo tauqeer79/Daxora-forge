@@ -1,0 +1,4 @@
+        volume=100000 rows; signed expected and observed -450.00; refresh rows=100001; quiet read=0; duration=14807 ms; process peak=160874496 bytes
+  PASS  volume warehouse reconciliation
+
+1 passed, 0 failed, 0 skipped, 0 partial

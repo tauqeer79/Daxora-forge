@@ -1,0 +1,2 @@
+{"phase": "initial", "actual": [3, "22.50", 3, 3, 0], "expected": [3, "22.50", 3, 3, 0]}
+{"utc": "2026-12-15T14:30:08.815004+00:00", "phase": "late insert and correction", "expected": [4, "31.50", 5, 4, 0], "actual": [4, "31.50", 5, 4, 0], "expected_status": "Succeeded", "status": "Succeeded", "run": "73c07e85-dc33-420c-8a62-aa601512d273", "trigger": "Schedule", "watermark_from": "3", "watermark_to": "5", "read": 2, "written": 2}

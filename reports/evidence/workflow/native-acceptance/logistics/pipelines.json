@@ -1,0 +1,3626 @@
+[
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Carrier",
+      "Description": "Carrier. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.carrier.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.carrier.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "ce1c0b34-f0de-45df-a573-bbad3bf74c23",
+    "Name": "logistics: load Carrier",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.carrier",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Carrier",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.6639416+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.6639475+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Depot",
+      "Description": "Depot. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.depot.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.depot.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "6514708b-d8d6-44a5-ab05-fdebd2745053",
+    "Name": "logistics: load Depot",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.depot",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Depot",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.6722673+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.6722695+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Route",
+      "Description": "Route. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.route.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.route.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "73dd98dd-68b7-4301-993e-3dd661555ae5",
+    "Name": "logistics: load Route",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.route",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Route",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.6790607+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.6790655+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Customer",
+      "Description": "Customer. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.customer.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.customer.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "aa0e0550-9630-4627-9965-c5abf9907ee9",
+    "Name": "logistics: load Customer",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.customer",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Customer",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.6903567+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.69036+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Contract",
+      "Description": "Contract. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.contract.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.contract.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "9aa3db2b-f351-4ff4-b02c-41367d153eac",
+    "Name": "logistics: load Contract",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.contract",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Contract",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.6970716+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.6970742+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Zone",
+      "Description": "Zone. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.zone.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.zone.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "c081f13c-7bc4-432d-90cc-46b9d63dcf45",
+    "Name": "logistics: load Zone",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.zone",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Zone",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.7088178+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.7088228+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Vehicle",
+      "Description": "Vehicle. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.vehicle.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.vehicle.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "27e0232c-99c3-4c52-93a3-164f176f6521",
+    "Name": "logistics: load Vehicle",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.vehicle",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Vehicle",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.7171692+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.7171723+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Service",
+      "Description": "Service. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.service.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.service.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "980a2cc4-c3db-4705-a3a6-618b3fb21ceb",
+    "Name": "logistics: load Service",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.service",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Service",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.7240951+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.724101+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Terminal",
+      "Description": "Terminal. Recommended role: Dimension. Profiled grain: one row per id.",
+      "Role": "Dimension",
+      "Grain": "one row per id",
+      "SourceColumns": [
+        {
+          "SourceName": "id",
+          "BusinessName": "Id",
+          "Description": "Id is a Int32 identifier from src_8c51e291f841.terminal.id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "label",
+          "BusinessName": "Label",
+          "Description": "Label is a String(max) identifier from src_8c51e291f841.terminal.label.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "a4da6596-5e5c-463d-bd50-51d8179aaeb8",
+    "Name": "logistics: load Terminal",
+    "Description": "Generated from model \u0027logistics\u0027 (Dimension, grain: one row per id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.terminal",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "id",
+        "SourceType": "integer",
+        "TargetName": "Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "label",
+        "SourceType": "text",
+        "TargetName": "Label",
+        "TargetType": {
+          "Type": 0,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Dim_Terminal",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.7356122+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.7356155+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Charge",
+      "Description": "Charge. Recommended role: Fact. Profiled grain: one row per event_id.",
+      "Role": "Fact",
+      "Grain": "one row per event_id",
+      "SourceColumns": [
+        {
+          "SourceName": "event_id",
+          "BusinessName": "Event Id",
+          "Description": "Event Id is a Int32 identifier from src_8c51e291f841.charge.event_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "amount",
+          "BusinessName": "Amount",
+          "Description": "Signed transaction amount",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "revision",
+          "BusinessName": "Revision",
+          "Description": "Revision is a Int32 identifier from src_8c51e291f841.charge.revision.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "posted_on",
+          "BusinessName": "Posted On",
+          "Description": "Posted On is a DateTime temporal attribute of Charge.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "carrier_ref",
+          "BusinessName": "Carrier Ref",
+          "Description": "Carrier Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "depot_ref",
+          "BusinessName": "Depot Ref",
+          "Description": "Depot Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "route_ref",
+          "BusinessName": "Route Ref",
+          "Description": "Route Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "customer_ref",
+          "BusinessName": "Customer Ref",
+          "Description": "Customer Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "contract_ref",
+          "BusinessName": "Contract Ref",
+          "Description": "Contract Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "zone_ref",
+          "BusinessName": "Zone Ref",
+          "Description": "Zone Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "vehicle_ref",
+          "BusinessName": "Vehicle Ref",
+          "Description": "Vehicle Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "service_ref",
+          "BusinessName": "Service Ref",
+          "Description": "Service Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "terminal_ref",
+          "BusinessName": "Terminal Ref",
+          "Description": "Terminal Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "event_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "src_8c51e291f841.carrier",
+          "Members": [
+            {
+              "Source": "carrier_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Carrier_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Carrier",
+          "PublishedForeignKey": "Carrier_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.contract",
+          "Members": [
+            {
+              "Source": "contract_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Contract_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Contract",
+          "PublishedForeignKey": "Contract_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.customer",
+          "Members": [
+            {
+              "Source": "customer_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Customer_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Customer",
+          "PublishedForeignKey": "Customer_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.depot",
+          "Members": [
+            {
+              "Source": "depot_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Depot_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Depot",
+          "PublishedForeignKey": "Depot_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.route",
+          "Members": [
+            {
+              "Source": "route_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Route_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Route",
+          "PublishedForeignKey": "Route_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.service",
+          "Members": [
+            {
+              "Source": "service_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Service_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Service",
+          "PublishedForeignKey": "Service_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.terminal",
+          "Members": [
+            {
+              "Source": "terminal_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Terminal_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Terminal",
+          "PublishedForeignKey": "Terminal_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.vehicle",
+          "Members": [
+            {
+              "Source": "vehicle_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Vehicle_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Vehicle",
+          "PublishedForeignKey": "Vehicle_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.zone",
+          "Members": [
+            {
+              "Source": "zone_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Zone_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Zone",
+          "PublishedForeignKey": "Zone_Ref",
+          "PublishedTargetKey": "Id"
+        }
+      ],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "cc78619d-eb8b-49d0-a188-73517e5d3631",
+    "Name": "logistics: load Charge",
+    "Description": "Generated from model \u0027logistics\u0027 (Fact, grain: one row per event_id).",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.charge",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "event_id",
+        "SourceType": "integer",
+        "TargetName": "Event_Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "amount",
+        "SourceType": "numeric",
+        "TargetName": "Amount",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 16,
+          "Scale": 2,
+          "RequireExactDecimal": true
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 2,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "revision",
+        "SourceType": "integer",
+        "TargetName": "Revision",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "posted_on",
+        "SourceType": "date",
+        "TargetName": "Posted_On",
+        "TargetType": {
+          "Type": 7,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 7,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "carrier_ref",
+        "SourceType": "integer",
+        "TargetName": "Carrier_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "depot_ref",
+        "SourceType": "integer",
+        "TargetName": "Depot_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "route_ref",
+        "SourceType": "integer",
+        "TargetName": "Route_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "customer_ref",
+        "SourceType": "integer",
+        "TargetName": "Customer_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "contract_ref",
+        "SourceType": "integer",
+        "TargetName": "Contract_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "zone_ref",
+        "SourceType": "integer",
+        "TargetName": "Zone_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "vehicle_ref",
+        "SourceType": "integer",
+        "TargetName": "Vehicle_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "service_ref",
+        "SourceType": "integer",
+        "TargetName": "Service_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "terminal_ref",
+        "SourceType": "integer",
+        "TargetName": "Terminal_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Fact_Charge",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Amount"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.7481435+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.7481506+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "0d070c0d",
+        "Name": "Reference to Carrier",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Carrier_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.carrier",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "9058e550",
+        "Name": "Reference to Contract",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Contract_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.contract",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "e674750e",
+        "Name": "Reference to Customer",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Customer_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.customer",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "0fc451c7",
+        "Name": "Reference to Depot",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Depot_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.depot",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "e02914ec",
+        "Name": "Reference to Route",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Route_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.route",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "d009b0e6",
+        "Name": "Reference to Service",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Service_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.service",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "f0f76aa9",
+        "Name": "Reference to Terminal",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Terminal_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.terminal",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "35fc257d",
+        "Name": "Reference to Vehicle",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Vehicle_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.vehicle",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "058a3fd8",
+        "Name": "Reference to Zone",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Zone_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.zone",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "db403aa8-0eec-4dec-84c8-52ca7e7db5bc",
+      "BusinessName": "Charge",
+      "Description": "Charge. Recommended role: Fact. Profiled grain: one row per event_id.",
+      "Role": "Aggregate",
+      "Grain": "one row per Carrier_Ref \u002B Contract_Ref \u002B Customer_Ref \u002B Depot_Ref \u002B Route_Ref \u002B Service_Ref \u002B Terminal_Ref \u002B Vehicle_Ref \u002B Zone_Ref \u002B Month",
+      "SourceColumns": [
+        {
+          "SourceName": "event_id",
+          "BusinessName": "Event Id",
+          "Description": "Event Id is a Int32 identifier from src_8c51e291f841.charge.event_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "amount",
+          "BusinessName": "Amount",
+          "Description": "Signed transaction amount",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Catalog",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "revision",
+          "BusinessName": "Revision",
+          "Description": "Revision is a Int32 identifier from src_8c51e291f841.charge.revision.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "posted_on",
+          "BusinessName": "Posted On",
+          "Description": "Posted On is a DateTime temporal attribute of Charge.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "carrier_ref",
+          "BusinessName": "Carrier Ref",
+          "Description": "Carrier Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "depot_ref",
+          "BusinessName": "Depot Ref",
+          "Description": "Depot Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "route_ref",
+          "BusinessName": "Route Ref",
+          "Description": "Route Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "customer_ref",
+          "BusinessName": "Customer Ref",
+          "Description": "Customer Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "contract_ref",
+          "BusinessName": "Contract Ref",
+          "Description": "Contract Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "zone_ref",
+          "BusinessName": "Zone Ref",
+          "Description": "Zone Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "vehicle_ref",
+          "BusinessName": "Vehicle Ref",
+          "Description": "Vehicle Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "service_ref",
+          "BusinessName": "Service Ref",
+          "Description": "Service Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "terminal_ref",
+          "BusinessName": "Terminal Ref",
+          "Description": "Terminal Ref is a candidate reference on Charge. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "event_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "src_8c51e291f841.carrier",
+          "Members": [
+            {
+              "Source": "carrier_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Carrier_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Carrier",
+          "PublishedForeignKey": "Carrier_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.contract",
+          "Members": [
+            {
+              "Source": "contract_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Contract_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Contract",
+          "PublishedForeignKey": "Contract_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.customer",
+          "Members": [
+            {
+              "Source": "customer_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Customer_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Customer",
+          "PublishedForeignKey": "Customer_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.depot",
+          "Members": [
+            {
+              "Source": "depot_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Depot_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Depot",
+          "PublishedForeignKey": "Depot_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.route",
+          "Members": [
+            {
+              "Source": "route_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Route_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Route",
+          "PublishedForeignKey": "Route_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.service",
+          "Members": [
+            {
+              "Source": "service_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Service_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Service",
+          "PublishedForeignKey": "Service_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.terminal",
+          "Members": [
+            {
+              "Source": "terminal_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Terminal_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Terminal",
+          "PublishedForeignKey": "Terminal_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.vehicle",
+          "Members": [
+            {
+              "Source": "vehicle_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Vehicle_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Vehicle",
+          "PublishedForeignKey": "Vehicle_Ref",
+          "PublishedTargetKey": "Id"
+        },
+        {
+          "TargetSource": "src_8c51e291f841.zone",
+          "Members": [
+            {
+              "Source": "zone_ref",
+              "Target": "id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Zone_Ref",
+              "Target": "Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 10,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "dw_8c51e291f841.Dim_Zone",
+          "PublishedForeignKey": "Zone_Ref",
+          "PublishedTargetKey": "Id"
+        }
+      ],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "355bfc5a-8959-437b-9440-a15f4387935f",
+    "Name": "logistics: Charge monthly aggregate",
+    "Description": "Generated aggregate of \u0027Charge\u0027 by Carrier_Ref, Contract_Ref, Customer_Ref, Depot_Ref, Route_Ref, Service_Ref, Terminal_Ref, Vehicle_Ref, Zone_Ref, Month.",
+    "Source": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "ObjectPath": "src_8c51e291f841.charge",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "event_id",
+        "SourceType": "integer",
+        "TargetName": "Event_Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "amount",
+        "SourceType": "numeric",
+        "TargetName": "Amount",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 16,
+          "Scale": 2,
+          "RequireExactDecimal": true
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 2,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "revision",
+        "SourceType": "integer",
+        "TargetName": "Revision",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "posted_on",
+        "SourceType": "date",
+        "TargetName": "Posted_On",
+        "TargetType": {
+          "Type": 7,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 7,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "carrier_ref",
+        "SourceType": "integer",
+        "TargetName": "Carrier_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "depot_ref",
+        "SourceType": "integer",
+        "TargetName": "Depot_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "route_ref",
+        "SourceType": "integer",
+        "TargetName": "Route_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "customer_ref",
+        "SourceType": "integer",
+        "TargetName": "Customer_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "contract_ref",
+        "SourceType": "integer",
+        "TargetName": "Contract_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "zone_ref",
+        "SourceType": "integer",
+        "TargetName": "Zone_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "vehicle_ref",
+        "SourceType": "integer",
+        "TargetName": "Vehicle_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "service_ref",
+        "SourceType": "integer",
+        "TargetName": "Service_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "terminal_ref",
+        "SourceType": "integer",
+        "TargetName": "Terminal_Ref",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [
+      {
+        "Id": "7c7aa378-ec8a-4f26-9217-3b2339af74a5",
+        "Kind": 1,
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Month",
+        "Enabled": true,
+        "Expression": "DATE_TRUNC(\u0027month\u0027, [Posted_On])",
+        "OutputColumn": "Month",
+        "OutputType": {
+          "Type": 6,
+          "Length": null,
+          "Precision": null,
+          "Scale": null,
+          "RequireExactDecimal": false
+        },
+        "RuleAction": 0,
+        "Columns": [],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": 0,
+        "CleanOptions": [],
+        "NullAction": 0,
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": false,
+        "JoinType": 0,
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": 0,
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": 0,
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": 0,
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": 0,
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      },
+      {
+        "Id": "89263d03-6afa-4394-8454-d9eee327aea3",
+        "Kind": 12,
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Monthly aggregate",
+        "Enabled": true,
+        "Expression": null,
+        "OutputColumn": null,
+        "OutputType": null,
+        "RuleAction": 0,
+        "Columns": [
+          "Carrier_Ref",
+          "Contract_Ref",
+          "Customer_Ref",
+          "Depot_Ref",
+          "Route_Ref",
+          "Service_Ref",
+          "Terminal_Ref",
+          "Vehicle_Ref",
+          "Zone_Ref",
+          "Month"
+        ],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": 0,
+        "CleanOptions": [],
+        "NullAction": 0,
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [
+          {
+            "Output": "Sum_Amount",
+            "Function": 0,
+            "Column": "Amount"
+          },
+          {
+            "Output": "Row_Count",
+            "Function": 1,
+            "Column": null
+          }
+        ],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": true,
+        "JoinType": 0,
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": 0,
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": 0,
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": 0,
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": 0,
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      }
+    ],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+      "Schema": "dw_8c51e291f841",
+      "Table": "Agg_ChargeMonthly",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Sum_Amount"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "c87d1825-1d3a-49d8-a092-2e9b18245f20",
+    "OwnerName": "as-administrator",
+    "CreatedAt": "2026-12-15T14:37:14.7630653+00:00",
+    "UpdatedAt": "2026-12-15T14:37:14.7630725+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "0d070c0d",
+        "Name": "Reference to Carrier",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Carrier_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.carrier",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "9058e550",
+        "Name": "Reference to Contract",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Contract_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.contract",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "e674750e",
+        "Name": "Reference to Customer",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Customer_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.customer",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "0fc451c7",
+        "Name": "Reference to Depot",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Depot_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.depot",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "e02914ec",
+        "Name": "Reference to Route",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Route_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.route",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "d009b0e6",
+        "Name": "Reference to Service",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Service_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.service",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "f0f76aa9",
+        "Name": "Reference to Terminal",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Terminal_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.terminal",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "35fc257d",
+        "Name": "Reference to Vehicle",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Vehicle_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.vehicle",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "058a3fd8",
+        "Name": "Reference to Zone",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Zone_Ref"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "15a4b427-8809-40a0-91a2-ebd63d120cd4",
+          "ConnectionName": "logistics",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "src_8c51e291f841.zone",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "id",
+        "ReferenceColumns": [
+          "id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  }
+]

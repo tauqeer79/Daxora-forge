@@ -1,0 +1,942 @@
+{
+  "source": "inventory_ba34d2ccdced",
+  "destination": "dw_ba34d2ccdced",
+  "SourceTables": 3,
+  "SourceRows": 9,
+  "ExpectedDailyTotals": [
+    16,
+    17
+  ],
+  "VerifiedDailyTotals": [
+    16,
+    17
+  ],
+  "ExpectedInspections": 3,
+  "VerifiedInspections": 3,
+  "DurationMs": 2614,
+  "ProcessPeakBytes": 113594368,
+  "Manifests": [
+    {
+      "ContractVersion": 1,
+      "RunId": "5b5181a8-bc6c-4442-bdbc-f6c59e88432b",
+      "PipelineId": "b2774312-8075-45db-b615-16f30dc97733",
+      "PipelineVersion": 1,
+      "PackageSha256": "4e3bd4ce125a39640f3241e4d24c9930bd085053e6153aee771b24bfc447c352",
+      "CompletedAt": "2026-12-15T14:37:20.45557+00:00",
+      "SourceObject": "inventory_ba34d2ccdced.component",
+      "DestinationSchema": "dw_ba34d2ccdced",
+      "DestinationTable": "Dim_Component",
+      "Semantics": {
+        "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+        "BusinessName": "Component",
+        "Description": "Component. Recommended role: Dimension. Profiled grain: one row per sku.",
+        "Role": "Dimension",
+        "Grain": "one row per sku",
+        "SourceColumns": [
+          {
+            "SourceName": "sku",
+            "BusinessName": "Sku",
+            "Description": "Sku is a String(max) identifier from inventory_ba34d2ccdced.component.sku.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 2,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "description",
+            "BusinessName": "Description",
+            "Description": "Description is a String(max) text from inventory_ba34d2ccdced.component.description.",
+            "Role": "Text",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Trim outer whitespace",
+            "ObservedPaddedRows": 2,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [
+          {
+            "Kind": "Outer whitespace",
+            "SourceColumns": [
+              "sku"
+            ],
+            "Count": 2,
+            "CountUnit": "rows",
+            "ProfiledRows": 2,
+            "CompleteProfile": true,
+            "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          },
+          {
+            "Kind": "Outer whitespace",
+            "SourceColumns": [
+              "description"
+            ],
+            "Count": 2,
+            "CountUnit": "rows",
+            "ProfiledRows": 2,
+            "CompleteProfile": true,
+            "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          }
+        ],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "sku"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Sku",
+          "CanonicalType": "String(max)",
+          "Nullable": false,
+          "Sources": [
+            "source.sku"
+          ],
+          "Operations": [
+            "rename sku -\u003E Sku",
+            "convert text -\u003E String(max)"
+          ]
+        },
+        {
+          "Name": "Description",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.description"
+          ],
+          "Operations": [
+            "rename description -\u003E Description",
+            "convert text -\u003E String(max)",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Sku",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Description",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_Component_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Sku",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "37782a7c-1907-47c3-8979-eb41ee395dbc",
+      "PipelineId": "5cafb8e2-0241-46bf-ada3-bfae0ae29535",
+      "PipelineVersion": 1,
+      "PackageSha256": "2486291d1f21f3a158ccc7ed0f449d402f3c0d1023606a12238686105ad81c20",
+      "CompletedAt": "2026-12-15T14:37:20.593903+00:00",
+      "SourceObject": "inventory_ba34d2ccdced.daily_position",
+      "DestinationSchema": "dw_ba34d2ccdced",
+      "DestinationTable": "Fact_DailyPosition",
+      "Semantics": {
+        "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+        "BusinessName": "Daily Position",
+        "Description": "Daily Position. Snapshot candidate. Profiled grain: one row per sku \u002B as_of.",
+        "Role": "Fact",
+        "Grain": "one row per sku \u002B as_of",
+        "SourceColumns": [
+          {
+            "SourceName": "sku",
+            "BusinessName": "Sku",
+            "Description": "Sku is a candidate reference on Daily Position. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 4,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "as_of",
+            "BusinessName": "As Of",
+            "Description": "As Of is a DateTime temporal attribute of Daily Position.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "quantity",
+            "BusinessName": "Quantity",
+            "Description": "Quantity is a numeric measure at the grain of Daily Position.",
+            "Role": "Measure",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [
+          {
+            "Kind": "Outer whitespace",
+            "SourceColumns": [
+              "sku"
+            ],
+            "Count": 4,
+            "CountUnit": "rows",
+            "ProfiledRows": 4,
+            "CompleteProfile": true,
+            "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          }
+        ],
+        "FactPattern": "Snapshot candidate",
+        "FactPatternEvidence": "A date and a recurring entity reference share the declared grain (sku, as_of). Confirm whether these values represent a balance or activity before summing across dates.",
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "sku",
+          "as_of"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "inventory_ba34d2ccdced.component",
+            "Members": [
+              {
+                "Source": "sku",
+                "Target": "sku"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Sku",
+                "Target": "Sku"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 4,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_ba34d2ccdced.Dim_Component",
+            "PublishedForeignKey": "Sku",
+            "PublishedTargetKey": "Sku"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Sku",
+          "CanonicalType": "String(max)",
+          "Nullable": false,
+          "Sources": [
+            "source.sku"
+          ],
+          "Operations": [
+            "rename sku -\u003E Sku",
+            "convert text -\u003E String(max)"
+          ]
+        },
+        {
+          "Name": "As_Of",
+          "CanonicalType": "DateTime",
+          "Nullable": false,
+          "Sources": [
+            "source.as_of"
+          ],
+          "Operations": [
+            "rename as_of -\u003E As_Of",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Quantity",
+          "CanonicalType": "Decimal(12,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.quantity"
+          ],
+          "Operations": [
+            "rename quantity -\u003E Quantity",
+            "convert numeric -\u003E Decimal(12,2)",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 4,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Component",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 4,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Sku",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "As_Of",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Quantity",
+            "Type": "numeric(12,2)",
+            "MaxLength": -1,
+            "Precision": 12,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "8f76bf06-fa89-4db9-a3a7-8dea3c696f48",
+      "PipelineId": "ccb760e0-e496-4336-9589-efba0d8a439c",
+      "PipelineVersion": 1,
+      "PackageSha256": "c999a41180059c5cdc5bfba342e94d60de6961b2a51efd28cead1f21f8f7358f",
+      "CompletedAt": "2026-12-15T14:37:20.7136205+00:00",
+      "SourceObject": "inventory_ba34d2ccdced.daily_position",
+      "DestinationSchema": "dw_ba34d2ccdced",
+      "DestinationTable": "Agg_DailyPositionMonthly",
+      "Semantics": {
+        "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+        "BusinessName": "Daily Position",
+        "Description": "Daily Position. Snapshot candidate. Profiled grain: one row per sku \u002B as_of.",
+        "Role": "Aggregate",
+        "Grain": "one row per Sku \u002B Month",
+        "SourceColumns": [
+          {
+            "SourceName": "sku",
+            "BusinessName": "Sku",
+            "Description": "Sku is a candidate reference on Daily Position. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 4,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "as_of",
+            "BusinessName": "As Of",
+            "Description": "As Of is a DateTime temporal attribute of Daily Position.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "quantity",
+            "BusinessName": "Quantity",
+            "Description": "Quantity is a numeric measure at the grain of Daily Position.",
+            "Role": "Measure",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [
+          {
+            "Kind": "Outer whitespace",
+            "SourceColumns": [
+              "sku"
+            ],
+            "Count": 4,
+            "CountUnit": "rows",
+            "ProfiledRows": 4,
+            "CompleteProfile": true,
+            "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          }
+        ],
+        "FactPattern": "Snapshot candidate",
+        "FactPatternEvidence": "A date and a recurring entity reference share the declared grain (sku, as_of). Confirm whether these values represent a balance or activity before summing across dates.",
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "sku",
+          "as_of"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "inventory_ba34d2ccdced.component",
+            "Members": [
+              {
+                "Source": "sku",
+                "Target": "sku"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Sku",
+                "Target": "Sku"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 4,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_ba34d2ccdced.Dim_Component",
+            "PublishedForeignKey": "Sku",
+            "PublishedTargetKey": "Sku"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Sku",
+          "CanonicalType": "String(max)",
+          "Nullable": false,
+          "Sources": [
+            "source.sku"
+          ],
+          "Operations": [
+            "rename sku -\u003E Sku",
+            "convert text -\u003E String(max)",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Month",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.as_of"
+          ],
+          "Operations": [
+            "derive Month = DATE_TRUNC(\u0027month\u0027, [As_Of])",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Component",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 2,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Sku",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Month",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "51c58149-6021-48bd-9fc1-be54036ab4fd",
+      "PipelineId": "009a4894-24bc-4357-9fae-183efa876f34",
+      "PipelineVersion": 1,
+      "PackageSha256": "a297748fd4558794884b101c478a7b9d1ca8b685bb5d1a9ac885f78771272267",
+      "CompletedAt": "2026-12-15T14:37:20.8099176+00:00",
+      "SourceObject": "inventory_ba34d2ccdced.inspection",
+      "DestinationSchema": "dw_ba34d2ccdced",
+      "DestinationTable": "Fact_Inspection",
+      "Semantics": {
+        "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+        "BusinessName": "Inspection",
+        "Description": "Inspection. Factless occurrence. Profiled grain: one row per sku \u002B inspected_on.",
+        "Role": "Fact",
+        "Grain": "one row per sku \u002B inspected_on",
+        "SourceColumns": [
+          {
+            "SourceName": "sku",
+            "BusinessName": "Sku",
+            "Description": "Sku is a candidate reference on Inspection. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 3,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "inspected_on",
+            "BusinessName": "Inspected On",
+            "Description": "Inspected On is a DateTime temporal attribute of Inspection.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [
+          {
+            "Kind": "Outer whitespace",
+            "SourceColumns": [
+              "sku"
+            ],
+            "Count": 3,
+            "CountUnit": "rows",
+            "ProfiledRows": 3,
+            "CompleteProfile": true,
+            "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          }
+        ],
+        "FactPattern": "Factless occurrence",
+        "FactPatternEvidence": "A date and a recurring entity reference share the declared grain (sku, inspected_on). Count occurrences at this grain.",
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "sku",
+          "inspected_on"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "inventory_ba34d2ccdced.component",
+            "Members": [
+              {
+                "Source": "sku",
+                "Target": "sku"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Sku",
+                "Target": "Sku"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_ba34d2ccdced.Dim_Component",
+            "PublishedForeignKey": "Sku",
+            "PublishedTargetKey": "Sku"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Sku",
+          "CanonicalType": "String(max)",
+          "Nullable": false,
+          "Sources": [
+            "source.sku"
+          ],
+          "Operations": [
+            "rename sku -\u003E Sku",
+            "convert text -\u003E String(max)"
+          ]
+        },
+        {
+          "Name": "Inspected_On",
+          "CanonicalType": "DateTime",
+          "Nullable": false,
+          "Sources": [
+            "source.inspected_on"
+          ],
+          "Operations": [
+            "rename inspected_on -\u003E Inspected_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 3,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Component",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 3,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Sku",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Inspected_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "a474c408-5d71-4c93-90f1-c951de546451",
+      "PipelineId": "4da81114-5961-4b24-9377-1da4962c4081",
+      "PipelineVersion": 1,
+      "PackageSha256": "453d3d031fe717ef6d4cdc70734bbc64114c510dfaeb5b2de9217e209887e68c",
+      "CompletedAt": "2026-12-15T14:37:20.9132503+00:00",
+      "SourceObject": "inventory_ba34d2ccdced.inspection",
+      "DestinationSchema": "dw_ba34d2ccdced",
+      "DestinationTable": "Agg_InspectionMonthly",
+      "Semantics": {
+        "ModelId": "8183ba3f-b6d4-4c24-bd1e-8148aaa5f54c",
+        "BusinessName": "Inspection",
+        "Description": "Inspection. Factless occurrence. Profiled grain: one row per sku \u002B inspected_on.",
+        "Role": "Aggregate",
+        "Grain": "one row per Sku \u002B Month",
+        "SourceColumns": [
+          {
+            "SourceName": "sku",
+            "BusinessName": "Sku",
+            "Description": "Sku is a candidate reference on Inspection. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 3,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "inspected_on",
+            "BusinessName": "Inspected On",
+            "Description": "Inspected On is a DateTime temporal attribute of Inspection.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [
+          {
+            "Kind": "Outer whitespace",
+            "SourceColumns": [
+              "sku"
+            ],
+            "Count": 3,
+            "CountUnit": "rows",
+            "ProfiledRows": 3,
+            "CompleteProfile": true,
+            "RecommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          }
+        ],
+        "FactPattern": "Factless occurrence",
+        "FactPatternEvidence": "A date and a recurring entity reference share the declared grain (sku, inspected_on). Count occurrences at this grain.",
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "sku",
+          "inspected_on"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "inventory_ba34d2ccdced.component",
+            "Members": [
+              {
+                "Source": "sku",
+                "Target": "sku"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Sku",
+                "Target": "Sku"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_ba34d2ccdced.Dim_Component",
+            "PublishedForeignKey": "Sku",
+            "PublishedTargetKey": "Sku"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Sku",
+          "CanonicalType": "String(max)",
+          "Nullable": false,
+          "Sources": [
+            "source.sku"
+          ],
+          "Operations": [
+            "rename sku -\u003E Sku",
+            "convert text -\u003E String(max)",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Month",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.inspected_on"
+          ],
+          "Operations": [
+            "derive Month = DATE_TRUNC(\u0027month\u0027, [Inspected_On])",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Component",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 2,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Sku",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Month",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    }
+  ]
+}

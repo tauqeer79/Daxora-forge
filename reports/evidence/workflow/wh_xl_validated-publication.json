@@ -1,0 +1,2512 @@
+{
+  "contractVersion": 1,
+  "publicationId": "76696508-a393-4895-bde8-51c1386f9573",
+  "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+  "executionId": "76696508-a393-4895-bde8-51c1386f9573",
+  "validatedAt": "2026-12-15T14:31:06.4162313+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "430dbc17-3827-fbd0-d79d-d7025065b52d",
+      "pipelineId": "ab6469ef-43a4-47e0-b1a2-30520f281c45",
+      "pipelineVersion": 1,
+      "packageSha256": "2187e10e498d4f6bab74ffe7202dbac37c2bb6e168b6e655ec3ba545479baebd",
+      "completedAt": "2026-12-15T14:27:38.2326394+00:00",
+      "sourceObject": "public.xl_categories",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Dim_Categories",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Categories",
+        "description": "Product categories with names.",
+        "role": "Dimension",
+        "grain": "one row per category_id",
+        "sourceColumns": [
+          {
+            "sourceName": "category_id",
+            "businessName": "Category ID",
+            "description": "Category Id is a Int32 identifier from public.xl_categories.category_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "category_name",
+            "businessName": "Category Name",
+            "description": "Category Name is a String(max) identifier from public.xl_categories.category_name.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "category_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Category_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.category_id"
+          ],
+          "operations": [
+            "rename category_id -> Category_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Category_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.category_name"
+          ],
+          "operations": [
+            "rename category_name -> Category_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 8,
+      "rowsWritten": 8,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Category_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Category_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Categories_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Category_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "0f2641fc-7afd-cf7b-8916-0c2d3f7dbe52",
+      "pipelineId": "8945e15b-ea6d-407e-827d-40062406de90",
+      "pipelineVersion": 1,
+      "packageSha256": "81f851ac1e552d40583e0336041bbd1191f02967b592c1fc1ec522e47dfe40d9",
+      "completedAt": "2026-12-15T14:27:46.3920673+00:00",
+      "sourceObject": "public.xl_customers",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Dim_Customers",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Customers",
+        "description": "Customer master with company name and country.",
+        "role": "Dimension",
+        "grain": "one row per customer_id",
+        "sourceColumns": [
+          {
+            "sourceName": "customer_id",
+            "businessName": "Customer ID",
+            "description": "Customer Id is a String(max) identifier from public.xl_customers.customer_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 1,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "company_name",
+            "businessName": "Company Name",
+            "description": "Company Name is a String(max) attribute from public.xl_customers.company_name.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "country",
+            "businessName": "Country",
+            "description": "Country is a String(max) code from public.xl_customers.country.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [
+          {
+            "kind": "Outer whitespace",
+            "sourceColumns": [
+              "customer_id"
+            ],
+            "count": 1,
+            "countUnit": "rows",
+            "profiledRows": 93,
+            "completeProfile": true,
+            "recommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          },
+          {
+            "kind": "Missing value",
+            "sourceColumns": [
+              "country"
+            ],
+            "count": 2,
+            "countUnit": "rows",
+            "profiledRows": 93,
+            "completeProfile": true,
+            "recommendedAction": "Review whether missing values are valid for this business attribute."
+          }
+        ],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "customer_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Customer_ID",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.customer_id"
+          ],
+          "operations": [
+            "rename customer_id -> Customer_ID",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Company_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.company_name"
+          ],
+          "operations": [
+            "rename company_name -> Company_Name",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Country",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.country"
+          ],
+          "operations": [
+            "rename country -> Country",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 93,
+      "rowsWritten": 93,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Customer_ID",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Company_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Country",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Customers_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Customer_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "66ea159d-7373-9a2d-8ca7-72a13d41094e",
+      "pipelineId": "d5de7e02-556e-4c86-b57c-0fd550f15447",
+      "pipelineVersion": 1,
+      "packageSha256": "d2a6cbe8af0a673ccfe88023a3c6b2ee755cc8ce97793f57cf16494f1229b1cb",
+      "completedAt": "2026-12-15T14:28:06.623547+00:00",
+      "sourceObject": "public.xl_employees",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Dim_Employees",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Employees",
+        "description": "Employee master with title and region.",
+        "role": "Dimension",
+        "grain": "one row per employee_id",
+        "sourceColumns": [
+          {
+            "sourceName": "employee_id",
+            "businessName": "Employee ID",
+            "description": "Employee Id is a Int32 identifier from public.xl_employees.employee_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "title",
+            "businessName": "Title",
+            "description": "Title is a String(max) text from public.xl_employees.title.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "region",
+            "businessName": "Region",
+            "description": "Region is a String(max) code from public.xl_employees.region.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "employee_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Employee_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.employee_id"
+          ],
+          "operations": [
+            "rename employee_id -> Employee_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Title",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.title"
+          ],
+          "operations": [
+            "rename title -> Title",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Region",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.region"
+          ],
+          "operations": [
+            "rename region -> Region",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 9,
+      "rowsWritten": 9,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Employee_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Title",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Region",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Employees_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Employee_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "a26a80b5-c2ad-5bb6-b253-b167b909eb06",
+      "pipelineId": "e5164795-1a84-4f8f-a53f-7d813569a6f1",
+      "pipelineVersion": 1,
+      "packageSha256": "828e10a20668b4435769ecff1f7aecde816759efbb073aabb3c108d2b3db67ae",
+      "completedAt": "2026-12-15T14:28:26.9096998+00:00",
+      "sourceObject": "public.xl_regions",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Dim_Regions",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Regions",
+        "description": "Region master with region name.",
+        "role": "Dimension",
+        "grain": "one row per region_id",
+        "sourceColumns": [
+          {
+            "sourceName": "region_id",
+            "businessName": "Region ID",
+            "description": "Region Id is a Int32 identifier from public.xl_regions.region_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "region_name",
+            "businessName": "Region Name",
+            "description": "Region Name is a String(max) identifier from public.xl_regions.region_name.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "region_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Region_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.region_id"
+          ],
+          "operations": [
+            "rename region_id -> Region_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Region_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.region_name"
+          ],
+          "operations": [
+            "rename region_name -> Region_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 4,
+      "rowsWritten": 4,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Region_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Region_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Regions_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Region_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "e0c45c77-4268-db81-fc4c-d2f244ee9d56",
+      "pipelineId": "295c7d96-1737-4cc4-81ff-38ea57cb2803",
+      "pipelineVersion": 1,
+      "packageSha256": "492f799e83612c8dcdf17e1e1cd81327635fb657c6c9eaee8690aa3b51088def",
+      "completedAt": "2026-12-15T14:28:47.1672672+00:00",
+      "sourceObject": "public.xl_shippers",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Dim_Shippers",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Shippers",
+        "description": "Shipper master with company name.",
+        "role": "Dimension",
+        "grain": "one row per shipper_id",
+        "sourceColumns": [
+          {
+            "sourceName": "shipper_id",
+            "businessName": "Shipper ID",
+            "description": "Shipper Id is a Int32 identifier from public.xl_shippers.shipper_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "company_name",
+            "businessName": "Company Name",
+            "description": "Company Name is a String(max) identifier from public.xl_shippers.company_name.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "shipper_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Shipper_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.shipper_id"
+          ],
+          "operations": [
+            "rename shipper_id -> Shipper_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Company_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.company_name"
+          ],
+          "operations": [
+            "rename company_name -> Company_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 3,
+      "rowsWritten": 3,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Shipper_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Company_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Shippers_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Shipper_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "85f21bdf-d4ec-e165-7968-0cd52ae82bba",
+      "pipelineId": "2ba6ae17-a5ae-4031-8dd8-252de27b32a1",
+      "pipelineVersion": 1,
+      "packageSha256": "42e56d7cc1b6699847aabf90c337dc95dc82a65923eb4ff93643f6024b389935",
+      "completedAt": "2026-12-15T14:29:05.3979128+00:00",
+      "sourceObject": "public.xl_suppliers",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Dim_Suppliers",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Suppliers",
+        "description": "Supplier master with company name and country.",
+        "role": "Dimension",
+        "grain": "one row per supplier_id",
+        "sourceColumns": [
+          {
+            "sourceName": "supplier_id",
+            "businessName": "Supplier ID",
+            "description": "Supplier Id is a Int32 identifier from public.xl_suppliers.supplier_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "company_name",
+            "businessName": "Company Name",
+            "description": "Company Name is a String(max) identifier from public.xl_suppliers.company_name.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "country",
+            "businessName": "Country",
+            "description": "Country is a String(max) code from public.xl_suppliers.country.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 1,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [
+          {
+            "kind": "Outer whitespace",
+            "sourceColumns": [
+              "country"
+            ],
+            "count": 1,
+            "countUnit": "rows",
+            "profiledRows": 29,
+            "completeProfile": true,
+            "recommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+          }
+        ],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "supplier_id"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Supplier_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.supplier_id"
+          ],
+          "operations": [
+            "rename supplier_id -> Supplier_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Company_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.company_name"
+          ],
+          "operations": [
+            "rename company_name -> Company_Name",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Country",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.country"
+          ],
+          "operations": [
+            "rename country -> Country",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 29,
+      "rowsWritten": 29,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Supplier_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Company_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Country",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Suppliers_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Supplier_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "c5ac335b-daf3-cc87-78c1-cc89330a5431",
+      "pipelineId": "6ccd96cc-509f-45df-897e-23b8888813ed",
+      "pipelineVersion": 1,
+      "packageSha256": "7165a1f5d7ceaf1f6f126c2885e9d5ecba920ca450160fe0f33d59eb37261b6e",
+      "completedAt": "2026-12-15T14:29:25.678035+00:00",
+      "sourceObject": "public.xl_products",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Dim_Products",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Products",
+        "description": "Product master with name, category, supplier, and list unit price.",
+        "role": "Dimension",
+        "grain": "one row per product_id",
+        "sourceColumns": [
+          {
+            "sourceName": "product_id",
+            "businessName": "Product ID",
+            "description": "Product Id is a Int32 identifier from public.xl_products.product_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "product_name",
+            "businessName": "Product Name",
+            "description": "Product Name is a String(max) identifier from public.xl_products.product_name.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "category_id",
+            "businessName": "Category ID",
+            "description": "Category Id is a candidate reference on Xl Products. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "unit_price",
+            "businessName": "List Unit Price",
+            "description": "Unit Price is a numeric measure at the grain of Xl Products.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "supplier_id",
+            "businessName": "Supplier ID",
+            "description": "Supplier Id is a candidate reference on Xl Products. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "product_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.xl_categories",
+            "members": [
+              {
+                "source": "category_id",
+                "target": "category_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 8,
+            "matchedDistinct": 8,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Category_ID",
+                "target": "Category_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 77,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Categories",
+            "publishedForeignKey": "Category_ID",
+            "publishedTargetKey": "Category_ID"
+          },
+          {
+            "targetSource": "public.xl_suppliers",
+            "members": [
+              {
+                "source": "supplier_id",
+                "target": "supplier_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 29,
+            "matchedDistinct": 29,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Supplier_ID",
+                "target": "Supplier_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 77,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Suppliers",
+            "publishedForeignKey": "Supplier_ID",
+            "publishedTargetKey": "Supplier_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Product_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.product_id"
+          ],
+          "operations": [
+            "rename product_id -> Product_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Product_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.product_name"
+          ],
+          "operations": [
+            "rename product_name -> Product_Name",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Category_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.category_id"
+          ],
+          "operations": [
+            "rename category_id -> Category_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "List_Unit_Price",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.unit_price"
+          ],
+          "operations": [
+            "rename unit_price -> List_Unit_Price",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Supplier_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.supplier_id"
+          ],
+          "operations": [
+            "rename supplier_id -> Supplier_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 77,
+      "rowsWritten": 77,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Categories",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 77,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Suppliers",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 77,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Product_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Product_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Category_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "List_Unit_Price",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Supplier_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Products_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Product_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "68e8047a-18af-59a3-0e5e-2555d018e67c",
+      "pipelineId": "1e1c8c78-633e-4813-a44c-23522d59601e",
+      "pipelineVersion": 1,
+      "packageSha256": "45a57482846fe1578ab27790f81ff1b1f31129dcffed5bb73ede98b7d29571c4",
+      "completedAt": "2026-12-15T14:29:45.8965046+00:00",
+      "sourceObject": "public.xl_territories",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Dim_Territories",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Territories",
+        "description": "Territory master with name and region.",
+        "role": "Dimension",
+        "grain": "one row per territory_id",
+        "sourceColumns": [
+          {
+            "sourceName": "territory_id",
+            "businessName": "Territory ID",
+            "description": "Territory Id is a candidate reference on Xl Territories. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "territory_name",
+            "businessName": "Territory Name",
+            "description": "Territory Name is a String(max) code from public.xl_territories.territory_name.",
+            "role": "Attribute",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "region_id",
+            "businessName": "Region ID",
+            "description": "Region Id is a candidate reference on Xl Territories. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "territory_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.xl_regions",
+            "members": [
+              {
+                "source": "region_id",
+                "target": "region_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 4,
+            "matchedDistinct": 4,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Region_ID",
+                "target": "Region_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 53,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Regions",
+            "publishedForeignKey": "Region_ID",
+            "publishedTargetKey": "Region_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Territory_ID",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.territory_id"
+          ],
+          "operations": [
+            "rename territory_id -> Territory_ID",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Territory_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.territory_name"
+          ],
+          "operations": [
+            "rename territory_name -> Territory_Name",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Region_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.region_id"
+          ],
+          "operations": [
+            "rename region_id -> Region_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 53,
+      "rowsWritten": 53,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Regions",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 53,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Territory_ID",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Territory_Name",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Region_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Dim_Territories_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Territory_ID",
+                "ordinal": 1,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "67eb11bf-598d-3f74-2755-c03d933ff8bb",
+      "pipelineId": "8c2daca8-f541-4681-b3d3-b556692b33b2",
+      "pipelineVersion": 1,
+      "packageSha256": "2a0b3d53b33095487c164b8e705b68e646e6324f5f1c153053ac1b580c4940e5",
+      "completedAt": "2026-12-15T14:30:06.2894462+00:00",
+      "sourceObject": "public.xl_orders",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Fact_Orders",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Orders",
+        "description": "Order header with customer, employee, shipper, order date, and freight charges.",
+        "role": "Fact",
+        "grain": "one row per order_id",
+        "sourceColumns": [
+          {
+            "sourceName": "order_id",
+            "businessName": "Order ID",
+            "description": "Order Id is a Int32 identifier from public.xl_orders.order_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "customer_id",
+            "businessName": "Customer ID",
+            "description": "Customer Id is a candidate reference on Xl Orders. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "order_date",
+            "businessName": "Order Date",
+            "description": "Order Date is a DateTime temporal attribute of Xl Orders.",
+            "role": "Date",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "freight",
+            "businessName": "Freight",
+            "description": "Freight is a numeric measure at the grain of Xl Orders.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "shipper_id",
+            "businessName": "Shipper ID",
+            "description": "Shipper Id is a candidate reference on Xl Orders. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "employee_id",
+            "businessName": "Employee ID",
+            "description": "Employee Id is a candidate reference on Xl Orders. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "order_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.xl_customers",
+            "members": [
+              {
+                "source": "customer_id",
+                "target": "customer_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 53,
+            "matchedDistinct": 53,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Customer_ID",
+                "target": "Customer_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 100,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Customers",
+            "publishedForeignKey": "Customer_ID",
+            "publishedTargetKey": "Customer_ID"
+          },
+          {
+            "targetSource": "public.xl_employees",
+            "members": [
+              {
+                "source": "employee_id",
+                "target": "employee_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 9,
+            "matchedDistinct": 9,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Employee_ID",
+                "target": "Employee_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 100,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Employees",
+            "publishedForeignKey": "Employee_ID",
+            "publishedTargetKey": "Employee_ID"
+          },
+          {
+            "targetSource": "public.xl_shippers",
+            "members": [
+              {
+                "source": "shipper_id",
+                "target": "shipper_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 3,
+            "matchedDistinct": 3,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Shipper_ID",
+                "target": "Shipper_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 100,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Shippers",
+            "publishedForeignKey": "Shipper_ID",
+            "publishedTargetKey": "Shipper_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Order_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.order_id"
+          ],
+          "operations": [
+            "rename order_id -> Order_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Customer_ID",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.customer_id"
+          ],
+          "operations": [
+            "rename customer_id -> Customer_ID",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Order_Date",
+          "canonicalType": "DateTime",
+          "nullable": true,
+          "sources": [
+            "source.order_date"
+          ],
+          "operations": [
+            "rename order_date -> Order_Date",
+            "convert timestamp without time zone -> DateTime",
+            "trim"
+          ]
+        },
+        {
+          "name": "Freight",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.freight"
+          ],
+          "operations": [
+            "rename freight -> Freight",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Shipper_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.shipper_id"
+          ],
+          "operations": [
+            "rename shipper_id -> Shipper_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Employee_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.employee_id"
+          ],
+          "operations": [
+            "rename employee_id -> Employee_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 100,
+      "rowsWritten": 100,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Customers",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 100,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Employees",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 100,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Shippers",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 100,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Order_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Customer_ID",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Order_Date",
+            "type": "timestamp without time zone",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Freight",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Shipper_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Employee_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "5858825d-4efe-30b5-55fe-f7bcbf842647",
+      "pipelineId": "f6bc086d-3c9c-4d07-b65a-a83482b62c68",
+      "pipelineVersion": 1,
+      "packageSha256": "7f6f773e1488bd80a77e2840dea3d889f4967fa72df8cb8d00f4c4cd9f9ffa26",
+      "completedAt": "2026-12-15T14:30:26.5370458+00:00",
+      "sourceObject": "public.xl_assignments",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Bridge_EmployeeTerritoryAssignments",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Employee Territory Assignments",
+        "description": "Assignment of employees to territories.",
+        "role": "Bridge",
+        "grain": "one row per employee_id + territory_id",
+        "sourceColumns": [
+          {
+            "sourceName": "employee_id",
+            "businessName": "Employee ID",
+            "description": "Employee Id is a candidate reference on Xl Assignments. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "territory_id",
+            "businessName": "Territory ID",
+            "description": "Territory Id is a candidate reference on Xl Assignments. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "employee_id",
+          "territory_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.xl_employees",
+            "members": [
+              {
+                "source": "employee_id",
+                "target": "employee_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 9,
+            "matchedDistinct": 9,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Employee_ID",
+                "target": "Employee_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 49,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Employees",
+            "publishedForeignKey": "Employee_ID",
+            "publishedTargetKey": "Employee_ID"
+          },
+          {
+            "targetSource": "public.xl_territories",
+            "members": [
+              {
+                "source": "territory_id",
+                "target": "territory_id"
+              }
+            ],
+            "cardinality": "OneToOne",
+            "comparedDistinct": 49,
+            "matchedDistinct": 49,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Territory_ID",
+                "target": "Territory_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 49,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Territories",
+            "publishedForeignKey": "Territory_ID",
+            "publishedTargetKey": "Territory_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Employee_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.employee_id"
+          ],
+          "operations": [
+            "rename employee_id -> Employee_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Territory_ID",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.territory_id"
+          ],
+          "operations": [
+            "rename territory_id -> Territory_ID",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 49,
+      "rowsWritten": 49,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Employees",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 49,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Territories",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 49,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Employee_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Territory_ID",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          }
+        ],
+        "indexes": [
+          {
+            "name": "Bridge_EmployeeTerritoryAssignments_pkey",
+            "primary": true,
+            "unique": true,
+            "uniqueConstraint": false,
+            "disabled": false,
+            "filter": null,
+            "columns": [
+              {
+                "name": "Employee_ID",
+                "ordinal": 1,
+                "included": false
+              },
+              {
+                "name": "Territory_ID",
+                "ordinal": 2,
+                "included": false
+              }
+            ]
+          }
+        ],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "7fec99f7-08de-f202-da8f-3b8e6de37736",
+      "pipelineId": "1c0ce18e-63fc-41b8-bf33-72dd63a11a2f",
+      "pipelineVersion": 1,
+      "packageSha256": "ab847b8a3aa03b2d9989be60006e13be646a3d57c904cb7261f22f2dacc46fc9",
+      "completedAt": "2026-12-15T14:30:46.981239+00:00",
+      "sourceObject": "public.xl_lines",
+      "destinationSchema": "wh_xl_validated",
+      "destinationTable": "Fact_OrderLines",
+      "semantics": {
+        "modelId": "f9b1643c-21f0-47af-b8aa-ab47f4a906e0",
+        "businessName": "Order Lines",
+        "description": "Order line items with product, quantity, unit price, and discount.",
+        "role": "Fact",
+        "grain": "one row per order_id + product_id",
+        "sourceColumns": [
+          {
+            "sourceName": "order_id",
+            "businessName": "Order ID",
+            "description": "Order Id is a candidate reference on Xl Lines. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "product_id",
+            "businessName": "Product ID",
+            "description": "Product Id is a candidate reference on Xl Lines. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "unit_price",
+            "businessName": "Unit Price",
+            "description": "Unit Price is a numeric measure at the grain of Xl Lines.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "quantity",
+            "businessName": "Quantity",
+            "description": "Quantity is a numeric measure at the grain of Xl Lines.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "discount",
+            "businessName": "Discount",
+            "description": "Discount is a numeric measure at the grain of Xl Lines.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "order_id",
+          "product_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.xl_orders",
+            "members": [
+              {
+                "source": "order_id",
+                "target": "order_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 100,
+            "matchedDistinct": 100,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Order_ID",
+                "target": "Order_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 269,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Fact_Orders",
+            "publishedForeignKey": "Order_ID",
+            "publishedTargetKey": "Order_ID"
+          },
+          {
+            "targetSource": "public.xl_products",
+            "members": [
+              {
+                "source": "product_id",
+                "target": "product_id"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 72,
+            "matchedDistinct": 72,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Product_ID",
+                "target": "Product_ID"
+              }
+            ],
+            "destinationConstraintState": "NoVisibleDeclaration",
+            "destinationConstraintName": null,
+            "comparedRows": 269,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_xl_validated.Dim_Products",
+            "publishedForeignKey": "Product_ID",
+            "publishedTargetKey": "Product_ID"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Order_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.order_id"
+          ],
+          "operations": [
+            "rename order_id -> Order_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Product_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.product_id"
+          ],
+          "operations": [
+            "rename product_id -> Product_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Unit_Price",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.unit_price"
+          ],
+          "operations": [
+            "rename unit_price -> Unit_Price",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Quantity",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.quantity"
+          ],
+          "operations": [
+            "rename quantity -> Quantity",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Discount",
+          "canonicalType": "Decimal(38,10)",
+          "nullable": true,
+          "sources": [
+            "source.discount"
+          ],
+          "operations": [
+            "rename discount -> Discount",
+            "convert numeric -> Decimal(38,10)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 269,
+      "rowsWritten": 269,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "qualityChecks": [
+        {
+          "name": "Reference to Orders",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 269,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Products",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 269,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Order_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Product_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Unit_Price",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Quantity",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Discount",
+            "type": "numeric(38,10)",
+            "maxLength": -1,
+            "precision": 38,
+            "scale": 10,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "wh_xl_validated.Dim_Products",
+      "target": "wh_xl_validated.Dim_Categories",
+      "members": [
+        {
+          "source": "Category_ID",
+          "target": "Category_ID"
+        }
+      ],
+      "comparedRows": 77,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 8,
+      "matchedKeys": 8
+    },
+    {
+      "source": "wh_xl_validated.Dim_Products",
+      "target": "wh_xl_validated.Dim_Suppliers",
+      "members": [
+        {
+          "source": "Supplier_ID",
+          "target": "Supplier_ID"
+        }
+      ],
+      "comparedRows": 77,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 29,
+      "matchedKeys": 29
+    },
+    {
+      "source": "wh_xl_validated.Dim_Territories",
+      "target": "wh_xl_validated.Dim_Regions",
+      "members": [
+        {
+          "source": "Region_ID",
+          "target": "Region_ID"
+        }
+      ],
+      "comparedRows": 53,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 4,
+      "matchedKeys": 4
+    },
+    {
+      "source": "wh_xl_validated.Fact_Orders",
+      "target": "wh_xl_validated.Dim_Customers",
+      "members": [
+        {
+          "source": "Customer_ID",
+          "target": "Customer_ID"
+        }
+      ],
+      "comparedRows": 100,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 53,
+      "matchedKeys": 53
+    },
+    {
+      "source": "wh_xl_validated.Fact_Orders",
+      "target": "wh_xl_validated.Dim_Employees",
+      "members": [
+        {
+          "source": "Employee_ID",
+          "target": "Employee_ID"
+        }
+      ],
+      "comparedRows": 100,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 9,
+      "matchedKeys": 9
+    },
+    {
+      "source": "wh_xl_validated.Fact_Orders",
+      "target": "wh_xl_validated.Dim_Shippers",
+      "members": [
+        {
+          "source": "Shipper_ID",
+          "target": "Shipper_ID"
+        }
+      ],
+      "comparedRows": 100,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 3,
+      "matchedKeys": 3
+    },
+    {
+      "source": "wh_xl_validated.Bridge_EmployeeTerritoryAssignments",
+      "target": "wh_xl_validated.Dim_Employees",
+      "members": [
+        {
+          "source": "Employee_ID",
+          "target": "Employee_ID"
+        }
+      ],
+      "comparedRows": 49,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 9,
+      "matchedKeys": 9
+    },
+    {
+      "source": "wh_xl_validated.Bridge_EmployeeTerritoryAssignments",
+      "target": "wh_xl_validated.Dim_Territories",
+      "members": [
+        {
+          "source": "Territory_ID",
+          "target": "Territory_ID"
+        }
+      ],
+      "comparedRows": 49,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 49,
+      "matchedKeys": 49
+    },
+    {
+      "source": "wh_xl_validated.Fact_OrderLines",
+      "target": "wh_xl_validated.Fact_Orders",
+      "members": [
+        {
+          "source": "Order_ID",
+          "target": "Order_ID"
+        }
+      ],
+      "comparedRows": 269,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 100,
+      "matchedKeys": 100
+    },
+    {
+      "source": "wh_xl_validated.Fact_OrderLines",
+      "target": "wh_xl_validated.Dim_Products",
+      "members": [
+        {
+          "source": "Product_ID",
+          "target": "Product_ID"
+        }
+      ],
+      "comparedRows": 269,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 72,
+      "matchedKeys": 72
+    }
+  ]
+}

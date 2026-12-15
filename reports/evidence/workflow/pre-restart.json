@@ -1,0 +1,10 @@
+{
+  "observedAt": "2026-12-15T18:11:25.7774836+04:00",
+  "scenario": "aece9dc6-b2f3-4c72-a7ad-1a39bba34061",
+  "execution": "389e043f-4d5d-4d7c-a2c2-0959530d9fe0",
+  "step": 1,
+  "active": [
+    "c3ee932f-c572-1024-5bf7-6d5f3daac867"
+  ],
+  "status": "Running"
+}

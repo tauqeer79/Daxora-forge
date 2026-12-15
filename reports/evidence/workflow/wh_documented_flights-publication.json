@@ -1,0 +1,165 @@
+{
+  "contractVersion": 1,
+  "publicationId": "f6f385f6-0182-45a7-8be0-c5b8c8642d6e",
+  "modelId": "712b5d46-32dc-4ee0-b46e-a54395cdcd12",
+  "executionId": "f6f385f6-0182-45a7-8be0-c5b8c8642d6e",
+  "validatedAt": "2026-12-15T14:27:47.9765904+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "00a76b3c-a800-196b-fd03-3c6c1f3da99a",
+      "pipelineId": "7f630ca5-d004-4a29-be8d-5473b2e12d37",
+      "pipelineVersion": 1,
+      "packageSha256": "bccb92f2961cb949a3c06cb3340cf0790b84c22b747c9b7feb161e97ee44958c",
+      "completedAt": "2026-12-15T14:27:37.9685348+00:00",
+      "sourceObject": "public.flights",
+      "destinationSchema": "wh_documented_flights",
+      "destinationTable": "Fact_MonthlyInternationalAirlinePassengers",
+      "semantics": {
+        "modelId": "712b5d46-32dc-4ee0-b46e-a54395cdcd12",
+        "businessName": "Monthly International Airline Passengers",
+        "description": "Monthly number of international airline passengers in thousands, from 1949 to 1960.",
+        "role": "Fact",
+        "grain": "one row per year + month",
+        "sourceColumns": [
+          {
+            "sourceName": "year",
+            "businessName": "Year",
+            "description": "Year is a Int32 identifier from public.flights.year.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "month",
+            "businessName": "Month",
+            "description": "Month is a String(max) identifier from public.flights.month.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "passengers",
+            "businessName": "Passengers (thousands)",
+            "description": "Monthly number of international airline passengers in thousands.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "year",
+          "month"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Year",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.year"
+          ],
+          "operations": [
+            "rename year -> Year",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Month",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.month"
+          ],
+          "operations": [
+            "rename month -> Month",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Passengers_thousands",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.passengers"
+          ],
+          "operations": [
+            "rename passengers -> Passengers_thousands",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 144,
+      "rowsWritten": 144,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Year",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Month",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Passengers_thousands",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": []
+}

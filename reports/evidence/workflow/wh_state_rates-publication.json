@@ -1,0 +1,234 @@
+{
+  "contractVersion": 1,
+  "publicationId": "ce52296d-3cdd-4efd-98f3-9cc20f5bd574",
+  "modelId": "4b5ee3b7-40e1-42f3-b01d-d53d6e98e505",
+  "executionId": "ce52296d-3cdd-4efd-98f3-9cc20f5bd574",
+  "validatedAt": "2026-12-15T14:39:55.2260984+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "daaa790a-9a8c-0db7-b231-c78bf042cd50",
+      "pipelineId": "c96827c2-bef3-4625-8794-ffed5717d257",
+      "pipelineVersion": 1,
+      "packageSha256": "974abaa51f01c83114e436d45d2197b9af3cd99c7b4c5d45302d3eda3168c25b",
+      "completedAt": "2026-12-15T14:39:51.350232+00:00",
+      "sourceObject": "public.state_observations",
+      "destinationSchema": "wh_state_rates",
+      "destinationTable": "Fact_StateArrestStatistics1973",
+      "semantics": {
+        "modelId": "4b5ee3b7-40e1-42f3-b01d-d53d6e98e505",
+        "businessName": "State Arrest Statistics 1973",
+        "description": "1973 US state-level arrest statistics and urban population share.",
+        "role": "Fact",
+        "grain": "one row per area",
+        "sourceColumns": [
+          {
+            "sourceName": "area",
+            "businessName": "State",
+            "description": "US state name.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Catalog",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "offense_a",
+            "businessName": "Murder Arrests per 100k",
+            "description": "Murder arrests per 100,000 residents.",
+            "role": "Measure",
+            "aggregation": "Avg",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "offense_b",
+            "businessName": "Assault Arrests per 100k",
+            "description": "Assault arrests per 100,000 residents.",
+            "role": "Measure",
+            "aggregation": "Avg",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "urban_share",
+            "businessName": "Urban Population Share (%)",
+            "description": "Percentage of the population residing in urban areas.",
+            "role": "Measure",
+            "aggregation": "Avg",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          },
+          {
+            "sourceName": "offense_c",
+            "businessName": "Rape Arrests per 100k",
+            "description": "Rape arrests per 100,000 residents.",
+            "role": "Measure",
+            "aggregation": "Avg",
+            "descriptionSource": "Catalog",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null
+          }
+        ],
+        "descriptionSource": "Catalog",
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "area"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "State",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.area"
+          ],
+          "operations": [
+            "rename area -> State",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Murder_Arrests_per_100k",
+          "canonicalType": "Decimal(6,1)",
+          "nullable": true,
+          "sources": [
+            "source.offense_a"
+          ],
+          "operations": [
+            "rename offense_a -> Murder_Arrests_per_100k",
+            "convert numeric -> Decimal(6,1)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Assault_Arrests_per_100k",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.offense_b"
+          ],
+          "operations": [
+            "rename offense_b -> Assault_Arrests_per_100k",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Urban_Population_Share",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.urban_share"
+          ],
+          "operations": [
+            "rename urban_share -> Urban_Population_Share",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Rape_Arrests_per_100k",
+          "canonicalType": "Decimal(6,1)",
+          "nullable": true,
+          "sources": [
+            "source.offense_c"
+          ],
+          "operations": [
+            "rename offense_c -> Rape_Arrests_per_100k",
+            "convert numeric -> Decimal(6,1)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 50,
+      "rowsWritten": 50,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "State",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Murder_Arrests_per_100k",
+            "type": "numeric(6,1)",
+            "maxLength": -1,
+            "precision": 6,
+            "scale": 1,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Assault_Arrests_per_100k",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Urban_Population_Share",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Rape_Arrests_per_100k",
+            "type": "numeric(6,1)",
+            "maxLength": -1,
+            "precision": 6,
+            "scale": 1,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": []
+}

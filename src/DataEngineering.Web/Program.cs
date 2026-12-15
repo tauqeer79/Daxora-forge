@@ -84,6 +84,20 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.LoginPath = "/login";
         o.LogoutPath = "/auth/logout";
         o.AccessDeniedPath = "/access-denied";
+        var pageLogin = o.Events.OnRedirectToLogin;
+        var pageDenied = o.Events.OnRedirectToAccessDenied;
+        o.Events.OnRedirectToLogin = context =>
+        {
+            if (!context.Request.Path.StartsWithSegments("/api")) return pageLogin(context);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        o.Events.OnRedirectToAccessDenied = context =>
+        {
+            if (!context.Request.Path.StartsWithSegments("/api")) return pageDenied(context);
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
         o.Cookie.Name = "bi.de.auth";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Strict;

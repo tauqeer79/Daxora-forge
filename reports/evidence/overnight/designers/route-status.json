@@ -23,7 +23,8 @@
       "reports/evidence/overnight/designers/designer-diagnostics-browser.json",
       "reports/evidence/overnight/designers/pipeline-arabic-mobile.png",
       "reports/evidence/overnight/designers/pipeline-designer-theme.png",
-      "reports/evidence/overnight/designers/designer-runtime-browser.json"
+      "reports/evidence/overnight/designers/designer-runtime-browser.json",
+      "reports/evidence/overnight/designers/designer-quality-fields.json"
     ],
     "remaining": "Verified precision and scale, three PostgreSQL executions, watermark reset, schedule creation and compiler package hash. Backfill, plug-ins, scoring selectors, and exhaustive per-step parity still require action-level comparison."
   },
@@ -48,7 +49,8 @@
       "reports/evidence/overnight/designers/published-warehouse-reconciliation.json",
       "reports/evidence/overnight/designers/designer-configuration-browser.json",
       "reports/evidence/overnight/designers/designer-browser.json",
-      "reports/evidence/overnight/designers/designer-visual-comparison.json"
+      "reports/evidence/overnight/designers/designer-visual-comparison.json",
+      "reports/evidence/overnight/designers/designer-draft-generation.json"
     ],
     "remaining": "Approved multi-table publication, column names and metadata, refresh, relationship decisions, actual keys and generated schema verified. Draft-only generation, relationship deletion and full classic validation permutations remain."
   },

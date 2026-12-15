@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { t } from "../i18n";
+import { QualityFields } from "./QualityFields";
 import type { Design, Document } from "./pipelineGraph";
 type Props = {
   design: Design;
@@ -158,8 +159,40 @@ export function PipelinePolicies({ design, doc, editable, edit }: Props) {
                 <label>
                   {t("Rule type")}
                   <select
-                    value={rule.kind}
-                    onChange={(e) => setRule("kind", Number(e.target.value))}
+                    aria-label={t("Rule type")} value={rule.kind}
+                    onChange={(e) => {
+                      const kind = Number(e.target.value);
+                      const name = opts.qualityKind[kind];
+                      edit((d) => {
+                        const r = d.qualityRules![selected];
+                        r.kind = kind;
+                        if (
+                          [
+                            "RowCount",
+                            "Expression",
+                            "RowCountVariance",
+                            "SqlCheck",
+                          ].includes(name)
+                        )
+                          r.columns = [];
+                        if (
+                          [
+                            "RowCount",
+                            "Freshness",
+                            "RowCountVariance",
+                            "SqlCheck",
+                          ].includes(name) &&
+                          r.severity > 1
+                        )
+                          r.severity = 0;
+                        if (!["ReferenceExists", "SqlCheck"].includes(name))
+                          r.reference = null;
+                        if (name === "Freshness") r.maxAgeHours ??= 24;
+                        if (name === "RowCountVariance" && !r.tolerancePercent)
+                          r.tolerancePercent = 25;
+                        if (name === "RowCount") r.min ??= "1";
+                      });
+                    }}
                   >
                     {options(opts.qualityKind ?? [])}
                   </select>
@@ -167,12 +200,25 @@ export function PipelinePolicies({ design, doc, editable, edit }: Props) {
                 <label>
                   {t("Rule severity")}
                   <select
-                    value={rule.severity}
+                    aria-label={t("Rule severity")} value={rule.severity}
                     onChange={(e) =>
                       setRule("severity", Number(e.target.value))
                     }
                   >
-                    {options(opts.severity ?? [])}
+                    {(opts.severity ?? []).map(
+                      (name, i) =>
+                        (i < 2 ||
+                          ![
+                            "RowCount",
+                            "Freshness",
+                            "RowCountVariance",
+                            "SqlCheck",
+                          ].includes(opts.qualityKind[rule.kind])) && (
+                          <option key={name} value={i}>
+                            {t(name)}
+                          </option>
+                        ),
+                    )}
                   </select>
                 </label>
                 <label>
@@ -184,33 +230,14 @@ export function PipelinePolicies({ design, doc, editable, edit }: Props) {
                   {t("Enabled")}
                 </label>
               </div>
-              <label>
-                {t("Checked columns")}
-                <Lines
-                  label="Checked columns"
-                  value={rule.columns}
-                  onChange={(v) => setRule("columns", v)}
-                />
-              </label>
-              {(["min", "max", "pattern", "expression", "query"] as const).map(
-                (key) => (
-                  <label key={key}>
-                    {t(key)}
-                    <input
-                      value={String(rule[key] ?? "")}
-                      onChange={(e) => setRule(key, e.target.value || null)}
-                    />
-                  </label>
-                ),
-              )}
-              <label>
-                {t("Allowed values")}
-                <Lines
-                  label="Allowed values"
-                  value={Array.isArray(rule.values) ? rule.values : []}
-                  onChange={(v) => setRule("values", v)}
-                />
-              </label>
+              <QualityFields
+                key={rule.id}
+                rule={rule}
+                patch={(values) =>
+                  edit((d) => Object.assign(d.qualityRules![selected], values))
+                }
+                options={opts}
+              />
               <button
                 onClick={() => {
                   edit((d) => {

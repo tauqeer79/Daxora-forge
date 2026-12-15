@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "Load-level checks offer only warn and fail",
+    "Physical type and threshold preserved",
+    "Variance and allowed currency codes persisted",
+    "Authored SQL scalar check bound to intended connection",
+    "Worker executed the four rules and loaded four transactions",
+    "PostgreSQL independent destination count matches source"
+  ],
+  "run": "210611",
+  "status": "passed",
+  "pipeline": "876e007a-c602-44bb-a89a-bf4e9e5adc42",
+  "job": "9419740b-9564-47b3-a4f9-7832aaa6c768",
+  "schema": "designer_quality_210611"
+}

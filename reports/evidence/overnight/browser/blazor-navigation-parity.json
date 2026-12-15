@@ -1,0 +1,11 @@
+{
+  "outsideProject": [
+    "Home",
+    "Learning guide",
+    "Projects"
+  ],
+  "projectSpace": "Data & Sources",
+  "workspaceTabNavigated": "/quick-load",
+  "adminGroupMenu": true,
+  "blazorScripts": 0
+}

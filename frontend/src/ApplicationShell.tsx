@@ -1,3 +1,9 @@
+import {
+  WorkspaceNavigation,
+  WorkspaceTabs,
+  AdminNavigation,
+  type NavigationGroup,
+} from "./WorkspaceNavigation";
 import { CopilotControl } from "./CopilotControl";
 import { ToolbarSearch, ToolbarBadges } from "./Toolbar";
 import { useEffect, useState, type ReactNode } from "react";
@@ -14,7 +20,7 @@ type Context = {
   dashboardsOnly: boolean;
   focus: string | null;
   projects: { id: string; name: string }[];
-  navigation: { label: string; links: { label: string; href: string }[] }[];
+  navigation: NavigationGroup[];
 };
 declare global {
   interface Window {
@@ -110,37 +116,14 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
             </span>
           </a>
         </div>
-        <nav className="side-nav">
-          {!c?.dashboardsOnly && (
-            <a href="/workspace">
-              <Layers size={16} />
-              {t("Engineering workspace")}
-            </a>
-          )}
-          <a href="/projects">
-            <Folder size={16} />
-            {t("Projects")}
-          </a>
-          {c?.navigation.map((g) => (
-            <details
-              key={g.label}
-              open={g.links.some((l) => location.pathname === l.href)}
-            >
-              <summary>{g.label}</summary>
-              {g.links.map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  aria-current={
-                    location.pathname === l.href ? "page" : undefined
-                  }
-                >
-                  {l.label}
-                </a>
-              ))}
-            </details>
-          ))}
-        </nav>
+        {c && (
+          <WorkspaceNavigation
+            groups={c.navigation}
+            focus={c.focus}
+            name={c.projects.find((p) => p.id === c.focus)?.name}
+            dashboardsOnly={c.dashboardsOnly}
+          />
+        )}
       </aside>
       <section className="app-main">
         <header className="app-top">
@@ -166,6 +149,11 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
             {c?.language === "ar" ? "English" : "العربية"}
           </a>
           {c && <ToolbarSearch navigation={c.navigation} />}
+          {c && (
+            <AdminNavigation
+              group={c.navigation.find((g) => g.key === "admin")}
+            />
+          )}
           <ToolbarBadges />
           {c && !c.dashboardsOnly && <CopilotControl />}
           <button
@@ -206,6 +194,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
             {t("Sign out")}
           </button>
         </header>
+        {c && <WorkspaceTabs groups={c.navigation} />}
         <main id="main-content" className="app-content" tabIndex={-1}>
           {(context.error || focus.error || logout.error) && (
             <div role="alert" className="notice bad">

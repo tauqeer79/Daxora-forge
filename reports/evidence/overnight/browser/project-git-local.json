@@ -1,0 +1,9 @@
+{
+  "transport": "file",
+  "isolatedBareRepository": true,
+  "persistedConfiguration": true,
+  "branch": "main",
+  "folder": "designs",
+  "pullPreview": true,
+  "newBranch": "review-overnight"
+}

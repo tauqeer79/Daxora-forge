@@ -77,9 +77,9 @@ internal static class ReactApplication
                 projects = (await projects.VisibleAsync(ct)).Select(p => new { p.Id, p.Name }),
                 scope.Focus, dashboardsOnly,
                 navigation = workspaces.Select(w => new {
-                    label = UiText.Tr(w.Label),
+                    label = UiText.Tr(w.Label), w.Key, w.Home, blurb = UiText.Tr(w.Blurb), aliases = w.Aliases ?? [],
                     links = w.Items.Where(i => Workspaces.Visible(i, role) && (!dashboardsOnly || i.Href == "/dashboards"))
-                        .Select(i => new { label = UiText.Tr(i.Label), i.Href })
+                        .Select(i => new { label = UiText.Tr(i.Label), i.Href, i.Advanced, hint = UiText.Tr(i.Hint ?? ""), group = UiText.Tr(w.Groups.First(g => g.Items.Contains(i)).Label) })
                 }).Where(w => w.links.Any())
             });
         });

@@ -1,0 +1,258 @@
+[
+  {
+    "path": "/overview",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Good morning, Workflow",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/data-sources",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Data Sources",
+    "horizontalOverflow": [
+      "TABLE.data",
+      "THEAD.",
+      "TR.",
+      "TH."
+    ]
+  },
+  {
+    "path": "/projects",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Projects",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/notebooks",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Notebooks",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/knowledge",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Knowledge banks",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/prompts",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Prompt Studio",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/account",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Your account",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/quick-load",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Quick load",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/guide",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Learning guide",
+    "horizontalOverflow": [
+      "TR.",
+      "TD.",
+      "TR.",
+      "TD."
+    ]
+  },
+  {
+    "path": "/pricing",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Start now. Scale when you're ready.",
+    "horizontalOverflow": [
+      "TABLE.pr-table",
+      "THEAD.",
+      "TR.",
+      "TH."
+    ]
+  },
+  {
+    "path": "/admin/users",
+    "viewport": 390,
+    "width": 390,
+    "firstHeading": "Users",
+    "horizontalOverflow": [
+      "TABLE.data",
+      "THEAD.",
+      "TR.",
+      "TH."
+    ]
+  },
+  {
+    "path": "/overview",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Good morning, Workflow",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/data-sources",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Data Sources",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/projects",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Projects",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/notebooks",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Notebooks",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/knowledge",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Knowledge banks",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/prompts",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Prompt Studio",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/account",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Your account",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/quick-load",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Quick load",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/guide",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Learning guide",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/pricing",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Start now. Scale when you're ready.",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/admin/users",
+    "viewport": 768,
+    "width": 768,
+    "firstHeading": "Users",
+    "horizontalOverflow": [
+      "TABLE.data",
+      "THEAD.",
+      "TR.",
+      "TH."
+    ]
+  },
+  {
+    "path": "/overview",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Good morning, Workflow",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/data-sources",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Data Sources",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/projects",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Projects",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/notebooks",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Notebooks",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/knowledge",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Knowledge banks",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/prompts",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Prompt Studio",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/account",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Your account",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/quick-load",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Quick load",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/guide",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Learning guide",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/pricing",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Start now. Scale when you're ready.",
+    "horizontalOverflow": []
+  },
+  {
+    "path": "/admin/users",
+    "viewport": 1440,
+    "width": 1440,
+    "firstHeading": "Users",
+    "horizontalOverflow": []
+  }
+]

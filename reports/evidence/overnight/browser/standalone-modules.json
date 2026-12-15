@@ -1,0 +1,68 @@
+[
+  {
+    "route": "/",
+    "heading": "Turn raw data into\ntrusted warehouses\nlive daily totals\nML predictions\ngrounded answers",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/pricing",
+    "heading": "Start now. Scale when you're ready.",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/guide",
+    "heading": "Learning guide",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/admin/ai-usage",
+    "heading": "AI usage",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/admin/llm",
+    "heading": "LLM Settings",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/quick-load",
+    "heading": "Quick load",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/knowledge",
+    "heading": "Knowledge banks",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/prompts",
+    "heading": "Prompt Studio",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/notebooks",
+    "heading": "Notebooks",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/projects/new",
+    "heading": "New project",
+    "blazorScripts": 0,
+    "errors": []
+  },
+  {
+    "route": "/access-denied",
+    "heading": "Access denied",
+    "blazorScripts": 0,
+    "errors": []
+  }
+]

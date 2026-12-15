@@ -1,0 +1,41 @@
+[
+  {
+    "suite": "Initial combined regression",
+    "result": "230 passed, 3 failed, 85 skipped, 7 partial",
+    "failures": [
+      "FAIL  Arabic: every menu group and item has a translation; Arabic formats dates in the Gregorian calendar",
+      "FAIL  screens: the real web app starts, and every page renders for an administrator, in English and in Arabic",
+      "FAIL  run history at scale: filters and paging, the SQL the database runs, and no hot path loads every run"
+    ]
+  },
+  {
+    "suite": "Arabic labels",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "failures": []
+  },
+  {
+    "suite": "70 authenticated routes in English and Arabic",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "failures": []
+  },
+  {
+    "suite": "Indexed run history and paging",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "failures": []
+  },
+  {
+    "suite": "Notebook SQL and Python execution",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "failures": []
+  },
+  {
+    "suite": "Bilingual independent React host, including translated page title",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "failures": []
+  },
+  {
+    "suite": "SQL Server and PostgreSQL append, replace, recreate, upsert and history",
+    "result": "1 passed, 0 failed, 0 skipped, 0 partial",
+    "failures": []
+  }
+]

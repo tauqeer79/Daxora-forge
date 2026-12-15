@@ -1,3 +1,4 @@
+import { PipelineLoadPolicy } from "../modules/PipelineLoadPolicy";
 import { PipelineContractPanel } from "../modules/PipelineContractPanel";
 import { RuntimeOptions } from "./RuntimeOptions";
 import { MappingDetails } from "./MappingDetails";
@@ -883,6 +884,7 @@ export function Editor({
       {!creating && (
         <RuntimeOptions {...{ design, doc, edit, editable, path, dirty }} />
       )}
+      <PipelineLoadPolicy {...{ design, edit, editable }} />
       {!creating && <PipelineContractPanel pipelineId={design.id} design={design} />}
       <PipelinePolicies
         design={design}

@@ -256,8 +256,16 @@ export function FreshnessScreen() {
                                   "/pipelines/" + r.pipelineId + "#load-policy"
                                 }
                               >
-                                {t("Load policy")}
+                                {t(r.target ? "Change target" : "Set target")}
                               </a>
+                              {r.lastRunId && (
+                                <a
+                                  className="btn small ghost"
+                                  href={"/runs/" + r.lastRunId}
+                                >
+                                  {t("Last run")}
+                                </a>
+                              )}
                             </td>
                           </tr>
                         ))}

@@ -31,8 +31,8 @@
   },
   "/freshness": {
     "status": "User operations verified",
-    "evidence": "Filtered nine persisted freshness rows. governance-browser.json",
-    "remaining": "Changing thresholds and generating actual stale alerts need testing."
+    "evidence": "Used Set target to open the React designer on #load-policy, saved a two-hour target, selected reconciliation and report limits, ran from freshness, checked three rows reconciled and the board went Fresh. Received and opened the actual XLSX attachment with two permitted rows. freshness-load-policy.json",
+    "remaining": "A time-driven Stale to Fresh notification transition is still unverified."
   },
   "/notifications": {
     "status": "User operations verified",

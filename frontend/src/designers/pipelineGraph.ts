@@ -15,6 +15,9 @@ export type Target = {
   schema: string;
   table: string;
   writeMode: number;
+  reconcile?: boolean;
+  reconcileColumns?: string[];
+  reconcileFailOnMismatch?: boolean;
   [key: string]: unknown;
 };
 export type Lane = {
@@ -64,6 +67,11 @@ export type Design = {
   driftPolicy?: number;
   runInDatabase?: boolean;
   partitionColumn?: string | null;
+  freshnessHours?: number | null;
+  alertRecipients?: string;
+  batchSize?: number | null;
+  agentPool?: string;
+  report?: { enabled: boolean; recipients: string; title: string; format: number; maxRows: number };
   qualityRules?: QualityRule[];
 };
 export type QualityRule = {

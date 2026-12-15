@@ -17,6 +17,12 @@ internal static partial class OperationsScreenEndpoints
     internal sealed record DeployInput(int Version,string Note);
     private static void MapPipelineOperations(RouteGroupBuilder ops)
     {
+        ops.MapPost("/pipeline-policy/columns", async (PipelineDefinition design, AccessGuard guard, CancellationToken ct) =>
+        {
+            await guard.RequireAsync(Permission.ViewPipelines, ct);
+            var flow = DataEngineering.Compiler.PipelineCompiler.Flow(design, "source", item => item.ObjectPath);
+            return new { flow.Errors, Columns = flow.Final.Where(c => c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double).Select(c => c.Name) };
+        });
         ops.MapGet("/quality",async(QualityAppService service,DisplayClock clock,CancellationToken ct)=>
         {
             await clock.InitAsync();

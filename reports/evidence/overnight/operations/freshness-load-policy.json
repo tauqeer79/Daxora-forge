@@ -1,0 +1,16 @@
+{
+  "backendSaveVerified": true,
+  "freshnessHours": 2,
+  "batchRows": 100,
+  "invalidBatch31PreviouslyRefusedHttpStatus": 400,
+  "reconciledColumn": "event_id",
+  "rollbackOnMismatch": true,
+  "sourceRows": 3,
+  "destinationRows": 3,
+  "reconciliationPassed": true,
+  "freshnessAfterManualRun": "Fresh",
+  "reportFormat": "XLSX",
+  "reportRowLimit": 2,
+  "actualReportRows": 2,
+  "sink": "isolated loopback SMTP"
+}

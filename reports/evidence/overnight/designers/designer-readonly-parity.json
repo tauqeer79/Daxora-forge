@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "Python module is persisted with exact executable body",
+    "Classic library exposes exact Python code read-only and hides mutations",
+    "Classic run form shows numeric default and denies execution for viewer",
+    "Classic searchable group exposes description, step name, version and author",
+    "Classic group detail hides edit, delete and downstream updates",
+    "React library exposes exact Python code read-only and hides mutations",
+    "React run form shows numeric default and denies execution for viewer",
+    "React searchable group exposes description, step name, version and author",
+    "React group detail hides edit, delete and downstream updates"
+  ],
+  "run": "212659",
+  "status": "passed",
+  "pipeline": "ce176821-9dfe-4524-b2c0-f252c7f94b66",
+  "group": "9982fac0-766f-4d6c-baef-1770fffc0040",
+  "snippet": "de4ee631-f789-4226-9c9f-b81c42d8e868"
+}

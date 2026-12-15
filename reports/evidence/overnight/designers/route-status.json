@@ -54,9 +54,10 @@
       "reports/evidence/overnight/designers/designer-configuration-browser.json",
       "reports/evidence/overnight/designers/designer-browser.json",
       "reports/evidence/overnight/designers/designer-visual-comparison.json",
-      "reports/evidence/overnight/designers/designer-draft-generation.json"
+      "reports/evidence/overnight/designers/designer-draft-generation.json",
+      "reports/evidence/overnight/designers/designer-manual-relation.json"
     ],
-    "remaining": "Atomic publication, column semantics, refresh policy, relationship acceptance and rejection, and draft-only generation verified. Manual relationship deletion and further classic editor permutations remain."
+    "remaining": "Manual and measured relationship decisions, review evidence, stale deletes and draft-only generation verified. Full classic editor permutations and tuning of the complete graph experience remain."
   },
   "/profiling": {
     "status": "User operations verified",
@@ -136,28 +137,31 @@
     "remaining": "Real project graph, details, collapse persistence, presentation and search verified. Keyboard navigation, polling, selected-node Copilot and upstream rebuild operations require direct comparison."
   },
   "/step-groups": {
-    "status": "API integration implemented",
+    "status": "User operations verified",
     "evidence": [
       "reports/evidence/overnight/designers/engineering-screen-browser.json",
       "reports/evidence/overnight/designers/pipeline-version-browser.json",
-      "reports/evidence/overnight/designers/designer-profile-forms-groups.json"
+      "reports/evidence/overnight/designers/designer-profile-forms-groups.json",
+      "reports/evidence/overnight/designers/designer-readonly-parity.json"
     ],
-    "remaining": "Group edits, shared versions, downstream update, deletion, and preservation of consumer versions verified. New search, paginator and per-role denials remain to compare across roles."
+    "remaining": "Verified usage, downstream updates, versioned copies, deletion, search, original descriptions and version rendering, and read-only viewers. Numbered pagination awaits boundary coverage."
   },
   "/run-forms": {
     "status": "User operations verified",
     "evidence": [
       "reports/evidence/overnight/designers/engineering-screen-browser.json",
-      "reports/evidence/overnight/designers/designer-profile-forms-groups.json"
+      "reports/evidence/overnight/designers/designer-profile-forms-groups.json",
+      "reports/evidence/overnight/designers/designer-readonly-parity.json"
     ],
-    "remaining": "Text, number, date, choice and required-field validation all verified through a real two-row PostgreSQL load. Search and pager added. Read-only role and unavailable-agent behavior remain to compare."
+    "remaining": "Real parameterized execution, default values, required fields and read-only role behavior verified. Numbered pagination and missing-agent notification remain."
   },
   "/library": {
-    "status": "User operations verified",
+    "status": "Full functional parity verified",
     "evidence": [
       "reports/evidence/overnight/designers/engineering-screen-browser.json",
-      "reports/evidence/overnight/designers/designer-library-templates.json"
+      "reports/evidence/overnight/designers/designer-library-templates.json",
+      "reports/evidence/overnight/designers/designer-readonly-parity.json"
     ],
-    "remaining": "All eight native SQL and Python templates and SQL notebook handoff match the original. Cross-role editing and Python-module persistence require final browser verification."
+    "remaining": "Verified all eight classic SQL/Python templates, SQL snippet CRUD, Python persistence, notebook creation with saved SQL and data source, and corresponding viewer read-only behavior on both original and React pages."
   }
 }

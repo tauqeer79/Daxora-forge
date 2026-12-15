@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "Manual join persists with evidence and requires review",
+    "Cancelling deletion preserves the measured manual join",
+    "Stale delete returns 409 and preserves the manual join",
+    "Confirmed deletion removes only the reviewed manual join",
+    "Measured source relationship remains protected"
+  ],
+  "run": "212956",
+  "status": "passed",
+  "model": "0a5ce7d1-e058-47cd-af2e-88f37bba81b9",
+  "baseline_relationships": 1,
+  "manual_relationship": "38ab67ff-b728-47f7-8fa0-e1950041132f",
+  "evidence": "0.0% of 4 distinct values found (4 orphans); target unique; OneToOne; nulls 0.0%; types compatible"
+}

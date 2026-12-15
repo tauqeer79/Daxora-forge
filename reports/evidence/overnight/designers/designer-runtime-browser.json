@@ -1,0 +1,28 @@
+{
+  "checks": [
+    "Precision and scale persist in compiled mapping",
+    "Initial incremental publication writes all four transactions",
+    "Physical destination preserves independently labelled currency totals",
+    "Actual PostgreSQL decimal type matches compiled design",
+    "Checkpoint matches greatest independent source key",
+    "Repeated incremental execution writes zero additional rows",
+    "Confirmed reset clears the published checkpoint",
+    "Replaying after reset upserts the same four business keys",
+    "Downloaded compiled ZIP matches saved version SHA-256",
+    "Created schedule explicitly disabled on disposable pipeline"
+  ],
+  "run": "205456",
+  "pipeline": "d83b4807-08db-468b-87e3-3910b2a86a56",
+  "destination": "designer_currency_205456.admissions",
+  "physical_type": "NUMERIC(22,4)",
+  "totals": {
+    "USD": "40.0000",
+    "EUR": "30.0000"
+  },
+  "checkpoint": "104",
+  "first_run": "a5fce839-fb70-4f8e-9aa8-e652fb179d98",
+  "second_run": "09602c8d-23f6-46a7-ae10-9185b59d640e",
+  "replay_run": "abbc7e2f-596e-4f24-9046-341b3a990123",
+  "checksum": "8812be8a103c3bb500ba222766f17a841397e7f446a35d7b71d4da8e4c6c1033",
+  "status": "passed"
+}

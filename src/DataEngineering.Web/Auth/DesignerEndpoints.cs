@@ -23,8 +23,8 @@ public static class DesignerEndpoints
     public sealed record JoinEdit(DateTimeOffset Revision, Guid Source, string SourceColumn, Guid Target, string TargetColumn);
     public sealed record Decision(DateTimeOffset Revision, bool Accept, string? Reason);
 
-    internal static object Document(PipelineDefinition design, bool canEdit, bool canRun = false, bool canDeploy = false) => new {
-        design, canEdit, canRun, canDeploy, defaults = new StepDefinition(), loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
+    internal static object Document(PipelineDefinition design, bool canEdit, bool canRun = false, bool canDeploy = false, bool canSchedule = false, bool canReset = false) => new {
+        design, canEdit, canRun, canDeploy, canSchedule, canReset, defaults = new StepDefinition(), loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
         options = new Dictionary<string,string[]> {
             ["canonical"]=Enum.GetNames<CanonicalType>(), ["aggregate"]=Enum.GetNames<AggregateFunction>(),
             ["window"]=Enum.GetNames<WindowFunction>(), ["textCase"]=Enum.GetNames<TextCase>(),
@@ -47,7 +47,7 @@ public static class DesignerEndpoints
             var project = await projects.ScopeAsync(ct);
             var environment = (await settings.GetAsync(ct)).Application.EnvironmentName;
             var deployPermission = string.Equals(environment,"Development",StringComparison.OrdinalIgnoreCase)?Permission.ManagePipelines:Permission.DeployPipelines;
-            return Results.Ok(Document(design, await pipelines.CanEditAsync(id, ct), http.User.Can(Permission.RunPipelines) && project.CanRun(design.ProjectId), http.User.Can(deployPermission) && project.CanEdit(design.ProjectId)));
+            return Results.Ok(Document(design, await pipelines.CanEditAsync(id, ct), http.User.Can(Permission.RunPipelines) && project.CanRun(design.ProjectId), http.User.Can(deployPermission) && project.CanEdit(design.ProjectId), http.User.Can(Permission.ManageSchedules) && project.CanEdit(design.ProjectId), http.User.Can(Permission.ManagePipelines) && (http.User.UserId()==design.OwnerId || http.User.Can(Permission.ManageAllConnections))));
         });
         api.MapPost("/designer/pipelines/{id:guid}/validate", async (Guid id, PipelineDefinition draft, PipelineAppService pipelines, CancellationToken ct) =>
         {
@@ -77,6 +77,33 @@ public static class DesignerEndpoints
             var (result, masked) = await sensitive.ApplyAsync(design, preview, ct);
             return Results.Ok(new { columns = result.Columns.Select(c => c.Name), result.Rows, result.SourceRowsRead,
                 rejected = result.Rejections.Count, masked });
+        });
+        api.MapGet("/designer/pipelines/{id:guid}/versions/{version:int}/package", async (Guid id,int version,PipelineAppService pipelines,CancellationToken ct) =>
+        {
+            var design=await pipelines.GetAsync(id,ct);
+            var bytes=await pipelines.DownloadPackageAsync(id,version,ct);
+            var name=string.Concat(design.Name.Select(ch=>char.IsLetterOrDigit(ch)?ch:'_'));
+            return Results.File(bytes,"application/zip",$"{name}.v{version}.pipeline");
+        });
+        api.MapGet("/designer/pipelines/{id:guid}/watermark",async(Guid id,PipelineAppService pipelines,CancellationToken ct)=>
+        {
+            await pipelines.GetAsync(id,ct);
+            return Results.Ok(new {watermark=await pipelines.GetWatermarkAsync(id,ct)});
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/reset-watermark",async(Guid id,PipelineAppService pipelines,CancellationToken ct)=>
+        {
+            await pipelines.GetAsync(id,ct);
+            await pipelines.ResetWatermarkAsync(id,ct);
+            return Results.NoContent();
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/pushdown",async(Guid id,PipelineDefinition draft,PipelineAppService pipelines,CancellationToken ct)=>
+        {
+            var saved=await pipelines.GetAsync(id,ct);
+            if(draft.Id!=id || draft.Source.ConnectionId!=saved.Source.ConnectionId || draft.Target.ConnectionId!=saved.Target.ConnectionId)
+                return Results.BadRequest("Save the current connections before checking database execution.");
+            if(!await pipelines.CanEditAsync(id,ct))return Results.Forbid();
+            var answer=await pipelines.InDatabaseAsync(draft,ct);
+            return Results.Ok(new {supported=answer.Plan is not null,answer.Reasons});
         });
         api.MapGet("/designer/pipelines/{id:guid}/plan", async (Guid id, PipelineAppService pipelines, ExecutionPlanner planner, CancellationToken ct) =>
             Results.Ok(await planner.PlanAsync(await pipelines.GetAsync(id,ct),ct)));
@@ -247,6 +274,19 @@ public static class DesignerEndpoints
             column.Aggregation = input.Aggregation;
             column.Include = input.Include;
             await models.SaveDesignAsync(model, ct, input.Revision);
+            return Results.NoContent();
+        });
+        api.MapPost("/designer/models/{id:guid}/drafts", async(Guid id, WarehouseWorkflowEndpoints.Approval input, ProfileJobs jobs,CancellationToken ct) =>
+        {
+            var job=await jobs.SubmitGenerationAsync(id,input.Target,input.Schema,input.Aggregates,ct,reviewedRevision:input.Revision);
+            return Results.Accepted(value:new {job.Id});
+        });
+        api.MapPost("/designer/models/{id:guid}/joins/{edge:guid}/delete",async(Guid id,Guid edge,Revision revision,ModelAppService models,CancellationToken ct)=>
+        {
+            var model=await models.GetAsync(id,ct);
+            if(model.UpdatedAt!=revision.Expected)return Results.Conflict("Reload current relationship evidence.");
+            if(!model.Relationships.Any(r=>r.Id==edge&&r.Origin==RelationshipOrigin.Manual))return Results.BadRequest("Only manually added relationships can be deleted.");
+            await models.DeleteRelationshipAsync(id,edge,ct,revision.Expected);
             return Results.NoContent();
         });
         api.MapPost("/designer/models/{id:guid}/joins", async (Guid id, JoinEdit input, ModelAppService models, CancellationToken ct) =>

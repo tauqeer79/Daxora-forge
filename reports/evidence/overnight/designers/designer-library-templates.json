@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "Four SQL and four Python native library templates available",
+    "Original and React offer the same named templates",
+    "Exact original code and language for UAE mobile numbers",
+    "Exact original code and language for Emirates ID check",
+    "Exact original code and language for Name normalising (Arabic and English)",
+    "Exact original code and language for Price bands",
+    "Exact original code and language for Valid rows filter",
+    "Exact original code and language for Monthly totals",
+    "Exact original code and language for Find duplicates",
+    "Exact original code and language for Top 10 by value",
+    "Notebook retains chosen source, code and declared sample size"
+  ],
+  "run": "205305",
+  "notebook": "95b32ce6-8f35-4c42-8370-986a4a3ce0dc",
+  "status": "passed"
+}

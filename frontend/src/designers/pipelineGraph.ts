@@ -1,3 +1,4 @@
+import type { PhysicalType } from "./ColumnTypeEditor";
 import type { Card, Link } from "./Canvas";
 export type Step = {
   id: string;
@@ -28,6 +29,10 @@ export type Lane = {
 export type Mapping = {
   sourceName: string;
   targetName: string;
+  targetType: PhysicalType;
+  trim: boolean;
+  format?: string | null;
+  onError: number;
   sourceType: string;
   include: boolean;
   isKey: boolean;
@@ -57,6 +62,8 @@ export type Design = {
     help?: string | null;
   }[];
   driftPolicy?: number;
+  runInDatabase?: boolean;
+  partitionColumn?: string | null;
   qualityRules?: QualityRule[];
 };
 export type QualityRule = {
@@ -74,6 +81,8 @@ export type Document = {
   defaults?: Step;
   canRun?: boolean;
   canDeploy?: boolean;
+  canSchedule?: boolean;
+  canReset?: boolean;
   kinds: { value: number; name: string }[];
   options?: Record<string, string[]>;
   loadModes: string[];

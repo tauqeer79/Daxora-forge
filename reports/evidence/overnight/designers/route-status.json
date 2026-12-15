@@ -22,9 +22,10 @@
       "reports/evidence/overnight/designers/designer-visual-comparison.json",
       "reports/evidence/overnight/designers/designer-diagnostics-browser.json",
       "reports/evidence/overnight/designers/pipeline-arabic-mobile.png",
-      "reports/evidence/overnight/designers/pipeline-designer-theme.png"
+      "reports/evidence/overnight/designers/pipeline-designer-theme.png",
+      "reports/evidence/overnight/designers/designer-runtime-browser.json"
     ],
-    "remaining": "Branch editing, persisted step controls, project-scoped previews, mapping, compiler, version restoration, stage-level native rows and explicit GovAI drafting verified. Legacy backfill, watermark reset, direct SQL verification, plug-ins, scoring selectors, quick scheduling and package download need action-level comparison."
+    "remaining": "Verified precision and scale, three PostgreSQL executions, watermark reset, schedule creation and compiler package hash. Backfill, plug-ins, scoring selectors, and exhaustive per-step parity still require action-level comparison."
   },
   "/models": {
     "status": "API integration implemented",
@@ -146,7 +147,8 @@
   "/library": {
     "status": "User operations verified",
     "evidence": [
-      "reports/evidence/overnight/designers/engineering-screen-browser.json"
+      "reports/evidence/overnight/designers/engineering-screen-browser.json",
+      "reports/evidence/overnight/designers/designer-library-templates.json"
     ],
     "remaining": "SQL create/update/delete verified. Python snippet templates and notebook creation need browser verification."
   }

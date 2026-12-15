@@ -455,6 +455,7 @@ public sealed class ModelAppService(
             def.WarehouseSemantics = new(model.Id, e.FriendlyName, e.Description, e.Role.ToString(), e.Grain,
                 e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
                     c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext, DescriptionSource=c.DescriptionSource,
+                    CurrencyCodeHint = ModelAdvisor.CurrencyCodeHint(profile?.Columns.FirstOrDefault(p => p.Name == c.SourceName), c.Semantic),
                     AggregationContextSources = c.Semantic == ColumnSemantic.Measure ? aggregationContexts : [],
                     DateRole = c.Semantic != ColumnSemantic.Date ? null : snapshotDates.Contains(c.SourceName) ? "SnapshotDate"
                         : e.WatermarkSource == c.SourceName ? "ChangeMarker" : "CalendarDate",
@@ -763,7 +764,9 @@ public sealed class ModelAppService(
                 .SelectMany(r => r.JoinColumns.Count > 0 ? r.JoinColumns.Select(k=>k.Source) : [r.FromColumn]).ToHashSet();
             foreach (var c in p.Columns)
             {
-                var sem = fks.Contains(c.Name) ? ColumnSemantic.ForeignKey
+                var declaredIdentity = p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true &&
+                    !p.DeclaredSchema.ForeignKeys.Any(k => !k.Disabled && !k.Untrusted && k.Columns.Any(m => m.Source == c.Name));
+                var sem = declaredIdentity ? ColumnSemantic.Identifier : fks.Contains(c.Name) ? ColumnSemantic.ForeignKey
                     : c.Is(ColumnFlags.Date) ? ColumnSemantic.Date
                     : p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true ? ColumnSemantic.Identifier
                     : ModelAdvisor.HasDescriptiveTextEvidence(c,p.DeclaredSchema) ? ColumnSemantic.Text
@@ -991,13 +994,13 @@ public sealed class ModelAppService(
         await audit.WriteAsync(user.UserName, "model.relationship-edit", model.Name, $"{before} -> {Describe(model, r)}", ct: ct);
     }
 
-    public async Task DeleteRelationshipAsync(Guid modelId, Guid relationshipId, CancellationToken ct = default)
+    public async Task DeleteRelationshipAsync(Guid modelId, Guid relationshipId, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var r = model.Relationships.FirstOrDefault(x => x.Id == relationshipId) ?? throw new NotFoundException("The relationship no longer exists.");
         if (r.Origin != RelationshipOrigin.Manual) throw new ValidationException("Only manual relationships can be deleted; reject measured or AI ones instead so the decision is kept.");
         model.Relationships.Remove(r);
-        await models.SaveAsync(model, ct);
+        await SaveReviewedRevisionAsync(model, expectedRevision, ct);
         await audit.WriteAsync(user.UserName, "model.relationship-delete", model.Name, Describe(model, r), ct: ct);
     }
 
@@ -1125,26 +1128,47 @@ public sealed class ModelAppService(
         string approvedBy, CancellationToken ct)
     {
         var n = 0;
-        foreach (var e in model.Entities.Where(e => e.AiConfidence >= minConfidence))
+        foreach (var e in model.Entities)
         {
-            if (!e.RoleReviewed && e.AiRole is { } role && role != e.Role) { e.Role = role; e.RoleReason = $"AI ({e.AiConfidence:P0}): {e.AiReasoning}"; n++; }
-            if (!e.BusinessNameReviewed && e.AiName is { } nm && nm != e.FriendlyName) { e.FriendlyName = nm; n++; }
             var profile = await profiles.GetAsync(e.ProfileId, ct);
-            if (!e.GrainReviewed && e.AiGrain is { } g && g != e.Grain && profile?.DeclaredSchema?.PrimaryColumns().Count is not > 0)
-            { e.Grain = g; n++; }
-            if (e.AiDescription is { } description && description != e.Description &&
-                (e.DescriptionSource == "Profile" || e.Description.Length == 0))
-            { e.Description = description; e.DescriptionSource = "Approved AI suggestion"; n++; }
+            if (e.AiConfidence >= minConfidence)
+            {
+                if (!e.RoleReviewed && e.AiRole is { } role && role != e.Role) { e.Role = role; e.RoleReason = $"AI ({e.AiConfidence:P0}): {e.AiReasoning}"; n++; }
+                if (!e.BusinessNameReviewed && e.AiName is { } nm && nm != e.FriendlyName) { e.FriendlyName = nm; n++; }
+                if (!e.GrainReviewed && e.AiGrain is { } g && g != e.Grain && profile?.DeclaredSchema?.PrimaryColumns().Count is not > 0)
+                { e.Grain = g; n++; }
+                if (e.AiDescription is { } description && description != e.Description &&
+                    (e.DescriptionSource == "Profile" || e.Description.Length == 0))
+                { e.Description = description; e.DescriptionSource = "Approved AI suggestion"; n++; }
+            }
+
+            var primary = profile?.DeclaredSchema?.PrimaryColumns() ?? [];
+            var foreign = (profile?.DeclaredSchema?.ForeignKeys ?? []).Where(k => !k.Disabled && !k.Untrusted)
+                .SelectMany(k => k.Columns).Select(m => m.Source).ToHashSet(StringComparer.Ordinal);
+            var profileColumns = profile?.Columns.ToDictionary(c => c.Name, StringComparer.Ordinal);
+            foreach (var c in e.Columns)
+            {
+                var evidence = profileColumns?.GetValueOrDefault(c.SourceName);
+                var declaredIdentity = primary.Contains(c.SourceName) && !foreign.Contains(c.SourceName);
+                if (declaredIdentity && !c.SemanticReviewed && c.Semantic != ColumnSemantic.Identifier)
+                { c.Semantic = ColumnSemantic.Identifier; n++; }
+                if (declaredIdentity && !c.AggregationReviewed && c.Semantic == ColumnSemantic.Identifier && c.Aggregation != AggregationKind.CountDistinct)
+                { c.Aggregation = AggregationKind.CountDistinct; n++; }
+                var signedPosting = c.Semantic == ColumnSemantic.Measure && profile is not null && evidence is not null &&
+                    ModelAdvisor.HasSignedPostingEvidence(e, profile, evidence);
+                if (signedPosting && !c.AggregationReviewed && c.Aggregation != AggregationKind.Sum)
+                { c.Aggregation = AggregationKind.Sum; n++; }
+
+                if (c.AiConfidence is null || c.AiConfidence < minConfidence) continue;
+                if (!c.NameReviewed && c.AiFriendlyName is { } f && f != c.FriendlyName) { c.FriendlyName = f; n++; }
+                if (c.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Identifier || c.MeasurementContext is not null ||
+                    signedPosting || (c.Semantic == ColumnSemantic.Measure && c.Aggregation == AggregationKind.None)) continue;
+                if (!c.SemanticReviewed && c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
+                // Changing a non-additive measure to SUM requires an explicit grain and unit decision.
+                if (!c.AggregationReviewed && c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }
+            }
         }
-        foreach (var c in model.Entities.SelectMany(e => e.Columns).Where(c => c.AiConfidence >= minConfidence))
-        {
-            if (!c.NameReviewed && c.AiFriendlyName is { } f && f != c.FriendlyName) { c.FriendlyName = f; n++; }
-            if (c.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Identifier || c.MeasurementContext is not null ||
-                (c.Semantic == ColumnSemantic.Measure && c.Aggregation == AggregationKind.None)) continue;
-            if (!c.SemanticReviewed && c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
-            // Changing a non-additive measure to SUM requires an explicit grain and unit decision.
-            if (!c.AggregationReviewed && c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }
-        }
+
         if (approveDeclared)
         {
             foreach (var composite in model.CompositeCandidates.Where(c => c.Status == RelationshipStatus.Proposed &&

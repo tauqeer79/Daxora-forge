@@ -1,3 +1,4 @@
+import { ColumnTypeEditor, type PhysicalType } from "./ColumnTypeEditor";
 import { useId, useState, useEffect } from "react";
 import { t } from "../i18n";
 import type { Step } from "./pipelineGraph";
@@ -227,48 +228,16 @@ export function StepFields({
           set={set}
         />
       );
-    if (how === "type") {
-      const v = (value ?? {}) as Values;
+    if (how === "type")
       return (
-        <span className="designer-fields">
-          <select
-            aria-label={t(label)}
-            value={typeof v.type === "number" ? v.type : ""}
-            onChange={(e) =>
-              set(
-                e.target.value === ""
-                  ? null
-                  : { ...v, type: Number(e.target.value) },
-              )
-            }
-          >
-            <option value="">{t("Choose")}</option>
-            {options.canonical?.map((n, i) => (
-              <option key={n} value={i}>
-                {n}
-              </option>
-            ))}
-          </select>
-          {["length", "precision", "scale"].map((k) => (
-            <label key={k}>
-              {t(k)}
-              <input
-                type="number"
-                min={0}
-                disabled={v.type == null}
-                value={typeof v[k] === "number" ? Number(v[k]) : ""}
-                onChange={(e) =>
-                  set({
-                    ...v,
-                    [k]: e.target.value === "" ? null : e.target.valueAsNumber,
-                  })
-                }
-              />
-            </label>
-          ))}
-        </span>
+        <ColumnTypeEditor
+          label={label}
+          value={value as PhysicalType | null}
+          choices={options.canonical ?? []}
+          change={set}
+          optional
+        />
       );
-    }
     if (how === "rows") {
       const items: Values[] = Array.isArray(value) ? value : [];
       return (

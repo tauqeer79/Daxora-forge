@@ -6,6 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 import { api, useConnections, type Review } from "../api";
 import { Canvas, type Card, type Link } from "./Canvas";
 
+type WarehouseReview = Omit<Review, "loads"> & {
+  dependencies: string[];
+  qualityConcerns: string[];
+  loads: (Review["loads"][number] & { checks: string[]; transformations: string[] })[];
+};
+
 type Member = { source: string; target: string };
 export type Column = {
   aggregation: number;
@@ -39,6 +45,7 @@ export type Entity = {
   }[];
 };
 type Relation = {
+  origin: number;
   id: string;
   fromEntityId: string;
   toEntityId: string;
@@ -129,6 +136,7 @@ function Warehouse({
   reload: () => Promise<void>;
 }) {
   const [deleteConfirm, confirmDelete] = useState(false);
+  const [removeJoin, confirmRemoval] = useState("");
   const { model } = data;
   const [node, select] = useState(model.entities[0]?.id ?? ""),
     [edge, pick] = useState("");
@@ -144,7 +152,9 @@ function Warehouse({
       new URLSearchParams(location.search).get("schema") ?? "",
     ),
     [agg, aggregate] = useState(false),
-    [review, setReview] = useState<Review>();
+    [review, setReview] = useState<
+      WarehouseReview
+    >();
   const [view, switchView] = useState<"source" | "business" | "destination">(
     "business",
   );
@@ -564,6 +574,41 @@ function Warehouse({
               )}
             </>
           )}
+          {data.canEdit && relationship?.origin === 2 && (
+            <div className="toolbar">
+              <button
+                disabled={busy}
+                onClick={() => confirmRemoval(relationship.id)}
+              >
+                {t("Delete manual relationship")}
+              </button>
+              {removeJoin === relationship.id && (
+                <>
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      action(async () => {
+                        await api(
+                          path + "/joins/" + relationship.id + "/delete",
+                          "POST",
+                          { expected: model.updatedAt },
+                        );
+                        confirmRemoval("");
+                        pick("");
+                        await reloadDesign();
+                        notify(t("Manual relationship deleted."));
+                      })
+                    }
+                  >
+                    {t("Confirm relationship deletion")}
+                  </button>
+                  <button onClick={() => confirmRemoval("")}>
+                    {t("Cancel")}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           {newJoin && (
             <form
               onSubmit={(e) => {
@@ -790,7 +835,7 @@ function Warehouse({
             onClick={() =>
               action(async () => {
                 setReview(
-                  await api<Review>(
+                  await api<WarehouseReview>(
                     "/models/" +
                       model.id +
                       "/review?" +
@@ -807,6 +852,28 @@ function Warehouse({
           >
             {t("Generate design preview")}{" "}
           </button>
+          {review && data.canEdit && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                action(async () => {
+                  const job = await api<{ id: string }>(
+                    path + "/drafts",
+                    "POST",
+                    {
+                      revision: review.revision,
+                      target,
+                      schema,
+                      aggregates: agg,
+                    },
+                  );
+                  location.assign("/workspace#/job/" + job.id);
+                })
+              }
+            >
+              {t("Queue editable drafts")}
+            </button>
+          )}
           {review && data.canEdit && (
             <button
               disabled={busy}
@@ -856,6 +923,79 @@ function Warehouse({
                 </tbody>
               </table>
             </div>
+          )}
+          {review && (
+            <>
+              <h3>{t("Proposed warehouse loads")}</h3>
+              {review.loads.map((load) => (
+                <details key={load.schema + "." + load.table}>
+                  <summary>
+                    {load.schema}.{load.table} · {load.role} · {load.writeMode}
+                  </summary>
+                  <p>
+                    {load.source} · {load.grain} · {load.loadMode}
+                  </p>
+                  <div className="designer-table">
+                    <table className="data">
+                      <thead>
+                        <tr>
+                          {[
+                            "Source",
+                            "Destination",
+                            "Physical type",
+                            "Key",
+                            "Trim",
+                          ].map((k) => (
+                            <th key={k}>{t(k)}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {load.columns.map((c) => (
+                          <tr key={c.source + "." + c.target}>
+                            <td>{c.source}</td>
+                            <td>{c.target}</td>
+                            <td>{c.type}</td>
+                            <td>{c.key ? "✓" : ""}</td>
+                            <td>{c.trim ? "✓" : ""}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <ul>
+                    {load.transformations.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                  <ul>
+                    {load.checks.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                  <ul>
+                    {load.relationships.map((r, i) => (
+                      <li key={i}>
+                        {r.targetSource} · {r.cardinality} ·{" "}
+                        {r.members
+                          .map((c) => c.source + " → " + c.target)
+                          .join(", ")}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))}
+              {review.dependencies?.length ? (
+                <>
+                  <h3>{t("Load dependencies")}</h3>
+                  <ul>
+                    {review.dependencies.map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </>
           )}
         </section>
       )}

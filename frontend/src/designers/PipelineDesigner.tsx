@@ -1,3 +1,5 @@
+import { RuntimeOptions } from "./RuntimeOptions";
+import { MappingDetails } from "./MappingDetails";
 import { t } from "../i18n";
 import { Diagnostics } from "./Diagnostics";
 import { PipelinePolicies } from "./PipelinePolicies";
@@ -636,6 +638,12 @@ export function Editor({
                 />
               </label>
             </div>
+            <MappingDetails
+              design={design}
+              doc={doc}
+              edit={edit}
+              editable={editable}
+            />
             <div className="designer-table">
               <table className="data">
                 <thead>
@@ -871,6 +879,9 @@ export function Editor({
           </>
         )}
       </section>
+      {!creating && (
+        <RuntimeOptions {...{ design, doc, edit, editable, path, dirty }} />
+      )}
       <PipelinePolicies
         design={design}
         edit={edit}
@@ -949,6 +960,17 @@ export function Editor({
                   {v.version} · {v.createdBy} ·{" "}
                   {new Date(v.createdAt).toLocaleString()} · {v.sizeBytes}{" "}
                   {t("bytes")}{" "}
+                  <a
+                    href={
+                      "/api/warehouse/v1" +
+                      path +
+                      "/versions/" +
+                      v.version +
+                      "/package"
+                    }
+                  >
+                    {t("Download package")}
+                  </a>
                 </li>
               ))}
             </ul>

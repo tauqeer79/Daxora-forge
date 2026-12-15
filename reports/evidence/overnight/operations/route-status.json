@@ -51,13 +51,13 @@
   },
   "/admin/compliance": {
     "status": "User operations verified",
-    "evidence": "Performed an audited synthetic person search and cleared the input. governance-browser.json",
-    "remaining": "Populated inventory CSV and search across a classified source remain unverified."
+    "evidence": "Downloaded populated personal-data CSV with downstream mapping and used authenticated subject lookup. PostgreSQL independently confirmed two case-insensitive matches from three synthetic records. compliance-browser.json",
+    "remaining": "Large inventories, truncated searches, unreadable sources and non-email identifier kinds need more coverage."
   },
   "/admin/validation": {
     "status": "User operations verified",
-    "evidence": "Queried seven-day validation report; unauthenticated request denied. governance-browser.json",
-    "remaining": "All selectable reporting periods and displayed totals still need comparison with recorded history."
+    "evidence": "All 7, 30 and 90 day selections compared to independently read local run and pipeline metadata. 149 finished, 108 succeeded and 41 failed for this fixture. validation-periods.json",
+    "remaining": "Agent-loss evidence and timed-out jobs across mixed historical workloads remain unverified through this page."
   },
   "/monitor": {
     "status": "User operations verified",
@@ -126,8 +126,8 @@
   },
   "/data-products": {
     "status": "User operations verified",
-    "evidence": "Created an active eight-column pipeline contract, saved owner, consumers and freshness policy, published data product versions 1 and 2, reconciled the live read to four groups, five transactions and 56.45, then retired and deleted the product. product-contract-browser.json",
-    "remaining": "Cross-tenant viewing, very large product catalogs, and output-specific masking still need browser coverage."
+    "evidence": "Created an active eight-column pipeline contract, saved owner, consumers and freshness policy, published data product versions 1 and 2, reconciled the live read to four groups, five transactions and 56.45, then retired and deleted the product. product-contract-browser.json A published PostgreSQL pipeline verified Viewer masking of every synthetic email, preservation of all business keys and rejected governance changes. product-mask-browser.json",
+    "remaining": "Cross-tenant viewing and high product-catalog cardinality require separate testing."
   },
   "/admin/email": {
     "status": "User operations verified",

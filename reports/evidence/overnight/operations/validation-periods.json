@@ -1,0 +1,29 @@
+[
+  {
+    "days": 7,
+    "expectedFinished": 149,
+    "actualFinished": 149,
+    "succeeded": 108,
+    "failed": 41,
+    "cancelled": 0,
+    "displayedFinishedMatched": true
+  },
+  {
+    "days": 90,
+    "expectedFinished": 149,
+    "actualFinished": 149,
+    "succeeded": 108,
+    "failed": 41,
+    "cancelled": 0,
+    "displayedFinishedMatched": true
+  },
+  {
+    "days": 30,
+    "expectedFinished": 149,
+    "actualFinished": 149,
+    "succeeded": 108,
+    "failed": 41,
+    "cancelled": 0,
+    "displayedFinishedMatched": true
+  }
+]

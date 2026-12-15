@@ -1,0 +1,13 @@
+{
+  "rows": 3,
+  "actualPublishedRun": "Succeeded",
+  "viewerSensitiveValuesChanged": 3,
+  "viewerBusinessKeysPreserved": 3,
+  "maskedColumns": [
+    "contact_email"
+  ],
+  "adminMaskedColumns": [],
+  "viewerContractRetireHttpStatus": 302,
+  "viewerProductRetireHttpStatus": 302,
+  "contractStayedActive": true
+}

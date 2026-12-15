@@ -10,39 +10,7 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource
     // Executed only for full profiles of two selected objects with a declared, enabled and trusted constraint.
     public async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct)
     {
-        if (key.Disabled || key.Untrusted || key.Columns.Count < 2) return null;
-        static string Table(string path)
-        {
-            var (schema, name) = ConnectorExtensions.SplitObjectPath(path);
-            return SqlServerTypes.Quote(schema) + "." + SqlServerTypes.Quote(name);
-        }
-        var sourceColumns = key.Columns.Select(k => "s." + SqlServerTypes.Quote(k.Source)).ToArray();
-        var groups = string.Join(", ", sourceColumns);
-        var targetColumns = string.Join(", ", key.Columns.Select(k => "t." + SqlServerTypes.Quote(k.Target)));
-        var projections = string.Join(", ", sourceColumns.Select((k, i) => $"{k} AS k{i}"));
-        var nulls = string.Join(" OR ", key.Columns.Select((_, i) => $"g.k{i} IS NULL"));
-        var matches = string.Join(" AND ", key.Columns.Select((k, i) => $"t.{SqlServerTypes.Quote(k.Target)} = g.k{i}"));
-        await using var db = new SqlConnection(BuildConnectionString(context));
-        await db.OpenAsync(ct);
-        await using var cmd = db.CreateCommand();
-        cmd.CommandTimeout = (int)Math.Max(30, context.Timeout.TotalSeconds);
-        cmd.CommandText = $"""
-            WITH grouped AS (SELECT {projections}, COUNT_BIG(*) AS n FROM {Table(path)} AS s GROUP BY {groups}),
-            measured AS (SELECT g.n, CASE WHEN {nulls} THEN 0 ELSE 1 END AS usable,
-                CASE WHEN EXISTS (SELECT 1 FROM {Table(key.TargetPath)} AS t WHERE {matches}) THEN 1 ELSE 0 END AS matched
-                FROM grouped AS g)
-            SELECT COALESCE(SUM(CASE WHEN usable=1 THEN n ELSE 0 END),0),
-                   COALESCE(SUM(CASE WHEN usable=0 THEN n ELSE 0 END),0),
-                   COUNT_BIG(CASE WHEN usable=1 THEN 1 END), COUNT_BIG(CASE WHEN matched=1 THEN 1 END)
-            FROM measured
-            HAVING NOT EXISTS (SELECT 1 FROM {Table(key.TargetPath)} AS t GROUP BY {targetColumns} HAVING COUNT_BIG(*) > 1)
-            """;
-        await using var r = await cmd.ExecuteReaderAsync(ct);
-        if (!await r.ReadAsync(ct)) return null;
-        var rows = r.GetInt64(0);
-        var distinct = r.GetInt64(2);
-        return distinct == 0 ? null : new CompositeLink(path, key.TargetPath, key.Columns, rows, r.GetInt64(1), distinct,
-            r.GetInt64(3), rows == distinct) { DeclaredConstraint = key.Name };
+        return await DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context, path, key, () => new SqlConnection(BuildConnectionString(context)), SqlServerTypes.Quote, true, ct);
     }
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)

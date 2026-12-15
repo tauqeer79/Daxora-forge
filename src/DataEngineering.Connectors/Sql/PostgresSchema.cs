@@ -1,12 +1,14 @@
-
 using System.Text.Json;
 using DataEngineering.Connectors.Abstractions;
 using DataEngineering.Domain;
 
 namespace DataEngineering.Connectors.Sql;
 
-public sealed partial class PostgresConnector
+public sealed partial class PostgresConnector : ICompositeEvidenceSource
 {
+    public Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct) =>
+        CompositeCatalogEvidence.MeasureAsync(context, path, key, () => Open(context), Dialect.Quote, false, ct);
+
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
     {
         var (schema, name) = ConnectorExtensions.SplitObjectPath(objectPath);

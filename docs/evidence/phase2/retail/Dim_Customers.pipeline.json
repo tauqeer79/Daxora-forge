@@ -1,0 +1,139 @@
+{
+  "RunInDatabase": false,
+  "PartitionColumn": null,
+  "ProjectId": null,
+  "Id": "cd137fa8-6f0a-4942-9459-01d83488f9af",
+  "Name": "Shop: load Customers",
+  "Description": "Generated from model \u0027Shop\u0027 (Dimension, grain: one row per id).",
+  "Source": {
+    "ConnectionId": "13e28257-e8f0-42c1-8c3f-b820a607959f",
+    "ObjectPath": "customers.csv",
+    "Query": null,
+    "IsQuery": false
+  },
+  "Columns": [
+    {
+      "Include": true,
+      "SourceName": "id",
+      "SourceType": "text",
+      "TargetName": "Id",
+      "TargetType": {
+        "Type": 1,
+        "Length": null,
+        "Precision": null,
+        "Scale": null
+      },
+      "Nullable": false,
+      "Format": null,
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": true,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    },
+    {
+      "Include": true,
+      "SourceName": "name",
+      "SourceType": "text",
+      "TargetName": "Name",
+      "TargetType": {
+        "Type": 0,
+        "Length": 50,
+        "Precision": null,
+        "Scale": null
+      },
+      "Nullable": false,
+      "Format": null,
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": true,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    },
+    {
+      "Include": true,
+      "SourceName": "email",
+      "SourceType": "text",
+      "TargetName": "Email",
+      "TargetType": {
+        "Type": 0,
+        "Length": 50,
+        "Precision": null,
+        "Scale": null
+      },
+      "Nullable": true,
+      "Format": null,
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": false,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    },
+    {
+      "Include": true,
+      "SourceName": "emirate",
+      "SourceType": "text",
+      "TargetName": "Emirate",
+      "TargetType": {
+        "Type": 0,
+        "Length": 50,
+        "Precision": null,
+        "Scale": null
+      },
+      "Nullable": true,
+      "Format": null,
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": false,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    }
+  ],
+  "Steps": [],
+  "Branches": [],
+  "Report": {
+    "Enabled": false,
+    "Recipients": "",
+    "Title": "",
+    "Format": 0,
+    "MaxRows": 1000
+  },
+  "Inputs": [],
+  "Target": {
+    "ConnectionId": "f075ffc3-953f-4fd0-a95c-f372d05ee028",
+    "Schema": "dw",
+    "Table": "Dim_Customers",
+    "WriteMode": 3,
+    "CreateIfMissing": true,
+    "KeyColumns": [],
+    "Reconcile": true,
+    "ReconcileColumns": [],
+    "ReconcileFailOnMismatch": false
+  },
+  "BatchSize": null,
+  "LoadMode": 0,
+  "KeepChangeHistory": false,
+  "StreamSeconds": null,
+  "StreamPausedReason": "",
+  "WatermarkColumn": null,
+  "WatermarkResetEpoch": 0,
+  "IsDisabled": false,
+  "OwnerId": "f89c5ab5-0c11-4ffb-8463-81598db1e6ab",
+  "OwnerName": "as-dataengineer",
+  "CreatedAt": "2026-12-15T08:11:09.7637658+00:00",
+  "UpdatedAt": "2026-12-15T08:11:09.7641979+00:00",
+  "CurrentVersion": 1,
+  "DeployedVersion": null,
+  "AlertRecipients": "",
+  "Notifications": null,
+  "QualityRules": [],
+  "AgentPool": "",
+  "DriftPolicy": 0,
+  "FreshnessHours": null,
+  "StaleAlertedAt": null,
+  "PendingDeploy": null
+}

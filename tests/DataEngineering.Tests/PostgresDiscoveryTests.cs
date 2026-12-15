@@ -25,6 +25,8 @@ internal static class PostgresDiscoveryTests
             CREATE TABLE {schema}.account (region int, ledger int, code int, balance numeric(18,4), PRIMARY KEY (code,region,ledger));
             COMMENT ON COLUMN {schema}.account.balance IS 'Closing balance';
             CREATE TABLE {schema}.entry (r int,l int,c int, FOREIGN KEY (c,r,l) REFERENCES {schema}.account(code,region,ledger));
+            INSERT INTO {schema}.account VALUES (1,2,3,99.25);
+            INSERT INTO {schema}.entry VALUES (1,2,3),(1,2,3),(NULL,2,3);
             """;
         await cmd.ExecuteNonQueryAsync();
         try
@@ -39,6 +41,11 @@ internal static class PostgresDiscoveryTests
             var edge = child!.ForeignKeys.Single();
             Assert.Equal(schema+".account",edge.TargetPath);
             Assert.Equal("c/code,r/region,l/ledger",string.Join(",",edge.Columns.Select(c=>c.Source+"/"+c.Target)));
+            var evidence = await connector.MeasureAsync(context,schema+".entry",edge,default);
+            Assert.Equal(2L,evidence!.ComparedRows);
+            Assert.Equal(1L,evidence.NullRows);
+            Assert.Equal(1L,evidence.MatchedTuples);
+            Assert.False(evidence.SourceUnique,"repeated transactions");
             Assert.False(edge.Untrusted,"validated foreign key");
         }
         finally

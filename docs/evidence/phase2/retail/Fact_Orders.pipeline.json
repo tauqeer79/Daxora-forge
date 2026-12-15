@@ -1,0 +1,161 @@
+{
+  "RunInDatabase": false,
+  "PartitionColumn": null,
+  "ProjectId": null,
+  "Id": "2e7ea430-d3b3-4384-a651-673e8249f0f1",
+  "Name": "Shop: load Orders",
+  "Description": "Generated from model \u0027Shop\u0027 (Fact, grain: one row per order_id).",
+  "Source": {
+    "ConnectionId": "cdeab904-4366-41ce-ad2e-c6ed6c06a964",
+    "ObjectPath": "orders.csv",
+    "Query": null,
+    "IsQuery": false
+  },
+  "Columns": [
+    {
+      "Include": true,
+      "SourceName": "order_id",
+      "SourceType": "text",
+      "TargetName": "Order_Id",
+      "TargetType": {
+        "Type": 1,
+        "Length": null,
+        "Precision": null,
+        "Scale": null
+      },
+      "Nullable": true,
+      "Format": null,
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": false,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    },
+    {
+      "Include": true,
+      "SourceName": "customer_id",
+      "SourceType": "text",
+      "TargetName": "Customer_Id",
+      "TargetType": {
+        "Type": 1,
+        "Length": null,
+        "Precision": null,
+        "Scale": null
+      },
+      "Nullable": true,
+      "Format": null,
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": false,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    },
+    {
+      "Include": true,
+      "SourceName": "order_date",
+      "SourceType": "text",
+      "TargetName": "Order_Date",
+      "TargetType": {
+        "Type": 6,
+        "Length": null,
+        "Precision": null,
+        "Scale": null
+      },
+      "Nullable": true,
+      "Format": "yyyy-MM-dd",
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": false,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    },
+    {
+      "Include": true,
+      "SourceName": "amount",
+      "SourceType": "text",
+      "TargetName": "Amount",
+      "TargetType": {
+        "Type": 3,
+        "Length": null,
+        "Precision": 18,
+        "Scale": 2
+      },
+      "Nullable": true,
+      "Format": null,
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": false,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    },
+    {
+      "Include": true,
+      "SourceName": "status",
+      "SourceType": "text",
+      "TargetName": "Status",
+      "TargetType": {
+        "Type": 0,
+        "Length": 50,
+        "Precision": null,
+        "Scale": null
+      },
+      "Nullable": true,
+      "Format": null,
+      "Trim": true,
+      "OnError": 0,
+      "IsKey": false,
+      "SourceCanonical": null,
+      "SourceNullable": null,
+      "SourceLength": null
+    }
+  ],
+  "Steps": [],
+  "Branches": [],
+  "Report": {
+    "Enabled": false,
+    "Recipients": "",
+    "Title": "",
+    "Format": 0,
+    "MaxRows": 1000
+  },
+  "Inputs": [],
+  "Target": {
+    "ConnectionId": "f075ffc3-953f-4fd0-a95c-f372d05ee028",
+    "Schema": "dw",
+    "Table": "Fact_Orders",
+    "WriteMode": 1,
+    "CreateIfMissing": true,
+    "KeyColumns": [],
+    "Reconcile": true,
+    "ReconcileColumns": [
+      "Amount"
+    ],
+    "ReconcileFailOnMismatch": false
+  },
+  "BatchSize": null,
+  "LoadMode": 0,
+  "KeepChangeHistory": false,
+  "StreamSeconds": null,
+  "StreamPausedReason": "",
+  "WatermarkColumn": null,
+  "WatermarkResetEpoch": 0,
+  "IsDisabled": false,
+  "OwnerId": "f89c5ab5-0c11-4ffb-8463-81598db1e6ab",
+  "OwnerName": "as-dataengineer",
+  "CreatedAt": "2026-12-15T08:11:09.9341968+00:00",
+  "UpdatedAt": "2026-12-15T08:11:09.9342102+00:00",
+  "CurrentVersion": 1,
+  "DeployedVersion": null,
+  "AlertRecipients": "",
+  "Notifications": null,
+  "QualityRules": [],
+  "AgentPool": "",
+  "DriftPolicy": 0,
+  "FreshnessHours": null,
+  "StaleAlertedAt": null,
+  "PendingDeploy": null
+}

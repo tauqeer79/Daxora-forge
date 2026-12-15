@@ -9552,9 +9552,11 @@ Test("e2e workflow: REST API → incremental extraction → PostgreSQL (two runs
 
 Test("e2e workflow: multiple files → star schema → SQL Server warehouse (generated pipelines run; keys, orphans and totals checked)", async () =>
 {
-    if (SqlServerLive() is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    var local = Environment.GetEnvironmentVariable("DAXORA_PHASE2_LOCALDB") == "1";
+    string LocalConnection(string database) => new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource = @"(localdb)\DaxoraLibraryReview", InitialCatalog = database, IntegratedSecurity = true, TrustServerCertificate = true }.ConnectionString;
+    if ((local ? LocalConnection("master") : SqlServerLive()) is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
     var dbName = await NewSqlDb(master, "daxora_e6");
-    var cs = SqlServerLive(dbName)!;
+    var cs = local ? LocalConnection(dbName) : SqlServerLive(dbName)!;
     try
     {
         await SqlExec(cs, "CREATE SCHEMA dw");
@@ -9564,7 +9566,14 @@ Test("e2e workflow: multiple files → star schema → SQL Server warehouse (gen
         var models = h.Get<ModelAppService>();
         var model = await models.CreateAsync("Shop", "", [new(MultiFile.Map["customers.csv"], "c", "customers.csv"), new(MultiFile.Map["orders.csv"], "o", "orders.csv")], null, false);
         await models.DecideAsync(model.Id, model.Relationships.Single().Id, true, null);
-        var wh = await h.Connections.SaveAsync(SqlServerInput("Warehouse", dbName));
+        var destination = SqlServerInput("Warehouse", dbName);
+        if (local)
+        {
+            destination.Settings.Remove("port");
+            destination.Settings["host"] = @"(localdb)\DaxoraLibraryReview";
+            destination.Settings["auth"] = "Windows Integrated";
+        }
+        var wh = await h.Connections.SaveAsync(destination);
         var made = await models.GeneratePipelinesAsync(model.Id, wh.Id, "dw", true);
         var agent = await InProcessAgents.CreateAsync(h);
         var dim = made.Single(m => m.Pipeline.Target.Table.StartsWith("Dim_")).Pipeline;
@@ -9596,6 +9605,20 @@ Test("e2e workflow: multiple files → star schema → SQL Server warehouse (gen
         // One group checked value by value: a customer's month in the aggregate equals the same orders in the fact table.
         var g = orders.GroupBy(o => (o.Cust, o.Month)).OrderByDescending(x => x.Count()).First();
         Assert.Equal($"{g.Count()}|{D(g.Sum(o => o.Amount))}", (string)(await SqlScalar(cs, $"SELECT CONCAT(Row_Count, '|', FORMAT([{sumCol}], '0.00')) FROM {aggT} WHERE [{factKey}] = {g.Key.Cust} AND FORMAT(Month, 'yyyy-MM') = '{g.Key.Month}'"))!);
+        if (Environment.GetEnvironmentVariable("DAXORA_RETAIL_EVIDENCE") is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+            await File.WriteAllTextAsync(Path.Combine(directory, "customers.csv"), CustomersCsv());
+            await File.WriteAllTextAsync(Path.Combine(directory, "orders.csv"), OrdersCsv());
+            var options = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
+            foreach (var pipeline in new[] { dim, fact, agg })
+            {
+                var table = pipeline.Target.Table;
+                var rows = (string)(await SqlScalar(cs, $"SELECT (SELECT * FROM dw.[{table}] FOR JSON PATH, INCLUDE_NULL_VALUES)"))!;
+                await File.WriteAllTextAsync(Path.Combine(directory, table + ".rows.json"), rows);
+                await File.WriteAllTextAsync(Path.Combine(directory, table + ".pipeline.json"), System.Text.Json.JsonSerializer.Serialize(pipeline, options));
+            }
+        }
     }
     finally { await DropSqlDb(master, dbName); }
 });

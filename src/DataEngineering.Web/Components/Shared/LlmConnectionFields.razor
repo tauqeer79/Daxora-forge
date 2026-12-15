@@ -12,7 +12,11 @@
         })</small>
     </label>
     <label>Endpoint<input @bind="Value.Endpoint" placeholder="@(Value.Provider == LlmProviders.Anthropic ? "https://api.anthropic.com" : Value.Provider == LlmProviders.Azure ? "https://acme.openai.azure.com" : "https://llm.corp.local/v1")" /></label>
-    <label>Model@(Value.Provider == LlmProviders.Azure ? " (deployment)" : "")<input @bind="Value.Model" placeholder="qwen2.5-32b-instruct" /></label>
+    <label>Model@(Value.Provider == LlmProviders.Azure ? " (deployment)" : "")<input @bind="Value.Model" list="@(OpenRouter ? modelListId : null)" placeholder="qwen2.5-32b-instruct" /></label>
+    @if (OpenRouter)
+    {
+        <datalist id="@modelListId"><option value="anthropic/claude-sonnet-5.5">Warehouse semantics · evaluated on synthetic data</option></datalist>
+    }
     <label>Embedding model <small class="muted">(optional, for knowledge-bank search by meaning)</small>
         <input @bind="Value.EmbeddingModel" disabled="@(Value.Provider == LlmProviders.Anthropic)" placeholder="@(Value.Provider == LlmProviders.Anthropic ? "not available for Anthropic" : "e.g. text-embedding-3-small")" /></label>
     <label>API key
@@ -26,6 +30,10 @@
 </div>
 
 @code {
+    private readonly string modelListId = "warehouse-models-" + Guid.NewGuid().ToString("N");
+    private bool OpenRouter => Value.Provider == LlmProviders.OpenAi && Uri.TryCreate(Value.Endpoint, UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps && uri.Host == "openrouter.ai";
+
     [Parameter, EditorRequired] public LlmSettings Value { get; set; } = default!;
     [Parameter] public bool HasKey { get; set; }
     [Parameter] public string NewKey { get; set; } = "";

@@ -4,6 +4,7 @@ public sealed class PlatformSettings
 {
     public LlmSettings Llm { get; set; } = new();
     public List<LlmProfile> LlmProfiles { get; set; } = [];
+    public Guid? WarehouseProfileId { get; set; }
     public GenAiSettings GenAi { get; set; } = new();
     public SmtpSettings Smtp { get; set; } = new();
     public RuntimeSettings Runtime { get; set; } = new();

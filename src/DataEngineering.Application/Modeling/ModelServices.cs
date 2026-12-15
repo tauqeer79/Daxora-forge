@@ -552,7 +552,11 @@ public sealed class ModelAppService(
         return await models.GetAsync(id, ct) ?? throw new NotFoundException("The model no longer exists.");
     }
 
-    public async Task<bool> LlmConfiguredAsync(CancellationToken ct = default) => (await settings.GetAsync(ct)).Llm.IsConfigured;
+    public async Task<bool> LlmConfiguredAsync(CancellationToken ct = default)
+    {
+        var s = await settings.GetAsync(ct);
+        return s.WarehouseProfileId is { } id ? s.LlmProfiles.Any(p => p.Id == id && p.IsConfigured) : s.Llm.IsConfigured;
+    }
 
     /// <summary>Profiles the chosen objects (or reuses fresh profiles), finds relationships with evidence, and drafts roles and style.</summary>
     public Task<DataModel> CreateAsync(string name, string description, IReadOnlyList<ObjectRef> objects,
@@ -920,8 +924,7 @@ public sealed class ModelAppService(
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var s = await settings.GetAsync(ct);
-        if (!s.Llm.IsConfigured) throw new ValidationException("Configure the local LLM in Admin › LLM Settings first.");
-        var endpoint = new LlmEndpoint(s.Llm.Endpoint, s.Llm.Model, s.Llm.ProtectedApiKey is null ? null : secrets.Unprotect(s.Llm.ProtectedApiKey), TimeSpan.FromSeconds(s.Llm.TimeoutSeconds));
+        var endpoint = GenAi.LlmEndpoints.For(s, s.WarehouseProfileId, secrets);
 
         var objectProfiles = new Dictionary<Guid, ObjectProfile>();
         foreach (var e in model.Entities)
@@ -1018,7 +1021,8 @@ public sealed class ModelAppService(
         foreach (var c in model.Entities.SelectMany(e => e.Columns).Where(c => c.AiConfidence >= minConfidence))
         {
             if (c.AiFriendlyName is { } f && f != c.FriendlyName) { c.FriendlyName = f; n++; }
-            if (c.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Identifier || c.MeasurementContext is not null) continue;
+            if (c.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Identifier || c.MeasurementContext is not null ||
+                (c.Semantic == ColumnSemantic.Measure && c.Aggregation == AggregationKind.None)) continue;
             if (c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
             // Changing a non-additive measure to SUM requires an explicit grain and unit decision.
             if (c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }
@@ -1075,17 +1079,20 @@ public sealed class ModelAppService(
             {
                 var sensitive = c.Is(ColumnFlags.Sensitive);
                 return new DipColumn(c.Name, c.Type.ToString(), Math.Round(c.NullPct, 4), c.Distinct, c.Unique,
-                    sensitive ? null : c.Min, sensitive ? null : c.Max, c.Mean,
+                    sensitive ? null : c.Min, sensitive ? null : c.Max, sensitive ? null : c.Mean,
                     Enum.GetValues<ColumnFlags>().Where(f => f != ColumnFlags.None && c.Is(f)).Select(f => f.ToString()).ToList(),
                     includeSamples && !sensitive ? c.TopValues.Take(3).Select(v => Trunc(v.Value, 40)).ToList() : null);
             }).ToList();
-            return new DipObject(p.ObjectPath, p.RowsScanned, p.IsComplete, Math.Round(p.DuplicatePct, 4), cols);
+            return new DipObject(p.ObjectPath, p.RowsScanned, p.IsComplete, Math.Round(p.DuplicatePct, 4), cols) { DeclaredPrimaryKey = p.DeclaredSchema?.PrimaryColumns() ?? [] };
         }).ToList();
         var names = model.Entities.ToDictionary(e => e.Id, e => e.ObjectPath);
         var rels = model.Relationships.Where(r => r.Status != RelationshipStatus.Rejected && r.Evidence is not null)
             .Select(r => new DipRelationship($"{names[r.FromEntityId]}.{r.FromColumn}", $"{names[r.ToEntityId]}.{r.ToColumn}",
-                r.Evidence!.Coverage, r.Evidence.Cardinality.ToString(), r.Evidence.ToUnique)).ToList();
-        return new("Recommend an analytics model (facts, dimensions, keys, measures, friendly names) for these source objects.", objects, rels, includeSamples);
+                r.Evidence!.Coverage, r.Evidence.Cardinality.ToString(), r.Evidence.ToUnique) { Members = r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn,r.ToColumn)] }).ToList();
+        var purpose = string.IsNullOrWhiteSpace(model.Description)
+            ? "Recommend an analytics model (facts, dimensions, keys, measures, friendly names) for these source objects."
+            : Trunc(model.Description, 2000);
+        return new(purpose, objects, rels, includeSamples);
     }
 
     public static string Describe(DataModel m, ModelRelationship r)

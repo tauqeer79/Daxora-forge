@@ -121,11 +121,23 @@ public sealed class SettingsAppService(
         return target;
     }
 
+    public async Task SetWarehouseProfileAsync(Guid? id, CancellationToken ct = default)
+    {
+        var admin = await guard.RequireAsync(Permission.ManageSettings, ct);
+        var s = await store.GetAsync(ct);
+        if (id.HasValue && !s.LlmProfiles.Any(p => p.Id == id && p.IsConfigured))
+            throw new ValidationException("Select a configured model connection.");
+        s.WarehouseProfileId = id;
+        await store.SaveAsync(s, ct);
+        await audit.WriteAsync(admin.UserName, "settings.warehouse-model", id?.ToString() ?? "Default", "Warehouse recommendation connection selected.", ct: ct);
+    }
+
     public async Task DeleteLlmProfileAsync(Guid id, CancellationToken ct = default)
     {
         var admin = await guard.RequireAsync(Permission.ManageSettings, ct);
         var s = await store.GetAsync(ct);
         var p = s.LlmProfiles.FirstOrDefault(x => x.Id == id) ?? throw new NotFoundException("The model connection no longer exists.");
+        if (s.WarehouseProfileId == id) throw new ValidationException("Select another warehouse model connection before deleting this one.");
         s.LlmProfiles.Remove(p);
         await store.SaveAsync(s, ct);
         await audit.WriteAsync(admin.UserName, "settings.llm-profile-delete", p.Name, "prompts and knowledge banks that used it fall back to an error until another is chosen", ct: ct);

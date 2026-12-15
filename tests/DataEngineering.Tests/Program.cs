@@ -176,6 +176,7 @@ Test("composite grouping keys preserve tuple boundaries and distinguish null", (
 if (Environment.GetEnvironmentVariable("DAXORA_DEEP_DISCOVERY") == "1")
     Test("progressive discovery across 55 objects", WarehouseAcceptance.ProgressiveModel);
 Test("parallel PostgreSQL publication to a missing schema", MusicStoreAcceptance.ConcurrentFirstWrites);
+Test("live synthetic warehouse model comparison", LiveWarehouseModels.Compare);
 Test("external digital music store warehouse publication and replay", MusicStoreAcceptance.Publish);
 Test("inventory snapshot grain and factless inspections", WarehouseAcceptance.InventorySnapshots);
 Test("compensation constellation shares a dimension across independently grained facts", WarehouseAcceptance.ConformedDimension);
@@ -1096,6 +1097,9 @@ Test("AI output is validated: invented names and bad enums are dropped", async (
     Assert.Equal(1.0, a.Columns[0].Confidence);
     Assert.Equal(1, a.Relationships.Count);
     Assert.Equal("Star", a.ModelStyle);
+    var scoped = DataEngineering.AI.OpenAiCompatibleAnalyzer.Validate(json, catalog, "validator", 0, requireAggregationScope: true);
+    Assert.Equal("None", scoped.Columns.Single().Aggregation);
+    Assert.True(scoped.ValidationNotes.Any(note => note.Contains("unrestricted aggregation")), "Missing aggregation scope requires a business decision.");
     Assert.Equal(4, a.ValidationNotes.Count);
     await Task.CompletedTask;
 });
@@ -13459,7 +13463,8 @@ sealed class Harness : IDisposable
         services.AddSingleton<ILlmHealthCheck, FakeLlm>();
         services.AddSingleton<IEmailSender, FakeMail>();
         services.AddSingleton<IConnector, MemDbConnector>();
-        services.AddSingleton<ILlmAnalyzer, FakeAnalyzer>();
+        if (RealLlm) services.AddScoped<ILlmAnalyzer, DataEngineering.AI.OpenAiCompatibleAnalyzer>();
+        else services.AddSingleton<ILlmAnalyzer, FakeAnalyzer>();
         if (RealLlm) services.AddSingleton<ILlmClient, DataEngineering.AI.ProviderLlmClient>(); else services.AddSingleton<ILlmClient, FakeChat>();
         services.AddDataEngineeringIntelligence(root);
         var sp = services.BuildServiceProvider();

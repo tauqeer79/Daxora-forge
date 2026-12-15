@@ -16,9 +16,15 @@ public sealed record DipColumn(
     IReadOnlyList<string> Flags,
     IReadOnlyList<string>? SampleValues);
 
-public sealed record DipObject(string Name, long RowsProfiled, bool CompleteScan, double DuplicateRowPct, IReadOnlyList<DipColumn> Columns);
+public sealed record DipObject(string Name, long RowsProfiled, bool CompleteScan, double DuplicateRowPct, IReadOnlyList<DipColumn> Columns)
+{
+    public IReadOnlyList<string> DeclaredPrimaryKey { get; init; } = [];
+}
 
-public sealed record DipRelationship(string From, string To, double Coverage, string Cardinality, bool TargetUnique);
+public sealed record DipRelationship(string From, string To, double Coverage, string Cardinality, bool TargetUnique)
+{
+    public IReadOnlyList<ForeignKeyMember> Members { get; init; } = [];
+}
 
 public sealed record DataIntelligencePackage(
     string Purpose,

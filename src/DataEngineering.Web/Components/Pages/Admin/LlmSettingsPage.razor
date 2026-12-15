@@ -25,6 +25,10 @@
         <div class="panel-head"><h2>@UiText.Tr("More model connections")</h2>
             @if (editing is null) { <button class="btn small" @onclick="NewProfile">@UiText.Tr("+ Add connection")</button> }</div>
         <p class="small muted">@UiText.Tr("For example a small fast model for pipeline labelling and a larger one for knowledge-bank answers, or a second provider to compare in Prompt Studio.")</p>
+        <label>Warehouse recommendation connection
+            <select @bind="warehouseProfile"><option value="">Default</option>@foreach (var p in profiles) { <option value="@p.Id">@p.Name · @p.Model</option> }</select>
+        </label>
+        <button class="btn small" disabled="@Busy" @onclick="SaveWarehouseProfile">Save warehouse connection</button>
         @if (profiles.Count == 0 && editing is null) { <p class="muted">@UiText.Tr("None yet.")</p> }
         @if (profiles.Count > 0)
         {
@@ -81,10 +85,13 @@
 
     protected override async Task OnInitializedAsync() => await Load();
 
+    Guid? warehouseProfile;
+    async Task SaveWarehouseProfile() => await Run(() => Settings.SetWarehouseProfileAsync(warehouseProfile), "Warehouse connection saved.");
+
     async Task Load() => await Run(async () =>
     {
         var v = await Settings.GetAsync();
-        llm = v.Settings.Llm; hasKey = v.HasLlmApiKey; profiles = v.Settings.LlmProfiles.OrderBy(p => p.Name).ToList();
+        warehouseProfile = v.Settings.WarehouseProfileId; llm = v.Settings.Llm; hasKey = v.HasLlmApiKey; profiles = v.Settings.LlmProfiles.OrderBy(p => p.Name).ToList();
         withKey = (v.ProfilesWithKey ?? []).ToHashSet(); redact = v.Settings.GenAi.RedactPii;
     });
 

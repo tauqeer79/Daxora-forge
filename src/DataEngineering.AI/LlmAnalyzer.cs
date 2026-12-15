@@ -29,11 +29,13 @@ public sealed class OpenAiCompatibleAnalyzer(ILlmChat chat) : ILlmAnalyzer
         Rules:
         - Use object and column names EXACTLY as given. Never invent objects or columns.
         - Only propose relationships between columns that exist. Measured relationships are facts; you may confirm, explain or add to them.
+        - Preserve every member of physical compound keys. Keep financial headers and their detail at separate grains. For snapshot balances and unit rates use None when a single aggregation would be unsafe across dates or units.
+        - aggregationScope is AllRows only if the operation is valid across arbitrary dates, currencies and units at the table grain. Use Restricted for operations requiring a filter, date or grouping; Unknown when evidence is insufficient.
         - Give every recommendation a confidence from 0 to 1 and one or two sentences of reasoning based on the statistics.
         - Respond with ONE JSON object and nothing else, with this shape:
         {
           "tables": [{"object": "...", "businessName": "...", "role": one of {{string.Join("|", Roles)}}, "grain": "one row per ...", "description": "...", "confidence": 0.0, "reasoning": "..."}],
-          "columns": [{"object": "...", "column": "...", "friendlyName": "...", "semantic": one of {{string.Join("|", Semantics)}}, "aggregation": one of {{string.Join("|", Aggregations)}}, "confidence": 0.0, "reasoning": "..."}],
+          "columns": [{"object": "...", "column": "...", "friendlyName": "...", "semantic": one of {{string.Join("|", Semantics)}}, "aggregation": one of {{string.Join("|", Aggregations)}}, "aggregationScope": "AllRows|Restricted|Unknown", "confidence": 0.0, "reasoning": "..."}],
           "relationships": [{"fromObject": "...", "fromColumn": "...", "toObject": "...", "toColumn": "...", "confidence": 0.0, "reasoning": "..."}],
           "qualityConcerns": ["..."],
           "modelStyle": one of {{string.Join("|", Styles)}},
@@ -47,11 +49,11 @@ public sealed class OpenAiCompatibleAnalyzer(ILlmChat chat) : ILlmAnalyzer
         var user = "Data Intelligence Package:\n" + JsonSerializer.Serialize(package, Json);
         // Through the governed gateway (usage log, budget, personal-data redaction).
         var content = await chat.CompleteAsync(endpoint, SystemPrompt + "\nAnswer with the JSON object only.", user, ct);
-        return Validate(content, catalog, endpoint.Model, sw.Elapsed.TotalSeconds);
+        return Validate(content, catalog, endpoint.Model, sw.Elapsed.TotalSeconds, requireAggregationScope: true);
     }
 
     /// <summary>Parses the model's JSON and keeps only items that reference the catalog exactly and use known values.</summary>
-    public static AiAnalysis Validate(string content, IReadOnlyList<KnownObject> catalog, string model, double seconds)
+    public static AiAnalysis Validate(string content, IReadOnlyList<KnownObject> catalog, string model, double seconds, bool requireAggregationScope = false)
     {
         var notes = new List<string>();
         content = content.Trim();
@@ -87,6 +89,12 @@ public sealed class OpenAiCompatibleAnalyzer(ILlmChat chat) : ILlmAnalyzer
             var sem = Pick(S(c, "semantic"), Semantics, $"semantic for {o}.{col}");
             var agg = Pick(S(c, "aggregation") is { Length: > 0 } a ? a : "None", Aggregations, $"aggregation for {o}.{col}");
             if (sem is null || agg is null) continue;
+            if (requireAggregationScope && sem == "Measure" && agg != "None" &&
+                !string.Equals(S(c, "aggregationScope"), "AllRows", StringComparison.OrdinalIgnoreCase))
+            {
+                notes.Add($"Withheld {agg} as a default for {o}.{col}: the model did not establish an unrestricted aggregation.");
+                agg = "None";
+            }
             columns.Add(new(o, col, Trunc(S(c, "friendlyName"), 100), sem, agg, Conf(c), Trunc(S(c, "reasoning"), 400)));
         }
         var rels = new List<AiRelationship>();

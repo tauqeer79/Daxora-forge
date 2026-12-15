@@ -19,7 +19,7 @@ internal static class EngineeringScreenEndpoints
     internal sealed record Question(string Text, string? Selected);
     internal sealed record PrepareRequest(DateTimeOffset Revision, List<StepDefinition> Steps, int? Column, int? Row);
     internal sealed record PreparationAction(string Kind, string Column, string? Value, string? Replacement);
-    internal sealed record GroupSource(Guid PipelineId,Guid? BranchId,DateTimeOffset Revision,Guid[] Steps,string Name,string Description);
+    internal sealed record GroupSource(Guid PipelineId,Guid? BranchId,DateTimeOffset Revision,Guid[] Steps,string Name,string Description, Guid? GroupId = null, DateTimeOffset? GroupRevision = null);
     internal sealed record GroupEdit(string Name, string Description);
     internal sealed record NotebookInput(Guid ConnectionId, string ObjectPath);
     internal static void MapEngineeringScreens(this RouteGroupBuilder api)
@@ -67,7 +67,7 @@ internal static class EngineeringScreenEndpoints
             return Results.NoContent();
         });
         api.MapGet("/engineering/groups",async (StepGroupService groups,HttpContext http,CancellationToken ct)=>
-            Results.Ok(new {canEdit=http.User.Can(Permission.ManagePipelines),items=(await groups.ListAsync(ct)).Select(g=>new {g.Id,g.Name,g.Description,g.Version,g.UpdatedAt,steps=g.Steps.Select(s=>new {s.Name,kind=s.Kind.ToString(),detail=s.Describe()})})}));
+            Results.Ok(new {canEdit=http.User.Can(Permission.ManagePipelines),items=(await groups.ListAsync(ct)).Select(g=>new {g.Id,g.Name,g.Description,g.Version,g.UpdatedAt,g.UpdatedBy,steps=g.Steps.Select(s=>new {s.Name,kind=s.Kind.ToString(),detail=s.Describe()})})}));
         api.MapPost("/engineering/groups",async(GroupSource input,StepGroupService groups,PipelineAppService pipelines,CancellationToken ct)=>{
             var d=await pipelines.GetAsync(input.PipelineId,ct);
             if(d.UpdatedAt!=input.Revision)return Results.Conflict("Reload the pipeline before copying its steps.");
@@ -76,7 +76,10 @@ internal static class EngineeringScreenEndpoints
             var ids=input.Steps.ToHashSet();
             var selected=line.Where(s=>ids.Contains(s.Id)).ToList();
             if(selected.Count==0||selected.Count!=ids.Count)return Results.BadRequest("Select saved steps in the same branch.");
-            var g=await groups.SaveAsync(new StepGroup {ProjectId=d.ProjectId,Name=input.Name,Description=input.Description,Steps=selected},ct);
+            var template=input.GroupId is {} groupId ? await groups.GetAsync(groupId,ct) : new StepGroup {ProjectId=d.ProjectId};
+            if(input.GroupId.HasValue && (template.UpdatedAt!=input.GroupRevision || template.ProjectId!=d.ProjectId)) return Results.Conflict("Reload the group and select a pipeline in its project.");
+            template.Name=input.Name; template.Description=input.Description; template.Steps=selected;
+            var g=await groups.SaveAsync(template,ct);
             return Results.Ok(new {g.Id,g.Version});
         });
         api.MapGet("/engineering/groups/{id:guid}/instantiate",async(Guid id,StepGroupService groups,CancellationToken ct)=>
@@ -89,7 +92,7 @@ internal static class EngineeringScreenEndpoints
         api.MapPost("/engineering/groups/{id:guid}/update",async(Guid id,StepGroupService groups,CancellationToken ct)=>Results.Ok(await groups.UpdatePipelinesAsync(id,ct:ct)));
 
         api.MapGet("/engineering/library",async(CodeLibraryService library,HttpContext http,CancellationToken ct)=>Results.Ok(new {
-            canEdit=http.User.Can(Permission.ManagePipelines),items=await library.ListAsync(ct:ct),languages=Enum.GetNames<CodeLanguage>()}));
+            canEdit=http.User.Can(Permission.ManagePipelines),items=await library.ListAsync(ct:ct),languages=Enum.GetNames<CodeLanguage>(),templates=CodeLibraryTemplates.Templates}));
         api.MapPost("/engineering/library",async(CodeSnippet input,CodeLibraryService library,CancellationToken ct)=>{
             input.Id=Guid.NewGuid();return Results.Ok(await library.SaveAsync(input,ct));
         });

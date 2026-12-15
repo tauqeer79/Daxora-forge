@@ -1,0 +1,17 @@
+{
+  "checks": [
+    "Profile detail offers all four original destinations",
+    "Profile links pass same object, connection and measured goal",
+    "Profile detail source and canonical columns match measured venue fixture",
+    "New pipeline receives editable profile-specific goal",
+    "Native form exposes required inputs, defaults, text, decimal, date and choice",
+    "Empty required fields prevent queue mutation",
+    "Typed form submits real successful two-row load",
+    "Group usage and update service promote downstream copy to version 2",
+    "Deleting group preserves executable versioned pipeline copy"
+  ],
+  "run": "204913",
+  "pipeline": "cc6f3ebf-81bf-4666-a4d6-17562796ebc2",
+  "run_id": "6c701d23-bd44-49dd-98d1-06fc5dddc637",
+  "status": "passed"
+}

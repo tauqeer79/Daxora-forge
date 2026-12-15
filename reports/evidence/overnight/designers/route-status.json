@@ -61,9 +61,10 @@
   "/profiling/:id": {
     "status": "User operations verified",
     "evidence": [
-      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+      "reports/evidence/overnight/designers/designer-catalog-browser.json",
+      "reports/evidence/overnight/designers/designer-profile-forms-groups.json"
     ],
-    "remaining": "Profile counts and physical type evidence checked against a two-row PostgreSQL source. Full cardinality distributions and every warning panel need comparison."
+    "remaining": "Profile-specific creation goal and all four original navigation destinations compared directly. Representative measured data and types verified. Full sensitivity masking across roles and percent rendering should be verified before full parity."
   },
   "/transformations": {
     "status": "Full functional parity verified",
@@ -129,16 +130,18 @@
     "status": "API integration implemented",
     "evidence": [
       "reports/evidence/overnight/designers/engineering-screen-browser.json",
-      "reports/evidence/overnight/designers/pipeline-version-browser.json"
+      "reports/evidence/overnight/designers/pipeline-version-browser.json",
+      "reports/evidence/overnight/designers/designer-profile-forms-groups.json"
     ],
-    "remaining": "List and real group creation and instantiation through the pipeline designer verified. Dedicated edit/update-all/delete actions remain to exercise."
+    "remaining": "Group edits, shared versions, downstream update, deletion, and preservation of consumer versions verified. New search, paginator and per-role denials remain to compare across roles."
   },
   "/run-forms": {
     "status": "User operations verified",
     "evidence": [
-      "reports/evidence/overnight/designers/engineering-screen-browser.json"
+      "reports/evidence/overnight/designers/engineering-screen-browser.json",
+      "reports/evidence/overnight/designers/designer-profile-forms-groups.json"
     ],
-    "remaining": "Text input supplied actual runtime parameter to prepared background run. Number, choice, date, invalid input and permission combinations still need browser comparison."
+    "remaining": "Text, number, date, choice and required-field validation all verified through a real two-row PostgreSQL load. Search and pager added. Read-only role and unavailable-agent behavior remain to compare."
   },
   "/library": {
     "status": "User operations verified",

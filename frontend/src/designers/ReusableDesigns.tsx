@@ -1,3 +1,4 @@
+import { useCatalogPage } from "./CatalogPager";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -25,6 +26,9 @@ type RunPipeline = {
   isDisabled: boolean;
   canRun: boolean;
   inputs: Input[];
+  description: string;
+  status: string | null;
+  runId: string | null;
 };
 export function RunForms() {
   const q = useQuery({
@@ -41,6 +45,10 @@ export function RunForms() {
       (x) => x.inputs.length && !x.isDisabled,
     ),
     row = rows.find((r) => r.id === id);
+  const page = useCatalogPage(
+    [...rows].sort((a, b) => a.name.localeCompare(b.name)),
+    (r, v) => r.name.toLowerCase().includes(v),
+  );
   return (
     <>
       <Title
@@ -72,6 +80,58 @@ export function RunForms() {
             <a href="/pipelines">{t("Pipelines")}</a>
           </p>
         )}
+        <label>
+          {t("Search run forms")}
+          <input
+            type="search"
+            value={page.search}
+            onChange={(e) => page.filter(e.target.value)}
+          />
+        </label>
+        {page.total > 0 ? (
+          <div className="designer-table">
+            <table className="data">
+              <thead>
+                <tr>
+                  {["Pipeline", "Asks for", "Last run", ""].map((s) => (
+                    <th key={s}>{t(s)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {page.items.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <b>{r.name}</b>
+                      <div>{r.description}</div>
+                    </td>
+                    <td>{r.inputs.map((i) => i.label || i.name).join(", ")}</td>
+                    <td>
+                      {r.runId ? (
+                        <a href={"/runs/" + r.runId}>{r.status}</a>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        onClick={() => {
+                          set(r.id);
+                          params({});
+                        }}
+                      >
+                        {t("Open form")}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p>{t("No matching run forms.")}</p>
+        )}
+        {page.controls}
       </section>
       {row && (
         <form
@@ -147,6 +207,7 @@ export function RunForms() {
 }
 
 type Group = {
+  updatedBy?:string;
   id: string;
   name: string;
   description: string;
@@ -193,6 +254,9 @@ export function StepGroups() {
     ask(false);
     updates([]);
   }
+  const page = useCatalogPage(q.data?.items ?? [], (g, v) =>
+    (g.name + " " + g.description).toLowerCase().includes(v),
+  );
   return (
     <>
       <Title
@@ -205,6 +269,15 @@ export function StepGroups() {
       />
       {a.message && <p role="status">{a.message}</p>}
       <section className="panel">
+        <label>
+          {t("Search groups")}
+          <input
+            type="search"
+            value={page.search}
+            onChange={(e) => page.filter(e.target.value)}
+          />
+        </label>
+
         {q.data?.items.length === 0 ? (
           <p>
             {t("No step groups yet.")} <a href="/pipelines">{t("Pipelines")}</a>
@@ -219,7 +292,7 @@ export function StepGroups() {
               </tr>
             </thead>
             <tbody>
-              {q.data?.items.map((g) => (
+              {page.items.map((g) => (
                 <tr key={g.id}>
                   <td>
                     <button className="btn ghost" onClick={() => open(g)}>
@@ -228,15 +301,17 @@ export function StepGroups() {
                   </td>
                   <td>{g.version}</td>
                   <td>{g.steps.length}</td>
-                  <td>{when(g.updatedAt)}</td>
+                  <td>{when(g.updatedAt)} · {g.updatedBy}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
+        {page.controls}
       </section>
       {group && (
         <section className="panel">
+          <div className="panel-head"><h2>{group.name} · v{group.version}</h2><button onClick={()=>select("")}>{t("Close")}</button></div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -354,9 +429,18 @@ export function CodeLibrary() {
   const q = useQuery({
       queryKey: ["code-library"],
       queryFn: () =>
-        api<{ items: Snippet[]; languages: string[]; canEdit: boolean }>(
-          "/engineering/library",
-        ),
+        api<{
+          items: Snippet[];
+          languages: string[];
+          canEdit: boolean;
+          templates: {
+            title: string;
+            name: string;
+            description: string;
+            lang: number;
+            code: string;
+          }[];
+        }>("/engineering/library"),
     }),
     a = useAction();
   const [draft, set] = useState<Snippet>(),
@@ -443,6 +527,29 @@ export function CodeLibrary() {
       {draft && (
         <section className="panel">
           <h2>{draft.id ? draft.name : t("New snippet")}</h2>
+          {!draft.id && (
+            <details>
+              <summary>{t("Snippet templates")}</summary>
+              <div className="toolbar">
+                {q.data?.templates?.map((template) => (
+                  <button
+                    key={template.name}
+                    onClick={() =>
+                      open({
+                        ...draft,
+                        name: template.name,
+                        description: template.description,
+                        language: template.lang,
+                        code: template.code,
+                      })
+                    }
+                  >
+                    {t(template.title)}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();

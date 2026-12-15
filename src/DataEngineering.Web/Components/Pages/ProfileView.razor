@@ -12,12 +12,12 @@
         <a class="btn ghost" href="/profiling">All profiles</a>
         <a class="btn" href="@($"/catalog/item?c={p.ConnectionId}&o={Uri.EscapeDataString(p.ObjectPath)}")"><Icon Name="book" Size="16" /> Catalog</a>
         <a class="btn" href="@($"/models/new?c={p.ConnectionId}&o={Uri.EscapeDataString(p.ObjectPath)}")"><Icon Name="boxes" Size="16" /> Add to a model</a>
-        <a class="btn primary" href="@($"/pipelines/new?c={p.ConnectionId}&o={Uri.EscapeDataString(p.ObjectPath)}&goal={Uri.EscapeDataString(SuggestedGoal(p))}")"><Icon Name="sparkles" Size="16" /> Build pipeline with AI</a>
+        <a class="btn primary" href="@($"/pipelines/new?c={p.ConnectionId}&o={Uri.EscapeDataString(p.ObjectPath)}&goal={Uri.EscapeDataString(DataEngineering.Application.Modeling.ProfileGuidance.SuggestedGoal(p))}")"><Icon Name="sparkles" Size="16" /> Build pipeline with AI</a>
     </PageHeader>
     <div class="next-step">
         <Icon Name="sparkles" Size="18" />
-        <div><b>Next step:</b> <a href="@($"/pipelines/new?c={p.ConnectionId}&o={Uri.EscapeDataString(p.ObjectPath)}&goal={Uri.EscapeDataString(SuggestedGoal(p))}")">build a pipeline from this table</a>.
-            The AI goal is pre-filled from these findings (@string.Join("; ", Findings(p).Take(3).DefaultIfEmpty("no issues found"))); you can edit it before drafting.</div>
+        <div><b>Next step:</b> <a href="@($"/pipelines/new?c={p.ConnectionId}&o={Uri.EscapeDataString(p.ObjectPath)}&goal={Uri.EscapeDataString(DataEngineering.Application.Modeling.ProfileGuidance.SuggestedGoal(p))}")">build a pipeline from this table</a>.
+            The AI goal is pre-filled from these findings (@string.Join("; ", DataEngineering.Application.Modeling.ProfileGuidance.Findings(p).Take(3).DefaultIfEmpty("no issues found"))); you can edit it before drafting.</div>
     </div>
     <div class="kpis">
         <div class="kpi"><span>Rows profiled</span><b>@p.RowsScanned.ToString("N0")</b><small>@(p.IsComplete ? "every row (exact)" : "sample: statistics describe these rows")</small></div>
@@ -62,29 +62,4 @@ else { <Notice Text="@Message" Error="MessageIsError" /> }
     }
     static string Short(string s) => s.Length > 28 ? s[..28] + "…" : s;
 
-    /// <summary>Plain-language findings used to pre-fill the AI goal; all measured, nothing guessed.</summary>
-    static IEnumerable<string> Findings(ObjectProfile p)
-    {
-        foreach (var c in p.Columns.Where(c => c.NullPct > 0).OrderByDescending(c => c.NullPct).Take(3))
-            yield return $"{c.Name} is {c.NullPct:0.#}% empty";
-        foreach (var c in p.Columns.Where(c => c.Outliers > 0 && c.Mean is not null).OrderByDescending(c => c.Outliers).Take(2))
-            yield return $"{c.Name} has {c.Outliers:N0} outliers (range {c.Min} to {c.Max})";
-        foreach (var c in p.Columns.Where(c => c.Type.Type == CanonicalType.String && p.RowsScanned > 0 && c.Distinct >= 0.9 * p.RowsScanned && (c.MaxLength ?? 0) > 60).Take(2))
-            yield return $"{c.Name} is free text";
-        if (p.DuplicateRows > 0) yield return $"{p.DuplicateRows:N0} duplicate rows";
-    }
-
-    static string SuggestedGoal(ObjectProfile p)
-    {
-        var table = new string(System.IO.Path.GetFileNameWithoutExtension(p.ObjectPath).Where(ch => char.IsLetterOrDigit(ch) || ch == '_').ToArray());
-        var parts = new List<string> { $"Load {p.ObjectPath} into a clean table {table}." };
-        var keys = p.Columns.Where(c => c.Unique && c.NullPct == 0).Select(c => c.Name).Take(1).ToList();
-        parts.Add(keys.Count > 0 ? $"The key is {keys[0]}." : "There is no single unique column; choose a combined key if needed.");
-        foreach (var c in p.Columns.Where(c => c.NullPct > 0).Take(3)) parts.Add($"Handle empty {c.Name}.");
-        foreach (var c in p.Columns.Where(c => c.Outliers > 0 && c.Mean is not null).Take(2)) parts.Add($"Reject unrealistic {c.Name} values (outliers found between {c.Min} and {c.Max}).");
-        foreach (var c in p.Columns.Where(c => c.Type.Type == CanonicalType.String && p.RowsScanned > 0 && c.Distinct >= 0.9 * p.RowsScanned && (c.MaxLength ?? 0) > 60).Take(2)) parts.Add($"Exclude the free-text column {c.Name}.");
-        if (p.DuplicateRows > 0) parts.Add("Remove duplicate rows.");
-        parts.Add("Add sensible quality rules.");
-        return string.Join(" ", parts);
-    }
 }

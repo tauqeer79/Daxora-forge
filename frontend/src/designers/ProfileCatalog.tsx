@@ -157,6 +157,8 @@ type Profile = {
   duplicateRows: number;
   duplicatePct: number;
   observedCompositeKeys: string[][];
+  findings: string[];
+  goal: string;
   primaryColumns: string[] | null;
   catalogNote: string | null;
   columns: {
@@ -186,19 +188,7 @@ export function ProfileDetail({ id }: { id: string }) {
   if (!p) return <QueryState loading={q.isLoading} error={q.error} />;
   const args = new URLSearchParams({ c: p.connectionId, o: p.objectPath });
   const goal = new URLSearchParams(args);
-  goal.set(
-    "goal",
-    [
-      "Load " + p.objectPath + " into a clean destination.",
-      p.primaryColumns?.length
-        ? "The declared key is " + p.primaryColumns.join(", ") + "."
-        : "Review the profiled key evidence.",
-      p.duplicateRows ? "Review duplicate rows before cleansing." : "",
-      "Add quality checks for missing values.",
-    ]
-      .filter(Boolean)
-      .join(" "),
-  );
+  goal.set("goal", p.goal);
   return (
     <>
       <Title
@@ -227,12 +217,28 @@ export function ProfileDetail({ id }: { id: string }) {
           {t("Build pipeline with AI")}
         </a>
       </Title>
+      <div className="next-step">
+        <a href={"/pipelines/new?" + goal}>
+          {t("Build a pipeline from this table")}
+        </a>
+        {p.findings.length > 0 && <p>{p.findings.slice(0, 3).join(" · ")}</p>}
+      </div>
       <div className="kpis">
         {[
           ["Rows scanned", p.rowsScanned],
           ["Columns", p.columns.length],
           ["Duplicate rows", p.duplicateRows],
-          ["Unique columns", p.columns.filter((c) => c.unique).length],
+          [
+            "Key candidates",
+            p.columns.filter((c) =>
+              c.flags.split(", ").includes("PrimaryKeyCandidate"),
+            ).length,
+          ],
+          [
+            "Sensitive columns",
+            p.columns.filter((c) => c.flags.split(", ").includes("Sensitive"))
+              .length,
+          ],
         ].map(([s, v]) => (
           <div className="kpi" key={s}>
             <span>{t(String(s))}</span>
@@ -247,6 +253,9 @@ export function ProfileDetail({ id }: { id: string }) {
           {p.primaryColumns?.length
             ? " · " + t("Primary key") + ": " + p.primaryColumns.join(", ")
             : ""}
+        </p>
+        <p>
+          {t("Duplicate percentage")} · {(100 * p.duplicatePct).toFixed(2)}%
         </p>
         {p.observedCompositeKeys?.map((v) => (
           <p key={v.join("|")}>

@@ -33,7 +33,7 @@ internal static class DesignCatalogEndpoints
                 items = summaries.Select(s => {
                     var p = s.Pipeline;
                     var project = p.ProjectId.HasValue ? visible.GetValueOrDefault(p.ProjectId.Value) : null;
-                    return new { p.Id, p.Name, p.ProjectId, projectName = project?.Name, projectColor = project?.Color,
+                    return new { p.Id, p.Name, p.Description, p.ProjectId, projectName = project?.Name, projectColor = project?.Color,
                         scenario = scenarioOf.GetValueOrDefault(p.Id), s.SourceName, s.TargetName, source = p.Source.ObjectPath,
                         target = $"{p.Target.Schema}.{p.Target.Table}", p.CurrentVersion, p.DeployedVersion, p.IsDisabled, s.CanEdit,
                         canRun = http.User.Can(Permission.RunPipelines) && scope.CanRun(p.ProjectId),
@@ -91,7 +91,7 @@ internal static class DesignCatalogEndpoints
         {
             var p=await sensitive.ApplyAsync(await profiles.GetAsync(id,ct),ct);
             return Results.Ok(new {p.Id,p.ConnectionName,p.ConnectionId,p.ObjectPath,p.RowsScanned,p.IsComplete,p.Seconds,p.ProfiledAt,p.ProfiledBy,p.DuplicateRows,p.DuplicatePct,
-                p.ObservedCompositeKeys, primaryColumns=p.DeclaredSchema?.PrimaryColumns(),p.CatalogNote,
+                findings=ProfileGuidance.Findings(p), goal=ProfileGuidance.SuggestedGoal(p), p.ObservedCompositeKeys, primaryColumns=p.DeclaredSchema?.PrimaryColumns(),p.CatalogNote,
                 columns=p.Columns.Select(c=>new {c.Name,c.SourceType,type=c.Type.ToString(),c.TypeEvidence,c.NullPct,c.Distinct,c.DistinctCapped,c.Unique,c.Min,c.Max,c.Mean,c.Outliers,c.Unconvertible,c.TopValues,flags=c.Flags.ToString()})});
         });
 

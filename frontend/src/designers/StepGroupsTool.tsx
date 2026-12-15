@@ -28,9 +28,15 @@ export function StepGroupsTool({
   const q = useQuery({
     queryKey: ["designer-step-groups"],
     queryFn: () =>
-      api<{ items: { id: string; name: string; version: number }[] }>(
-        "/engineering/groups",
-      ),
+      api<{
+        items: {
+          id: string;
+          name: string;
+          updatedAt: string;
+          description: string;
+          version: number;
+        }[];
+      }>("/engineering/groups"),
   });
   return (
     <details>
@@ -122,6 +128,42 @@ export function StepGroupsTool({
           >
             {t("Save step group")}
           </button>
+          {selected && (
+            <details>
+              <summary>{t("Replace existing group steps")}</summary>
+              <p>
+                {t(
+                  "Saving creates a new group version. Pipelines keep the previous steps until updated.",
+                )}
+              </p>
+              <button
+                disabled={!checked.length}
+                onClick={() =>
+                  a.run(async () => {
+                    const g = q.data?.items.find(
+                      (item) => item.id === selected,
+                    );
+                    if (!g) return;
+                    await api("/engineering/groups", "POST", {
+                      pipelineId,
+                      revision,
+                      branchId,
+                      steps: checked,
+                      name: g.name,
+                      description: g.description,
+                      groupId: g.id,
+                      groupRevision: g.updatedAt,
+                    });
+                    await q.refetch();
+                    check([]);
+                    a.notify(t("Group version saved."));
+                  })
+                }
+              >
+                {t("Save new group version")}
+              </button>
+            </details>
+          )}
         </fieldset>
       )}
       {(a.error || q.error) && (

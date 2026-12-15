@@ -1,0 +1,11 @@
+{
+  "receiver": "isolated loopback",
+  "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+  "actualType": "COMPLETE",
+  "namespace": "overnight.validation",
+  "inputs": 1,
+  "outputs": 1,
+  "downloadedEvents": 150,
+  "downloadIncludedTestedJob": true,
+  "previousConfigurationRestored": true
+}

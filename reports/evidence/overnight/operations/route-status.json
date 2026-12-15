@@ -90,9 +90,9 @@
     "remaining": "Impact of removed columns in live integrations needs confirmation."
   },
   "/admin/lineage": {
-    "status": "API integration implemented",
-    "evidence": "Authenticated OpenLineage export settings loaded. execution-lineage-plugins.json",
-    "remaining": "A local receiver, delivery retry, key rotation and failed delivery were not exercised."
+    "status": "User operations verified",
+    "evidence": "A real React test action sent an OpenLineage 2.0.2 COMPLETE event to a local collector with the configured namespace, one input and one output. Authenticated JSONL download contained 150 valid events including that job. Restored settings. lineage-delivery.json",
+    "remaining": "Enterprise collector authentication and production-scale exports still require representative deployment tests."
   },
   "/admin/connections": {
     "status": "API integration implemented",

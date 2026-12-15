@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "Every relationship origin and status matches classic including empty categories",
+    "Join direction, measured evidence and model link preserved",
+    "Manual join with zero measured matches cannot be approved",
+    "Model link opens the selected rejected relationship",
+    "Measured join can be rejected and accepted from the project list",
+    "Override filter matches independently queried relationships"
+  ],
+  "run": "213540",
+  "status": "passed",
+  "model": "e446ab28-65fe-4eab-a48d-a25e9bfbcb28",
+  "weak": "8dafd793-a8b3-4aa8-a115-e6784f5a272c",
+  "measured": "1d67dd83-0683-4b59-a65d-e32718b11dab"
+}

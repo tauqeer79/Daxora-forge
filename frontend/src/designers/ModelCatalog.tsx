@@ -58,7 +58,11 @@ export function Models() {
       <QueryState loading={q.isLoading} error={q.error} />
       {q.data && (
         <>
-          <Jobs jobs={q.data.jobs} canManage={q.data.canManage} refresh={q.refetch} />
+          <Jobs
+            jobs={q.data.jobs}
+            canManage={q.data.canManage}
+            refresh={q.refetch}
+          />
           <section className="panel">
             {!q.data.models.length ? (
               <p>{t("No models yet")}</p>
@@ -148,7 +152,13 @@ export function NewModel() {
         onSubmit={(e) => {
           e.preventDefault();
           void a.run(async () => {
-            const title = name.trim() || (picked[0]?.path ?? "") + " warehouse";
+            const first = picked[0];
+            const defaultName =
+              picked.length === 1
+                ? first.path
+                : (connections.data?.find((c) => c.id === first.connectionId)
+                    ?.name ?? first.connectionName);
+            const title = name.trim() || defaultName + " warehouse";
             await api("/discovery", "POST", {
               name: title,
               description,
@@ -197,7 +207,9 @@ export function NewModel() {
               <ul>
                 {picked.map((p) => (
                   <li key={p.connectionId + p.path}>
-                    {p.path}{" "}
+                    <b>{p.path}</b> ·{" "}
+                    {connections.data?.find((c) => c.id === p.connectionId)
+                      ?.name ?? p.connectionName}{" "}
                     <button
                       type="button"
                       className="btn small"

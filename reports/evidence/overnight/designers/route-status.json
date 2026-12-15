@@ -41,11 +41,13 @@
     "remaining": "Verified model browsing, durable cancellation, destination-aware review links, all generated pipeline links, warehouse manifest access and autonomous refresh with three independently reconciled destination tables."
   },
   "/models/new": {
-    "status": "User operations verified",
+    "status": "Full functional parity verified",
     "evidence": [
-      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+      "reports/evidence/overnight/designers/designer-catalog-browser.json",
+      "reports/evidence/overnight/designers/designer-cross-provider-model.json",
+      "reports/evidence/overnight/designers/designer-job-cancellation.json"
     ],
-    "remaining": "Durable creation and discovery verified. Cancellation and cross-connection selection scenarios remain."
+    "remaining": "Verified selection across independent PostgreSQL and CSV connections, removal and reselection, destination/schema retention, optional on-premises analysis, profiling controls, measured row counts and completion after navigation. Earlier evidence covers model creation and running cancellation."
   },
   "/models/:id": {
     "status": "User operations verified",
@@ -94,12 +96,13 @@
     "remaining": "Classic and React agree on visible step membership, order, names, type, configuration and enabled state. Positive and empty searches, pipeline navigation and create navigation verified."
   },
   "/relationships": {
-    "status": "User operations verified",
+    "status": "Full functional parity verified",
     "evidence": [
       "reports/evidence/overnight/designers/designer-catalog-browser.json",
-      "reports/evidence/overnight/designers/designer-browser.json"
+      "reports/evidence/overnight/designers/designer-browser.json",
+      "reports/evidence/overnight/designers/designer-relationship-catalog.json"
     ],
-    "remaining": "Filter and row statuses verified, plus designer acceptance and rejection on measured evidence. A decision from the dedicated relationships page needs independent verification."
+    "remaining": "Compared native filter choices and relationship details. Verified accept/reject backed by evidence, blocked zero-overlap approval, override filtering, model navigation and saved selection."
   },
   "/discovery": {
     "status": "User operations verified",

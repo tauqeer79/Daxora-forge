@@ -222,6 +222,8 @@ export type Job = {
   targetConnectionId: string;
   targetSchema: string;
   scenarioId: string | null;
+  generation: boolean;
+  analysis: boolean;
   published: boolean;
   refreshable: boolean;
 };
@@ -268,6 +270,17 @@ export function Jobs({
                   <td>{j.modelName ?? j.paths.join(", ")}</td>
                   <td>{j.status}</td>
                   <td>
+                    <div>
+                      {j.generation
+                        ? j.generatedPipelines.length + " " + t("drafts saved")
+                        : j.analysis
+                          ? t("Warehouse AI analysis")
+                          : j.profileIds.length +
+                            " / " +
+                            j.paths.length +
+                            " " +
+                            t("objects")}
+                    </div>
                     {j.progress}
                     {j.error && <p role="alert">{j.error}</p>}
                   </td>
@@ -314,27 +327,33 @@ export function Jobs({
                         {t("Cancel")}
                       </button>
                     )}
-                    {j.published && <a href={"/api/warehouse/v1/publications/" + j.id}>{t("Warehouse manifest")}</a>}
+                    {j.published && (
+                      <a href={"/api/warehouse/v1/publications/" + j.id}>
+                        {t("Warehouse manifest")}
+                      </a>
+                    )}
                     {j.scenarioId && (
                       <>
                         <a href="/scenarios"> {t("Monitor warehouse")}</a>
-                        {canManage && j.refreshable && j.status === "Succeeded" && (
-                          <button
-                            disabled={a.busy}
-                            onClick={() =>
-                              a.run(async () => {
-                                await api(
-                                  "/publications/" + j.id + "/refresh",
-                                  "POST",
-                                );
-                                await refresh();
-                                a.notify(t("Refresh queued."));
-                              })
-                            }
-                          >
-                            {t("Refresh warehouse")}
-                          </button>
-                        )}
+                        {canManage &&
+                          j.refreshable &&
+                          j.status === "Succeeded" && (
+                            <button
+                              disabled={a.busy}
+                              onClick={() =>
+                                a.run(async () => {
+                                  await api(
+                                    "/publications/" + j.id + "/refresh",
+                                    "POST",
+                                  );
+                                  await refresh();
+                                  a.notify(t("Refresh queued."));
+                                })
+                              }
+                            >
+                              {t("Refresh warehouse")}
+                            </button>
+                          )}
                       </>
                     )}
                   </td>

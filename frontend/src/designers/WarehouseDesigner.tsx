@@ -9,7 +9,10 @@ import { Canvas, type Card, type Link } from "./Canvas";
 type WarehouseReview = Omit<Review, "loads"> & {
   dependencies: string[];
   qualityConcerns: string[];
-  loads: (Review["loads"][number] & { checks: string[]; transformations: string[] })[];
+  loads: (Review["loads"][number] & {
+    checks: string[];
+    transformations: string[];
+  })[];
 };
 
 type Member = { source: string; target: string };
@@ -138,8 +141,17 @@ function Warehouse({
   const [deleteConfirm, confirmDelete] = useState(false);
   const [removeJoin, confirmRemoval] = useState("");
   const { model } = data;
-  const [node, select] = useState(model.entities[0]?.id ?? ""),
-    [edge, pick] = useState("");
+  const requested = new URLSearchParams(location.search).get("relationship");
+  const initialJoin = model.relationships.find((r) => r.id === requested);
+  const initialComposite = data.composites.find((r) => r.id === requested);
+  const [node, select] = useState(
+      initialJoin?.fromEntityId ??
+        model.entities.find((e) => e.objectPath === initialComposite?.source)
+          ?.id ??
+        model.entities[0]?.id ??
+        "",
+    ),
+    [edge, pick] = useState(initialJoin?.id ?? initialComposite?.id ?? "");
   const [newJoin, join] = useState<EditJoin>(),
     [reason, explain] = useState("");
   const [busy, working] = useState(false),
@@ -152,9 +164,7 @@ function Warehouse({
       new URLSearchParams(location.search).get("schema") ?? "",
     ),
     [agg, aggregate] = useState(false),
-    [review, setReview] = useState<
-      WarehouseReview
-    >();
+    [review, setReview] = useState<WarehouseReview>();
   const [view, switchView] = useState<"source" | "business" | "destination">(
     "business",
   );

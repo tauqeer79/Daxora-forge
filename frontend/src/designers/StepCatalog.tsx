@@ -144,13 +144,16 @@ type Relation = {
 export function Relationships() {
   const q = useQuery({
       queryKey: ["relationship-catalog"],
-      queryFn: () => api<Relation[]>("/designer/catalog/relationships"),
+      queryFn: () =>
+        api<{ items: Relation[]; origins: string[]; statuses: string[] }>(
+          "/designer/catalog/relationships?includeOptions=true",
+        ),
     }),
     a = useAction();
   const [status, state] = useState(""),
     [origin, source] = useState(""),
     [overrides, only] = useState(false);
-  const rows = q.data ?? [],
+  const rows = q.data?.items ?? [],
     visible = rows.filter(
       (r) =>
         (!status || r.status === status) &&
@@ -174,7 +177,14 @@ export function Relationships() {
       <Title
         name="Relationships"
         text="Review relationship evidence and decisions across your models."
-      />
+      >
+        <a className="btn" href="/models">
+          {t("Models")}
+        </a>
+        <a className="btn primary" href="/models/new">
+          {t("Find relationships in a new model")}
+        </a>
+      </Title>
       <QueryState loading={q.isLoading} error={q.error ?? a.error} />
       {a.message && <p role="status">{a.message}</p>}
       <section className="panel">
@@ -185,7 +195,7 @@ export function Relationships() {
             onChange={(e) => state(e.target.value)}
           >
             <option value="">{t("All statuses")}</option>
-            {["Proposed", "Accepted", "Rejected"].map((k) => (
+            {(q.data?.statuses ?? []).map((k) => (
               <option key={k}>{k}</option>
             ))}
           </select>
@@ -195,7 +205,7 @@ export function Relationships() {
             onChange={(e) => source(e.target.value)}
           >
             <option value="">{t("All origins")}</option>
-            {[...new Set(rows.map((r) => r.origin))].map((k) => (
+            {(q.data?.origins ?? []).map((k) => (
               <option key={k}>{k}</option>
             ))}
           </select>
@@ -207,6 +217,9 @@ export function Relationships() {
             />
             {t("Accepted by override only")}
           </label>
+          <span className="muted small push">
+            {visible.length} {t("relationships")}
+          </span>
         </div>
         {visible.length === 0 && q.isSuccess ? (
           <p>
@@ -234,7 +247,9 @@ export function Relationships() {
               <tbody>
                 {visible.map((r) => (
                   <tr key={r.modelId + r.id}>
-                    <td>{r.model}</td>
+                    <td>
+                      <a href={"/models/" + r.modelId}>{r.model}</a>
+                    </td>
                     <td>{r.join}</td>
                     <td>{r.origin}</td>
                     <td>

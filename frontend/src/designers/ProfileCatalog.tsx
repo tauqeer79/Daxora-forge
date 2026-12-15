@@ -23,6 +23,8 @@ type ProfileRow = {
   columns: number;
   keys: string[];
   duplicateRows: number;
+  duplicatePct: number;
+  profiledBy: string;
   profiledAt: string;
 };
 type ProfileList = {
@@ -130,8 +132,17 @@ export function Profiles() {
                         </td>
                         <td>{v.columns}</td>
                         <td>{v.keys.join(", ")}</td>
-                        <td>{v.duplicateRows}</td>
-                        <td>{when(v.profiledAt)}</td>
+                        <td
+                          title={v.duplicateRows + " " + t("Duplicate rows")}
+                          className={
+                            v.duplicatePct > 0.01 ? "warn-text" : "good-text"
+                          }
+                        >
+                          {(v.duplicatePct * 100).toFixed(1)}%
+                        </td>
+                        <td>
+                          {when(v.profiledAt)} · {v.profiledBy}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

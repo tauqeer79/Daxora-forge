@@ -67,19 +67,20 @@ internal static class DesignCatalogEndpoints
                     facts=m.Entities.Count(e=>e.Role==EntityRole.Fact),accepted=m.Relationships.Count(r=>r.Status==RelationshipStatus.Accepted),
                     proposed=m.Relationships.Count(r=>r.Status==RelationshipStatus.Proposed),m.AiAnalyzedAt,m.AiModel }),
                 jobs = (await jobs.MineAsync(ct)).Where(j=>j.ModelName is not null).Select(Job) }));
-        api.MapGet("/designer/catalog/relationships", async (HttpContext http, ModelAppService svc, CancellationToken ct) =>
+        api.MapGet("/designer/catalog/relationships", async (HttpContext http, ModelAppService svc, bool? includeOptions, CancellationToken ct) =>
         {
             var models = await svc.ListAsync(ct);
-            return Results.Ok(models.SelectMany(m => m.Relationships.Select(r => new { modelId=m.Id, model=m.Name, revision=m.UpdatedAt,
+            var items=models.SelectMany(m => m.Relationships.Select(r => new { modelId=m.Id, model=m.Name, revision=m.UpdatedAt,
                 r.Id,join=ModelAppService.Describe(m,r),status=r.Status.ToString(),origin=r.Origin.ToString(),evidence=r.Evidence?.Summary,
                 sufficient=r.Evidence?.Sufficient==true,r.OverrideReason,
-                canEdit=http.User.Can(Permission.ManagePipelines)&&(http.User.UserId()==m.OwnerId||http.User.Can(Permission.ManageAllConnections)) })));
+                canEdit=http.User.Can(Permission.ManagePipelines)&&(http.User.UserId()==m.OwnerId||http.User.Can(Permission.ManageAllConnections)) }));
+            return includeOptions==true ? Results.Ok(new {items,origins=Enum.GetNames<RelationshipOrigin>(),statuses=Enum.GetNames<RelationshipStatus>()}) : Results.Ok(items);
         });
 
         api.MapGet("/designer/catalog/profiles", async (HttpContext http, ProfilingAppService svc, ProfileJobs jobs, CancellationToken ct) =>
             Results.Ok(new { canManage=http.User.Can(Permission.ManagePipelines),sampleSizes=ProfilingAppService.SampleSizes,
                 profiles=(await svc.ListAsync(ct)).DistinctBy(p=>p.Key).Select(p=>new {p.Id,p.ConnectionName,p.ConnectorKey,p.ObjectPath,p.RowsScanned,p.IsComplete,
-                    columns=p.Columns.Count,keys=p.Columns.Where(c=>c.Unique&&c.Nulls==0).Select(c=>c.Name),p.DuplicateRows,p.ProfiledAt}),
+                    columns=p.Columns.Count,keys=p.Columns.Where(c=>c.Is(ColumnFlags.PrimaryKeyCandidate)).Select(c=>c.Name).Take(3),p.DuplicateRows,p.DuplicatePct,p.ProfiledAt,p.ProfiledBy}),
                 jobs=(await jobs.MineAsync(ct)).Where(j=>j.ModelName is null).Select(Job) }));
         api.MapPost("/designer/catalog/profiles", async (ProfileRequest input, ProfileJobs jobs, CancellationToken ct) =>
         {
@@ -128,7 +129,7 @@ internal static class DesignCatalogEndpoints
         });
     }
     private static object Step(PipelineDefinition p,StepDefinition s,int i,string? branch)=>new {pipelineId=p.Id,pipeline=p.Name,branch,index=i+1,s.Id,s.Name,kind=s.Kind.ToString(),s.Enabled,description=s.Describe()};
-    private static object Job(ProfileJob j)=>new {j.Id,j.ModelId,j.ModelName,j.Progress,j.Error,status=j.Status.ToString(),j.Submitted,j.ProfileIds,j.Paths,j.TargetConnectionId,j.TargetSchema,j.GeneratedPipelines,j.ScenarioId, published=j.Publication is not null, refreshable=j.Publication is not null && j.StagingSchema is not null};
+    private static object Job(ProfileJob j)=>new {j.Id,j.ModelId,j.ModelName,j.Progress,j.Error,status=j.Status.ToString(),j.Submitted,j.ProfileIds,j.Paths,j.TargetConnectionId,j.TargetSchema,j.GeneratedPipelines,j.ScenarioId,generation=j.GenerationModelId.HasValue,analysis=j.AnalysisModelId.HasValue || (j.AnalyzeAfterDiscovery && j.ModelId.HasValue), published=j.Publication is not null, refreshable=j.Publication is not null && j.StagingSchema is not null};
 }
 
 

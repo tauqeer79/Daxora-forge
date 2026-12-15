@@ -1,0 +1,20 @@
+{
+  "checks": [
+    "Model selection preserves the PostgreSQL object while adding a separate CSV connection",
+    "Cross-provider discovery finishes after browser leaves the workbench",
+    "Result preserves both independent physical connector identities and no false join",
+    "Physical count matches each independently known dataset"
+  ],
+  "run": "213753",
+  "status": "passed",
+  "job": "f7051cfb-7d11-40f3-be44-dc981b9dbc46",
+  "model": "f7051cfb-7d11-40f3-be44-dc981b9dbc46",
+  "counts": {
+    "public.holdout_venue": 2,
+    "research_register_213753.csv": 3
+  },
+  "providers": [
+    "csv",
+    "postgresql"
+  ]
+}

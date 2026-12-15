@@ -1,0 +1,194 @@
+{
+  "domain": "research",
+  "testId": "vdab4e5b_",
+  "sourceTables": [
+    "vdab4e5b_laboratory",
+    "vdab4e5b_grant",
+    "vdab4e5b_investigator",
+    "vdab4e5b_sponsor",
+    "vdab4e5b_disbursement"
+  ],
+  "expectedEdges": 4,
+  "initialFactTotal": "35.00",
+  "changedFactTotal": "42.00",
+  "expectedDimensionRows": 2,
+  "expectedFactRows": 3,
+  "stages": [
+    {
+      "stage": "initial",
+      "publication": "29e3183e-9bc4-4c6e-8c75-08f9e521f686",
+      "destinationSchema": "wh_vdab4e5b",
+      "seconds": 14.547,
+      "tables": [
+        {
+          "source": "vdab4e5b_grant",
+          "warehouse": "Dim_Grant",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_investigator",
+          "warehouse": "Dim_Investigator",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_laboratory",
+          "warehouse": "Dim_Laboratory",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_sponsor",
+          "warehouse": "Dim_Sponsor",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_disbursement",
+          "warehouse": "Fact_Disbursement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "35.00",
+          "actualTotal": "35.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    },
+    {
+      "stage": "changed",
+      "publication": "dd1f4ad2-52b9-4f24-9d69-b9f1dc585329",
+      "destinationSchema": "wh_vdab4e5b",
+      "seconds": 17.797,
+      "tables": [
+        {
+          "source": "vdab4e5b_grant",
+          "warehouse": "Dim_Grant",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_investigator",
+          "warehouse": "Dim_Investigator",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_laboratory",
+          "warehouse": "Dim_Laboratory",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_sponsor",
+          "warehouse": "Dim_Sponsor",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_disbursement",
+          "warehouse": "Fact_Disbursement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    },
+    {
+      "stage": "repeat",
+      "publication": "85832358-57cf-405a-90a6-20a6e3746a7d",
+      "destinationSchema": "wh_vdab4e5b",
+      "seconds": 17.703,
+      "tables": [
+        {
+          "source": "vdab4e5b_grant",
+          "warehouse": "Dim_Grant",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_investigator",
+          "warehouse": "Dim_Investigator",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_laboratory",
+          "warehouse": "Dim_Laboratory",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_sponsor",
+          "warehouse": "Dim_Sponsor",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vdab4e5b_disbursement",
+          "warehouse": "Fact_Disbursement",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    }
+  ],
+  "discoverySeconds": 10.5,
+  "relationships": {
+    "correct": 4,
+    "missing": [],
+    "incorrect": [],
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

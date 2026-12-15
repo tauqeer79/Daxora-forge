@@ -1,0 +1,110 @@
+{
+  "domain": "maintenance",
+  "testId": "vf747174_",
+  "sourceTables": [
+    "vf747174_depot",
+    "vf747174_service_charge"
+  ],
+  "expectedEdges": 1,
+  "initialFactTotal": "35.00",
+  "changedFactTotal": "42.00",
+  "expectedDimensionRows": 2,
+  "expectedFactRows": 3,
+  "stages": [
+    {
+      "stage": "initial",
+      "publication": "88e9cbe1-5c98-409a-9994-16da4ac9e2dc",
+      "destinationSchema": "wh_vf747174",
+      "seconds": 12.391,
+      "tables": [
+        {
+          "source": "vf747174_depot",
+          "warehouse": "Dim_Depot",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vf747174_service_charge",
+          "warehouse": "Fact_ServiceChargeEvent",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "35.00",
+          "actualTotal": "35.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    },
+    {
+      "stage": "changed",
+      "publication": "8df2887d-2325-405d-a6ce-abc7edaafba7",
+      "destinationSchema": "wh_vf747174",
+      "seconds": 9.484,
+      "tables": [
+        {
+          "source": "vf747174_depot",
+          "warehouse": "Dim_Depot",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vf747174_service_charge",
+          "warehouse": "Fact_ServiceChargeEvent",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    },
+    {
+      "stage": "repeat",
+      "publication": "0eda06d9-d7ec-4f8e-ac8e-b92e21b61d02",
+      "destinationSchema": "wh_vf747174",
+      "seconds": 11.5,
+      "tables": [
+        {
+          "source": "vf747174_depot",
+          "warehouse": "Dim_Depot",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vf747174_service_charge",
+          "warehouse": "Fact_ServiceChargeEvent",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    }
+  ],
+  "discoverySeconds": 8.282,
+  "relationships": {
+    "correct": 1,
+    "missing": [],
+    "incorrect": [],
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

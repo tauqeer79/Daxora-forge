@@ -1,0 +1,346 @@
+{
+  "contractVersion": 1,
+  "modelId": "dd43874f-0e1e-437b-aaa0-859ee9a9f17d",
+  "revision": "2026-12-15T20:19:54.6275827+00:00",
+  "model": "deepseek-v4.1-flash",
+  "style": "Star",
+  "loads": [
+    {
+      "source": "public.vdab4e5b_grant",
+      "schema": "wh_vdab4e5b",
+      "table": "Dim_Grant",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Grant_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Grant_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep code and description as-is.",
+        "aggregation": "None; dimension used for grouping and labeling."
+      }
+    },
+    {
+      "source": "public.vdab4e5b_investigator",
+      "schema": "wh_vdab4e5b",
+      "table": "Dim_Investigator",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Investigator_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Investigator_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep code and description as-is.",
+        "aggregation": "None; dimension used for grouping and labeling."
+      }
+    },
+    {
+      "source": "public.vdab4e5b_laboratory",
+      "schema": "wh_vdab4e5b",
+      "table": "Dim_Laboratory",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Laboratory_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Laboratory_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep code and description as-is.",
+        "aggregation": "None; dimension used for grouping and labeling."
+      }
+    },
+    {
+      "source": "public.vdab4e5b_sponsor",
+      "schema": "wh_vdab4e5b",
+      "table": "Dim_Sponsor",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Sponsor_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Sponsor_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is safe for a small reference table.",
+        "preparation": "Deduplicate on code if needed; keep code and description as-is.",
+        "aggregation": "None; dimension used for grouping and labeling."
+      }
+    },
+    {
+      "source": "public.vdab4e5b_disbursement",
+      "schema": "wh_vdab4e5b",
+      "table": "Fact_Disbursement",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Disbursement_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "vdab4e5b_laboratory_ref",
+          "target": "Laboratory_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "vdab4e5b_grant_ref",
+          "target": "Grant_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "vdab4e5b_investigator_ref",
+          "target": "Investigator_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "vdab4e5b_sponsor_ref",
+          "target": "Sponsor_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Grant",
+        "Reference to Investigator",
+        "Reference to Laboratory",
+        "Reference to Sponsor"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.vdab4e5b_grant",
+          "members": [
+            {
+              "source": "vdab4e5b_grant_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Grant_Reference",
+              "target": "Grant_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_vdab4e5b.Dim_Grant",
+          "publishedForeignKey": "Grant_Reference",
+          "publishedTargetKey": "Grant_Code"
+        },
+        {
+          "targetSource": "public.vdab4e5b_investigator",
+          "members": [
+            {
+              "source": "vdab4e5b_investigator_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Investigator_Reference",
+              "target": "Investigator_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_vdab4e5b.Dim_Investigator",
+          "publishedForeignKey": "Investigator_Reference",
+          "publishedTargetKey": "Investigator_Code"
+        },
+        {
+          "targetSource": "public.vdab4e5b_laboratory",
+          "members": [
+            {
+              "source": "vdab4e5b_laboratory_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Laboratory_Reference",
+              "target": "Laboratory_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_vdab4e5b.Dim_Laboratory",
+          "publishedForeignKey": "Laboratory_Reference",
+          "publishedTargetKey": "Laboratory_Code"
+        },
+        {
+          "targetSource": "public.vdab4e5b_sponsor",
+          "members": [
+            {
+              "source": "vdab4e5b_sponsor_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Sponsor_Reference",
+              "target": "Sponsor_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_vdab4e5b.Dim_Sponsor",
+          "publishedForeignKey": "Sponsor_Reference",
+          "publishedTargetKey": "Sponsor_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read or confirmed native change capture is required.",
+        "preparation": "Preserve all rows including negative amounts; do not deduplicate on amount or attributes. Resolve foreign keys to dimensions.",
+        "aggregation": "Sum settled_amount_usd only after filtering to a consistent date/currency scope; no date column is present, so totals are restricted to the available snapshot."
+      }
+    }
+  ],
+  "dependencies": [
+    "research validation vdab4e5b_: load Disbursement runs after research validation vdab4e5b_: load Grant, research validation vdab4e5b_: load Investigator, research validation vdab4e5b_: load Laboratory, research validation vdab4e5b_: load Sponsor (it reads their tables)."
+  ],
+  "qualityConcerns": [
+    "AI: All dimension tables and the disbursement fact have only 2-3 rows; measured relationships may be coincidental and should be re-validated on full data.",
+    "AI: No change markers were measured on any object; refresh strategy must be confirmed before production use.",
+    "AI: The disbursement fact has no date column, so time-based aggregation and watermarking are not possible.",
+    "AI: Negative settled_amount_usd values exist and likely represent corrections; they must be preserved and not treated as errors.",
+    "AI: All foreign key columns in disbursement are constant in the sample, so join cardinality may not reflect production distribution.",
+    "AI: One-to-one relationships among dimension code and description columns are likely artifacts of tiny sample size and should not be modeled as constraints."
+  ]
+}

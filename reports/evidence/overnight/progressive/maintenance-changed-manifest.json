@@ -1,0 +1,369 @@
+{
+  "contractVersion": 1,
+  "publicationId": "8df2887d-2325-405d-a6ce-abc7edaafba7",
+  "modelId": "a955de14-3f81-48ff-84c8-7930080be60e",
+  "executionId": "8df2887d-2325-405d-a6ce-abc7edaafba7",
+  "validatedAt": "2026-12-15T20:19:29.7555212+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "a58ec6e0-3842-4575-429e-846dc5089332",
+      "pipelineId": "a861815d-effd-4522-a686-b428aedd728f",
+      "pipelineVersion": 1,
+      "packageSha256": "d531e14a359e3c027715ab89d3a3751cc6afee4e920bf09066434d7b1441616b",
+      "completedAt": "2026-12-15T20:19:25.1422337+00:00",
+      "sourceObject": "public.vf747174_depot",
+      "destinationSchema": "wh_vf747174",
+      "destinationTable": "Dim_Depot",
+      "semantics": {
+        "modelId": "a955de14-3f81-48ff-84c8-7930080be60e",
+        "businessName": "Depot",
+        "description": "Reference table of depots identified by code, with a description. Code is the declared primary key and is unique.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Depot Code",
+            "description": "Code is a Int32 identifier from public.vf747174_depot.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Depot Description",
+            "description": "Description is a String(max) identifier from public.vf747174_depot.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; a full read is safe for this small reference table.",
+          "preparation": "No preparation needed; code and description are complete and unique.",
+          "aggregation": "Count of depots can be computed across all rows; no measures to aggregate."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Depot_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Depot_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Depot_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Depot_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.2116899,
+      "agentPeakMemoryMb": 272,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Depot_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Depot_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "1b93c08e-ab56-f383-05f8-aa57c74e51cb",
+      "pipelineId": "5c6fc954-a749-4b63-af6a-33baf57c39bf",
+      "pipelineVersion": 1,
+      "packageSha256": "26a31b2ebbfd32ce1e369582b9fc4cfaf6f029518370075cdacacdaba774ebf0",
+      "completedAt": "2026-12-15T20:19:25.4631107+00:00",
+      "sourceObject": "public.vf747174_service_charge",
+      "destinationSchema": "wh_vf747174",
+      "destinationTable": "Fact_ServiceChargeEvent",
+      "semantics": {
+        "modelId": "a955de14-3f81-48ff-84c8-7930080be60e",
+        "businessName": "Service Charge Event",
+        "description": "Financial service charge events in USD, each linked to a depot via vf747174_depot_ref. Amounts can be negative (corrections) and positive. event_id is the declared primary key and is unique.",
+        "role": "Fact",
+        "grain": "one row per event_id",
+        "sourceColumns": [
+          {
+            "sourceName": "event_id",
+            "businessName": "Service Charge Event ID",
+            "description": "Event Id is a Int32 identifier from public.vf747174_service_charge.event_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vf747174_depot_ref",
+            "businessName": "Depot Reference",
+            "description": "Vf747174 Depot Ref is a candidate reference on Vf747174 Service Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "settled_amount_usd",
+            "businessName": "Settled Amount (USD)",
+            "description": "Settled Amount Usd is a numeric measure at the grain of Vf747174 Service Charge.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is appropriate for this small fact table.",
+          "preparation": "No cleaning needed; all columns are non-null and event_id is unique. Preserve negative amounts as corrections.",
+          "aggregation": "Sum of settled_amount_usd is valid across all rows because all amounts are in USD and represent additive financial events. Count of events and distinct depots can also be computed."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "event_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.vf747174_depot",
+            "members": [
+              {
+                "source": "vf747174_depot_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Depot_Reference",
+                "target": "Depot_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vf747174.Dim_Depot",
+            "publishedForeignKey": "Depot_Reference",
+            "publishedTargetKey": "Depot_Code"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Service_Charge_Event_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.event_id"
+          ],
+          "operations": [
+            "rename event_id -> Service_Charge_Event_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Depot_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vf747174_depot_ref"
+          ],
+          "operations": [
+            "rename vf747174_depot_ref -> Depot_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Settled_Amount_USD",
+          "canonicalType": "Decimal(16,2)",
+          "nullable": true,
+          "sources": [
+            "source.settled_amount_usd"
+          ],
+          "operations": [
+            "rename settled_amount_usd -> Settled_Amount_USD",
+            "convert numeric -> Decimal(16,2)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 3,
+      "rowsWritten": 3,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.1837147,
+      "agentPeakMemoryMb": 274,
+      "qualityChecks": [
+        {
+          "name": "Reference to Depot",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Service_Charge_Event_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Depot_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Settled_Amount_USD",
+            "type": "numeric(16,2)",
+            "maxLength": -1,
+            "precision": 16,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "wh_vf747174.Fact_ServiceChargeEvent",
+      "target": "wh_vf747174.Dim_Depot",
+      "members": [
+        {
+          "source": "Depot_Reference",
+          "target": "Depot_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    }
+  ],
+  "requestedAt": "2026-12-15T20:19:22.1482459+00:00",
+  "previousPublicationId": "88e9cbe1-5c98-409a-9994-16da4ac9e2dc",
+  "releaseSchema": "dx_release_8df2887d2325405da6ceabc7edaafba7"
+}

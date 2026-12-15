@@ -1,0 +1,1029 @@
+{
+  "contractVersion": 1,
+  "publicationId": "85832358-57cf-405a-90a6-20a6e3746a7d",
+  "modelId": "dd43874f-0e1e-437b-aaa0-859ee9a9f17d",
+  "executionId": "85832358-57cf-405a-90a6-20a6e3746a7d",
+  "validatedAt": "2026-12-15T20:20:41.525884+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "344f6830-3521-64b5-b0b3-46edbd49f3ce",
+      "pipelineId": "b0aa1311-3b8b-43c2-b7d5-46bcd7e187c3",
+      "pipelineVersion": 1,
+      "packageSha256": "c93f76293de0a99e5d5042cda21a3299ecc09559d0b437b4fc17572cecd703c0",
+      "completedAt": "2026-12-15T20:20:33.1606761+00:00",
+      "sourceObject": "public.vdab4e5b_grant",
+      "destinationSchema": "wh_vdab4e5b",
+      "destinationTable": "Dim_Grant",
+      "semantics": {
+        "modelId": "dd43874f-0e1e-437b-aaa0-859ee9a9f17d",
+        "businessName": "Grant",
+        "description": "Grant reference dimension with code and description. Code is the declared primary key and is unique across 2 rows.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Grant Code",
+            "description": "Code is a Int32 identifier from public.vdab4e5b_grant.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Grant Description",
+            "description": "Description is a String(max) identifier from public.vdab4e5b_grant.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for a small reference table.",
+          "preparation": "Deduplicate on code if needed; keep code and description as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Grant_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Grant_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Grant_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Grant_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.4452173,
+      "agentPeakMemoryMb": 327,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Grant_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Grant_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "91bf148e-24e1-4f08-5496-fef0d4d50db9",
+      "pipelineId": "eeec1f5b-5694-4429-8dbd-002e5ea52b6e",
+      "pipelineVersion": 1,
+      "packageSha256": "1cab804c186141bd86ee8c459a119d2c95f2c3b4775f7c6e7544744d6a1b1123",
+      "completedAt": "2026-12-15T20:20:35.4452537+00:00",
+      "sourceObject": "public.vdab4e5b_investigator",
+      "destinationSchema": "wh_vdab4e5b",
+      "destinationTable": "Dim_Investigator",
+      "semantics": {
+        "modelId": "dd43874f-0e1e-437b-aaa0-859ee9a9f17d",
+        "businessName": "Investigator",
+        "description": "Investigator reference dimension with code and description. Code is the declared primary key and is unique across 2 rows.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Investigator Code",
+            "description": "Code is a Int32 identifier from public.vdab4e5b_investigator.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Investigator Description",
+            "description": "Description is a String(max) identifier from public.vdab4e5b_investigator.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for a small reference table.",
+          "preparation": "Deduplicate on code if needed; keep code and description as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Investigator_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Investigator_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Investigator_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Investigator_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.2040513,
+      "agentPeakMemoryMb": 329,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Investigator_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Investigator_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "f0b562ed-7cf1-7a8f-d322-c4e7134be603",
+      "pipelineId": "d24af744-dfd0-403c-8d93-119fd7db1dfb",
+      "pipelineVersion": 1,
+      "packageSha256": "a6ce1b43dd06f6ab6fed00f8ce0f0f01470192be55ce163e375784d17dcba0cd",
+      "completedAt": "2026-12-15T20:20:35.4539038+00:00",
+      "sourceObject": "public.vdab4e5b_laboratory",
+      "destinationSchema": "wh_vdab4e5b",
+      "destinationTable": "Dim_Laboratory",
+      "semantics": {
+        "modelId": "dd43874f-0e1e-437b-aaa0-859ee9a9f17d",
+        "businessName": "Laboratory",
+        "description": "Laboratory reference dimension with code and description. Code is the declared primary key and is unique across 2 rows.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Laboratory Code",
+            "description": "Code is a Int32 identifier from public.vdab4e5b_laboratory.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Laboratory Description",
+            "description": "Description is a String(max) identifier from public.vdab4e5b_laboratory.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for a small reference table.",
+          "preparation": "Deduplicate on code if needed; keep code and description as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Laboratory_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Laboratory_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Laboratory_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Laboratory_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.1822519,
+      "agentPeakMemoryMb": 329,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Laboratory_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Laboratory_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "1635b0b5-fe94-999b-722b-35d7917d4aeb",
+      "pipelineId": "fbe44813-7586-42ed-bb0a-78b22fc1a7e5",
+      "pipelineVersion": 1,
+      "packageSha256": "7aef583f324dd7c6e4850ffe0ef18603ec9a22cb66d9321ce25e478a3173c0f7",
+      "completedAt": "2026-12-15T20:20:35.882631+00:00",
+      "sourceObject": "public.vdab4e5b_sponsor",
+      "destinationSchema": "wh_vdab4e5b",
+      "destinationTable": "Dim_Sponsor",
+      "semantics": {
+        "modelId": "dd43874f-0e1e-437b-aaa0-859ee9a9f17d",
+        "businessName": "Sponsor",
+        "description": "Sponsor reference dimension with code and description. Code is the declared primary key and is unique across 2 rows.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Sponsor Code",
+            "description": "Code is a Int32 identifier from public.vdab4e5b_sponsor.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Sponsor Description",
+            "description": "Description is a String(max) identifier from public.vdab4e5b_sponsor.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is safe for a small reference table.",
+          "preparation": "Deduplicate on code if needed; keep code and description as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Sponsor_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Sponsor_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Sponsor_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Sponsor_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.2615474,
+      "agentPeakMemoryMb": 332,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Sponsor_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Sponsor_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "f343a6c3-c7f9-bf90-9289-1eb7550c780a",
+      "pipelineId": "f835c4ab-e34b-42d4-9efa-d6bc1f8f0c20",
+      "pipelineVersion": 1,
+      "packageSha256": "5f24e96a47072cefeab5edbf06edbc9b45723c7209698b776a924f3324f5b5b1",
+      "completedAt": "2026-12-15T20:20:36.9634258+00:00",
+      "sourceObject": "public.vdab4e5b_disbursement",
+      "destinationSchema": "wh_vdab4e5b",
+      "destinationTable": "Fact_Disbursement",
+      "semantics": {
+        "modelId": "dd43874f-0e1e-437b-aaa0-859ee9a9f17d",
+        "businessName": "Disbursement",
+        "description": "Financial disbursement fact in USD. Each row is a separately identified posting with settled_amount_usd and foreign keys to laboratory, grant, investigator and sponsor. Negative amounts may represent corrections and must be preserved.",
+        "role": "Fact",
+        "grain": "one row per event_id",
+        "sourceColumns": [
+          {
+            "sourceName": "event_id",
+            "businessName": "Disbursement Event ID",
+            "description": "Event Id is a Int32 identifier from public.vdab4e5b_disbursement.event_id.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vdab4e5b_laboratory_ref",
+            "businessName": "Laboratory Reference",
+            "description": "Vdab4e5b Laboratory Ref is a candidate reference on Vdab4e5b Disbursement. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vdab4e5b_grant_ref",
+            "businessName": "Grant Reference",
+            "description": "Vdab4e5b Grant Ref is a candidate reference on Vdab4e5b Disbursement. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vdab4e5b_investigator_ref",
+            "businessName": "Investigator Reference",
+            "description": "Vdab4e5b Investigator Ref is a candidate reference on Vdab4e5b Disbursement. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vdab4e5b_sponsor_ref",
+            "businessName": "Sponsor Reference",
+            "description": "Vdab4e5b Sponsor Ref is a candidate reference on Vdab4e5b Disbursement. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "settled_amount_usd",
+            "businessName": "Settled Amount (USD)",
+            "description": "Settled Amount Usd is a numeric measure at the grain of Vdab4e5b Disbursement.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read or confirmed native change capture is required.",
+          "preparation": "Preserve all rows including negative amounts; do not deduplicate on amount or attributes. Resolve foreign keys to dimensions.",
+          "aggregation": "Sum settled_amount_usd only after filtering to a consistent date/currency scope; no date column is present, so totals are restricted to the available snapshot."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "event_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.vdab4e5b_grant",
+            "members": [
+              {
+                "source": "vdab4e5b_grant_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Grant_Reference",
+                "target": "Grant_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vdab4e5b.Dim_Grant",
+            "publishedForeignKey": "Grant_Reference",
+            "publishedTargetKey": "Grant_Code"
+          },
+          {
+            "targetSource": "public.vdab4e5b_investigator",
+            "members": [
+              {
+                "source": "vdab4e5b_investigator_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Investigator_Reference",
+                "target": "Investigator_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vdab4e5b.Dim_Investigator",
+            "publishedForeignKey": "Investigator_Reference",
+            "publishedTargetKey": "Investigator_Code"
+          },
+          {
+            "targetSource": "public.vdab4e5b_laboratory",
+            "members": [
+              {
+                "source": "vdab4e5b_laboratory_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Laboratory_Reference",
+                "target": "Laboratory_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vdab4e5b.Dim_Laboratory",
+            "publishedForeignKey": "Laboratory_Reference",
+            "publishedTargetKey": "Laboratory_Code"
+          },
+          {
+            "targetSource": "public.vdab4e5b_sponsor",
+            "members": [
+              {
+                "source": "vdab4e5b_sponsor_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Sponsor_Reference",
+                "target": "Sponsor_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vdab4e5b.Dim_Sponsor",
+            "publishedForeignKey": "Sponsor_Reference",
+            "publishedTargetKey": "Sponsor_Code"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Disbursement_Event_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.event_id"
+          ],
+          "operations": [
+            "rename event_id -> Disbursement_Event_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Laboratory_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vdab4e5b_laboratory_ref"
+          ],
+          "operations": [
+            "rename vdab4e5b_laboratory_ref -> Laboratory_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Grant_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vdab4e5b_grant_ref"
+          ],
+          "operations": [
+            "rename vdab4e5b_grant_ref -> Grant_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Investigator_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vdab4e5b_investigator_ref"
+          ],
+          "operations": [
+            "rename vdab4e5b_investigator_ref -> Investigator_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Sponsor_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vdab4e5b_sponsor_ref"
+          ],
+          "operations": [
+            "rename vdab4e5b_sponsor_ref -> Sponsor_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Settled_Amount_USD",
+          "canonicalType": "Decimal(16,2)",
+          "nullable": true,
+          "sources": [
+            "source.settled_amount_usd"
+          ],
+          "operations": [
+            "rename settled_amount_usd -> Settled_Amount_USD",
+            "convert numeric -> Decimal(16,2)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 3,
+      "rowsWritten": 3,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.7147953,
+      "agentPeakMemoryMb": 313,
+      "qualityChecks": [
+        {
+          "name": "Reference to Grant",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Investigator",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Laboratory",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Sponsor",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Disbursement_Event_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Laboratory_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Grant_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Investigator_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Sponsor_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Settled_Amount_USD",
+            "type": "numeric(16,2)",
+            "maxLength": -1,
+            "precision": 16,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "wh_vdab4e5b.Fact_Disbursement",
+      "target": "wh_vdab4e5b.Dim_Grant",
+      "members": [
+        {
+          "source": "Grant_Reference",
+          "target": "Grant_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vdab4e5b.Fact_Disbursement",
+      "target": "wh_vdab4e5b.Dim_Investigator",
+      "members": [
+        {
+          "source": "Investigator_Reference",
+          "target": "Investigator_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vdab4e5b.Fact_Disbursement",
+      "target": "wh_vdab4e5b.Dim_Laboratory",
+      "members": [
+        {
+          "source": "Laboratory_Reference",
+          "target": "Laboratory_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vdab4e5b.Fact_Disbursement",
+      "target": "wh_vdab4e5b.Dim_Sponsor",
+      "members": [
+        {
+          "source": "Sponsor_Reference",
+          "target": "Sponsor_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    }
+  ],
+  "requestedAt": "2026-12-15T20:20:28.1142+00:00",
+  "previousPublicationId": "dd1f4ad2-52b9-4f24-9d69-b9f1dc585329",
+  "releaseSchema": "dx_release_8583235857cf405a90a620a6e3746a7d"
+}

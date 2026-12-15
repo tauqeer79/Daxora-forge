@@ -1,0 +1,2748 @@
+{
+  "contractVersion": 1,
+  "publicationId": "7edb2f3e-3b57-402e-aa97-a6c40143dc06",
+  "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+  "executionId": "7edb2f3e-3b57-402e-aa97-a6c40143dc06",
+  "validatedAt": "2026-12-15T20:22:24.8811549+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "6d50db9c-710d-f1df-0e3b-4b1ef8f5e904",
+      "pipelineId": "3073063c-5c0a-42dd-a910-94413a567637",
+      "pipelineVersion": 1,
+      "packageSha256": "5b48845addf121527174969e30e5fbfbdf8f19eafa14c07c2a613058975b4eb7",
+      "completedAt": "2026-12-15T20:22:16.0912784+00:00",
+      "sourceObject": "public.vb2375ce_carrier",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Dim_Carrier",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Carrier",
+        "description": "Carrier reference dimension with code and description.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Carrier Code",
+            "description": "Code is a Int32 identifier from public.vb2375ce_carrier.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Carrier Description",
+            "description": "Description is a String(max) identifier from public.vb2375ce_carrier.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+          "preparation": "None; use as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Carrier_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Carrier_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Carrier_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Carrier_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.3172764,
+      "agentPeakMemoryMb": 380,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Carrier_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Carrier_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "172da4e4-55ef-9d44-b1c2-46813d9da0dd",
+      "pipelineId": "1a370a36-7e58-4dc8-a0e2-b6e7c1cfd576",
+      "pipelineVersion": 1,
+      "packageSha256": "91ae89d03132bbfcb86bf51d476f633b6b55160072be8355b479417fe05bd53e",
+      "completedAt": "2026-12-15T20:22:16.8502439+00:00",
+      "sourceObject": "public.vb2375ce_operator",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Dim_Operator",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Operator",
+        "description": "Operator reference dimension with code and description.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Operator Code",
+            "description": "Code is a Int32 identifier from public.vb2375ce_operator.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Operator Description",
+            "description": "Description is a String(max) identifier from public.vb2375ce_operator.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+          "preparation": "None; use as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Operator_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Operator_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Operator_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Operator_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.5441742,
+      "agentPeakMemoryMb": 384,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Operator_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Operator_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "fa3b7da4-e096-5d58-682c-bbe1721b0c9a",
+      "pipelineId": "9c65937a-cec1-4d71-9626-d6cbd811cbc5",
+      "pipelineVersion": 1,
+      "packageSha256": "20a54deb9920ab69a8e0d444afc3014fd26ce3cf0fcbcc37aebcb43b96007ef9",
+      "completedAt": "2026-12-15T20:22:16.8835361+00:00",
+      "sourceObject": "public.vb2375ce_port",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Dim_Port",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Port",
+        "description": "Port reference dimension with code and description.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Port Code",
+            "description": "Code is a Int32 identifier from public.vb2375ce_port.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Port Description",
+            "description": "Description is a String(max) identifier from public.vb2375ce_port.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+          "preparation": "None; use as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Port_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Port_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Port_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Port_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.480025,
+      "agentPeakMemoryMb": 384,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Port_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Port_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "9d33bac7-1566-9ff8-ad73-b41652a73386",
+      "pipelineId": "0b37d975-cab1-412d-b453-e32aca1c0246",
+      "pipelineVersion": 1,
+      "packageSha256": "c86ecc9e693c966c3da05779d231f54da46eb29d6367a051327f35d623a45656",
+      "completedAt": "2026-12-15T20:22:17.3558826+00:00",
+      "sourceObject": "public.vb2375ce_region",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Dim_Region",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Region",
+        "description": "Region reference dimension with code and description.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Region Code",
+            "description": "Code is a Int32 identifier from public.vb2375ce_region.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Region Description",
+            "description": "Description is a String(max) identifier from public.vb2375ce_region.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+          "preparation": "None; use as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Region_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Region_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Region_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Region_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.3630989,
+      "agentPeakMemoryMb": 386,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Region_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Region_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "3d0ae0e3-18f3-909e-376e-55261d7f625b",
+      "pipelineId": "acaf0bfa-3d62-4525-bdd1-d8e306ba518f",
+      "pipelineVersion": 1,
+      "packageSha256": "616f243b31cd4a4254cf77ef7b03f4defc87a57e572ee767a0b274f230c632fd",
+      "completedAt": "2026-12-15T20:22:17.4132691+00:00",
+      "sourceObject": "public.vb2375ce_tariff",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Dim_Tariff",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Tariff",
+        "description": "Tariff reference dimension with code and description.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Tariff Code",
+            "description": "Code is a Int32 identifier from public.vb2375ce_tariff.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Tariff Description",
+            "description": "Description is a String(max) identifier from public.vb2375ce_tariff.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+          "preparation": "None; use as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Tariff_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Tariff_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Tariff_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Tariff_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.3341358,
+      "agentPeakMemoryMb": 386,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Tariff_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Tariff_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "1c98b5c9-2b30-9b76-b6c1-abfd84802767",
+      "pipelineId": "5544cc61-05f9-4916-aceb-8ed3df8c2e2a",
+      "pipelineVersion": 1,
+      "packageSha256": "a3227b78400f4061843731e8ccb166139b122223a8a0efba07c1d2174c7b3b72",
+      "completedAt": "2026-12-15T20:22:18.1715686+00:00",
+      "sourceObject": "public.vb2375ce_terminal",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Dim_Terminal",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Terminal",
+        "description": "Terminal reference dimension with code and description.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Terminal Code",
+            "description": "Code is a Int32 identifier from public.vb2375ce_terminal.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Terminal Description",
+            "description": "Description is a String(max) identifier from public.vb2375ce_terminal.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+          "preparation": "None; use as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Terminal_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Terminal_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Terminal_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Terminal_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.5852036,
+      "agentPeakMemoryMb": 387,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Terminal_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Terminal_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "52cd8ec4-1c85-e65a-e639-256725499efd",
+      "pipelineId": "cbc49932-bd43-4215-b03e-7e7580c7f264",
+      "pipelineVersion": 1,
+      "packageSha256": "40e0d9be4d3663d4fcb287a0e2a2f1fa399b8d547ac5adfc2f70f5c0ef7f0d82",
+      "completedAt": "2026-12-15T20:22:18.3690265+00:00",
+      "sourceObject": "public.vb2375ce_vessel",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Dim_Vessel",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Vessel",
+        "description": "Vessel reference dimension with code and description.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Vessel Code",
+            "description": "Code is a Int32 identifier from public.vb2375ce_vessel.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Vessel Description",
+            "description": "Description is a String(max) identifier from public.vb2375ce_vessel.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+          "preparation": "None; use as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Vessel_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Vessel_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Vessel_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Vessel_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.6218363,
+      "agentPeakMemoryMb": 388,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Vessel_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Vessel_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "ed30088e-8e11-57f9-1532-54664955d4ac",
+      "pipelineId": "5bed90dd-adba-495c-85e8-4538f190b882",
+      "pipelineVersion": 1,
+      "packageSha256": "0a892350ad92d75feb623206cf1edb71dc8cf4b88b556ad6a0d02468bdc60887",
+      "completedAt": "2026-12-15T20:22:18.6944117+00:00",
+      "sourceObject": "public.vb2375ce_voyage",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Dim_Voyage",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Voyage",
+        "description": "Voyage reference dimension with code and description.",
+        "role": "Dimension",
+        "grain": "one row per code",
+        "sourceColumns": [
+          {
+            "sourceName": "code",
+            "businessName": "Voyage Code",
+            "description": "Code is a Int32 identifier from public.vb2375ce_voyage.code.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "description",
+            "businessName": "Voyage Description",
+            "description": "Description is a String(max) identifier from public.vb2375ce_voyage.description.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read is safe for a small reference table.",
+          "preparation": "None; use as-is.",
+          "aggregation": "None; dimension used for grouping and labeling."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "code"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Voyage_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.code"
+          ],
+          "operations": [
+            "rename code -> Voyage_Code",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Voyage_Description",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.description"
+          ],
+          "operations": [
+            "rename description -> Voyage_Description",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.265428,
+      "agentPeakMemoryMb": 394,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Voyage_Code",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Voyage_Description",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "d73fa65d-85ff-ce14-56cd-c84278152710",
+      "pipelineId": "3df2ac03-569a-4e49-bc3a-54756566e50d",
+      "pipelineVersion": 1,
+      "packageSha256": "a192e0ebb22c5f7e2cbe850c5751dde34c97a694d1a3f039ea79b2569118d5e8",
+      "completedAt": "2026-12-15T20:22:20.2561573+00:00",
+      "sourceObject": "public.vb2375ce_booking_charge",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Fact_BookingCharge",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Booking Charge",
+        "description": "Settled booking charge events in USD, with references to terminal, carrier, port, vessel, voyage, region, operator and tariff.",
+        "role": "Fact",
+        "grain": "one row per event_id",
+        "sourceColumns": [
+          {
+            "sourceName": "event_id",
+            "businessName": "Booking Charge Event ID",
+            "description": "Event Id is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_terminal_ref",
+            "businessName": "Terminal Reference",
+            "description": "Vb2375ce Terminal Ref is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_carrier_ref",
+            "businessName": "Carrier Reference",
+            "description": "Vb2375ce Carrier Ref is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_port_ref",
+            "businessName": "Port Reference",
+            "description": "Vb2375ce Port Ref is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_vessel_ref",
+            "businessName": "Vessel Reference",
+            "description": "Vb2375ce Vessel Ref is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_voyage_ref",
+            "businessName": "Voyage Reference",
+            "description": "Vb2375ce Voyage Ref is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_region_ref",
+            "businessName": "Region Reference",
+            "description": "Vb2375ce Region Ref is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_operator_ref",
+            "businessName": "Operator Reference",
+            "description": "Vb2375ce Operator Ref is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_tariff_ref",
+            "businessName": "Tariff Reference",
+            "description": "Vb2375ce Tariff Ref is a candidate reference on Vb2375ce Booking Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "settled_amount_usd",
+            "businessName": "Settled Amount (USD)",
+            "description": "Settled Amount Usd is a numeric measure at the grain of Vb2375ce Booking Charge.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read or confirm native change capture.",
+          "preparation": "Do not deduplicate; event_id is unique. Preserve negative amounts as corrections. No imputation.",
+          "aggregation": "Sum settled_amount_usd only after filtering to a consistent date/currency scope; amounts are already USD. Count distinct event_id for event counts."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "event_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.vb2375ce_carrier",
+            "members": [
+              {
+                "source": "vb2375ce_carrier_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Carrier_Reference",
+                "target": "Carrier_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Carrier",
+            "publishedForeignKey": "Carrier_Reference",
+            "publishedTargetKey": "Carrier_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_operator",
+            "members": [
+              {
+                "source": "vb2375ce_operator_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Operator_Reference",
+                "target": "Operator_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Operator",
+            "publishedForeignKey": "Operator_Reference",
+            "publishedTargetKey": "Operator_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_port",
+            "members": [
+              {
+                "source": "vb2375ce_port_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Port_Reference",
+                "target": "Port_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Port",
+            "publishedForeignKey": "Port_Reference",
+            "publishedTargetKey": "Port_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_region",
+            "members": [
+              {
+                "source": "vb2375ce_region_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Region_Reference",
+                "target": "Region_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Region",
+            "publishedForeignKey": "Region_Reference",
+            "publishedTargetKey": "Region_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_tariff",
+            "members": [
+              {
+                "source": "vb2375ce_tariff_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Tariff_Reference",
+                "target": "Tariff_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Tariff",
+            "publishedForeignKey": "Tariff_Reference",
+            "publishedTargetKey": "Tariff_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_terminal",
+            "members": [
+              {
+                "source": "vb2375ce_terminal_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Terminal_Reference",
+                "target": "Terminal_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Terminal",
+            "publishedForeignKey": "Terminal_Reference",
+            "publishedTargetKey": "Terminal_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_vessel",
+            "members": [
+              {
+                "source": "vb2375ce_vessel_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Vessel_Reference",
+                "target": "Vessel_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Vessel",
+            "publishedForeignKey": "Vessel_Reference",
+            "publishedTargetKey": "Vessel_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_voyage",
+            "members": [
+              {
+                "source": "vb2375ce_voyage_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Voyage_Reference",
+                "target": "Voyage_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Voyage",
+            "publishedForeignKey": "Voyage_Reference",
+            "publishedTargetKey": "Voyage_Code"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Booking_Charge_Event_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.event_id"
+          ],
+          "operations": [
+            "rename event_id -> Booking_Charge_Event_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Terminal_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_terminal_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_terminal_ref -> Terminal_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Carrier_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_carrier_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_carrier_ref -> Carrier_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Port_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_port_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_port_ref -> Port_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Vessel_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_vessel_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_vessel_ref -> Vessel_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Voyage_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_voyage_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_voyage_ref -> Voyage_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Region_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_region_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_region_ref -> Region_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Operator_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_operator_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_operator_ref -> Operator_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Tariff_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_tariff_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_tariff_ref -> Tariff_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Settled_Amount_USD",
+          "canonicalType": "Decimal(16,2)",
+          "nullable": true,
+          "sources": [
+            "source.settled_amount_usd"
+          ],
+          "operations": [
+            "rename settled_amount_usd -> Settled_Amount_USD",
+            "convert numeric -> Decimal(16,2)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 3,
+      "rowsWritten": 3,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 1.4342097,
+      "agentPeakMemoryMb": 400,
+      "qualityChecks": [
+        {
+          "name": "Reference to Carrier",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Operator",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Port",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Region",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Tariff",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Terminal",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Vessel",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Voyage",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Booking_Charge_Event_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Terminal_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Carrier_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Port_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Vessel_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Voyage_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Region_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Operator_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Tariff_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Settled_Amount_USD",
+            "type": "numeric(16,2)",
+            "maxLength": -1,
+            "precision": 16,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "fda73230-0c33-81bf-305a-a202025a9751",
+      "pipelineId": "0bf4a8a6-9126-44cb-8b62-75f02b55f891",
+      "pipelineVersion": 1,
+      "packageSha256": "da8738021d53f6b0de5b49245b20755ea49727877d945bb71bbe7d0a7a3e8d7d",
+      "completedAt": "2026-12-15T20:22:20.348942+00:00",
+      "sourceObject": "public.vb2375ce_handling_charge",
+      "destinationSchema": "wh_vb2375ce",
+      "destinationTable": "Fact_HandlingCharge",
+      "semantics": {
+        "modelId": "aed1c2d1-b4a2-4ed9-b0b3-fe3dc7af0a24",
+        "businessName": "Handling Charge",
+        "description": "Settled handling charge events in USD, with references to terminal, carrier, port, vessel, voyage, region, operator and tariff.",
+        "role": "Fact",
+        "grain": "one row per event_id",
+        "sourceColumns": [
+          {
+            "sourceName": "event_id",
+            "businessName": "Handling Charge Event ID",
+            "description": "Event Id is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_terminal_ref",
+            "businessName": "Terminal Reference",
+            "description": "Vb2375ce Terminal Ref is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_carrier_ref",
+            "businessName": "Carrier Reference",
+            "description": "Vb2375ce Carrier Ref is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_port_ref",
+            "businessName": "Port Reference",
+            "description": "Vb2375ce Port Ref is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_vessel_ref",
+            "businessName": "Vessel Reference",
+            "description": "Vb2375ce Vessel Ref is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_voyage_ref",
+            "businessName": "Voyage Reference",
+            "description": "Vb2375ce Voyage Ref is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_region_ref",
+            "businessName": "Region Reference",
+            "description": "Vb2375ce Region Ref is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_operator_ref",
+            "businessName": "Operator Reference",
+            "description": "Vb2375ce Operator Ref is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "vb2375ce_tariff_ref",
+            "businessName": "Tariff Reference",
+            "description": "Vb2375ce Tariff Ref is a candidate reference on Vb2375ce Handling Charge. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "settled_amount_usd",
+            "businessName": "Settled Amount (USD)",
+            "description": "Settled Amount Usd is a numeric measure at the grain of Vb2375ce Handling Charge.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No change marker measured; full read or confirm native change capture.",
+          "preparation": "Do not deduplicate; event_id is unique. Preserve negative amounts as corrections. No imputation.",
+          "aggregation": "Sum settled_amount_usd only after filtering to a consistent date/currency scope; amounts are already USD. Count distinct event_id for event counts."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "event_id"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.vb2375ce_carrier",
+            "members": [
+              {
+                "source": "vb2375ce_carrier_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Carrier_Reference",
+                "target": "Carrier_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Carrier",
+            "publishedForeignKey": "Carrier_Reference",
+            "publishedTargetKey": "Carrier_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_operator",
+            "members": [
+              {
+                "source": "vb2375ce_operator_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Operator_Reference",
+                "target": "Operator_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Operator",
+            "publishedForeignKey": "Operator_Reference",
+            "publishedTargetKey": "Operator_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_port",
+            "members": [
+              {
+                "source": "vb2375ce_port_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Port_Reference",
+                "target": "Port_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Port",
+            "publishedForeignKey": "Port_Reference",
+            "publishedTargetKey": "Port_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_region",
+            "members": [
+              {
+                "source": "vb2375ce_region_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Region_Reference",
+                "target": "Region_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Region",
+            "publishedForeignKey": "Region_Reference",
+            "publishedTargetKey": "Region_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_tariff",
+            "members": [
+              {
+                "source": "vb2375ce_tariff_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Tariff_Reference",
+                "target": "Tariff_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Tariff",
+            "publishedForeignKey": "Tariff_Reference",
+            "publishedTargetKey": "Tariff_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_terminal",
+            "members": [
+              {
+                "source": "vb2375ce_terminal_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Terminal_Reference",
+                "target": "Terminal_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Terminal",
+            "publishedForeignKey": "Terminal_Reference",
+            "publishedTargetKey": "Terminal_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_vessel",
+            "members": [
+              {
+                "source": "vb2375ce_vessel_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Vessel_Reference",
+                "target": "Vessel_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Vessel",
+            "publishedForeignKey": "Vessel_Reference",
+            "publishedTargetKey": "Vessel_Code"
+          },
+          {
+            "targetSource": "public.vb2375ce_voyage",
+            "members": [
+              {
+                "source": "vb2375ce_voyage_ref",
+                "target": "code"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 1,
+            "matchedDistinct": 1,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Voyage_Reference",
+                "target": "Voyage_Code"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 3,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "wh_vb2375ce.Dim_Voyage",
+            "publishedForeignKey": "Voyage_Reference",
+            "publishedTargetKey": "Voyage_Code"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Handling_Charge_Event_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.event_id"
+          ],
+          "operations": [
+            "rename event_id -> Handling_Charge_Event_ID",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Terminal_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_terminal_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_terminal_ref -> Terminal_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Carrier_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_carrier_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_carrier_ref -> Carrier_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Port_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_port_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_port_ref -> Port_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Vessel_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_vessel_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_vessel_ref -> Vessel_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Voyage_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_voyage_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_voyage_ref -> Voyage_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Region_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_region_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_region_ref -> Region_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Operator_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_operator_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_operator_ref -> Operator_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Tariff_Reference",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.vb2375ce_tariff_ref"
+          ],
+          "operations": [
+            "rename vb2375ce_tariff_ref -> Tariff_Reference",
+            "convert integer -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Settled_Amount_USD",
+          "canonicalType": "Decimal(16,2)",
+          "nullable": true,
+          "sources": [
+            "source.settled_amount_usd"
+          ],
+          "operations": [
+            "rename settled_amount_usd -> Settled_Amount_USD",
+            "convert numeric -> Decimal(16,2)",
+            "trim"
+          ]
+        }
+      ],
+      "rowsRead": 3,
+      "rowsWritten": 3,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 1.4372684,
+      "agentPeakMemoryMb": 401,
+      "qualityChecks": [
+        {
+          "name": "Reference to Carrier",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Operator",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Port",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Region",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Tariff",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Terminal",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Vessel",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Voyage",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 3,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Handling_Charge_Event_ID",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Terminal_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Carrier_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Port_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Vessel_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Voyage_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Region_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Operator_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Tariff_Reference",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Settled_Amount_USD",
+            "type": "numeric(16,2)",
+            "maxLength": -1,
+            "precision": 16,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "wh_vb2375ce.Fact_BookingCharge",
+      "target": "wh_vb2375ce.Dim_Carrier",
+      "members": [
+        {
+          "source": "Carrier_Reference",
+          "target": "Carrier_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_BookingCharge",
+      "target": "wh_vb2375ce.Dim_Operator",
+      "members": [
+        {
+          "source": "Operator_Reference",
+          "target": "Operator_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_BookingCharge",
+      "target": "wh_vb2375ce.Dim_Port",
+      "members": [
+        {
+          "source": "Port_Reference",
+          "target": "Port_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_BookingCharge",
+      "target": "wh_vb2375ce.Dim_Region",
+      "members": [
+        {
+          "source": "Region_Reference",
+          "target": "Region_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_BookingCharge",
+      "target": "wh_vb2375ce.Dim_Tariff",
+      "members": [
+        {
+          "source": "Tariff_Reference",
+          "target": "Tariff_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_BookingCharge",
+      "target": "wh_vb2375ce.Dim_Terminal",
+      "members": [
+        {
+          "source": "Terminal_Reference",
+          "target": "Terminal_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_BookingCharge",
+      "target": "wh_vb2375ce.Dim_Vessel",
+      "members": [
+        {
+          "source": "Vessel_Reference",
+          "target": "Vessel_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_BookingCharge",
+      "target": "wh_vb2375ce.Dim_Voyage",
+      "members": [
+        {
+          "source": "Voyage_Reference",
+          "target": "Voyage_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_HandlingCharge",
+      "target": "wh_vb2375ce.Dim_Carrier",
+      "members": [
+        {
+          "source": "Carrier_Reference",
+          "target": "Carrier_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_HandlingCharge",
+      "target": "wh_vb2375ce.Dim_Operator",
+      "members": [
+        {
+          "source": "Operator_Reference",
+          "target": "Operator_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_HandlingCharge",
+      "target": "wh_vb2375ce.Dim_Port",
+      "members": [
+        {
+          "source": "Port_Reference",
+          "target": "Port_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_HandlingCharge",
+      "target": "wh_vb2375ce.Dim_Region",
+      "members": [
+        {
+          "source": "Region_Reference",
+          "target": "Region_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_HandlingCharge",
+      "target": "wh_vb2375ce.Dim_Tariff",
+      "members": [
+        {
+          "source": "Tariff_Reference",
+          "target": "Tariff_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_HandlingCharge",
+      "target": "wh_vb2375ce.Dim_Terminal",
+      "members": [
+        {
+          "source": "Terminal_Reference",
+          "target": "Terminal_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_HandlingCharge",
+      "target": "wh_vb2375ce.Dim_Vessel",
+      "members": [
+        {
+          "source": "Vessel_Reference",
+          "target": "Vessel_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    },
+    {
+      "source": "wh_vb2375ce.Fact_HandlingCharge",
+      "target": "wh_vb2375ce.Dim_Voyage",
+      "members": [
+        {
+          "source": "Voyage_Reference",
+          "target": "Voyage_Code"
+        }
+      ],
+      "comparedRows": 3,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 2,
+      "matchedKeys": 2
+    }
+  ],
+  "requestedAt": "2026-12-15T20:22:04.4210554+00:00",
+  "previousPublicationId": "ac661044-a564-4d51-8b26-5fd4df973bcd",
+  "releaseSchema": "dx_release_7edb2f3e3b57402eaa97a6c40143dc06"
+}

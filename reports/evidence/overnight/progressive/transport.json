@@ -1,0 +1,343 @@
+{
+  "domain": "transport",
+  "testId": "vb2375ce_",
+  "sourceTables": [
+    "vb2375ce_terminal",
+    "vb2375ce_carrier",
+    "vb2375ce_port",
+    "vb2375ce_vessel",
+    "vb2375ce_voyage",
+    "vb2375ce_region",
+    "vb2375ce_operator",
+    "vb2375ce_tariff",
+    "vb2375ce_booking_charge",
+    "vb2375ce_handling_charge"
+  ],
+  "expectedEdges": 16,
+  "initialFactTotal": "35.00",
+  "changedFactTotal": "42.00",
+  "expectedDimensionRows": 2,
+  "expectedFactRows": 3,
+  "stages": [
+    {
+      "stage": "initial",
+      "publication": "dac67f9a-cb6b-455f-b33c-28f4b06d323e",
+      "destinationSchema": "wh_vb2375ce",
+      "seconds": 20.391,
+      "tables": [
+        {
+          "source": "vb2375ce_carrier",
+          "warehouse": "Dim_Carrier",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_operator",
+          "warehouse": "Dim_Operator",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_port",
+          "warehouse": "Dim_Port",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_region",
+          "warehouse": "Dim_Region",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_tariff",
+          "warehouse": "Dim_Tariff",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_terminal",
+          "warehouse": "Dim_Terminal",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_vessel",
+          "warehouse": "Dim_Vessel",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_voyage",
+          "warehouse": "Dim_Voyage",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_booking_charge",
+          "warehouse": "Fact_BookingCharge",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "35.00",
+          "actualTotal": "35.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "vb2375ce_handling_charge",
+          "warehouse": "Fact_HandlingCharge",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "35.00",
+          "actualTotal": "35.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    },
+    {
+      "stage": "changed",
+      "publication": "ac661044-a564-4d51-8b26-5fd4df973bcd",
+      "destinationSchema": "wh_vb2375ce",
+      "seconds": 34.297,
+      "tables": [
+        {
+          "source": "vb2375ce_carrier",
+          "warehouse": "Dim_Carrier",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_operator",
+          "warehouse": "Dim_Operator",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_port",
+          "warehouse": "Dim_Port",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_region",
+          "warehouse": "Dim_Region",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_tariff",
+          "warehouse": "Dim_Tariff",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_terminal",
+          "warehouse": "Dim_Terminal",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_vessel",
+          "warehouse": "Dim_Vessel",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_voyage",
+          "warehouse": "Dim_Voyage",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_booking_charge",
+          "warehouse": "Fact_BookingCharge",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "vb2375ce_handling_charge",
+          "warehouse": "Fact_HandlingCharge",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    },
+    {
+      "stage": "repeat",
+      "publication": "7edb2f3e-3b57-402e-aa97-a6c40143dc06",
+      "destinationSchema": "wh_vb2375ce",
+      "seconds": 26.36,
+      "tables": [
+        {
+          "source": "vb2375ce_carrier",
+          "warehouse": "Dim_Carrier",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_operator",
+          "warehouse": "Dim_Operator",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_port",
+          "warehouse": "Dim_Port",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_region",
+          "warehouse": "Dim_Region",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_tariff",
+          "warehouse": "Dim_Tariff",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_terminal",
+          "warehouse": "Dim_Terminal",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_vessel",
+          "warehouse": "Dim_Vessel",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_voyage",
+          "warehouse": "Dim_Voyage",
+          "rows": 2,
+          "missing": 0,
+          "extra": 0,
+          "role": "Dimension",
+          "mode": "Full"
+        },
+        {
+          "source": "vb2375ce_booking_charge",
+          "warehouse": "Fact_BookingCharge",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        },
+        {
+          "source": "vb2375ce_handling_charge",
+          "warehouse": "Fact_HandlingCharge",
+          "rows": 3,
+          "missing": 0,
+          "extra": 0,
+          "role": "Fact",
+          "mode": "Full",
+          "expectedTotal": "42.00",
+          "actualTotal": "42.00",
+          "distinctBusinessKeys": 3
+        }
+      ]
+    }
+  ],
+  "discoverySeconds": 19.219,
+  "relationships": {
+    "correct": 16,
+    "missing": [],
+    "incorrect": [],
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

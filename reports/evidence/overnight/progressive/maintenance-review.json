@@ -1,0 +1,127 @@
+{
+  "contractVersion": 1,
+  "modelId": "a955de14-3f81-48ff-84c8-7930080be60e",
+  "revision": "2026-12-15T20:19:08.4734555+00:00",
+  "model": "deepseek-v4.1-flash",
+  "style": "Star",
+  "loads": [
+    {
+      "source": "public.vf747174_depot",
+      "schema": "wh_vf747174",
+      "table": "Dim_Depot",
+      "role": "Dimension",
+      "grain": "one row per code",
+      "loadMode": "Full",
+      "writeMode": "Upsert",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "code",
+          "target": "Depot_Code",
+          "type": "Int32",
+          "key": true,
+          "trim": false
+        },
+        {
+          "source": "description",
+          "target": "Depot_Description",
+          "type": "String(max)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [],
+      "findings": [],
+      "relationships": [],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; a full read is safe for this small reference table.",
+        "preparation": "No preparation needed; code and description are complete and unique.",
+        "aggregation": "Count of depots can be computed across all rows; no measures to aggregate."
+      }
+    },
+    {
+      "source": "public.vf747174_service_charge",
+      "schema": "wh_vf747174",
+      "table": "Fact_ServiceChargeEvent",
+      "role": "Fact",
+      "grain": "one row per event_id",
+      "loadMode": "Full",
+      "writeMode": "Replace",
+      "watermark": null,
+      "columns": [
+        {
+          "source": "event_id",
+          "target": "Service_Charge_Event_ID",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "vf747174_depot_ref",
+          "target": "Depot_Reference",
+          "type": "Int32",
+          "key": false,
+          "trim": false
+        },
+        {
+          "source": "settled_amount_usd",
+          "target": "Settled_Amount_USD",
+          "type": "Decimal(16,2)",
+          "key": false,
+          "trim": false
+        }
+      ],
+      "transformations": [],
+      "checks": [
+        "Reference to Depot"
+      ],
+      "findings": [],
+      "relationships": [
+        {
+          "targetSource": "public.vf747174_depot",
+          "members": [
+            {
+              "source": "vf747174_depot_ref",
+              "target": "code"
+            }
+          ],
+          "cardinality": "ManyToOne",
+          "comparedDistinct": 1,
+          "matchedDistinct": 1,
+          "completeEvidence": true,
+          "recursive": false,
+          "destinationMembers": [
+            {
+              "source": "Depot_Reference",
+              "target": "Depot_Code"
+            }
+          ],
+          "destinationConstraintState": "Unknown",
+          "destinationConstraintName": null,
+          "comparedRows": 3,
+          "nullRows": 0,
+          "orphanRows": 0,
+          "publishedTarget": "wh_vf747174.Dim_Depot",
+          "publishedForeignKey": "Depot_Reference",
+          "publishedTargetKey": "Depot_Code"
+        }
+      ],
+      "operationalAdvice": {
+        "refresh": "FullRead",
+        "refreshReason": "No unambiguous change marker was measured; full read is appropriate for this small fact table.",
+        "preparation": "No cleaning needed; all columns are non-null and event_id is unique. Preserve negative amounts as corrections.",
+        "aggregation": "Sum of settled_amount_usd is valid across all rows because all amounts are in USD and represent additive financial events. Count of events and distinct depots can also be computed."
+      }
+    }
+  ],
+  "dependencies": [
+    "maintenance validation vf747174_: load Service Charge Event runs after maintenance validation vf747174_: load Depot (it reads their tables)."
+  ],
+  "qualityConcerns": [
+    "AI: vf747174_depot_ref is constant (all 11) in the profiled service_charge rows, so depot-level analysis may be limited in this sample.",
+    "AI: No change markers were measured for either table; refresh strategy relies on full reads.",
+    "AI: Negative settled_amount_usd values exist and likely represent corrections; ensure they are preserved and not filtered out."
+  ]
+}

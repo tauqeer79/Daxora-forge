@@ -149,6 +149,7 @@ public static class ProfileEngine
         private ColumnType _type = source.Type;
         private string _evidence = source.IsTyped ? $"source type {source.NativeType}" : "";
         private string? _format;
+        private int _decimalScale;
         private long _nonNull, _nulls, _bad, _padded;
         private readonly HashSet<ulong> _distinct = [];
         private bool _capped;
@@ -175,6 +176,7 @@ public static class ProfileEngine
             if (raw is string { Length: > 0 } original && (char.IsWhiteSpace(original[0]) || char.IsWhiteSpace(original[^1]))) _padded++;
             if (raw is null or DBNull || raw is string { Length: 0 } || raw is string s0 && s0.Trim().Length == 0) { _nulls++; return; }
             _nonNull++;
+            if (raw is decimal exact) _decimalScale = Math.Max(_decimalScale, exact.Scale);
 
             var text = raw is string rs ? rs.Trim() : ValueText(raw);
             _minLen = _minLen is null ? text.Length : Math.Min(_minLen.Value, text.Length);
@@ -238,6 +240,7 @@ public static class ProfileEngine
                 Distinct = _capped ? DistinctCap : _distinct.Count,
                 DistinctCapped = _capped,
                 Unconvertible = _bad,
+                ObservedDecimalScale = _decimalScale,
                 PaddedTextRows = _padded,
                 MinLength = _minLen,
                 MaxLength = _maxLen,

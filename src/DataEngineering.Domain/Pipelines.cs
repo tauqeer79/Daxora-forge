@@ -18,6 +18,9 @@ public enum CanonicalType
 
 public sealed record ColumnType(CanonicalType Type, int? Length = null, int? Precision = null, int? Scale = null)
 {
+    /// <summary>Require an exact decimal value when publishing generated warehouse mappings.</summary>
+    public bool RequireExactDecimal { get; init; }
+
     public static ColumnType Text(int? length = null) => new(CanonicalType.String, length);
 
     public override string ToString() => Type switch

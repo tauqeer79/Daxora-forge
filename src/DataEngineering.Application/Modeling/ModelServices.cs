@@ -303,6 +303,13 @@ public sealed class ModelAppService(
                 m.IsKey = e.Role != EntityRole.Fact && (primaryColumns.Count > 0
                     ? primaryColumns.Contains(m.SourceName)
                     : mc?.Semantic == ColumnSemantic.Identifier && profile?.Columns.FirstOrDefault(c => c.Name == m.SourceName)?.Is(ColumnFlags.PrimaryKeyCandidate) == true);
+                if (m.TargetType.Type == CanonicalType.Decimal)
+                {
+                    var observedScale = profile?.Columns.FirstOrDefault(c => c.Name == m.SourceName)?.ObservedDecimalScale ?? 0;
+                    var scale = Math.Max(m.TargetType.Scale ?? 2, observedScale);
+                    m.TargetType = m.TargetType with { Scale = scale, Precision = Math.Max(m.TargetType.Precision ?? 18, scale), RequireExactDecimal = true };
+                    m.OnError = OnConversionError.FailRun;
+                }
                 if (m.TargetType.Type == CanonicalType.String)
                 {
                     var identity = protectedKeys.Contains(m.SourceName) || mc?.Semantic is ColumnSemantic.Identifier or ColumnSemantic.ForeignKey or ColumnSemantic.Code;

@@ -50,6 +50,18 @@ if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_VOLUME_ROWS"),out va
 if (Environment.GetEnvironmentVariable("DAXORA_WIDE_WAREHOUSE") == "1")
     Test("warehouse publication 50 - industrial ledger", () => WarehouseAcceptance.Publish("industrial", "movement",
         Enumerable.Range(1, 49).Select(i => $"attribute_{i}").ToArray()));
+Test("Exact warehouse decimals fail on previously unseen precision without rounding financial or identity values", () =>
+{
+    var target = new ColumnType(CanonicalType.Decimal, null, 38, 10) { RequireExactDecimal = true };
+    const decimal month = 1959.083333333333M;
+    Assert.True(!ValueConverter.TryConvert(month, target, null, true, out _, out var error), "Decimal conversion contract");
+    Assert.True(error!.Contains("precision"), "Decimal conversion contract");
+    Assert.True(ValueConverter.TryConvert(month, target with { Scale = 12 }, null, true, out var exact, out _), "Decimal conversion contract");
+    Assert.Equal(month, (decimal)exact!);
+    Assert.True(ValueConverter.TryConvert(month, target with { RequireExactDecimal = false }, null, true, out var rounded, out _), "Decimal conversion contract");
+    Assert.Equal(1959.0833333333M, (decimal)rounded!);
+    return Task.CompletedTask;
+});
 Test("SQL Server catalog retains table and column business descriptions", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is not { Length:>0 } host)

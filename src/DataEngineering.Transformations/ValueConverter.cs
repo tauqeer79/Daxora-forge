@@ -162,7 +162,14 @@ public static class ValueConverter
         error = null;
         var precision = t.Precision ?? 18;
         var scale = t.Scale ?? 2;
-        var rounded = Math.Round(m, scale, MidpointRounding.AwayFromZero);
+        // CLR decimal values have at most 28 fractional digits.
+        var rounded = Math.Round(m, Math.Min(scale, 28), MidpointRounding.AwayFromZero);
+        if (t.RequireExactDecimal && m != rounded)
+        {
+            error = $"The value would lose precision in {t}. Re-profile and review its scale.";
+            result = null;
+            return false;
+        }
         var integerDigits = Math.Truncate(Math.Abs(rounded)).ToString(CultureInfo.InvariantCulture).TrimStart('0').Length;
         if (integerDigits > precision - scale)
         {

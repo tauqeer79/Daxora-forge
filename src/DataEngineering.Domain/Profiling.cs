@@ -32,6 +32,7 @@ public sealed class ColumnProfile
     /// <summary>True when distinct values exceeded the tracking cap; Distinct is then a lower bound.</summary>
     public bool DistinctCapped { get; set; }
     public bool Unique { get; set; }
+    public int ObservedDecimalScale { get; set; }
     public long PaddedTextRows { get; set; }
     public long CategoryCaseVariantRows { get; set; }
     public long Unconvertible { get; set; }

@@ -130,4 +130,3 @@ export function locate(d: Design, id: string) {
     if (index >= 0) return { lane, steps, index };
   }
 }
-

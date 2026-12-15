@@ -9,6 +9,7 @@ using DataEngineering.Profiling;
 namespace DataEngineering.Application.Modeling;
 
 public sealed class ProfilingAppService(
+    DataEngineering.Application.Platform.ProjectService profileProjects,
     IProfileStore profiles,
     IConnectionRepository connectionStore,
     ConnectionAppService connections,
@@ -76,14 +77,23 @@ public sealed class ProfilingAppService(
 
     public async Task<IReadOnlyList<ObjectProfile>> ListAsync(CancellationToken ct = default)
     {
-        await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return (await profiles.ListAsync(ct)).OrderByDescending(p => p.ProfiledAt).ToList();
+        var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
+        var scope = await profileProjects.ScopeAsync(ct);
+        var sources = (await connectionStore.ListAsync(ct)).ToDictionary(c => c.Id);
+        return (await profiles.ListAsync(ct)).Where(p => sources.TryGetValue(p.ConnectionId, out var c)
+            ? scope.CanOpen(c.ProjectId) : p.ProfiledBy == user.UserName || user.Role == AppRole.Administrator)
+            .OrderByDescending(p => p.ProfiledAt).ToList();
     }
 
     public async Task<ObjectProfile> GetAsync(Guid id, CancellationToken ct = default)
     {
-        await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return await profiles.GetAsync(id, ct) ?? throw new NotFoundException("The profile no longer exists.");
+        var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
+        var profile = await profiles.GetAsync(id, ct) ?? throw new NotFoundException("The profile no longer exists.");
+        var source = await connectionStore.GetAsync(profile.ConnectionId, ct);
+        if (source is null ? profile.ProfiledBy != user.UserName && user.Role != AppRole.Administrator
+            : !(await profileProjects.ScopeAsync(ct)).CanOpen(source.ProjectId))
+            throw new NotFoundException("The profile no longer exists or is outside your projects.");
+        return profile;
     }
 
     /// <summary>Reads each object through its connector (bounded by maxRows) and stores statistics plus key value sets.</summary>
@@ -93,6 +103,8 @@ public sealed class ProfilingAppService(
         if (objectPaths.Count == 0) throw new ValidationException("Choose at least one object to profile.");
         if (objectPaths.Count > 50) throw new ValidationException("Profile at most 50 objects at a time.");
         var c = await connectionStore.GetAsync(connectionId, ct) ?? throw new NotFoundException("The connection no longer exists.");
+        if (!(await profileProjects.ScopeAsync(ct)).CanOpen(c.ProjectId))
+            throw new NotFoundException("The connection no longer exists or is outside your projects.");
         if (c.IsDisabled || !c.CanRead) throw new ValidationException($"'{c.Name}' is disabled or not a source.");
         if (!registry.TryGet(c.ConnectorKey, out var connector) || connector is not ISourceConnector source)
             throw new ValidationException($"The {c.ConnectorKey} connector cannot read data yet.");

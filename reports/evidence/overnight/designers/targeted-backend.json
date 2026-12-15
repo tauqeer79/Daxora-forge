@@ -1,0 +1,12 @@
+{
+  "command": "TEST_FILTER=\"React designer\" dotnet run --project tests/DataEngineering.Tests -c Release",
+  "passed": 3,
+  "skipped": 0,
+  "partial": 0,
+  "checks": [
+    "human semantic edits survive AI approval",
+    "model and profile access follows source project membership",
+    "derived output columns retain masking by source lineage"
+  ],
+  "failed": 0
+}

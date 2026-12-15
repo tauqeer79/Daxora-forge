@@ -1,0 +1,45 @@
+{
+  "checks": [
+    "Independent rendering /pipelines",
+    "Independent rendering /pipelines/new",
+    "New pipeline persisted with inferred source mappings",
+    "Background runtime successfully loaded newly designed pipeline",
+    "Destination row count matches four independently labelled admission transactions",
+    "Independent database reconciliation of all mapped values in both directions",
+    "Independently verified physical destination financial totals",
+    "Independent rendering /pipelines",
+    "Enable and disable through project pipeline list",
+    "Independent rendering /models",
+    "Independent rendering /models/new",
+    "Durable model discovery builds selected source entity",
+    "Independent rendering /profiling",
+    "Profile submitted to background worker",
+    "Independent rendering /profiling/fdbcb3d9-d87f-420c-bf0d-d8fd4bc5f396",
+    "Measured profile matches independent venue fixture",
+    "Independent rendering /transformations",
+    "Independent rendering /aggregations",
+    "Independent rendering /relationships",
+    "Relationship status filter matches rendered rows",
+    "Independent rendering /pipelines",
+    "Deleted disposable pipeline disappears from list"
+  ],
+  "checks_run_utc": "194636",
+  "pipeline_id": "eafcf88d-b121-4a23-ad4e-463eac902740",
+  "source": "public.holdout_admission",
+  "destination": "designer_checks_194636.ticket_events",
+  "run": {
+    "id": "fd48a41e-e3f6-4f2b-9404-bb86b40ababd",
+    "status": "Succeeded",
+    "queuedAt": "2026-12-15T19:46:39.446966+00:00",
+    "startedAt": "2026-12-15T19:46:40.526315+00:00",
+    "endedAt": "2026-12-15T19:46:40.6989199+00:00",
+    "rowsWritten": 4
+  },
+  "destination_totals": {
+    "EUR": "30.00",
+    "USD": "40.00"
+  },
+  "differing_rows": 0,
+  "profile_rows": 2,
+  "status": "passed"
+}

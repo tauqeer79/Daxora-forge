@@ -97,7 +97,15 @@ export function PipelineDesigner({ id }: { id: string }) {
   if (!query.data) return <p role="status">Loading pipeline…</p>;
   return <Editor key={id} doc={query.data} path={path} />;
 }
-function Editor({ doc, path }: { doc: Document; path: string }) {
+export function Editor({
+  doc,
+  path,
+  creating = false,
+}: {
+  doc: Document;
+  path: string;
+  creating?: boolean;
+}) {
   const [design, set] = useState(doc.design),
     [base, baseline] = useState(doc.design);
   const [undo, past] = useState<Design[]>([]),
@@ -179,9 +187,18 @@ function Editor({ doc, path }: { doc: Document; path: string }) {
     select(value);
     showPreview(undefined);
   };
-  const savedOnly = dirty || busy;
+  const savedOnly = creating || dirty || busy;
   const save = () =>
     action(async () => {
+      if (creating) {
+        const created = await api<{ id: string }>(
+          "/designer/pipelines",
+          "POST",
+          design,
+        );
+        location.assign("/pipelines/" + created.id);
+        return;
+      }
       const result = await api<{
         design: Design;
         version: number;
@@ -230,7 +247,7 @@ function Editor({ doc, path }: { doc: Document; path: string }) {
             onClick={() =>
               action(async () => {
                 const r = await api<{ errors: string[] }>(
-                  path + "/validate",
+                  (creating ? "/designer/pipelines/draft" : path) + "/validate",
                   "POST",
                   design,
                 );
@@ -244,7 +261,7 @@ function Editor({ doc, path }: { doc: Document; path: string }) {
           {doc.canEdit && (
             <button
               className="btn primary"
-              disabled={!dirty || busy}
+              disabled={(!creating && !dirty) || busy}
               onClick={save}
             >
               Save pipeline
@@ -674,4 +691,3 @@ function Editor({ doc, path }: { doc: Document; path: string }) {
     </>
   );
 }
-

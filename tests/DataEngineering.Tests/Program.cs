@@ -38,6 +38,11 @@ using PI = DataEngineering.Application.Intelligence;
 var tests = new List<(string Name, Func<Task> Body)>();
 void Test(string name, Func<Task> body) => tests.Add((name, body));
 
+Test("React designer keeps reviewed semantics through AI approval",ReactDesignerAcceptance.ReviewedBusinessEvidence);
+Test("React designer scopes model and profile access by source project",ReactDesignerAcceptance.SourceProjectBoundary);
+Test("React designer masks derived data using output lineage",ReactDesignerAcceptance.MaskDerivedOutput);
+
+
 Test("large capped parent keys retain database-verified undocumented references",RelationshipAccuracyAcceptance.CappedParent);
 if (int.TryParse(Environment.GetEnvironmentVariable("DAXORA_RELATION_SEED"),out var accuracySeed))
     Test("labeled adverse relationship trial",()=>RelationshipAccuracyAcceptance.Measure(accuracySeed));

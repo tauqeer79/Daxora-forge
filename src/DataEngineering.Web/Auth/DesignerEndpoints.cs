@@ -16,17 +16,18 @@ public static class DesignerEndpoints
     public sealed record JoinEdit(DateTimeOffset Revision, Guid Source, string SourceColumn, Guid Target, string TargetColumn);
     public sealed record Decision(DateTimeOffset Revision, bool Accept, string? Reason);
 
+    internal static object Document(PipelineDefinition design, bool canEdit) => new {
+        design, canEdit, loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
+        kinds = Enum.GetValues<StepKind>().Select(k => new { value = (int)k, name = k.ToString() })
+    };
+
     public static void MapDesignerEndpoints(this RouteGroupBuilder api)
     {
+        api.MapDesignCatalog();
         api.MapGet("/designer/pipelines/{id:guid}", async (Guid id, PipelineAppService pipelines, CancellationToken ct) =>
         {
             var design = await pipelines.GetAsync(id, ct);
-            return Results.Ok(new {
-                design,
-                canEdit = await pipelines.CanEditAsync(id, ct),
-                loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
-                kinds = Enum.GetValues<StepKind>().Select(k => new { value = (int)k, name = k.ToString() })
-            });
+            return Results.Ok(Document(design, await pipelines.CanEditAsync(id, ct)));
         });
         api.MapPost("/designer/pipelines/{id:guid}/validate", async (Guid id, PipelineDefinition draft, PipelineAppService pipelines, CancellationToken ct) =>
         {
@@ -119,6 +120,7 @@ public static class DesignerEndpoints
         });
     }
 }
+
 
 
 

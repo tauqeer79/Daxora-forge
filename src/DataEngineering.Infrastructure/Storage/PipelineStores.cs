@@ -324,7 +324,7 @@ public sealed class JsonDeploymentRepository(MetadataOptions options) : IDeploym
 /// <summary>Alert history, newest first, capped at 2,000 entries.</summary>
 public sealed class JsonNotificationLog(MetadataOptions options) : INotificationLog
 {
-    private const int Cap = 2000;
+    private const int Cap = INotificationLog.RetainedLimit;
     private readonly JsonCollection<NotificationRecord> _store = new(Path.Combine(options.MetadataPath, "notifications.json"), n => n.Id, options);
     public async Task<IReadOnlyList<NotificationRecord>> ListAsync(int take = 500, CancellationToken ct = default) =>
         (await _store.ListAsync(ct)).OrderByDescending(n => n.At).Take(take).ToList();

@@ -385,6 +385,7 @@ public interface IDeploymentRepository
 
 public interface INotificationLog
 {
+    public const int RetainedLimit = 2000;
     Task<IReadOnlyList<NotificationRecord>> ListAsync(int take = 500, CancellationToken ct = default);
     Task AddAsync(NotificationRecord record, CancellationToken ct = default);
 }

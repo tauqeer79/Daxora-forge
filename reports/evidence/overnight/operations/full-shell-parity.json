@@ -1,0 +1,14 @@
+[
+  "Independent React shell and Copilot mounted on /schedules",
+  "Independent React shell and Copilot mounted on /data-quality",
+  "Independent React shell and Copilot mounted on /admin/runtime",
+  "Independent React shell and Copilot mounted on /workspace",
+  "Independent React shell and Copilot mounted on /runs",
+  "Confirmed Copilot navigation uses the full React shell",
+  "118 accessible history records split into 100 and 18 with seven unrelated-project records excluded",
+  "Run history pages contain disjoint ids",
+  "Case-insensitive literal wildcard text and Failed status yield 39 independent expected matches",
+  "Viewer cannot enumerate hidden runs by search",
+  "Notification history includes authorized project, shared and resolvable legacy notifications, excluding hidden and platform-wide records",
+  "Viewer navigated the second search page through the full authenticated React interface"
+]

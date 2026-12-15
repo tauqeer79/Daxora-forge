@@ -127,7 +127,7 @@ public sealed class RunAlerts(ISettingsStore settings, SettingsAppService settin
                 "\n" + m.T("Open Runs in Daxora ETL for the full log."),
             });
             if (kind == NotificationKind.RunRecovered) body = m.T("The pipeline succeeded again after a failed run.") + "\n\n" + body;
-            await SendAsync(kind, s.Smtp, to, subject, body, run.PipelineName, run.Id, ct);
+            await SendAsync(kind, s.Smtp, to, subject, body, run.PipelineName, run.Id, ct, pipeline is not null, pipeline?.ProjectId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -157,14 +157,14 @@ public sealed class RunAlerts(ISettingsStore settings, SettingsAppService settin
                 await SendAsync(NotificationKind.SchemaDrift, s.Smtp, to, $"[{env}] " + m.F("Schema drift: {0} {1} ({2})", drift.ConnectionName, drift.ObjectPath, run.PipelineName),
                     m.F("The source of {0} v{1} changed since the design was compiled:", run.PipelineName, run.Version) + $"\n{string.Join("\n", lines)}\n\n" +
                     m.T(drift.StoppedRun ? "The drift policy stopped the run; nothing was written." : "The run continued under the drift policy.") +
-                    "\n" + m.T("Review it on the Schema Drift page, refresh the pipeline's columns if needed, and acknowledge it."), run.PipelineName, run.Id, ct);
+                    "\n" + m.T("Review it on the Schema Drift page, refresh the pipeline's columns if needed, and acknowledge it."), run.PipelineName, run.Id, ct, pipeline is not null, pipeline?.ProjectId);
             }
             var breaches = run.Quality.Where(q => !q.Passed).ToList();
             if (breaches.Count > 0 && s.Smtp.NotifyOnQualityThreshold)
             {
                 var lines = breaches.Select(b => $"  - {b.Name} [{b.Severity}]: {b.Detail}" + (b.Samples.Count > 0 ? $" e.g. {string.Join("; ", b.Samples.Take(3))}" : ""));
                 await SendAsync(NotificationKind.QualityBreach, s.Smtp, to, $"[{env}] " + m.F("Data quality: {0} rule(s) breached in {1} (score {2}%)", breaches.Count, run.PipelineName, run.QualityScore?.ToString("0")),
-                    m.F("Run {0} of {1} v{2} ({3}):", run.Id, run.PipelineName, run.Version, m.T(run.Status.ToString())) + $"\n{string.Join("\n", lines)}\n\n" + m.T("See Data Quality for the history."), run.PipelineName, run.Id, ct);
+                    m.F("Run {0} of {1} v{2} ({3}):", run.Id, run.PipelineName, run.Version, m.T(run.Status.ToString())) + $"\n{string.Join("\n", lines)}\n\n" + m.T("See Data Quality for the history."), run.PipelineName, run.Id, ct, pipeline is not null, pipeline?.ProjectId);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -204,7 +204,7 @@ public sealed class RunAlerts(ISettingsStore settings, SettingsAppService settin
                 m.F("Pipeline: {0}", p.Name) + "\n" + m.F("Destination: {0}", row.Destination) + "\n" + m.F("Target: loaded every {0}", FreshnessService.Hours(p.FreshnessHours ?? 0)) + "\n" +
                 m.F("Last success: {0}", row.LastSuccessAt is { } t ? t.ToString("u") : m.T("never")) + "\n" + m.F("Last run: {0}", row.LastStatus is { } ls ? m.T(ls.ToString()) : m.T("none")) + $"\n\n{row.Note}\n" +
                 m.T("Check the schedule, the Runtime agent and the last run's log. This alert is sent once; the next successful load re-arms it.") + link,
-                p.Name, row.LastRunId, ct);
+                p.Name, row.LastRunId, ct, true, p.ProjectId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -247,7 +247,7 @@ public sealed class RunAlerts(ISettingsStore settings, SettingsAppService settin
             await SendAsync(NotificationKind.Scenario, s.Smtp, to, $"[{env}] " + m.F("Scenario {0}: {1}", m.T(exec.Status.ToString()).ToUpperInvariant(), scenario.Name),
                 m.F("Scenario: {0}", scenario.Name) + "\n" + m.F("Status: {0}", m.T(exec.Status.ToString())) + "\n" + m.F("Trigger: {0}", m.T(exec.Trigger.ToString())) + "\n" +
                 m.F("Started: {0}", exec.StartedAt.ToString("u")) + "\n" + m.F("Ended: {0}", exec.EndedAt?.ToString("u")) + "\n\n" + m.T("Steps:") + $"\n{string.Join("\n", lines)}{link}",
-                scenario.Name, null, ct);
+                scenario.Name, null, ct, true, scenario.ProjectId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -301,7 +301,7 @@ public sealed class RunAlerts(ISettingsStore settings, SettingsAppService settin
             var to = Text.SplitList(pipeline.Report.Recipients).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var title = string.IsNullOrWhiteSpace(pipeline.Report.Title) ? pipeline.Name : pipeline.Report.Title.Trim();
             var subject = $"[{s.Application.EnvironmentName}] {title} · {DateTime.UtcNow:yyyy-MM-dd}";
-            var record = new NotificationRecord { Kind = NotificationKind.RunReport, Subject = subject, Recipients = string.Join(", ", to), RunId = run.Id, Target = run.PipelineName };
+            var record = new NotificationRecord { Kind = NotificationKind.RunReport, Subject = subject, Recipients = string.Join(", ", to), RunId = run.Id, Target = run.PipelineName, ScopeRecorded = true, ProjectId = pipeline.ProjectId };
             if (!s.Smtp.IsConfigured || to.Count == 0)
             {
                 record.Error = !s.Smtp.IsConfigured ? "Email (SMTP) is not configured; the report was not sent." : "The report has no recipients.";
@@ -332,9 +332,9 @@ public sealed class RunAlerts(ISettingsStore settings, SettingsAppService settin
         }
     }
 
-    private async Task SendAsync(NotificationKind kind, SmtpSettings smtp, IReadOnlyList<string> to, string subject, string body, string target, Guid? runId, CancellationToken ct)
+    private async Task SendAsync(NotificationKind kind, SmtpSettings smtp, IReadOnlyList<string> to, string subject, string body, string target, Guid? runId, CancellationToken ct, bool scopeRecorded = false, Guid? projectId = null)
     {
-        var record = new NotificationRecord { Kind = kind, Subject = subject, Recipients = string.Join(", ", to), RunId = runId, Target = target };
+        var record = new NotificationRecord { Kind = kind, Subject = subject, Recipients = string.Join(", ", to), RunId = runId, Target = target, ScopeRecorded = scopeRecorded, ProjectId = projectId };
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -351,11 +351,36 @@ public sealed class RunAlerts(ISettingsStore settings, SettingsAppService settin
     }
 }
 
-public sealed class NotificationAppService(INotificationLog log, AccessGuard guard)
+public sealed class NotificationAppService(INotificationLog log, AccessGuard guard, Platform.ProjectService projects, IRunRepository runs, IPipelineRepository pipelines)
 {
     public async Task<IReadOnlyList<NotificationRecord>> ListAsync(int take = 500, CancellationToken ct = default)
     {
-        await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return await log.ListAsync(take, ct);
+        var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
+        var scope = await projects.ScopeAsync(ct);
+        var limit = Math.Clamp(take, 1, INotificationLog.RetainedLimit);
+        if (user.Role == AppRole.Administrator && scope.Focus is null) return await log.ListAsync(limit, ct);
+        var records = await log.ListAsync(INotificationLog.RetainedLimit, ct);
+
+        var visible = new List<NotificationRecord>();
+        var pipelineScopes = new Dictionary<Guid, Guid?>();
+        foreach (var entry in records)
+        {
+            if (visible.Count == limit) break;
+            if (entry.ScopeRecorded)
+            {
+                if (scope.Sees(entry.ProjectId)) visible.Add(entry);
+                continue;
+            }
+            // Legacy records can be linked safely by immutable run/pipeline ids.
+            // A display name alone cannot identify the owning project.
+            if (entry.RunId is not {} runId || await runs.GetAsync(runId, ct) is not {} run) continue;
+            if (!pipelineScopes.TryGetValue(run.PipelineId, out var owner))
+            {
+                if (await pipelines.GetAsync(run.PipelineId, ct) is not {} pipeline) continue;
+                pipelineScopes[run.PipelineId] = owner = pipeline.ProjectId;
+            }
+            if (scope.Sees(owner)) visible.Add(entry);
+        }
+        return visible;
     }
 }

@@ -233,7 +233,7 @@ public sealed class DashboardMailService(IDashboardRepository dashboards, IChart
     {
         var settingsNow = await settings.GetAsync(ct);
         var to = Text.SplitList(sub.Recipients);
-        var record = new NotificationRecord { Kind = NotificationKind.DashboardDigest, Subject = d.Name, Recipients = string.Join(", ", to), Target = d.Name };
+        var record = new NotificationRecord { Kind = NotificationKind.DashboardDigest, Subject = d.Name, Recipients = string.Join(", ", to), Target = d.Name, ScopeRecorded = true, ProjectId = d.ProjectId };
         string result;
         try
         {

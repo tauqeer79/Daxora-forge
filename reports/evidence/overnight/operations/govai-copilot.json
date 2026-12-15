@@ -1,0 +1,10 @@
+{
+  "purpose": "Single application inference smoke test on isolated metadata",
+  "provider": "GovAI",
+  "endpointHost": "llmapi.govai.ae",
+  "configuredModel": "qwen4-35b-a3b",
+  "fromAi": true,
+  "durationSeconds": 1.166,
+  "answer": "For a repeated scheduling failure, the Schedules screen shows the schedule definition and its recent trigger history, and Runs shows the failed attempts with their logs. Monitoring and Needs attention are also useful if you want to see the pattern across pipelines. Say the word and I'll navigate you to any of them.",
+  "actionKinds": []
+}

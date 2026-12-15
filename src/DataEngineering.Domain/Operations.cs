@@ -44,6 +44,9 @@ public enum NotificationKind { RunFailed, RunSucceeded, AgentOffline, Test, Sche
 /// <summary>An alert the platform tried to send, with the outcome.</summary>
 public sealed class NotificationRecord
 {
+    /// <summary>The owning project's scope when the notification was issued. Older entries may only carry a run reference.</summary>
+    public bool ScopeRecorded { get; set; }
+    public Guid? ProjectId { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
     public NotificationKind Kind { get; set; }

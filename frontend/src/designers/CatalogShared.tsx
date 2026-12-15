@@ -222,6 +222,8 @@ export type Job = {
   targetConnectionId: string;
   targetSchema: string;
   scenarioId: string | null;
+  published: boolean;
+  refreshable: boolean;
 };
 export const active = (j: Job) =>
   j.status === "Running" || j.status === "Queued";
@@ -230,8 +232,10 @@ export const when = (s: string) =>
 export function Jobs({
   jobs,
   refresh,
+  canManage = false,
 }: {
   jobs: Job[];
+  canManage?: boolean;
   refresh: () => Promise<unknown>;
 }) {
   const a = useAction();
@@ -259,7 +263,7 @@ export function Jobs({
             </thead>
             <tbody>
               {jobs.map((j) => (
-                <tr key={j.id}>
+                <tr key={j.id} data-job-id={j.id}>
                   <td>{when(j.submitted)}</td>
                   <td>{j.modelName ?? j.paths.join(", ")}</td>
                   <td>{j.status}</td>
@@ -310,10 +314,11 @@ export function Jobs({
                         {t("Cancel")}
                       </button>
                     )}
+                    {j.published && <a href={"/api/warehouse/v1/publications/" + j.id}>{t("Warehouse manifest")}</a>}
                     {j.scenarioId && (
                       <>
                         <a href="/scenarios"> {t("Monitor warehouse")}</a>
-                        {j.status === "Succeeded" && (
+                        {canManage && j.refreshable && j.status === "Succeeded" && (
                           <button
                             disabled={a.busy}
                             onClick={() =>

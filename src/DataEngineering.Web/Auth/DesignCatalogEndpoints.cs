@@ -33,11 +33,11 @@ internal static class DesignCatalogEndpoints
                 items = summaries.Select(s => {
                     var p = s.Pipeline;
                     var project = p.ProjectId.HasValue ? visible.GetValueOrDefault(p.ProjectId.Value) : null;
-                    return new { p.Id, p.Name, p.Description, p.ProjectId, projectName = project?.Name, projectColor = project?.Color,
+                    return new { p.Id, p.Name, p.Description, p.OwnerName, p.ProjectId, projectName = project?.Name, projectColor = project?.Color,
                         scenario = scenarioOf.GetValueOrDefault(p.Id), s.SourceName, s.TargetName, source = p.Source.ObjectPath,
-                        target = $"{p.Target.Schema}.{p.Target.Table}", p.CurrentVersion, p.DeployedVersion, p.IsDisabled, s.CanEdit,
+                        target = $"{p.Target.Schema}.{p.Target.Table}", writeMode = p.Target.WriteMode.ToString(), p.CurrentVersion, p.DeployedVersion, p.IsDisabled, s.CanEdit,
                         canRun = http.User.Can(Permission.RunPipelines) && scope.CanRun(p.ProjectId),
-                        status = s.LastRun?.Status.ToString(), runId = s.LastRun?.Id,
+                        status = s.LastRun?.Status.ToString(), runId = s.LastRun?.Id, lastQueuedAt=s.LastRun?.QueuedAt, lastRowsWritten=s.LastRun?.RowsWritten,
                         inputs = p.Inputs.Select(i => new { i.Name, i.Label, i.Required, i.Default, i.Choices, type = i.Type.ToString(), i.Help }) };
                 })
             });
@@ -128,7 +128,7 @@ internal static class DesignCatalogEndpoints
         });
     }
     private static object Step(PipelineDefinition p,StepDefinition s,int i,string? branch)=>new {pipelineId=p.Id,pipeline=p.Name,branch,index=i+1,s.Id,s.Name,kind=s.Kind.ToString(),s.Enabled,description=s.Describe()};
-    private static object Job(ProfileJob j)=>new {j.Id,j.ModelId,j.ModelName,j.Progress,j.Error,status=j.Status.ToString(),j.Submitted,j.ProfileIds,j.Paths,j.TargetConnectionId,j.TargetSchema,j.GeneratedPipelines,j.ScenarioId};
+    private static object Job(ProfileJob j)=>new {j.Id,j.ModelId,j.ModelName,j.Progress,j.Error,status=j.Status.ToString(),j.Submitted,j.ProfileIds,j.Paths,j.TargetConnectionId,j.TargetSchema,j.GeneratedPipelines,j.ScenarioId, published=j.Publication is not null, refreshable=j.Publication is not null && j.StagingSchema is not null};
 }
 
 

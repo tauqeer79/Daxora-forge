@@ -29,11 +29,12 @@
     "remaining": "Verified precision and scale, three PostgreSQL executions, watermark reset, schedule creation and compiler package hash. Backfill, plug-ins, scoring selectors, and exhaustive per-step parity still require action-level comparison."
   },
   "/models": {
-    "status": "API integration implemented",
+    "status": "User operations verified",
     "evidence": [
-      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+      "reports/evidence/overnight/designers/designer-catalog-browser.json",
+      "reports/evidence/overnight/designers/designer-job-cancellation.json"
     ],
-    "remaining": "Model list and navigation verified. Per-job cancel, refresh and publication summaries need browser coverage."
+    "remaining": "Native model listing, navigation and running discovery cancellation verified. Manifest download and refresh of a published warehouse await action-level verification."
   },
   "/models/new": {
     "status": "User operations verified",
@@ -52,14 +53,15 @@
       "reports/evidence/overnight/designers/designer-visual-comparison.json",
       "reports/evidence/overnight/designers/designer-draft-generation.json"
     ],
-    "remaining": "Approved multi-table publication, column names and metadata, refresh, relationship decisions, actual keys and generated schema verified. Draft-only generation, relationship deletion and full classic validation permutations remain."
+    "remaining": "Atomic publication, column semantics, refresh policy, relationship acceptance and rejection, and draft-only generation verified. Manual relationship deletion and further classic editor permutations remain."
   },
   "/profiling": {
     "status": "User operations verified",
     "evidence": [
-      "reports/evidence/overnight/designers/designer-catalog-browser.json"
+      "reports/evidence/overnight/designers/designer-catalog-browser.json",
+      "reports/evidence/overnight/designers/designer-job-cancellation.json"
     ],
-    "remaining": "New live background profile verified. Cancelling an active profile has not been exercised."
+    "remaining": "Profile creation, actual running-job cancellation, durable cancelled state after reload, and two unchanged source rows verified. Complete original profile-list fields and role controls still need comparison."
   },
   "/profiling/:id": {
     "status": "User operations verified",
@@ -152,6 +154,6 @@
       "reports/evidence/overnight/designers/engineering-screen-browser.json",
       "reports/evidence/overnight/designers/designer-library-templates.json"
     ],
-    "remaining": "SQL create/update/delete verified. Python snippet templates and notebook creation need browser verification."
+    "remaining": "All eight native SQL and Python templates and SQL notebook handoff match the original. Cross-role editing and Python-module persistence require final browser verification."
   }
 }

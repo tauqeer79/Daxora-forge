@@ -58,7 +58,7 @@ export function Models() {
       <QueryState loading={q.isLoading} error={q.error} />
       {q.data && (
         <>
-          <Jobs jobs={q.data.jobs} refresh={q.refetch} />
+          <Jobs jobs={q.data.jobs} canManage={q.data.canManage} refresh={q.refetch} />
           <section className="panel">
             {!q.data.models.length ? (
               <p>{t("No models yet")}</p>

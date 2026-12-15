@@ -30,12 +30,18 @@ type PipelineRow = {
   canRun: boolean;
   status: string | null;
   runId: string | null;
+  ownerName: string;
+  writeMode: string;
+  lastQueuedAt: string | null;
+  lastRowsWritten: number | null;
   inputs: {
     name: string;
     label: string;
     required: boolean;
     default: string | null;
     choices: string[];
+    type: string;
+    help: string | null;
   }[];
 };
 export function Pipelines() {
@@ -69,7 +75,7 @@ export function Pipelines() {
     { name: string; color: string; rows: PipelineRow[] }
   >();
   visible.forEach((r) => {
-    const key = r.projectId ?? "shared",
+    const key = r.projectName && r.projectId ? r.projectId : "shared",
       g = groups.get(key) ?? {
         name: r.projectName ?? t("Shared (no project)"),
         color: r.projectColor ?? "var(--ink-3)",
@@ -153,7 +159,17 @@ export function Pipelines() {
             </button>
           ))}
         </div>
-        {q.isSuccess && !visible.length && <p>{t("No matching pipelines.")}</p>}
+        {q.isSuccess && !items.length && (
+          <div>
+            <h3>{t("No pipelines yet")}</h3>
+            {q.data?.canManage && (
+              <a href="/pipelines/new">{t("Build a pipeline with AI")}</a>
+            )}
+          </div>
+        )}
+        {q.isSuccess && items.length > 0 && !visible.length && (
+          <p>{t("No matching pipelines.")}</p>
+        )}
         {ordered.map(([key, g]) => {
           const expanded =
             !!(search || status) || (opened[key] ?? items.length <= 25);
@@ -167,6 +183,12 @@ export function Pipelines() {
                 <span>{expanded ? "▾" : "▸"}</span>
                 <i className="pl-dot" style={{ background: g.color }} />
                 <b>{g.name}</b> · {g.rows.length} {t("pipelines")}
+                {g.rows.some((r) => r.status === "Failed") && (
+                  <span className="pill bad">
+                    {g.rows.filter((r) => r.status === "Failed").length}{" "}
+                    {t("failed")}
+                  </span>
+                )}
               </button>
               {expanded &&
                 [...new Set(g.rows.map((r) => r.scenario))]
@@ -197,12 +219,20 @@ export function Pipelines() {
                               .filter((v) => v.scenario === s)
                               .sort((a, b) => a.name.localeCompare(b.name))
                               .map((r) => (
-                                <tr key={r.id}>
+                                <tr
+                                  key={r.id}
+                                  className={
+                                    r.isDisabled ? "row-disabled" : undefined
+                                  }
+                                >
                                   <td>
                                     <a href={"/pipelines/" + r.id}>{r.name}</a>
                                     {r.isDisabled && (
                                       <small> · {t("Disabled")}</small>
                                     )}
+                                    <div className="muted small">
+                                      {t("Owner")} {r.ownerName}
+                                    </div>
                                   </td>
                                   <td>
                                     {r.sourceName}
@@ -213,7 +243,7 @@ export function Pipelines() {
                                   <td>
                                     {r.targetName}
                                     <div className="small muted">
-                                      {r.target}
+                                      {r.target} · {t(r.writeMode)}
                                     </div>
                                   </td>
                                   <td>
@@ -228,11 +258,22 @@ export function Pipelines() {
                                   </td>
                                   <td>
                                     {r.runId ? (
-                                      <a href={"/runs/" + r.runId}>
-                                        {r.status}
-                                      </a>
+                                      <>
+                                        <a href={"/runs/" + r.runId}>
+                                          {t(r.status ?? "")}
+                                        </a>
+                                        <div className="muted small">
+                                          {r.lastQueuedAt &&
+                                            new Date(
+                                              r.lastQueuedAt,
+                                            ).toLocaleString()}{" "}
+                                          ·{" "}
+                                          {r.lastRowsWritten?.toLocaleString()}{" "}
+                                          {t("rows")}
+                                        </div>
+                                      </>
                                     ) : (
-                                      "—"
+                                      t("never")
                                     )}
                                   </td>
                                   <td>
@@ -257,6 +298,12 @@ export function Pipelines() {
                                         {t("Run now")}
                                       </button>
                                     )}
+                                    <a
+                                      className="btn small"
+                                      href={"/pipelines/" + r.id}
+                                    >
+                                      {t(r.canEdit ? "Edit" : "View")}
+                                    </a>
                                     {r.canEdit && (
                                       <>
                                         <button
@@ -347,6 +394,9 @@ export function Pipelines() {
                 ) : (
                   <input
                     required={v.required}
+                    type={v.type === "Number" ? "number" : v.type === "Date" ? "date" : "text"}
+                    step={v.type === "Number" ? "any" : undefined}
+                    title={v.help ?? undefined}
                     value={values[v.name] ?? ""}
                     onChange={(e) =>
                       params({ ...values, [v.name]: e.target.value })

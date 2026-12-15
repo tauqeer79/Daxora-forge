@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "/profiling accepted cancellation of a running job via authenticated React",
+    "/profiling persisted cancelled state and removed cancel action",
+    "/models accepted cancellation of a running job via authenticated React",
+    "/models persisted cancelled state and removed cancel action",
+    "Cancelled discovery did not publish a destination",
+    "Original source survived both cancellations unchanged"
+  ],
+  "run": "212123",
+  "/profiling": "ac15ce38-bcf4-4d9e-807d-ee57f0ecf6bc",
+  "/models": "1101fac3-d4b6-4929-bfda-4758087c10ba",
+  "status": "passed",
+  "schema": "designer_cancel_212123"
+}

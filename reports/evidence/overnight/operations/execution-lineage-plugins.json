@@ -1,0 +1,17 @@
+[
+  "/monitor",
+  "/attention",
+  "/monitoring",
+  "Monitoring health filtered by run count and pipeline",
+  "/schema-drift",
+  "Included reviewed drift history",
+  "/lineage",
+  "Found compiled lineage for admission columns",
+  "/impact",
+  "Analyzed stored source dependencies and depth",
+  "/admin/lineage",
+  "/admin/connections",
+  "/admin/plugins",
+  "Installed repository sample plugin, disabled, enabled and uninstalled from isolated metadata",
+  "Inspected terminal run explanation, measured stage metrics, row counts, reconciliation and logs"
+]

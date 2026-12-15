@@ -1,3 +1,12 @@
+import { LineageScreen, LineageExportScreen, ImpactScreen } from "./Lineage";
+import { ConnectionOwnershipScreen, PluginsScreen } from "./Administration";
+import {
+  AttentionScreen,
+  MonitorHubScreen,
+  MonitoringScreen,
+} from "./Monitoring";
+import { RunDetailScreen } from "./RunDetail";
+import { DriftScreen } from "./SchemaDrift";
 import { FreshnessScreen, NotificationsScreen } from "./ServiceHealth";
 import { ValidationScreen } from "./Validation";
 import {
@@ -11,6 +20,16 @@ import { RunsScreen } from "./Runs";
 import { SchedulesScreen } from "./Schedules";
 
 export const operationsRoutes = [
+  "/lineage",
+  "/admin/lineage",
+  "/impact",
+  "/admin/connections",
+  "/admin/plugins",
+  "/runs/:id",
+  "/attention",
+  "/monitor",
+  "/monitoring",
+  "/schema-drift",
   "/freshness",
   "/notifications",
   "/admin/change-streams",
@@ -25,6 +44,24 @@ export const operationsRoutes = [
 ];
 export function OperationsScreen({ path }: { path: string }) {
   switch (path) {
+    case "/lineage":
+      return <LineageScreen />;
+    case "/admin/lineage":
+      return <LineageExportScreen />;
+    case "/impact":
+      return <ImpactScreen />;
+    case "/admin/connections":
+      return <ConnectionOwnershipScreen />;
+    case "/admin/plugins":
+      return <PluginsScreen />;
+    case "/attention":
+      return <AttentionScreen />;
+    case "/monitor":
+      return <MonitorHubScreen />;
+    case "/monitoring":
+      return <MonitoringScreen />;
+    case "/schema-drift":
+      return <DriftScreen />;
     case "/freshness":
       return <FreshnessScreen />;
     case "/notifications":
@@ -46,6 +83,8 @@ export function OperationsScreen({ path }: { path: string }) {
     case "/backfills":
       return <BackfillsScreen />;
   }
+  const run = /^\/runs\/([a-f\d-]+)$/i.exec(path);
+  if (run) return <RunDetailScreen key={run[1]} id={run[1]} />;
   const backfill = /^\/backfills\/([a-f\d-]+)$/i.exec(path);
   return backfill ? <BackfillScreen id={backfill[1]} /> : null;
 }

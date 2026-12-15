@@ -1,0 +1,225 @@
+[
+  {
+    "path": "/schedules",
+    "locale": "en",
+    "width": 1366,
+    "layout": {
+      "dir": "ltr",
+      "lang": "en",
+      "viewport": 1366,
+      "document": 1366,
+      "heading": "Schedules",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 19,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/runs",
+    "locale": "en",
+    "width": 1366,
+    "layout": {
+      "dir": "ltr",
+      "lang": "en",
+      "viewport": 1366,
+      "document": 1366,
+      "heading": "Runs",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 23,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/data-quality",
+    "locale": "en",
+    "width": 1366,
+    "layout": {
+      "dir": "ltr",
+      "lang": "en",
+      "viewport": 1366,
+      "document": 1366,
+      "heading": "Data Quality",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 22,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/admin/runtime",
+    "locale": "en",
+    "width": 1366,
+    "layout": {
+      "dir": "ltr",
+      "lang": "en",
+      "viewport": 1366,
+      "document": 1366,
+      "heading": "Runtime Settings",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 22,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/admin/organization",
+    "locale": "en",
+    "width": 1366,
+    "layout": {
+      "dir": "ltr",
+      "lang": "en",
+      "viewport": 1366,
+      "document": 1366,
+      "heading": "Organisation",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 20,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/notifications",
+    "locale": "en",
+    "width": 1366,
+    "layout": {
+      "dir": "ltr",
+      "lang": "en",
+      "viewport": 1366,
+      "document": 1366,
+      "heading": "Notifications",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 23,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/schedules",
+    "locale": "ar",
+    "width": 390,
+    "layout": {
+      "dir": "rtl",
+      "lang": "ar",
+      "viewport": 390,
+      "document": 390,
+      "heading": "الجداول الزمنية",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 18,
+      "incomplete": 0,
+      "violations": []
+    }
+  },
+  {
+    "path": "/runs",
+    "locale": "ar",
+    "width": 390,
+    "layout": {
+      "dir": "rtl",
+      "lang": "ar",
+      "viewport": 390,
+      "document": 390,
+      "heading": "عمليات التشغيل",
+      "overflow": [
+        "TABLE.data"
+      ]
+    },
+    "axe": {
+      "passes": 22,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/data-quality",
+    "locale": "ar",
+    "width": 390,
+    "layout": {
+      "dir": "rtl",
+      "lang": "ar",
+      "viewport": 390,
+      "document": 390,
+      "heading": "جودة البيانات",
+      "overflow": [
+        "TABLE.data"
+      ]
+    },
+    "axe": {
+      "passes": 22,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/admin/runtime",
+    "locale": "ar",
+    "width": 390,
+    "layout": {
+      "dir": "rtl",
+      "lang": "ar",
+      "viewport": 390,
+      "document": 390,
+      "heading": "إعدادات التشغيل",
+      "overflow": [
+        "TABLE.data",
+        "TABLE.data"
+      ]
+    },
+    "axe": {
+      "passes": 22,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/admin/organization",
+    "locale": "ar",
+    "width": 390,
+    "layout": {
+      "dir": "rtl",
+      "lang": "ar",
+      "viewport": 390,
+      "document": 390,
+      "heading": "المؤسسة",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 19,
+      "incomplete": 1,
+      "violations": []
+    }
+  },
+  {
+    "path": "/notifications",
+    "locale": "ar",
+    "width": 390,
+    "layout": {
+      "dir": "rtl",
+      "lang": "ar",
+      "viewport": 390,
+      "document": 390,
+      "heading": "الإشعارات",
+      "overflow": []
+    },
+    "axe": {
+      "passes": 23,
+      "incomplete": 1,
+      "violations": []
+    }
+  }
+]

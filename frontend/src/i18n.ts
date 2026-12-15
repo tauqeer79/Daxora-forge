@@ -1,3 +1,4 @@
+import operationsArabic from "./modules/operations-ar.json";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 const ar: Record<string, string> = {
@@ -98,7 +99,7 @@ const ar: Record<string, string> = {
 void i18n
   .use(initReactI18next)
   .init({
-    resources: { en: { translation: {} }, ar: { translation: ar } },
+    resources: { en: { translation: {} }, ar: { translation: { ...operationsArabic, ...ar } } },
     lng: localStorage.getItem("daxora-language") || "en",
     fallbackLng: "en",
     keySeparator: false,

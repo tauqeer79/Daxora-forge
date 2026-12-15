@@ -80,7 +80,7 @@ public interface IMetadataHealth
 
 public sealed record HealthResult(bool Success, string Message, TimeSpan Elapsed = default);
 
-public sealed record LlmEndpoint(string Endpoint, string Model, string? ApiKey, TimeSpan Timeout, string Provider = LlmProviders.OpenAi, string Profile = "Default", string EmbeddingModel = "");
+public sealed record LlmEndpoint(string Endpoint, string Model, string? ApiKey, TimeSpan Timeout, string Provider = LlmProviders.OpenAi, string Profile = "Default", string EmbeddingModel = "", bool? EnableThinking = null);
 
 public interface ILlmHealthCheck
 {

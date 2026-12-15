@@ -30,7 +30,7 @@ public static class LlmWire
         return i >= 0 ? b[..i] : b;
     }
 
-    public static HttpRequestMessage Chat(string provider, string endpoint, string model, string? key, string system, string user, int? maxTokens = null)
+    public static HttpRequestMessage Chat(string provider, string endpoint, string model, string? key, string system, string user, int? maxTokens = null, bool? enableThinking = null)
     {
         HttpRequestMessage req;
         switch (provider)
@@ -53,15 +53,23 @@ public static class LlmWire
                 return req;
             }
             default:
-                req = new HttpRequestMessage(HttpMethod.Post, Base(endpoint) + "/chat/completions") { Content = Json(OpenAiBody(model, system, user, maxTokens)) };
+                req = new HttpRequestMessage(HttpMethod.Post, Base(endpoint) + "/chat/completions") { Content = Json(OpenAiBody(model, system, user, maxTokens, enableThinking)) };
                 if (!string.IsNullOrEmpty(key)) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
                 return req;
         }
     }
 
-    private static object OpenAiBody(string? model, string system, string user, int? maxTokens)
+    private static object OpenAiBody(string? model, string system, string user, int? maxTokens, bool? enableThinking = null)
     {
         var messages = new object[] { new { role = "system", content = system }, new { role = "user", content = user } };
+        if (enableThinking is bool thinking)
+        {
+            var body = new Dictionary<string, object> { ["messages"] = messages, ["temperature"] = 0,
+                ["chat_template_kwargs"] = new { enable_thinking = thinking } };
+            if (model is not null) body["model"] = model;
+            if (maxTokens.HasValue) body["max_tokens"] = maxTokens.Value;
+            return body;
+        }
         return maxTokens is { } m
             ? model is null ? new { temperature = 0, max_tokens = m, messages } : new { model, temperature = 0, max_tokens = m, messages }
             : model is null ? new { temperature = 0, messages } : (object)new { model, temperature = 0, messages };
@@ -84,9 +92,9 @@ public static class LlmWire
         return new(content, Tok("usage", "prompt_tokens"), Tok("usage", "completion_tokens"));
     }
 
-    public static async Task<LlmWireReply> SendChatAsync(HttpClient http, string provider, string endpoint, string model, string? key, string system, string user, CancellationToken ct, int? maxTokens = null)
+    public static async Task<LlmWireReply> SendChatAsync(HttpClient http, string provider, string endpoint, string model, string? key, string system, string user, CancellationToken ct, int? maxTokens = null, bool? enableThinking = null)
     {
-        using var req = Chat(provider, endpoint, model, key, system, user, maxTokens);
+        using var req = Chat(provider, endpoint, model, key, system, user, maxTokens, enableThinking);
         using var resp = await http.SendAsync(req, ct);
         var text = await resp.Content.ReadAsStringAsync(ct);
         if (!resp.IsSuccessStatusCode) throw new InvalidOperationException($"The LLM endpoint returned {(int)resp.StatusCode}: {(text.Length > 300 ? text[..300] : text)}");

@@ -33,6 +33,7 @@ public sealed class ProfileJob
     public string ModelDescription { get; init; } = "";
     public List<ObjectRef> ModelObjects { get; init; } = [];
     public bool Reprofile { get; init; }
+    public bool AnalyzeAfterDiscovery { get; init; }
     public Guid? ModelId { get; set; }
     public string Error { get; set; } = "";
 }
@@ -66,14 +67,16 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
     }
 
     public async Task<ProfileJob> SubmitModelAsync(string name, string description, IReadOnlyList<ObjectRef> objects,
-        long? maxRows, bool reprofile, CancellationToken ct = default)
+        long? maxRows, bool reprofile, CancellationToken ct = default, bool analyzeAfterDiscovery = false)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         if (string.IsNullOrWhiteSpace(name) || objects.Count == 0 || objects.Any(o => o.ConnectionId == Guid.Empty || string.IsNullOrWhiteSpace(o.Path))
             || objects.Select(o => o.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != objects.Count || maxRows <= 0)
             throw new ValidationException("Choose a model name and one or more distinct objects.");
+        if (analyzeAfterDiscovery && !await models.LlmConfiguredAsync(ct)) throw new ValidationException("Configure the warehouse model before requesting AI recommendations.");
         var job = new ProfileJob
         {
+            AnalyzeAfterDiscovery = analyzeAfterDiscovery,
             OwnerId = user.Id,
             ModelName = name.Trim(),
             ModelDescription = description,
@@ -190,7 +193,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                 await Update(j=> { j.ModelId=generationId; j.Status=RunStatus.Succeeded; j.Drafts=null; j.LeaseUntil=null; },ct);
                 return true;
             }
-            if (job.AnalysisModelId is Guid analysisId)
+            if ((job.AnalysisModelId ?? (job.AnalyzeAfterDiscovery ? job.ModelId : null)) is Guid analysisId)
             {
                 var existing = await models.GetAsync(analysisId,work.Token);
                 if (existing.LastAnalysisJob != job.Id)
@@ -205,7 +208,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                         throw new OperationCanceledException("Discovery lease no longer active.", token);
                 });
                 var model = await models.CreateCheckpointedAsync(job.ModelName, job.ModelDescription, job.ModelObjects, job.Id, job.ProfileIds, work.Token, progress);
-                await Update(j => { j.Status = RunStatus.Succeeded; j.ModelId = model.Id; j.LeaseUntil = null; j.Error = ""; }, ct);
+                await Update(j => { j.Status = job.AnalyzeAfterDiscovery ? RunStatus.Queued : RunStatus.Succeeded; j.ModelId = model.Id; j.Attempts = 0; j.LeaseUntil = null; j.Error = ""; }, ct);
                 return true;
             }
             var index = job.ProfileIds.Count;

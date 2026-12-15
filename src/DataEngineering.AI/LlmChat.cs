@@ -9,7 +9,7 @@ public sealed class ProviderLlmClient : ILlmClient
     public async Task<LlmReply> ChatAsync(LlmEndpoint endpoint, string system, string user, CancellationToken ct = default)
     {
         using var http = DataEngineering.Transformations.Steps.OnPremisesLlmTransport.Create(endpoint.Timeout);
-        var r = await LlmWire.SendChatAsync(http, endpoint.Provider, endpoint.Endpoint, endpoint.Model, endpoint.ApiKey, system, user, ct);
+        var r = await LlmWire.SendChatAsync(http, endpoint.Provider, endpoint.Endpoint, endpoint.Model, endpoint.ApiKey, system, user, ct, enableThinking: endpoint.EnableThinking);
         return new(r.Text, r.InputTokens, r.OutputTokens);
     }
 

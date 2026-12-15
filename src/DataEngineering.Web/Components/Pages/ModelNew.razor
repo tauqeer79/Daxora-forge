@@ -3,11 +3,12 @@
 @inherits AppPage
 @using DataEngineering.Application.Modeling
 @inject ProfileJobs Jobs
+@inject ModelAppService Models
 @inject NavigationManager Nav
 @inject ConnectionAppService Connections
 
 <PageTitle>New model · Daxora ETL</PageTitle>
-<PageHeader Title="New model" Subtitle="Choose source objects. They are profiled, relationships are measured from their values, and a draft model is built. AI analysis is a separate, optional step." />
+<PageHeader Title="New model" Subtitle="Choose source objects. They are profiled, relationships are measured from their values, and a draft model is built. Review the measured relationships and warehouse recommendations when the background job finishes." />
 <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
 <section class="panel">
     <div class="form-grid">
@@ -37,6 +38,7 @@
             </select>
         </label>
         <label class="check"><input type="checkbox" @bind="reprofile" /> Re-profile objects that already have a profile</label>
+        @if (aiAvailable) { <label class="check"><input type="checkbox" @bind="analyze" /> Include GovAI warehouse recommendations</label> }
         <button class="btn primary" disabled="@(Busy || basket.Count == 0)" @onclick="Create">@(Busy ? "Profiling and measuring…" : $"Build model from {basket.Count} object(s)")</button>
     </div>
 </section>
@@ -46,6 +48,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        aiAvailable = analyze = await Models.LlmConfiguredAsync();
         if (StartConnection is Guid c && !string.IsNullOrEmpty(StartObject))
         {
             connectionId = c;
@@ -59,7 +62,7 @@
     Guid connectionId;
     HashSet<string> selected = [];
     int sampleIndex = 3;
-    bool reprofile;
+    bool reprofile, analyze, aiAvailable;
     List<ObjectRef> basket = [];
 
     async Task AddSelected()
@@ -72,7 +75,7 @@
 
     async Task Create()
     {
-        if (await Run(async () => { await Jobs.SubmitModelAsync(name, description, basket, ProfilingAppService.SampleSizes[sampleIndex], reprofile); }))
+        if (await Run(async () => { await Jobs.SubmitModelAsync(name, description, basket, ProfilingAppService.SampleSizes[sampleIndex], reprofile, analyzeAfterDiscovery: analyze); }))
             Nav.NavigateTo("/models");
     }
 }

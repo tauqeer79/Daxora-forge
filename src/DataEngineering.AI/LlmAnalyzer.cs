@@ -27,6 +27,7 @@ public sealed class OpenAiCompatibleAnalyzer(ILlmChat chat) : ILlmAnalyzer
         and relationships that were measured deterministically from the data. Recommend how to model them for analytics.
 
         Rules:
+        - Supply exactly one table recommendation for every input object. Use the physical name as the basis for a readable label when the actor, unit or meaning is ambiguous; never invent a business qualifier. Record unresolved interpretations in qualityConcerns.
         - Use object and column names EXACTLY as given. Never invent objects or columns.
         - Only propose relationships between columns that exist. Measured relationships are facts; you may confirm, explain or add to them.
         - Preserve legitimate repeated events. Equal amounts or attributes cannot establish duplicate identity. Reconcile different fact grains independently before combining totals.
@@ -50,7 +51,11 @@ public sealed class OpenAiCompatibleAnalyzer(ILlmChat chat) : ILlmAnalyzer
         var user = "Data Intelligence Package:\n" + JsonSerializer.Serialize(package, Json);
         // Through the governed gateway (usage log, budget, personal-data redaction).
         var content = await chat.CompleteAsync(endpoint, SystemPrompt + "\nAnswer with the JSON object only.", user, ct);
-        return Validate(content, catalog, endpoint.Model, sw.Elapsed.TotalSeconds, requireAggregationScope: true);
+        var advice = Validate(content, catalog, endpoint.Model, sw.Elapsed.TotalSeconds, requireAggregationScope: true);
+        var reported = advice.Tables.Select(t => t.Object).ToHashSet(StringComparer.Ordinal);
+        if (reported.Count != advice.Tables.Count || catalog.Any(o => !reported.Contains(o.Name)))
+            throw new InvalidOperationException("The warehouse recommendation did not classify each selected object exactly once.");
+        return advice;
     }
 
     /// <summary>Parses the model's JSON and keeps only items that reference the catalog exactly and use known values.</summary>

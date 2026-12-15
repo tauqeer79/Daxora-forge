@@ -924,7 +924,7 @@ public sealed class ModelAppService(
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var s = await settings.GetAsync(ct);
-        var endpoint = GenAi.LlmEndpoints.For(s, s.WarehouseProfileId, secrets);
+        var endpoint = GenAi.LlmEndpoints.For(s, s.WarehouseProfileId, secrets) with { EnableThinking = false };
 
         var objectProfiles = new Dictionary<Guid, ObjectProfile>();
         foreach (var e in model.Entities)

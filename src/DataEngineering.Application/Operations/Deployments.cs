@@ -273,8 +273,9 @@ public sealed class DeploymentAppService(
         await RequireDeployAsync(ct);
         await guard.RequireAsync(Permission.ManagePipelines, ct);
         var m = ReadRelease(file);
-        var local = (await connections.ListAsync(ct)).Where(c => !c.IsDisabled).ToList();
-        var exists = (await pipelines.ListAsync(ct)).Any(p => string.Equals(p.Name, m.PipelineName, StringComparison.OrdinalIgnoreCase));
+        var scope = await projectScope.ScopeAsync(ct);
+        var local = (await connections.ListAsync(ct)).Where(c => !c.IsDisabled && scope.Sees(c.ProjectId, sharedAlwaysListed: true)).ToList();
+        var exists = (await pipelines.ListAsync(ct)).Any(p => scope.Sees(p.ProjectId) && string.Equals(p.Name, m.PipelineName, StringComparison.OrdinalIgnoreCase));
         var mapped = m.Connections.Select(c => c with
         {
             SuggestedLocalId = local.FirstOrDefault(l => l.Id == c.SourceId && l.ConnectorKey == c.ConnectorKey)?.Id
@@ -289,18 +290,20 @@ public sealed class DeploymentAppService(
         var user = await RequireDeployAsync(ct);
         await guard.RequireAsync(Permission.ManagePipelines, ct);
         var m = ReadRelease(file);
+        var scope = await projectScope.ScopeAsync(ct);
         var errors = new List<string>();
         foreach (var c in m.Connections.DistinctBy(c => c.SourceId))
         {
             if (!mapping.TryGetValue(c.SourceId, out var localId)) { errors.Add($"Choose a local connection for '{c.Name}' ({c.Usage})."); continue; }
             var local = await connections.GetAsync(localId, ct);
-            if (local is null) errors.Add($"The connection chosen for '{c.Name}' no longer exists.");
+            if (local is null || local.IsDisabled || !scope.Sees(local.ProjectId, sharedAlwaysListed: true)) errors.Add($"The connection chosen for '{c.Name}' no longer exists.");
             else if (local.ConnectorKey != c.ConnectorKey) errors.Add($"'{c.Name}' is a {c.ConnectorKey} connection; '{local.Name}' is {local.ConnectorKey}.");
         }
         if (errors.Count > 0) throw new ValidationException(errors);
 
         var design = m.Design;
-        var existing = (await pipelines.ListAsync(ct)).FirstOrDefault(p => string.Equals(p.Name, m.PipelineName, StringComparison.OrdinalIgnoreCase));
+        var existing = (await pipelines.ListAsync(ct)).FirstOrDefault(p => scope.Sees(p.ProjectId) && string.Equals(p.Name, m.PipelineName, StringComparison.OrdinalIgnoreCase));
+        design.ProjectId = existing?.ProjectId ?? scope.Focus;
         design.Id = existing?.Id ?? Guid.NewGuid();
         design.DeployedVersion = existing?.DeployedVersion;
         design.IsDisabled = existing?.IsDisabled ?? false;
@@ -313,8 +316,13 @@ public sealed class DeploymentAppService(
             $"{m.SourceEnvironment} version {m.Version} (sha {m.PackageSha256[..12]}) compiled here as version {saved.Version}", ct: ct);
         Deployment? d = null;
         if (deploy && saved.Pipeline.DeployedVersion != saved.Version)
-            d = await DeployCoreAsync(user, saved.Pipeline.Id, saved.Version, DeploymentKind.Import,
-                $"from {m.SourceEnvironment} version {m.Version}, exported by {m.ExportedBy} on {m.ExportedAt:yyyy-MM-dd}", ct);
+        {
+            var note = $"from {m.SourceEnvironment} version {m.Version}, exported by {m.ExportedBy} on {m.ExportedAt:yyyy-MM-dd}";
+            if (await ApprovalRequiredAsync(ct))
+                (d, _) = await RequestDeployAsync(saved.Pipeline.Id, saved.Version, note, ct);
+            else
+                d = await DeployCoreAsync(user, saved.Pipeline.Id, saved.Version, DeploymentKind.Import, note, ct);
+        }
         return ((await pipelines.GetAsync(saved.Pipeline.Id, ct))!, saved.Version, d);
     }
 

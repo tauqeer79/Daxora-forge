@@ -1,3 +1,6 @@
+import { QualityScreen, CostScreen } from "./QualityCost";
+import { DeploymentsScreen } from "./Deployments";
+import { ScenariosScreen } from "./Scenarios";
 import { LineageScreen, LineageExportScreen, ImpactScreen } from "./Lineage";
 import { ConnectionOwnershipScreen, PluginsScreen } from "./Administration";
 import {
@@ -20,6 +23,10 @@ import { RunsScreen } from "./Runs";
 import { SchedulesScreen } from "./Schedules";
 
 export const operationsRoutes = [
+  "/data-quality",
+  "/cost",
+  "/deployments",
+  "/scenarios",
   "/lineage",
   "/admin/lineage",
   "/impact",
@@ -44,6 +51,14 @@ export const operationsRoutes = [
 ];
 export function OperationsScreen({ path }: { path: string }) {
   switch (path) {
+    case "/data-quality":
+      return <QualityScreen />;
+    case "/cost":
+      return <CostScreen />;
+    case "/deployments":
+      return <DeploymentsScreen />;
+    case "/scenarios":
+      return <ScenariosScreen />;
     case "/lineage":
       return <LineageScreen />;
     case "/admin/lineage":

@@ -18,6 +18,7 @@ internal static partial class OperationsScreenEndpoints
         MapGovernance(ops);
         MapExecution(ops);
         MapAdministration(ops);
+        MapPipelineOperations(ops);
         ops.MapGet("/runs", async (Guid? pipeline, RunAppService runs, DisplayClock clock, CancellationToken ct) =>
         {
             await clock.InitAsync();

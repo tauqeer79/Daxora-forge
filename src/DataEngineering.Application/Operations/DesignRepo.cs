@@ -25,7 +25,7 @@ public sealed record DesignImportItem(string File, string Pipeline, string Chang
 /// and import of such a folder back (matched by pipeline name). Import saves a new compiled version; deploying stays a separate, audited step.
 /// </summary>
 public sealed class DesignRepoService(IPipelineRepository pipelines, IConnectionRepository connections, IScenarioRepository scenarios,
-    PipelineAppService pipelineService, AccessGuard guard, AuditWriter audit)
+    PipelineAppService pipelineService, AccessGuard guard, AuditWriter audit, Platform.ProjectService projects)
 {
     public const string Format = "bi-de-design/1";
 
@@ -62,16 +62,19 @@ public sealed class DesignRepoService(IPipelineRepository pipelines, IConnection
     public async Task<SortedDictionary<string, string>> ExportFilesAsync(Guid? projectId, bool onlyProject, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);
-        var names = (await connections.ListAsync(ct)).ToDictionary(c => c.Id, c => c.Name);
+        var scope = await projects.ScopeAsync(ct);
+        if (onlyProject) await projects.RequireOpenAsync(projectId, ct);
+        bool Visible(Guid? id) => onlyProject ? id == projectId && scope.CanOpen(id) : scope.Sees(id);
+        var names = (await connections.ListAsync(ct)).Where(c => scope.CanOpen(c.ProjectId)).ToDictionary(c => c.Id, c => c.Name);
         var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var used = new HashSet<string>();
-        foreach (var p in (await pipelines.ListAsync(ct)).Where(p => !onlyProject || p.ProjectId == projectId).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var p in (await pipelines.ListAsync(ct)).Where(p => Visible(p.ProjectId)).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
         {
             var slug = Slug(p.Name); var name = slug; var i = 2;
             while (!used.Add(name)) name = $"{slug}-{i++}";
             files[$"pipelines/{name}.json"] = JsonSerializer.Serialize(ToFile(p, names), DesignJson.Options).Replace("\r\n", "\n") + "\n";
         }
-        foreach (var sc in (await scenarios.ListAsync(ct)).Where(x => !onlyProject || x.ProjectId == projectId).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var sc in (await scenarios.ListAsync(ct)).Where(x => Visible(x.ProjectId)).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
         {
             var steps = sc.Steps.Select(x => new { Pipeline = x.PipelineName, Condition = x.Condition.ToString() });
             files[$"scenarios/{Slug(sc.Name)}.json"] = JsonSerializer.Serialize(new { Format, sc.Name, sc.Description, Steps = steps, sc.Cron, sc.TimeZone, sc.Alert, sc.AlertRecipients }, DesignJson.Options).Replace("\r\n", "\n") + "\n";
@@ -152,9 +155,12 @@ public sealed class DesignRepoService(IPipelineRepository pipelines, IConnection
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         var results = new List<DesignImportItem>();
         var files = Parse(texts, results);
-        var conns = await connections.ListAsync(ct);
+        var scope = await projects.ScopeAsync(ct);
+        projectId ??= scope.Focus;
+        await projects.RequireEditAsync(projectId, ct);
+        var conns = (await connections.ListAsync(ct)).Where(c => scope.Sees(c.ProjectId, sharedAlwaysListed: true)).ToList();
         var names = conns.ToDictionary(c => c.Id, c => c.Name);
-        var existing = await pipelines.ListAsync(ct);
+        var existing = (await pipelines.ListAsync(ct)).Where(p => scope.CanOpen(p.ProjectId) && (projectId == null ? scope.Sees(p.ProjectId) : p.ProjectId == projectId)).ToList();
         foreach (var (path, f) in files)
         {
             var problems = new List<string>();

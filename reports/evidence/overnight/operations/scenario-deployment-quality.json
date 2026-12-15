@@ -1,0 +1,13 @@
+[
+  "/scenarios",
+  "Created two-step conditional scenario",
+  "Reordered scenario steps, persisted description and expanded saved graph",
+  "Removed isolated scenario",
+  "/deployments",
+  "Downloaded real release package",
+  "Validated release metadata and blocked unmapped import",
+  "/data-quality",
+  "Opened pipeline rule history",
+  "/cost",
+  "Viewed activity and queue hours from real run history"
+]

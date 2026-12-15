@@ -38,6 +38,8 @@ using PI = DataEngineering.Application.Intelligence;
 var tests = new List<(string Name, Func<Task> Body)>();
 void Test(string name, Func<Task> body) => tests.Add((name, body));
 
+Test("React operations pages run history with scoped filtering and disjoint result pages", OperationsAccessAcceptance.PagedRunHistory);
+Test("React operations restrict notifications before applying the page limit", OperationsAccessAcceptance.NotificationHistory);
 Test("React designer keeps reviewed semantics through AI approval",ReactDesignerAcceptance.ReviewedBusinessEvidence);
 Test("React designer scopes model and profile access by source project",ReactDesignerAcceptance.SourceProjectBoundary);
 Test("React designer masks derived data using output lineage",ReactDesignerAcceptance.MaskDerivedOutput);

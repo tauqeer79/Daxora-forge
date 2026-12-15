@@ -1,0 +1,61 @@
+{
+  "diagnostics": {
+    "statusCounts": {
+      "Healthy": 8,
+      "NotConfigured": 1,
+      "Warning": 1
+    },
+    "localSqlConnectionsHealthy": 2,
+    "encryptionRoundTrip": true,
+    "downloaded": true,
+    "serviceChecks": {
+      "Local LLM": "Healthy",
+      "SMTP": "NotConfigured",
+      "Scheduler": "Healthy",
+      "Alert delivery (24 h)": "Warning"
+    }
+  },
+  "bi": {
+    "version": 1,
+    "grain": "Day",
+    "schema": "warehouse",
+    "table": "Ops_ab4473_Daily",
+    "columns": [
+      {
+        "name": "PeriodStart",
+        "role": "period"
+      },
+      {
+        "name": "Clinic",
+        "role": "dimension"
+      },
+      {
+        "name": "row_count",
+        "role": "measure"
+      },
+      {
+        "name": "total_amount",
+        "role": "measure"
+      },
+      {
+        "name": "PeriodEnd",
+        "role": "period"
+      },
+      {
+        "name": "Grain",
+        "role": "attribute"
+      },
+      {
+        "name": "Status",
+        "role": "status: Open (current period, refreshing) or Final"
+      },
+      {
+        "name": "RefreshedAt",
+        "role": "attribute"
+      }
+    ],
+    "publishedToBi": true,
+    "missingKeyStatus": 401,
+    "rotationAndRevocationVerified": true
+  }
+}

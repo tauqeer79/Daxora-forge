@@ -1,0 +1,84 @@
+using DataEngineering.Application;
+using DataEngineering.Application.Operations;
+using DataEngineering.Application.Pipelines;
+using DataEngineering.Domain;
+
+internal static class OperationsAccessAcceptance
+{
+    public static async Task PagedRunHistory()
+    {
+        using var h = await Harness.CreateAsync();
+        var (visible, hidden) = await ProjectPipelines(h);
+        var records = h.Get<IRunRepository>();
+        var service = h.Get<RunAppService>();
+        var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        for (var i = 0; i < 16; i++)
+        {
+            var pipeline = i % 4 == 0 ? hidden : visible;
+            await records.SaveAsync(new RunRecord
+            {
+                PipelineId = pipeline.Id, PipelineName = pipeline.Name, AgentName = "Test_100%",
+                Status = i % 2 == 0 ? RunStatus.Failed : RunStatus.Succeeded, QueuedAt = start.AddMinutes(i)
+            });
+        }
+
+        var first = await service.HistoryPageAsync(null, null, "tEsT_100%", 0, 5);
+        var second = await service.HistoryPageAsync(null, null, "tEsT_100%", 5, 5);
+        var last = await service.HistoryPageAsync(null, null, "tEsT_100%", 10, 5);
+        Assert.Equal(12, first.Total);
+        Assert.Equal(12, second.Total);
+        Assert.Equal(12, last.Total);
+        var all = first.Items.Concat(second.Items).Concat(last.Items).ToList();
+        Assert.Equal(12, all.Select(r => r.Id).Distinct().Count());
+        Assert.True(all.All(r => r.PipelineId == visible.Id), "Only the member's project is visible.");
+        Assert.True(all.Select(r => r.QueuedAt).SequenceEqual(all.Select(r => r.QueuedAt).OrderDescending()), "Newest records must stay first across pages.");
+        Assert.Equal(4, (await service.HistoryPageAsync(null, RunStatus.Failed, null, 0, 5)).Total);
+        Assert.Equal(0, (await service.HistoryPageAsync(hidden.Id, null, null, 0, 5)).Total);
+    }
+
+    public static async Task NotificationHistory()
+    {
+        using var h = await Harness.CreateAsync();
+        var (visible, hidden) = await ProjectPipelines(h);
+        var log = h.Get<INotificationLog>();
+        var runs = h.Get<IRunRepository>();
+        var own = new RunRecord { PipelineId = visible.Id };
+        var other = new RunRecord { PipelineId = hidden.Id };
+        await runs.SaveAsync(own); await runs.SaveAsync(other);
+        var origin = DateTimeOffset.UtcNow.AddMinutes(-10);
+        var entries = new[]
+        {
+            new NotificationRecord { Subject = "owned historical", RunId = own.Id },
+            new NotificationRecord { Subject = "shared", ScopeRecorded = true },
+            new NotificationRecord { Subject = "owned project", ScopeRecorded = true, ProjectId = visible.ProjectId },
+            new NotificationRecord { Subject = "restricted historical", RunId = other.Id },
+            new NotificationRecord { Subject = "restricted project", ScopeRecorded = true, ProjectId = hidden.ProjectId },
+            new NotificationRecord { Subject = "platform-wide" }
+        };
+        for (var i = 0; i < entries.Length; i++)
+        {
+            entries[i].At = origin.AddSeconds(i);
+            await log.AddAsync(entries[i]);
+        }
+        var notifications = h.Get<NotificationAppService>();
+        var full = await notifications.ListAsync();
+        Assert.True(full.Select(n => n.Subject).SequenceEqual(new[] { "owned project", "shared", "owned historical" }), "Only visible notifications should be returned in time order.");
+        Assert.Equal("owned project", (await notifications.ListAsync(1)).Single().Subject);
+        await h.As(AppRole.Administrator);
+        Assert.Equal(6, (await notifications.ListAsync()).Count);
+    }
+
+    private static async Task<(PipelineDefinition Visible, PipelineDefinition Hidden)> ProjectPipelines(Harness h)
+    {
+        var viewer = await h.As(AppRole.Viewer);
+        var own = new Project { Name = "Visible project", Members = [new ProjectMember { UserId = viewer.Id, Role = ProjectRole.Viewer }] };
+        var other = new Project { Name = "Other project" };
+        var projects = h.Get<IProjectRepository>();
+        await projects.SaveAsync(own); await projects.SaveAsync(other);
+        var visible = new PipelineDefinition { Name = "Visible pipeline", ProjectId = own.Id };
+        var hidden = new PipelineDefinition { Name = "Other pipeline", ProjectId = other.Id };
+        var pipelines = h.Get<IPipelineRepository>();
+        await pipelines.SaveAsync(visible); await pipelines.SaveAsync(hidden);
+        return (visible, hidden);
+    }
+}

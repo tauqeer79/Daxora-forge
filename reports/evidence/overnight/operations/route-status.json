@@ -135,14 +135,14 @@
     "remaining": "SMTP delivery requires an isolated local receiver; no email was sent."
   },
   "/diagnostics": {
-    "status": "API integration implemented",
-    "evidence": "Administrator could access the diagnostics controls. product-smtp-diagnostics.json",
-    "remaining": "Component checks and downloadable report have not yet been verified on this route."
+    "status": "User operations verified",
+    "evidence": "Ran actual environment checks from React and downloaded report. Encryption, 2 SQL connections, local LLM and scheduler healthy. diagnostics-bi.json",
+    "remaining": "SMTP unconfigured; alert delivery warning recorded. Fault recovery requires coverage."
   },
   "/admin/organization": {
     "status": "User operations verified",
-    "evidence": "Branding change survived reload; created, persisted and removed holiday override. organization-runtime.json",
-    "remaining": "Logo upload and BI key lifecycle need verification in isolated metadata."
+    "evidence": "Branding change survived reload; created, persisted and removed holiday override. organization-runtime.json Issued, rotated and revoked actual BI credentials against the protected catalog. diagnostics-bi.json",
+    "remaining": "Logo upload and runtime sign-in branding comparison still require verification."
   },
   "/admin/runtime": {
     "status": "User operations verified",

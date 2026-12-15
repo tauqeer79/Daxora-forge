@@ -1,0 +1,65 @@
+{
+  "fixture": "con6c27973",
+  "model": "f84eaaa6-e6b4-471f-8619-9f70b1e8e970",
+  "rowCount": 450,
+  "seconds": 18.281,
+  "proposals": [
+    [
+      [
+        "con6c27973_field_drawings",
+        "con6c27973_shipping_crates",
+        [
+          [
+            "box_ref",
+            "tracking_ref"
+          ]
+        ]
+      ],
+      0,
+      "con6c27973_field_drawings_box_ref_fkey"
+    ],
+    [
+      [
+        "con6c27973_accessions",
+        "con6c27973_shipping_crates",
+        [
+          [
+            "shipping_label",
+            "tracking_ref"
+          ]
+        ]
+      ],
+      0,
+      null
+    ],
+    [
+      [
+        "con6c27973_accessions",
+        "con6c27973_cabinet_inventory",
+        [
+          [
+            "day_received",
+            "catalogued_on"
+          ],
+          [
+            "label",
+            "accession_tag"
+          ],
+          [
+            "sheet",
+            "folio"
+          ]
+        ]
+      ],
+      0,
+      null
+    ]
+  ],
+  "correctUndocumented": 2,
+  "missing": [],
+  "additional": [],
+  "declaredControl": true,
+  "automaticallyAccepted": 0,
+  "candidateRecall": 1.0,
+  "candidatePrecision": 1.0
+}

@@ -1,0 +1,82 @@
+{
+  "fixture": "udfdc9e80",
+  "expected": [
+    {
+      "from": "udfdc9e80_payments",
+      "to": "udfdc9e80_settlement_owners",
+      "columns": [
+        [
+          "payee_token",
+          "ledger_label"
+        ]
+      ]
+    },
+    {
+      "from": "udfdc9e80_meter_readings",
+      "to": "udfdc9e80_tariff_revisions",
+      "columns": [
+        [
+          "origin",
+          "territory"
+        ],
+        [
+          "cycle",
+          "effective_on"
+        ],
+        [
+          "billing_code",
+          "tier"
+        ]
+      ]
+    }
+  ],
+  "ambiguous": [
+    {
+      "from": "udfdc9e80_cases",
+      "to": "udfdc9e80_teams",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ]
+    },
+    {
+      "from": "udfdc9e80_cases",
+      "to": "udfdc9e80_agents",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ]
+    }
+  ],
+  "decoys": [
+    "udfdc9e80_diagnostic",
+    "udfdc9e80_superseded_schedule"
+  ],
+  "declaredForeignKeys": 1,
+  "sourceTables": [
+    "udfdc9e80_settlement_owners",
+    "udfdc9e80_payments",
+    "udfdc9e80_tariff_revisions",
+    "udfdc9e80_meter_readings",
+    "udfdc9e80_diagnostic",
+    "udfdc9e80_teams",
+    "udfdc9e80_agents",
+    "udfdc9e80_cases",
+    "udfdc9e80_superseded_schedule",
+    "udfdc9e80_remittance_advice"
+  ],
+  "declaredControl": {
+    "from": "udfdc9e80_remittance_advice",
+    "to": "udfdc9e80_settlement_owners",
+    "columns": [
+      [
+        "account_ref",
+        "ledger_label"
+      ]
+    ]
+  }
+}

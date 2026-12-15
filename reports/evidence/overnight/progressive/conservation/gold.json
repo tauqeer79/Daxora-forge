@@ -1,0 +1,45 @@
+{
+  "truth": [
+    [
+      "con6c27973_accessions",
+      "con6c27973_cabinet_inventory",
+      [
+        [
+          "day_received",
+          "catalogued_on"
+        ],
+        [
+          "label",
+          "accession_tag"
+        ],
+        [
+          "sheet",
+          "folio"
+        ]
+      ]
+    ],
+    [
+      "con6c27973_accessions",
+      "con6c27973_shipping_crates",
+      [
+        [
+          "shipping_label",
+          "tracking_ref"
+        ]
+      ]
+    ]
+  ],
+  "declared": [
+    "con6c27973_field_drawings",
+    "con6c27973_shipping_crates",
+    [
+      [
+        "box_ref",
+        "tracking_ref"
+      ]
+    ]
+  ],
+  "expectedSpecimens": 360,
+  "expectedCrates": 15,
+  "expectedCatalogKeys": 30
+}

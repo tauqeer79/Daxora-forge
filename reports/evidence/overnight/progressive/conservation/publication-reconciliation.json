@@ -1,0 +1,142 @@
+{
+  "publication": "8c816a07-d9b7-41a5-a69a-c3f21609c06f",
+  "seconds": 8.781,
+  "tables": [
+    {
+      "source": "con6c27973_shipping_crates",
+      "published": "Dim_ShippingCrates",
+      "rows": 15,
+      "sourceMinusDestination": 0,
+      "destinationMinusSource": 0,
+      "comparedColumns": {
+        "tracking_ref": "Tracking_Reference",
+        "temperature": "Temperature"
+      }
+    },
+    {
+      "source": "con6c27973_cabinet_inventory",
+      "published": "Fact_CabinetInventory",
+      "rows": 30,
+      "sourceMinusDestination": 0,
+      "destinationMinusSource": 0,
+      "comparedColumns": {
+        "accession_tag": "Accession_Tag",
+        "folio": "Folio",
+        "catalogued_on": "Catalogued_On",
+        "coverage": "Coverage"
+      }
+    },
+    {
+      "source": "con6c27973_accessions",
+      "published": "Fact_Accessions",
+      "rows": 360,
+      "sourceMinusDestination": 0,
+      "destinationMinusSource": 0,
+      "comparedColumns": {
+        "record_no": "Record_Number",
+        "label": "Label",
+        "sheet": "Sheet",
+        "day_received": "Day_Received",
+        "shipping_label": "Shipping_Label",
+        "weight_kg": "Weight_kg"
+      },
+      "expectedKg": "829.42200",
+      "actualKg": "829.42200",
+      "businessIdentifiers": 360
+    },
+    {
+      "source": "con6c27973_field_drawings",
+      "published": "Fact_FieldDrawings",
+      "rows": 45,
+      "sourceMinusDestination": 0,
+      "destinationMinusSource": 0,
+      "comparedColumns": {
+        "sketch_key": "Sketch_Key",
+        "box_ref": "Box_Reference",
+        "surveyed_on": "Surveyed_On"
+      }
+    }
+  ],
+  "expectedRelationships": [
+    [
+      "con6c27973_accessions",
+      "con6c27973_cabinet_inventory",
+      [
+        [
+          "day_received",
+          "catalogued_on"
+        ],
+        [
+          "label",
+          "accession_tag"
+        ],
+        [
+          "sheet",
+          "folio"
+        ]
+      ]
+    ],
+    [
+      "con6c27973_accessions",
+      "con6c27973_shipping_crates",
+      [
+        [
+          "shipping_label",
+          "tracking_ref"
+        ]
+      ]
+    ],
+    [
+      "con6c27973_field_drawings",
+      "con6c27973_shipping_crates",
+      [
+        [
+          "box_ref",
+          "tracking_ref"
+        ]
+      ]
+    ]
+  ],
+  "publishedRelationships": [
+    [
+      "con6c27973_accessions",
+      "con6c27973_shipping_crates",
+      [
+        [
+          "shipping_label",
+          "tracking_ref"
+        ]
+      ]
+    ],
+    [
+      "con6c27973_accessions",
+      "con6c27973_cabinet_inventory",
+      [
+        [
+          "label",
+          "accession_tag"
+        ],
+        [
+          "sheet",
+          "folio"
+        ],
+        [
+          "day_received",
+          "catalogued_on"
+        ]
+      ]
+    ],
+    [
+      "con6c27973_field_drawings",
+      "con6c27973_shipping_crates",
+      [
+        [
+          "box_ref",
+          "tracking_ref"
+        ]
+      ]
+    ]
+  ],
+  "missingManifestRelationships": [],
+  "incorrectManifestRelationships": []
+}

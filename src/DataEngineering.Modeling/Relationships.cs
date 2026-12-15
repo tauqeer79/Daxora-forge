@@ -67,8 +67,11 @@ public static class RelationshipFinder
                 // Two unique descriptive attributes can have identical dictionaries in unrelated dimensions.
                 // Keep the observed match for review without using it as a structural foreign key.
                 ev.AmbiguousIdentity = declared is null && col.Unique && key.Unique
-                    && HasDifferentDeclaredKey(from.Profile.DeclaredSchema, col.Name)
-                    && HasDifferentDeclaredKey(to.Profile.DeclaredSchema, key.Name);
+                    && (HasDifferentDeclaredKey(from.Profile.DeclaredSchema, col.Name)
+                        && HasDifferentDeclaredKey(to.Profile.DeclaredSchema, key.Name)
+                        || ev.Exact && ev.Matched == set.Length && ev.Matched == keySet.Length
+                        && IsDeclaredPrimary(from.Profile.DeclaredSchema, col.Name)
+                        && IsDeclaredPrimary(to.Profile.DeclaredSchema, key.Name));
                 found.Add(new(from, col, to, key, ev, Score(ev)));
             }
         }
@@ -80,6 +83,9 @@ public static class RelationshipFinder
     }
 
     /// <summary>"CUSTOMER_ID" in CUSTOMERS, with at least 80% distinct values: the table's identifier, even with duplicate rows.</summary>
+    private static bool IsDeclaredPrimary(DeclaredSchema? schema, string column) =>
+        schema?.PrimaryColumns() is [var key] && key == column;
+
     private static bool HasDifferentDeclaredKey(DeclaredSchema? schema, string column) =>
         schema?.PrimaryColumns().Count > 0 && !schema.Indexes.Any(i => i.Unique && !i.Disabled && i.Filter is null &&
             i.Columns.Where(m => !m.Included).Select(m => m.Name).SequenceEqual([column]));

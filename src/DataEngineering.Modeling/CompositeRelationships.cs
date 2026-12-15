@@ -40,10 +40,12 @@ public static class CompositeRelationships
                     var targetColumn=target.Profile.Columns.SingleOrDefault(c=>c.Name==part);
                     if(targetColumn is null || targetColumn.Is(ColumnFlags.Sensitive)) break;
                     var parentValues=target.ValueSet(part);
-                    if (target.Profile.IsComplete && !targetColumn.DistinctCapped && parentValues is not { Length: >= 2 }) break;
+                    // Temporal key members have no stored scalar hash set. Prune by physical type and require native tuple verification.
+                    var temporal = targetColumn.Type.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset;
+                    if (!temporal && target.Profile.IsComplete && !targetColumn.DistinctCapped && parentValues is not { Length: >= 2 }) break;
                     var viable=source.Profile.Columns.Where(c => !c.Is(ColumnFlags.Sensitive) && !c.Is(ColumnFlags.Measure) &&
-                        NativeComparable(c.Type.Type,targetColumn.Type.Type) && (c.HasValueSet || c.DistinctCapped) &&
-                        (!target.Profile.IsComplete || !source.Profile.IsComplete || targetColumn.DistinctCapped || c.DistinctCapped ||
+                        NativeComparable(c.Type.Type,targetColumn.Type.Type) && (c.HasValueSet || c.DistinctCapped || temporal && c.NonNull >= 3 && c.Distinct >= 2) &&
+                        (temporal || !target.Profile.IsComplete || !source.Profile.IsComplete || targetColumn.DistinctCapped || c.DistinctCapped ||
                         source.ValueSet(c.Name) is { Length: >= 2 } childValues && parentValues is not null &&
                         RelationshipFinder.CountIntersection(childValues,parentValues) >= childValues.Length*RelationshipEvidence.AcceptCoverage)).ToList();
                     if(viable.Count!=1 || members.Any(m=>m.Source==viable[0].Name)) break;

@@ -44,7 +44,7 @@ public sealed class ProfilingAppService(
         {
             var connection=await connectionStore.GetAsync(group.Key,ct);
             if(connection is null || connection.IsDisabled || !connection.CanRead || registry.Get(connection.ConnectorKey) is not ICompositeEvidenceSource source) continue;
-            const int candidateAlgorithmVersion = 2;
+            const int candidateAlgorithmVersion = 3;
             var state = progress?.Saved.GetValueOrDefault(group.Key);
             if (state?.AlgorithmVersion != candidateAlgorithmVersion) state = null;
             var checkedCount = state?.Checked ?? 0;
@@ -942,7 +942,7 @@ public sealed class ModelAppService(
         var (user, model) = await LoadForEditAsync(modelId, ct);
         var link = model.CompositeCandidates.SingleOrDefault(c => c.Source == selection.Source && c.Target == selection.Target
             && c.Columns.SequenceEqual(selection.Columns)) ?? throw new ValidationException("The measured candidate has changed. Reload the model.");
-        if (accept && (link.Columns.Count < 2 || link.DistinctTuples < (link.DeclaredConstraint is null ? 3 : 1) || link.MatchedTuples != link.DistinctTuples))
+        if (accept && !link.CanAccept)
             throw new ValidationException("All measured non-null tuples must match before generating a composite lookup.");
         if (accept && (model.CompositeCandidates.Any(c => c != link && c.Status == RelationshipStatus.Accepted
                 && c.Source == link.Source && c.Target == link.Target)
@@ -1067,6 +1067,7 @@ public sealed class ModelAppService(
             col.AiReasoning = c.Reasoning;
         }
         var added = 0;
+        var deferredTupleMembers = new List<string>();
         foreach (var r in ai.Relationships)
         {
             var from = byPath[r.FromObject]; var to = byPath[r.ToObject];
@@ -1085,13 +1086,23 @@ public sealed class ModelAppService(
                 Origin = RelationshipOrigin.AI, AiConfidence = r.Confidence, AiReasoning = r.Reasoning,
             };
             await ComputeEvidenceAsync(model, rel, ct);
+            // An AI scalar suggestion cannot stand in for a verified compound identity.
+            // Preserve independently unique scalar targets as legitimate alternative joins.
+            if (rel.Evidence?.ToUnique != true && model.CompositeCandidates.Any(link =>
+                link.Status != RelationshipStatus.Rejected && link.Columns.Count > 1 &&
+                (link.Source == from.ObjectPath && link.Target == to.ObjectPath && link.Columns.Contains(new(r.FromColumn, r.ToColumn))
+                || link.Source == to.ObjectPath && link.Target == from.ObjectPath && link.Columns.Contains(new(r.ToColumn, r.FromColumn)))))
+            {
+                deferredTupleMembers.Add($"Review the complete composite relationship for {r.FromObject}.{r.FromColumn} and {r.ToObject}.{r.ToColumn}.");
+                continue;
+            }
             model.Relationships.Add(rel);
             added++;
         }
         model.AiStyle = ai.ModelStyle;
         model.AiStyleReasoning = ai.ModelStyleReasoning;
         foreach (var q in ai.QualityConcerns) if (!model.QualityConcerns.Contains("AI: " + q)) model.QualityConcerns.Add("AI: " + q);
-        model.AiNotes = ai.ValidationNotes.ToList();
+        model.AiNotes = ai.ValidationNotes.Concat(deferredTupleMembers).Distinct().ToList();
         var revision = model.UpdatedAt;
         model.LastAnalysisJob = jobId;
         model.AiAnalyzedAt = DateTimeOffset.UtcNow;

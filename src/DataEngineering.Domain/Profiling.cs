@@ -76,6 +76,14 @@ public sealed record CompositeLink(string Source, string Target, List<ForeignKey
     public Guid DecisionId => new(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { Source, Target, Columns })).AsSpan(0, 16));
     public string? DeclaredConstraint { get; init; }
     public long? OrphanRows { get; init; }
+    public string ReviewBasis => DistinctTuples == 0 ? "No non-null tuples"
+        : MatchedTuples != DistinctTuples || OrphanRows > 0 ? "Unmatched tuples"
+        : DeclaredConstraint is not null ? "Declared foreign key"
+        : DistinctTuples < 3 ? "Insufficient distinct tuples"
+        : SourceUnique ? "One-to-one direction needs review"
+        : "Complete tuple coverage";
+    public bool CanAccept => Columns.Count >= 2 && DistinctTuples >= (DeclaredConstraint is null ? 3 : 1)
+        && MatchedTuples == DistinctTuples && !(OrphanRows > 0);
     public RelationshipStatus Status { get; set; } = RelationshipStatus.Proposed;
 }
 

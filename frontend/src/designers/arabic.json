@@ -480,5 +480,12 @@
   "Watermark checkpoint": "نقطة تحقق التحميل التزايدي",
   "Partition and backfill": "التقسيم وتعبئة البيانات السابقة",
   "Schedule this pipeline": "جدولة مسار البيانات هذا",
-  "Check database compatibility": "فحص توافق قاعدة البيانات"
+  "Check database compatibility": "فحص توافق قاعدة البيانات",
+  "No non-null tuples": "لا توجد صفوف ذات مفاتيح مكتملة",
+  "Unmatched tuples": "توجد مفاتيح مركبة غير مطابقة",
+  "Insufficient distinct tuples": "عدد المفاتيح المركبة الفريدة غير كافٍ",
+  "One-to-one direction needs review": "يحتاج اتجاه العلاقة الأحادية إلى مراجعة",
+  "Complete tuple coverage": "تغطية كاملة للمفاتيح المركبة",
+  "Declared foreign key": "مفتاح خارجي معرّف",
+  "distinct tuples matched": "من المفاتيح المركبة الفريدة متطابقة"
 }

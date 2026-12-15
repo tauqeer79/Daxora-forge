@@ -1,0 +1,69 @@
+{
+  "fixture": "udce983ad",
+  "expected": [
+    {
+      "from": "udce983ad_payments",
+      "to": "udce983ad_settlement_owners",
+      "columns": [
+        [
+          "payee_token",
+          "ledger_label"
+        ]
+      ]
+    },
+    {
+      "from": "udce983ad_meter_readings",
+      "to": "udce983ad_tariff_revisions",
+      "columns": [
+        [
+          "origin",
+          "territory"
+        ],
+        [
+          "cycle",
+          "effective_on"
+        ],
+        [
+          "billing_code",
+          "tier"
+        ]
+      ]
+    }
+  ],
+  "ambiguous": [
+    {
+      "from": "udce983ad_cases",
+      "to": "udce983ad_teams",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ]
+    },
+    {
+      "from": "udce983ad_cases",
+      "to": "udce983ad_agents",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ]
+    }
+  ],
+  "decoys": [
+    "udce983ad_diagnostic"
+  ],
+  "declaredForeignKeys": 0,
+  "sourceTables": [
+    "udce983ad_settlement_owners",
+    "udce983ad_payments",
+    "udce983ad_tariff_revisions",
+    "udce983ad_meter_readings",
+    "udce983ad_diagnostic",
+    "udce983ad_teams",
+    "udce983ad_agents",
+    "udce983ad_cases"
+  ]
+}

@@ -67,6 +67,10 @@ type Composite = {
   orphanRows: number | null;
   status: number;
   comparedRows: number;
+  distinctTuples: number;
+  matchedTuples: number;
+  reviewBasis: string;
+  canAccept: boolean;
 };
 export type Contract = {
   styles: string[];
@@ -529,6 +533,7 @@ function Warehouse({
                   </li>
                 ))}
               </ul>
+              {composite && <p>{t(composite.reviewBasis)} · {composite.matchedTuples}/{composite.distinctTuples} {t("distinct tuples matched")}</p>}
               {relationship?.aiReasoning && <p>{relationship.aiReasoning}</p>}
               {data.canEdit && (
                 <>
@@ -543,7 +548,7 @@ function Warehouse({
                     {[true, false].map((accept) => (
                       <button
                         key={String(accept)}
-                        disabled={busy}
+                        disabled={busy || (accept && composite?.canAccept === false)}
                         onClick={() =>
                           action(async () => {
                             const answer = await api<{

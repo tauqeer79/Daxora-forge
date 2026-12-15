@@ -368,6 +368,24 @@ Test("SQL Server warehouse activation rolls back both views on a conflicting unm
         }
     }
 });
+Test("Temporal composite members are pruned by physical type and verified as whole tuples", () =>
+{
+    ColumnProfile Column(string name, CanonicalType type, bool hashed) => new()
+        { Name=name, Type=new(type), NonNull=12, Distinct=4, HasValueSet=hashed };
+    var catalog = new DeclaredSchema([], [new("PK",true,true,false,false,null,
+        [new("zone",1,false),new("effective",2,false),new("grade",3,false)])], []);
+    var parent = new DataEngineering.Modeling.ProfiledObject(new() { ObjectPath="rates", IsComplete=true, DeclaredSchema=catalog,
+        Columns=[Column("zone",CanonicalType.Int32,true),Column("effective",CanonicalType.Date,false),Column("grade",CanonicalType.String,true)] },
+        name => name=="effective" ? null : [1,2,3,4]);
+    var child = new DataEngineering.Modeling.ProfiledObject(new() { ObjectPath="billing", IsComplete=true,
+        Columns=[Column("district",CanonicalType.Int32,true),Column("cycle",CanonicalType.Date,false),Column("class",CanonicalType.String,true)] },
+        name => name=="cycle" ? null : [1,2,3,4]);
+    var candidate=DataEngineering.Modeling.CompositeRelationships.CatalogCandidates([parent,child]).Single();
+    Assert.True(candidate.Members.SequenceEqual([new("district","zone"),new("cycle","effective"),new("class","grade")]),"native verifier receives all ordered members");
+    child.Profile.Columns.Add(Column("delivery",CanonicalType.Date,false));
+    Assert.Equal(0,DataEngineering.Modeling.CompositeRelationships.CatalogCandidates([parent,child]).Count());
+    return Task.CompletedTask;
+});
 Test("Published composite verification measures empty, nullable, orphaned and duplicate-target references", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT") is not { } port)

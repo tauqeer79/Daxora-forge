@@ -192,7 +192,7 @@ public static class DesignerEndpoints
             return Results.Ok(new { model,
                 canEdit = http.User.Can(Permission.ManagePipelines) && (http.User.UserId() == model.OwnerId || http.User.Can(Permission.ManageAllConnections)),
                 styles = Enum.GetNames<ModelStyle>(), orphans = Enum.GetNames<WarehouseOrphanPolicy>(), textPolicies = Enum.GetNames<WarehouseTextPolicy>(), refreshModes = Enum.GetNames<WarehouseRefresh>(), aggregations = Enum.GetNames<AggregationKind>(), semantics = Enum.GetNames<ColumnSemantic>(), roles = Enum.GetNames<EntityRole>(), statuses = Enum.GetNames<RelationshipStatus>(), cardinalities = Enum.GetNames<Cardinality>(),
-                composites = model.CompositeCandidates.Select(c => new { id = c.DecisionId, c.Source, c.Target, c.Columns, c.OrphanRows, c.Status, c.ComparedRows }) });
+                composites = model.CompositeCandidates.Select(c => new { id = c.DecisionId, c.Source, c.Target, c.Columns, c.OrphanRows, c.Status, c.ComparedRows, c.DistinctTuples, c.MatchedTuples, c.ReviewBasis, c.CanAccept }) });
         });
         api.MapGet("/designer/models/{id:guid}/entities/{entityId:guid}/physical", async (Guid id, Guid entityId, ModelAppService models, ProfilingAppService profiles, CancellationToken ct) =>
         {

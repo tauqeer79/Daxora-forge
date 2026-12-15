@@ -1,0 +1,417 @@
+{
+  "model": "07a0000a-9018-4077-8606-41067f9ceeb6",
+  "seconds": 19.859,
+  "proposals": [
+    {
+      "from": "ud73207dd_remittance_advice",
+      "to": "ud73207dd_settlement_owners",
+      "columns": [
+        [
+          "account_ref",
+          "ledger_label"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.75,
+      "rowCount": 120,
+      "orphanRows": 0,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_agents",
+      "to": "ud73207dd_teams",
+      "columns": [
+        [
+          "code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 1,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_teams",
+      "to": "ud73207dd_agents",
+      "columns": [
+        [
+          "code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 1,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_cases",
+      "to": "ud73207dd_teams",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.95,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_cases",
+      "to": "ud73207dd_agents",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.95,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_payments",
+      "to": "ud73207dd_settlement_owners",
+      "columns": [
+        [
+          "payee_token",
+          "ledger_label"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.825,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_meter_readings",
+      "to": "ud73207dd_superseded_schedule",
+      "columns": [
+        [
+          "origin",
+          "branch"
+        ]
+      ],
+      "status": 0,
+      "origin": 1,
+      "confidence": 0.675,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_tariff_revisions",
+      "to": "ud73207dd_superseded_schedule",
+      "columns": [
+        [
+          "territory",
+          "branch"
+        ]
+      ],
+      "status": 0,
+      "origin": 1,
+      "confidence": 0.675,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_meter_readings",
+      "to": "ud73207dd_tariff_revisions",
+      "columns": [
+        [
+          "origin",
+          "territory"
+        ]
+      ],
+      "status": 0,
+      "origin": 1,
+      "confidence": 0.675,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_meter_readings",
+      "to": "ud73207dd_superseded_schedule",
+      "columns": [
+        [
+          "origin",
+          "branch"
+        ],
+        [
+          "cycle",
+          "posted"
+        ],
+        [
+          "billing_code",
+          "level"
+        ]
+      ],
+      "status": 0,
+      "origin": "composite validation",
+      "rowCount": 720,
+      "orphanRows": 60
+    },
+    {
+      "from": "ud73207dd_tariff_revisions",
+      "to": "ud73207dd_superseded_schedule",
+      "columns": [
+        [
+          "territory",
+          "branch"
+        ],
+        [
+          "effective_on",
+          "posted"
+        ],
+        [
+          "tier",
+          "level"
+        ]
+      ],
+      "status": 0,
+      "origin": "composite validation",
+      "rowCount": 36,
+      "orphanRows": 3
+    },
+    {
+      "from": "ud73207dd_meter_readings",
+      "to": "ud73207dd_tariff_revisions",
+      "columns": [
+        [
+          "origin",
+          "territory"
+        ],
+        [
+          "cycle",
+          "effective_on"
+        ],
+        [
+          "billing_code",
+          "tier"
+        ]
+      ],
+      "status": 0,
+      "origin": "composite validation",
+      "rowCount": 720,
+      "orphanRows": 0
+    },
+    {
+      "from": "ud73207dd_superseded_schedule",
+      "to": "ud73207dd_tariff_revisions",
+      "columns": [
+        [
+          "branch",
+          "territory"
+        ],
+        [
+          "posted",
+          "effective_on"
+        ],
+        [
+          "level",
+          "tier"
+        ]
+      ],
+      "status": 0,
+      "origin": "composite validation",
+      "rowCount": 33,
+      "orphanRows": 0
+    }
+  ],
+  "correctDefiniteCandidates": 2,
+  "definiteTruth": 2,
+  "missingDefinite": [],
+  "ambiguousPresented": 2,
+  "additionalProposals": [
+    [
+      "ud73207dd_meter_readings",
+      "ud73207dd_superseded_schedule",
+      [
+        [
+          "origin",
+          "branch"
+        ]
+      ]
+    ],
+    [
+      "ud73207dd_tariff_revisions",
+      "ud73207dd_superseded_schedule",
+      [
+        [
+          "effective_on",
+          "posted"
+        ],
+        [
+          "territory",
+          "branch"
+        ],
+        [
+          "tier",
+          "level"
+        ]
+      ]
+    ],
+    [
+      "ud73207dd_teams",
+      "ud73207dd_agents",
+      [
+        [
+          "code",
+          "code"
+        ]
+      ]
+    ],
+    [
+      "ud73207dd_meter_readings",
+      "ud73207dd_tariff_revisions",
+      [
+        [
+          "origin",
+          "territory"
+        ]
+      ]
+    ],
+    [
+      "ud73207dd_agents",
+      "ud73207dd_teams",
+      [
+        [
+          "code",
+          "code"
+        ]
+      ]
+    ],
+    [
+      "ud73207dd_tariff_revisions",
+      "ud73207dd_superseded_schedule",
+      [
+        [
+          "territory",
+          "branch"
+        ]
+      ]
+    ],
+    [
+      "ud73207dd_remittance_advice",
+      "ud73207dd_settlement_owners",
+      [
+        [
+          "account_ref",
+          "ledger_label"
+        ]
+      ]
+    ],
+    [
+      "ud73207dd_meter_readings",
+      "ud73207dd_superseded_schedule",
+      [
+        [
+          "billing_code",
+          "level"
+        ],
+        [
+          "cycle",
+          "posted"
+        ],
+        [
+          "origin",
+          "branch"
+        ]
+      ]
+    ],
+    [
+      "ud73207dd_superseded_schedule",
+      "ud73207dd_tariff_revisions",
+      [
+        [
+          "branch",
+          "territory"
+        ],
+        [
+          "level",
+          "tier"
+        ],
+        [
+          "posted",
+          "effective_on"
+        ]
+      ]
+    ]
+  ],
+  "sourceRows": 1487,
+  "declaredControlMatches": [
+    {
+      "from": "ud73207dd_remittance_advice",
+      "to": "ud73207dd_settlement_owners",
+      "columns": [
+        [
+          "account_ref",
+          "ledger_label"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.75,
+      "rowCount": 120,
+      "orphanRows": 0,
+      "evidenceAmbiguous": false
+    }
+  ],
+  "wrongTupleCandidates": [
+    {
+      "from": "ud73207dd_meter_readings",
+      "to": "ud73207dd_superseded_schedule",
+      "columns": [
+        [
+          "origin",
+          "branch"
+        ]
+      ],
+      "status": 0,
+      "origin": 1,
+      "confidence": 0.675,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "ud73207dd_meter_readings",
+      "to": "ud73207dd_superseded_schedule",
+      "columns": [
+        [
+          "origin",
+          "branch"
+        ],
+        [
+          "cycle",
+          "posted"
+        ],
+        [
+          "billing_code",
+          "level"
+        ]
+      ],
+      "status": 0,
+      "origin": "composite validation",
+      "rowCount": 720,
+      "orphanRows": 60
+    }
+  ]
+}

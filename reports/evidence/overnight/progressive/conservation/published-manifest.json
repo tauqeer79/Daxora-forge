@@ -1,0 +1,989 @@
+{
+  "contractVersion": 1,
+  "publicationId": "8c816a07-d9b7-41a5-a69a-c3f21609c06f",
+  "modelId": "f84eaaa6-e6b4-471f-8619-9f70b1e8e970",
+  "executionId": "8c816a07-d9b7-41a5-a69a-c3f21609c06f",
+  "validatedAt": "2026-12-15T21:51:36.7116613+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "5cedb515-776d-a1dc-57de-1ce9e6a7e1dd",
+      "pipelineId": "94cab2d3-166f-4a51-8958-63d44dcc05ea",
+      "pipelineVersion": 1,
+      "packageSha256": "3c5215ea6c50f306cc0601de006a3e71ff768a44b2f21bf43d766fa6f72f9d99",
+      "completedAt": "2026-12-15T21:51:33.222405+00:00",
+      "sourceObject": "public.con6c27973_shipping_crates",
+      "destinationSchema": "con6c27973_warehouse",
+      "destinationTable": "Dim_ShippingCrates",
+      "semantics": {
+        "modelId": "f84eaaa6-e6b4-471f-8619-9f70b1e8e970",
+        "businessName": "Shipping Crates",
+        "description": "Shipping crates identified by tracking reference, with a temperature measure.",
+        "role": "Dimension",
+        "grain": "one row per tracking_ref",
+        "sourceColumns": [
+          {
+            "sourceName": "tracking_ref",
+            "businessName": "Tracking Reference",
+            "description": "Tracking Ref is a String(max) identifier from public.con6c27973_shipping_crates.tracking_ref.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "temperature",
+            "businessName": "Temperature",
+            "description": "Temperature is a numeric measure at the grain of Con6c27973 Shipping Crates.",
+            "role": "Measure",
+            "aggregation": "Avg",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+          "preparation": "No cleaning needed; tracking_ref is unique and non-null.",
+          "aggregation": "Temperature can be averaged or min/maxed across all rows since each row is a distinct crate; sum is not meaningful."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "tracking_ref"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Tracking_Reference",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.tracking_ref"
+          ],
+          "operations": [
+            "rename tracking_ref -> Tracking_Reference",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Temperature",
+          "canonicalType": "Decimal(9,3)",
+          "nullable": true,
+          "sources": [
+            "source.temperature"
+          ],
+          "operations": [
+            "rename temperature -> Temperature",
+            "convert numeric -> Decimal(9,3)"
+          ]
+        }
+      ],
+      "rowsRead": 15,
+      "rowsWritten": 15,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.6623961,
+      "agentPeakMemoryMb": 524,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Tracking_Reference",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Temperature",
+            "type": "numeric(9,3)",
+            "maxLength": -1,
+            "precision": 9,
+            "scale": 3,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "8278fb8f-39bc-1d0a-0c73-4ead08ab98f7",
+      "pipelineId": "4ff4cd54-c1a5-4642-b995-72df81e305d9",
+      "pipelineVersion": 1,
+      "packageSha256": "fcef8fe1304dfb681b71de4621f8bf16589ad6ae6b0fead7c7b16568d0b750fb",
+      "completedAt": "2026-12-15T21:51:33.5312945+00:00",
+      "sourceObject": "public.con6c27973_cabinet_inventory",
+      "destinationSchema": "con6c27973_warehouse",
+      "destinationTable": "Fact_CabinetInventory",
+      "semantics": {
+        "modelId": "f84eaaa6-e6b4-471f-8619-9f70b1e8e970",
+        "businessName": "Cabinet Inventory",
+        "description": "Inventory records of conservation items stored in cabinets, identified by accession tag, folio number, and cataloguing date, with coverage measure.",
+        "role": "Fact",
+        "grain": "one row per accession_tag + folio + catalogued_on",
+        "sourceColumns": [
+          {
+            "sourceName": "accession_tag",
+            "businessName": "Accession Tag",
+            "description": "Accession Tag is a String(max) identifier from public.con6c27973_cabinet_inventory.accession_tag.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "folio",
+            "businessName": "Folio",
+            "description": "Folio is a Int32 identifier from public.con6c27973_cabinet_inventory.folio.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "catalogued_on",
+            "businessName": "Catalogued On",
+            "description": "Catalogued On is a DateTime identifier from public.con6c27973_cabinet_inventory.catalogued_on.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "coverage",
+            "businessName": "Coverage",
+            "description": "Coverage is a numeric measure at the grain of Con6c27973 Cabinet Inventory.",
+            "role": "Measure",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+          "preparation": "No cleaning needed; preserve compound key (accession_tag, folio, catalogued_on).",
+          "aggregation": "Coverage can be summed or averaged only when filtered to a specific accession_tag, folio, and catalogued_on; otherwise aggregation across dates or folios is unsafe."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "accession_tag",
+          "folio",
+          "catalogued_on"
+        ],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Accession_Tag",
+          "canonicalType": "String(max)",
+          "nullable": false,
+          "sources": [
+            "source.accession_tag"
+          ],
+          "operations": [
+            "rename accession_tag -> Accession_Tag",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Folio",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.folio"
+          ],
+          "operations": [
+            "rename folio -> Folio",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Catalogued_On",
+          "canonicalType": "DateTime",
+          "nullable": false,
+          "sources": [
+            "source.catalogued_on"
+          ],
+          "operations": [
+            "rename catalogued_on -> Catalogued_On",
+            "convert date -> DateTime"
+          ]
+        },
+        {
+          "name": "Coverage",
+          "canonicalType": "Decimal(8,3)",
+          "nullable": true,
+          "sources": [
+            "source.coverage"
+          ],
+          "operations": [
+            "rename coverage -> Coverage",
+            "convert numeric -> Decimal(8,3)"
+          ]
+        }
+      ],
+      "rowsRead": 30,
+      "rowsWritten": 30,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.1386222,
+      "agentPeakMemoryMb": 530,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Accession_Tag",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Folio",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Catalogued_On",
+            "type": "timestamp without time zone",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Coverage",
+            "type": "numeric(8,3)",
+            "maxLength": -1,
+            "precision": 8,
+            "scale": 3,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "dd332ba8-31c6-c1e8-71bf-eab7c329cf25",
+      "pipelineId": "9b9492d6-23c4-4783-a565-b72942189875",
+      "pipelineVersion": 1,
+      "packageSha256": "5f4744bb059ebb10e025ab342e8245f0813cf96f9bbde1913e83eb9bc15cc369",
+      "completedAt": "2026-12-15T21:51:34.0937834+00:00",
+      "sourceObject": "public.con6c27973_accessions",
+      "destinationSchema": "con6c27973_warehouse",
+      "destinationTable": "Fact_Accessions",
+      "semantics": {
+        "modelId": "f84eaaa6-e6b4-471f-8619-9f70b1e8e970",
+        "businessName": "Accessions",
+        "description": "Accession records with unique record number, label, sheet, day received, shipping label, and weight in kilograms.",
+        "role": "Fact",
+        "grain": "one row per record_no",
+        "sourceColumns": [
+          {
+            "sourceName": "record_no",
+            "businessName": "Record Number",
+            "description": "Record No is a Int64 identifier from public.con6c27973_accessions.record_no.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "label",
+            "businessName": "Label",
+            "description": "Label is a candidate reference on Con6c27973 Accessions. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "sheet",
+            "businessName": "Sheet",
+            "description": "Sheet is a candidate reference on Con6c27973 Accessions. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "day_received",
+            "businessName": "Day Received",
+            "description": "Day Received is a candidate reference on Con6c27973 Accessions. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "shipping_label",
+            "businessName": "Shipping Label",
+            "description": "Shipping Label is a candidate reference on Con6c27973 Accessions. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "weight_kg",
+            "businessName": "Weight (kg)",
+            "description": "Weight Kg is a numeric measure at the grain of Con6c27973 Accessions.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+          "preparation": "No cleaning needed; record_no is unique and non-null.",
+          "aggregation": "Weight_kg can be summed or averaged across all rows since each row is a distinct accession; label, sheet, day_received, and shipping_label are attributes for grouping."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "record_no"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.con6c27973_shipping_crates",
+            "members": [
+              {
+                "source": "shipping_label",
+                "target": "tracking_ref"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 15,
+            "matchedDistinct": 15,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Shipping_Label",
+                "target": "Tracking_Reference"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": null,
+            "nullRows": null,
+            "orphanRows": null,
+            "publishedTarget": "con6c27973_warehouse.Dim_ShippingCrates",
+            "publishedForeignKey": "Shipping_Label",
+            "publishedTargetKey": "Tracking_Reference"
+          },
+          {
+            "targetSource": "public.con6c27973_cabinet_inventory",
+            "members": [
+              {
+                "source": "label",
+                "target": "accession_tag"
+              },
+              {
+                "source": "sheet",
+                "target": "folio"
+              },
+              {
+                "source": "day_received",
+                "target": "catalogued_on"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 30,
+            "matchedDistinct": 30,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Label",
+                "target": "Accession_Tag"
+              },
+              {
+                "source": "Sheet",
+                "target": "Folio"
+              },
+              {
+                "source": "Day_Received",
+                "target": "Catalogued_On"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 360,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "con6c27973_warehouse.Fact_CabinetInventory",
+            "publishedForeignKey": null,
+            "publishedTargetKey": null
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Record_Number",
+          "canonicalType": "Int64",
+          "nullable": false,
+          "sources": [
+            "source.record_no"
+          ],
+          "operations": [
+            "rename record_no -> Record_Number",
+            "convert bigint -> Int64"
+          ]
+        },
+        {
+          "name": "Label",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.label"
+          ],
+          "operations": [
+            "rename label -> Label",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Sheet",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.sheet"
+          ],
+          "operations": [
+            "rename sheet -> Sheet",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Day_Received",
+          "canonicalType": "DateTime",
+          "nullable": true,
+          "sources": [
+            "source.day_received"
+          ],
+          "operations": [
+            "rename day_received -> Day_Received",
+            "convert date -> DateTime"
+          ]
+        },
+        {
+          "name": "Shipping_Label",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.shipping_label"
+          ],
+          "operations": [
+            "rename shipping_label -> Shipping_Label",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Weight_kg",
+          "canonicalType": "Decimal(12,5)",
+          "nullable": true,
+          "sources": [
+            "source.weight_kg"
+          ],
+          "operations": [
+            "rename weight_kg -> Weight_kg",
+            "convert numeric -> Decimal(12,5)"
+          ]
+        }
+      ],
+      "rowsRead": 360,
+      "rowsWritten": 360,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.3683699,
+      "agentPeakMemoryMb": 536,
+      "qualityChecks": [
+        {
+          "name": "Reference to Shipping Crates",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 360,
+          "failed": 0,
+          "passed": true
+        },
+        {
+          "name": "Reference to Cabinet Inventory",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 360,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Record_Number",
+            "type": "bigint",
+            "maxLength": -1,
+            "precision": 64,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Label",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Sheet",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Day_Received",
+            "type": "timestamp without time zone",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Shipping_Label",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Weight_kg",
+            "type": "numeric(12,5)",
+            "maxLength": -1,
+            "precision": 12,
+            "scale": 5,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    },
+    {
+      "contractVersion": 1,
+      "runId": "0a028e5a-b7ea-323c-8462-b01b561915f9",
+      "pipelineId": "c2cc8749-dc1a-4484-a085-32db7566c706",
+      "pipelineVersion": 1,
+      "packageSha256": "f6cee63209e7f3abb901685dbc36ea81fe5bb13fcabc11cb4d147a80d1c18885",
+      "completedAt": "2026-12-15T21:51:34.1475006+00:00",
+      "sourceObject": "public.con6c27973_field_drawings",
+      "destinationSchema": "con6c27973_warehouse",
+      "destinationTable": "Fact_FieldDrawings",
+      "semantics": {
+        "modelId": "f84eaaa6-e6b4-471f-8619-9f70b1e8e970",
+        "businessName": "Field Drawings",
+        "description": "Field sketches recorded with a unique sketch key, box reference, and survey date.",
+        "role": "Fact",
+        "grain": "one row per sketch_key",
+        "sourceColumns": [
+          {
+            "sourceName": "sketch_key",
+            "businessName": "Sketch Key",
+            "description": "Sketch Key is a Int64 identifier from public.con6c27973_field_drawings.sketch_key.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "box_ref",
+            "businessName": "Box Reference",
+            "description": "Box Ref is a candidate reference on Con6c27973 Field Drawings. Use the approved relationship for its target and cardinality.",
+            "role": "ForeignKey",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "surveyed_on",
+            "businessName": "Surveyed On",
+            "description": "Surveyed On is a DateTime temporal attribute of Con6c27973 Field Drawings.",
+            "role": "Date",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "currencyCodeHint": null,
+            "aggregationContextSources": [],
+            "dateRole": "CalendarDate"
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; full read is required unless native change capture is confirmed.",
+          "preparation": "No cleaning needed; sketch_key is unique and non-null.",
+          "aggregation": "Count of sketches by box_ref or surveyed_on is valid; no numeric measures to aggregate."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 1,
+        "catalogNote": null,
+        "declaredSourceKey": [
+          "sketch_key"
+        ],
+        "relationships": [
+          {
+            "targetSource": "public.con6c27973_shipping_crates",
+            "members": [
+              {
+                "source": "box_ref",
+                "target": "tracking_ref"
+              }
+            ],
+            "cardinality": "ManyToOne",
+            "comparedDistinct": 15,
+            "matchedDistinct": 15,
+            "completeEvidence": true,
+            "recursive": false,
+            "destinationMembers": [
+              {
+                "source": "Box_Reference",
+                "target": "Tracking_Reference"
+              }
+            ],
+            "destinationConstraintState": "Validated logical relationship",
+            "destinationConstraintName": null,
+            "comparedRows": 45,
+            "nullRows": 0,
+            "orphanRows": 0,
+            "publishedTarget": "con6c27973_warehouse.Dim_ShippingCrates",
+            "publishedForeignKey": "Box_Reference",
+            "publishedTargetKey": "Tracking_Reference"
+          }
+        ],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Sketch_Key",
+          "canonicalType": "Int64",
+          "nullable": false,
+          "sources": [
+            "source.sketch_key"
+          ],
+          "operations": [
+            "rename sketch_key -> Sketch_Key",
+            "convert bigint -> Int64"
+          ]
+        },
+        {
+          "name": "Box_Reference",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.box_ref"
+          ],
+          "operations": [
+            "rename box_ref -> Box_Reference",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Surveyed_On",
+          "canonicalType": "DateTime",
+          "nullable": true,
+          "sources": [
+            "source.surveyed_on"
+          ],
+          "operations": [
+            "rename surveyed_on -> Surveyed_On",
+            "convert date -> DateTime"
+          ]
+        }
+      ],
+      "rowsRead": 45,
+      "rowsWritten": 45,
+      "rowsRejected": 0,
+      "qualityScore": 100,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 0.3268288,
+      "agentPeakMemoryMb": 536,
+      "qualityChecks": [
+        {
+          "name": "Reference to Shipping Crates",
+          "kind": "ReferenceExists",
+          "severity": "Warn",
+          "checked": 45,
+          "failed": 0,
+          "passed": true
+        }
+      ],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Sketch_Key",
+            "type": "bigint",
+            "maxLength": -1,
+            "precision": 64,
+            "scale": 0,
+            "nullable": false,
+            "description": null
+          },
+          {
+            "name": "Box_Reference",
+            "type": "text",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Surveyed_On",
+            "type": "timestamp without time zone",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "con6c27973_warehouse.Fact_Accessions",
+      "target": "con6c27973_warehouse.Dim_ShippingCrates",
+      "members": [
+        {
+          "source": "Shipping_Label",
+          "target": "Tracking_Reference"
+        }
+      ],
+      "comparedRows": 360,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 15,
+      "matchedKeys": 15
+    },
+    {
+      "source": "con6c27973_warehouse.Fact_Accessions",
+      "target": "con6c27973_warehouse.Fact_CabinetInventory",
+      "members": [
+        {
+          "source": "Label",
+          "target": "Accession_Tag"
+        },
+        {
+          "source": "Sheet",
+          "target": "Folio"
+        },
+        {
+          "source": "Day_Received",
+          "target": "Catalogued_On"
+        }
+      ],
+      "comparedRows": 360,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 30,
+      "matchedKeys": 30
+    },
+    {
+      "source": "con6c27973_warehouse.Fact_FieldDrawings",
+      "target": "con6c27973_warehouse.Dim_ShippingCrates",
+      "members": [
+        {
+          "source": "Box_Reference",
+          "target": "Tracking_Reference"
+        }
+      ],
+      "comparedRows": 45,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 15,
+      "matchedKeys": 15
+    }
+  ],
+  "requestedAt": "2026-12-15T21:51:28.4065396+00:00",
+  "previousPublicationId": null,
+  "releaseSchema": "dx_release_8c816a07d9b741a5a69ac3f21609c06f",
+  "sharedSnapshotSchema": null
+}

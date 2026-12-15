@@ -1,0 +1,213 @@
+{
+  "model": "826c512d-98a6-4d03-a72f-7d07a8608b82",
+  "seconds": 24.875,
+  "proposals": [
+    {
+      "from": "udce983ad_agents",
+      "to": "udce983ad_teams",
+      "columns": [
+        [
+          "code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 1,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "udce983ad_teams",
+      "to": "udce983ad_agents",
+      "columns": [
+        [
+          "code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 1,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "udce983ad_cases",
+      "to": "udce983ad_teams",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.95,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "udce983ad_cases",
+      "to": "udce983ad_agents",
+      "columns": [
+        [
+          "entity_code",
+          "code"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.95,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "udce983ad_payments",
+      "to": "udce983ad_settlement_owners",
+      "columns": [
+        [
+          "payee_token",
+          "ledger_label"
+        ]
+      ],
+      "status": 0,
+      "origin": 0,
+      "confidence": 0.825,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "udce983ad_meter_readings",
+      "to": "udce983ad_tariff_revisions",
+      "columns": [
+        [
+          "origin",
+          "territory"
+        ]
+      ],
+      "status": 0,
+      "origin": 1,
+      "confidence": 0.675,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "udce983ad_meter_readings",
+      "to": "udce983ad_tariff_revisions",
+      "columns": [
+        [
+          "cycle",
+          "effective_on"
+        ]
+      ],
+      "status": 0,
+      "origin": 1,
+      "confidence": 0,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": null
+    },
+    {
+      "from": "udce983ad_meter_readings",
+      "to": "udce983ad_tariff_revisions",
+      "columns": [
+        [
+          "billing_code",
+          "tier"
+        ]
+      ],
+      "status": 0,
+      "origin": 1,
+      "confidence": 0.675,
+      "rowCount": null,
+      "orphanRows": null,
+      "evidenceAmbiguous": false
+    },
+    {
+      "from": "udce983ad_meter_readings",
+      "to": "udce983ad_tariff_revisions",
+      "columns": [
+        [
+          "origin",
+          "territory"
+        ],
+        [
+          "cycle",
+          "effective_on"
+        ],
+        [
+          "billing_code",
+          "tier"
+        ]
+      ],
+      "status": 0,
+      "origin": "composite validation",
+      "rowCount": 720,
+      "orphanRows": 0
+    }
+  ],
+  "correctDefiniteCandidates": 2,
+  "definiteTruth": 2,
+  "missingDefinite": [],
+  "ambiguousPresented": 2,
+  "additionalProposals": [
+    [
+      "udce983ad_meter_readings",
+      "udce983ad_tariff_revisions",
+      [
+        [
+          "billing_code",
+          "tier"
+        ]
+      ]
+    ],
+    [
+      "udce983ad_teams",
+      "udce983ad_agents",
+      [
+        [
+          "code",
+          "code"
+        ]
+      ]
+    ],
+    [
+      "udce983ad_meter_readings",
+      "udce983ad_tariff_revisions",
+      [
+        [
+          "origin",
+          "territory"
+        ]
+      ]
+    ],
+    [
+      "udce983ad_meter_readings",
+      "udce983ad_tariff_revisions",
+      [
+        [
+          "cycle",
+          "effective_on"
+        ]
+      ]
+    ],
+    [
+      "udce983ad_agents",
+      "udce983ad_teams",
+      [
+        [
+          "code",
+          "code"
+        ]
+      ]
+    ]
+  ],
+  "sourceRows": 1334
+}

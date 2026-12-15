@@ -316,6 +316,7 @@ public static class PipelineCompiler
             Quality = d.QualityRules.Count == 0 ? null : d.QualityRules, Drift = d.DriftPolicy == DriftPolicy.FailOnBreaking ? null : d.DriftPolicy.ToString() };
         var hash = PackageSerializer.Sha256(JsonSerializer.SerializeToUtf8Bytes(design, PackageSerializer.Json));
         // Added in 1.20: only designs that opt in get a different hash, so existing pipelines are not re-versioned.
+        if (d.WarehouseSemantics is { } semantics) hash = PackageSerializer.Sha256([.. System.Text.Encoding.UTF8.GetBytes(hash + "|warehouse|"), .. JsonSerializer.SerializeToUtf8Bytes(semantics, PackageSerializer.Json)]);
         if (d.RunInDatabase) hash = PackageSerializer.Sha256(System.Text.Encoding.UTF8.GetBytes(hash + "|in-database"));
         // Added in 1.59: branches change the hash only when a pipeline has them.
         if (d.Branches.Count > 0) hash = PackageSerializer.Sha256([.. System.Text.Encoding.UTF8.GetBytes(hash + "|branches|"), .. JsonSerializer.SerializeToUtf8Bytes(d.Branches, PackageSerializer.Json)]);

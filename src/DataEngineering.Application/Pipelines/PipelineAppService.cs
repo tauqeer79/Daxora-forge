@@ -351,6 +351,7 @@ public sealed class PipelineAppService(
         watermarkChanged |= targetChanged;
         p.Name = input.Name.Trim();
         p.Description = Text.Clean(input.Description);
+        p.WarehouseSemantics = input.WarehouseSemantics;
         p.Source = input.Source;
         p.Columns = input.Columns;
         p.Steps = input.Steps;

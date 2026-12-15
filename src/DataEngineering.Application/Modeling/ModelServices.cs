@@ -240,7 +240,7 @@ public sealed class ModelAppService(
                 m.IsKey = e.Role != EntityRole.Fact && (primaryColumns.Count > 0
                     ? primaryColumns.Contains(m.SourceName)
                     : mc?.Semantic == ColumnSemantic.Identifier && profile?.Columns.FirstOrDefault(c => c.Name == m.SourceName)?.Is(ColumnFlags.PrimaryKeyCandidate) == true);
-                if (m.IsKey) m.Nullable = false;
+                if (m.IsKey || primaryColumns.Contains(m.SourceName)) m.Nullable = false;
                 columns.Add(m);
             }
             if (primaryColumns.Count > 0 && !primaryColumns.All(k => columns.Any(c => c.Include && c.SourceName == k)))
@@ -295,6 +295,9 @@ public sealed class ModelAppService(
                                  WriteMode = canHistory && hasKey && e.KeepHistory && e.Role == EntityRole.Dimension ? WriteMode.History
                                      : canUpsert && hasKey && e.Role != EntityRole.Fact ? WriteMode.Upsert : WriteMode.Replace },
             };
+            def.WarehouseSemantics = new(model.Id, e.FriendlyName, e.Description, e.Role.ToString(), e.Grain,
+                e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
+                    c.Description, c.Semantic.ToString(), c.Aggregation.ToString())).ToList());
             results.Add(new(e, def, false));
 
             if (includeAggregates && e.Role == EntityRole.Fact)
@@ -337,6 +340,8 @@ public sealed class ModelAppService(
                     Steps = steps,
                     Target = new() { ConnectionId = targetConnectionId, Schema = schema, Table = Table("Agg_", e.FriendlyName + (date is null ? "" : " Monthly")), WriteMode = WriteMode.Replace },
                 };
+                agg.WarehouseSemantics = def.WarehouseSemantics with { Role = "Aggregate",
+                    Grain = groupBy.Count == 0 ? "one summary row" : "one row per " + string.Join(" + ", groupBy) };
                 results.Add(new(e, agg, true));
             }
         }
@@ -393,6 +398,7 @@ public sealed class ModelAppService(
             {
                 ConnectionId = p.ConnectionId, ObjectPath = p.ObjectPath, ProfileId = p.Id,
                 FriendlyName = ModelAdvisor.FriendlyName(p.ObjectPath),
+                Description = p.DeclaredSchema?.Description ?? "",
             };
             byPath[p.ObjectPath] = e;
             model.Entities.Add(e);
@@ -434,7 +440,8 @@ public sealed class ModelAppService(
                 e.Columns.Add(new ModelColumn
                 {
                     SourceName = c.Name, FriendlyName = ModelAdvisor.FriendlyName(c.Name), Semantic = sem,
-                    Aggregation = ModelAdvisor.DefaultAggregation(c, sem), Include = !c.Is(ColumnFlags.Constant),
+                    Aggregation = ModelAdvisor.DefaultAggregation(c, sem), Include = !c.Is(ColumnFlags.Constant) || p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true,
+                    Description = p.DeclaredSchema?.Columns.FirstOrDefault(col => col.Name == c.Name)?.Description ?? "",
                 });
             }
             foreach (var c in p.Columns)

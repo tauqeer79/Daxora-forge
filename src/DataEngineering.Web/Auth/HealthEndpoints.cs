@@ -104,6 +104,13 @@ public static class BackupEndpoints
 
     public static void MapLineageEndpoints(this WebApplication app)
     {
+        app.MapGet("/api/warehouse/v1/runs/{runId:guid}/manifest", async (Guid runId, DataEngineering.Application.Pipelines.RunAppService runs, CancellationToken ct) =>
+        {
+            try { return Results.Json(await runs.WarehouseManifestAsync(runId, ct)); }
+            catch (AccessDeniedException) { return Results.Forbid(); }
+            catch (NotFoundException) { return Results.NotFound(); }
+            catch (ValidationException ex) { return Results.BadRequest(ex.Message); }
+        }).RequireAuthorization();
         app.MapGet("/admin/lineage/openlineage.jsonl", async (DataEngineering.Application.Governance.LineageExportService lineage, CancellationToken ct) =>
         {
             try { return Results.File(System.Text.Encoding.UTF8.GetBytes(await lineage.ExportAsync(ct)), "application/x-ndjson", $"dataforge-lineage-{DateTime.UtcNow:yyyyMMdd}.jsonl"); }

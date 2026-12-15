@@ -149,6 +149,7 @@ public sealed class PipelineDefinition
 {
     /// <summary>Run inside the database (one INSERT … SELECT) when the source and destination share a SQL Server or PostgreSQL connection and every step translates exactly.</summary>
     public bool RunInDatabase { get; set; }
+    public WarehouseDatasetSemantics? WarehouseSemantics { get; set; }
 
     /// <summary>Date column of the output that splits the table into partitions for backfills (Replace then reloads one range at a time).</summary>
     public string? PartitionColumn { get; set; }

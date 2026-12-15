@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using DataEngineering.Domain;
+using DataEngineering.Transformations;
 using DataEngineering.Transformations.Steps;
 
 namespace DataEngineering.Application.Pipelines;
@@ -31,7 +32,40 @@ public static class Prepare
     {
         var vals = values.Where(v => v.Length > 0).Take(200).ToList();
         if (vals.Count == 0) return null;
-        return DateFormats.FirstOrDefault(f => vals.All(v => DateTime.TryParseExact(v.Trim(), f, CultureInfo.InvariantCulture, DateTimeStyles.None, out _)));
+        var formats = DateFormats.Where(f => vals.All(v => DateTime.TryParseExact(v.Trim(), f, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))).ToArray();
+        if (formats.Length == 0) return null;
+        foreach (var value in vals)
+        {
+            var dates = formats.Select(f => DateTime.ParseExact(value.Trim(), f, CultureInfo.InvariantCulture));
+            if (dates.Distinct().Skip(1).Any()) return null;
+        }
+        return formats[0];
+    }
+
+    private static (ColumnType Type, string? Decoration)? NumberFormat(List<string> values)
+    {
+        // The expression engine uses invariant numbers. Only strip a single consistent unit or currency.
+        var normalized = new List<object?>(values.Count);
+        string? marker = null;
+        var decorated = false;
+        foreach (var value in values)
+        {
+            var match = Regex.Match(value.Trim(), @"^(?<prefix>[A-Za-z]{3}|\p{Sc})? *(?<n>[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?) *(?<suffix>[A-Za-z]{3}|\p{Sc})?$",
+                RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+            if (!match.Success || match.Groups["prefix"].Success && match.Groups["suffix"].Success) return null;
+            var unit = match.Groups["prefix"].Value + match.Groups["suffix"].Value;
+            if (marker is not null && marker != unit) return null;
+            marker = unit;
+            var text = match.Groups["n"].Value;
+            decorated |= unit.Length > 0 || text.Contains(',');
+            normalized.Add(text.Replace(",", ""));
+        }
+        var type = TypeInference.FromSamples("", normalized).Type;
+        if (!Numeric(type)) return null;
+        if (type.Type == CanonicalType.Decimal && normalized.Cast<string>().Any(v =>
+            v.Contains('.') && v.TrimEnd('0').Length - v.IndexOf('.') - 1 > type.Scale)) return null;
+        if (type.Type is CanonicalType.Int32 or CanonicalType.Int64) type = new(CanonicalType.Decimal, null, 20, 0);
+        return (type, decorated ? marker : null);
     }
 
     public static ColumnProfileLite Profile(FlowColumn c, IReadOnlyList<object?> values)
@@ -44,7 +78,7 @@ public static class Prepare
         {
             var nonEmpty = texts.Where(t => t.Length > 0).ToList();
             if (DetectDateFormat(nonEmpty) is { } f) looks = $"dates ({f})";
-            else if (nonEmpty.All(t => decimal.TryParse(t.Replace(",", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out _))) looks = "numbers";
+            else if (NumberFormat(nonEmpty) is not null) looks = "numbers";
             else if (nonEmpty.All(t => Regex.IsMatch(t, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))) looks = "email addresses";
         }
         return new(c.Name, c.Type, values.Count, empty, texts.Where(t => t.Length > 0).Distinct().Count(), top, looks);
@@ -114,12 +148,18 @@ public static class Prepare
             // Parse as a date (format detected) or a number.
             if (DetectDateFormat(nonEmpty) is { } fmt)
                 a.Add(new("Type", $"Parse as date ({fmt})", new() { Kind = StepKind.Convert, Name = $"{name} as date", Converts = [new(name, fmt.Contains('H') ? new(CanonicalType.DateTime) : new(CanonicalType.Date), fmt)] }));
-            else if (nonEmpty.All(t => decimal.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
-                a.Add(new("Type", "Parse as number", new() { Kind = StepKind.Convert, Name = $"{name} as number", Converts = [new(name, new(CanonicalType.Decimal, null, 18, Math.Min(6, nonEmpty.Max(t => t.Contains('.') ? t.Length - t.IndexOf('.') - 1 : 0))))] }));
-            else if (nonEmpty.All(t => decimal.TryParse(Regex.Replace(t, @"[,\s]|^[^\d\-.]+|[^\d.]+$", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out _)))
-                a.Add(new("Type", "Parse as number (remove thousands separators and currency text)", Derive($"{name} as number", name,
-                    $"TO_DECIMAL(REPLACE(REPLACE(REPLACE(TRIM({Col(name)}), ',', ''), ' ', ''), {Lit(new string(nonEmpty[0].Where(ch => !char.IsDigit(ch) && ch is not ('.' or ',' or '-' or ' ')).ToArray()))}, ''))",
-                    new(CanonicalType.Decimal, null, 18, 2))));
+            else if (NumberFormat(nonEmpty) is { } number)
+            {
+                if (number.Decoration is null)
+                    a.Add(new("Type", "Parse as number", new() { Kind = StepKind.Convert, Name = $"{name} as number", Converts = [new(name, number.Type)] }));
+                else
+                {
+                    var cleaned = $"REPLACE(TRIM({Col(name)}), ',', '')";
+                    if (number.Decoration.Length > 0) cleaned = $"TRIM(REPLACE({cleaned}, {Lit(number.Decoration)}, ''))";
+                    a.Add(new("Type", "Parse as number (remove thousands separators and currency text)", Derive($"{name} as number", name,
+                        $"TO_DECIMAL({cleaned})", number.Type)));
+                }
+            }
             // Split on a delimiter present in (almost) every value, the same number of times.
             foreach (var d in new[] { ";", "|", ",", " - ", "/", "-", " " })
             {

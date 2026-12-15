@@ -16,6 +16,7 @@ public sealed record RunNowResult(RunRecord Run, string? Warning);
 public sealed class RunAppService(
     IRunRepository runs,
     IRunLogStore logs,
+    IPipelineVersionRepository versions,
     IPipelineRepository pipelines,
     IAgentRepository agents,
     ISettingsStore settings,
@@ -24,6 +25,23 @@ public sealed class RunAppService(
     AuditWriter audit,
     Platform.ProjectService projectScope)
 {
+    public async Task<PublishedWarehouseManifest> WarehouseManifestAsync(Guid runId, CancellationToken ct = default)
+    {
+        var run = (await GetAsync(runId, ct)).Run;
+        if (run.Status != RunStatus.Succeeded) throw new ValidationException("Warehouse metadata requires a successful load.");
+        if (await pipelines.GetAsync(run.PipelineId, ct) is null) throw new NotFoundException("The warehouse pipeline no longer exists.");
+        var version = (await versions.ListAsync(run.PipelineId, ct)).SingleOrDefault(v => v.Version == run.Version);
+        if (version?.DesignJson is null) throw new NotFoundException("The saved design for this load is unavailable.");
+        var design = System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(version.DesignJson, Operations.DesignJson.Options);
+        if (design?.WarehouseSemantics is not { } semantics) throw new NotFoundException("The pipeline has no warehouse model metadata.");
+        var flow = PipelineAppService.AnalyzeFlow(design);
+        if (!flow.Ok) throw new ValidationException(flow.Errors);
+        return new(1, run.Id, run.PipelineId, run.Version, version.Sha256, run.EndedAt, design.Source.ObjectPath,
+            design.Target.Schema, design.Target.Table, semantics, flow.Final.Select(c =>
+                new PublishedWarehouseColumn(c.Name, c.Type.ToString(), c.Nullable, c.Sources, c.Ops)).ToList(),
+            run.RowsRead, run.RowsWritten, run.RowsRejected, run.QualityScore, run.ReconcilePassed);
+    }
+
     public Task<RunNowResult> RunNowAsync(Guid pipelineId, CancellationToken ct = default) => RunNowAsync(pipelineId, null, ct);
 
     /// <summary>Run now with run-form values (checked against the pipeline's run inputs; defaults fill the gaps).</summary>

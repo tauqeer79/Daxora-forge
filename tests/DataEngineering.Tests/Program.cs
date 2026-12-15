@@ -38,6 +38,11 @@ using PI = DataEngineering.Application.Intelligence;
 var tests = new List<(string Name, Func<Task> Body)>();
 void Test(string name, Func<Task> body) => tests.Add((name, body));
 
+Test("warehouse publication 1 - laboratory", () => WarehouseAcceptance.Publish("laboratory","assay",[]));
+Test("warehouse publication 2 - insurance", () => WarehouseAcceptance.Publish("insurance","settlement",["policy"]));
+Test("warehouse publication 4 - purchasing", () => WarehouseAcceptance.Publish("purchasing","receipt",["supplier","depot","article"]));
+Test("warehouse publication 10 - logistics", () => WarehouseAcceptance.Publish("logistics","charge",["carrier","depot","route","customer","contract","zone","vehicle","service","terminal"]));
+
 Test("phase 2 PostgreSQL ordered catalog", PostgresDiscoveryTests.OrderedCatalog);
 
 Test("library architecture: live SQL Server ordered catalog metadata", async () =>
@@ -3563,6 +3568,9 @@ Test("prepare: suggestions read from the values become steps that run", async ()
     Assert.True(city.Any(a => a.Label == "Trim spaces") && city.Any(a => a.Label.StartsWith("Remove rows where City is empty")) && city.Any(a => a.Label.Contains("'Unknown'")), string.Join(" | ", city.Select(a => a.Label)));
     var date = Prepare.Suggest(input[1], Col(1), null, input).Single(a => a.Group == "Type");
     Assert.True(date.Label == "Parse as date (dd/MM/yyyy)", date.Label);
+    Assert.True(Prepare.DetectDateFormat(["01/03/2024","02/04/2024"]) is null, "ambiguous calendar order needs review");
+    foreach (var unsafeAmount in new object?[][] { ["1,25", "2,50"], ["12 EUR", "25 USD"], ["001", "002"], ["25%", "30%"] })
+        Assert.False(Prepare.Suggest(input[2], unsafeAmount, null, input).Any(a => a.Group == "Type"), "preserve ambiguous units and identifiers");
     var price = Prepare.Suggest(input[2], Col(2), null, input).Single(a => a.Group == "Type");
     Assert.True(price.Label.StartsWith("Parse as number (remove"), price.Label);
     var split = Prepare.Suggest(input[3], Col(3), null, input).Single(a => a.Group == "Split");

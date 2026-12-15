@@ -40,11 +40,11 @@ public static class RelationshipSafety
         if (e.FromNullPct > MaxNullShare) { ambiguous = true; reasons.Add($"{e.FromNullPct:P0} of the from column is empty."); }
         if (e.FromDistinct < MinDistinct) { ambiguous = true; reasons.Add($"Only {e.FromDistinct:N0} distinct values were measured: too few to be sure."); }
         var rivals = all.Where(x => x.Id != r.Id && x.Status != RelationshipStatus.Rejected
-            && (x.FromEntityId == r.FromEntityId && x.ToEntityId == r.ToEntityId || x.FromEntityId == r.ToEntityId && x.ToEntityId == r.FromEntityId)).ToList();
+            && (x.FromEntityId == r.FromEntityId && (x.ToEntityId == r.ToEntityId || x.FromColumn == r.FromColumn) || x.FromEntityId == r.ToEntityId && x.ToEntityId == r.FromEntityId)).ToList();
         if (rivals.Count > 0)
         {
             ambiguous = true;
-            reasons.Add($"{rivals.Count} other column pair(s) could also connect these two tables ({string.Join(", ", rivals.Take(3).Select(x => $"{x.FromColumn} → {x.ToColumn}"))}); choose the right identifier.");
+            reasons.Add($"{rivals.Count} other candidate relationship(s) compete for this join ({string.Join(", ", rivals.Take(3).Select(x => $"{x.FromColumn} → {x.ToColumn}"))}); choose the right identifier.");
         }
         if (e.DeclaredConstraint is { } fk) reasons.Add($"The database declares foreign key {fk}.");
         else if (r.FromColumn.Equals(r.ToColumn, StringComparison.OrdinalIgnoreCase) || e.NameScore >= 0.6) reasons.Add("The column names agree.");

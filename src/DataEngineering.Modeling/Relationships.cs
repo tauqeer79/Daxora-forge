@@ -67,9 +67,10 @@ public static class RelationshipFinder
                 found.Add(new(from, col, to, key, ev, Score(ev)));
             }
         }
-        // Keep the best target per source column.
-        return found.GroupBy(c => (c.From.Name, c.FromColumn.Name))
-            .Select(g => g.OrderByDescending(c => c.Evidence.DeclaredConstraint is not null).ThenByDescending(c => c.Confidence).First())
+        // Preserve equally supported targets so approval can surface the ambiguity.
+        return found.GroupBy(c => (c.From.Profile.ConnectionId, c.From.Name, c.FromColumn.Name))
+            .SelectMany(g => g.GroupBy(c => (Declared: c.Evidence.DeclaredConstraint is not null, c.Confidence))
+                .OrderByDescending(rank => rank.Key.Declared).ThenByDescending(rank => rank.Key.Confidence).First())
             .OrderByDescending(c => c.Confidence).ToList();
     }
 

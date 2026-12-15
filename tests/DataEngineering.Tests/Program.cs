@@ -88,6 +88,15 @@ Test("library architecture: independent names, repeated codes and sampled approv
     Assert.True(match.Evidence is { Coverage: 1, Orphans: 0, Exact: true, Cardinality: Cardinality.ManyToOne }, "value evidence");
     var rel = new ModelRelationship { FromColumn = "Zeta", ToColumn = "Alpha", Evidence = match.Evidence };
     Assert.False(RelationshipSafety.MayAutoAccept(rel, [rel]), "unexplained business semantics need review");
+    var (rival, rivalSets) = await ProfileCsv("Alpha\n11\n12\n13\n14\n15\n");
+    rival.ObjectPath = "dbo.Unrelated";
+    var alternatives = DataEngineering.Modeling.RelationshipFinder.Find([.. objects,
+        new(rival, k => rivalSets.GetValueOrDefault(k))]).Where(c => c.From.Profile == child).ToList();
+    Assert.Equal(2, alternatives.Count);
+    var sourceId = Guid.NewGuid();
+    var competing = alternatives.Select(c => new ModelRelationship { FromEntityId = sourceId, ToEntityId = Guid.NewGuid(),
+        FromColumn = c.FromColumn.Name, ToColumn = c.ToColumn.Name, Evidence = c.Evidence }).ToList();
+    Assert.True(RelationshipSafety.Assess(competing[0], competing).Reasons.Any(reason => reason.Contains("compete")), "both viable targets are visible");
     child.DeclaredSchema = new([], [], [new("fk", parent.ObjectPath, false, false, [new("Zeta", "Alpha")])]);
     rel.Evidence = DataEngineering.Modeling.RelationshipFinder.Find(objects).Single().Evidence;
     Assert.True(RelationshipSafety.MayAutoAccept(rel, [rel]), "verified single-column declared key");

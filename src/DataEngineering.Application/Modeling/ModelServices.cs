@@ -18,7 +18,7 @@ public sealed class ProfilingAppService(
     internal async Task<List<CompositeLink>> MeasureDeclaredAsync(IReadOnlyList<ObjectProfile> selected, CancellationToken ct)
     {
         var results = new List<CompositeLink>();
-        foreach (var group in selected.Where(p => p.IsComplete).GroupBy(p => p.ConnectionId))
+        foreach (var group in selected.GroupBy(p => p.ConnectionId))
         {
             var paths = group.Select(p => p.ObjectPath).ToHashSet(StringComparer.Ordinal);
             var candidates = group.SelectMany(p => (p.DeclaredSchema?.ForeignKeys ?? []).Where(f => !f.Disabled && !f.Untrusted

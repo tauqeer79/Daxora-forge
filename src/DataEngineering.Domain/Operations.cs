@@ -86,6 +86,7 @@ public enum ScenarioStatus { Idle, Running, Succeeded, Failed, Stopped }
 
 public sealed class ScenarioStep
 {
+    public int? ApprovedVersion { get; set; }
     public Guid PipelineId { get; set; }
     public string PipelineName { get; set; } = "";
     public ScenarioCondition Condition { get; set; } = ScenarioCondition.AfterSuccess;

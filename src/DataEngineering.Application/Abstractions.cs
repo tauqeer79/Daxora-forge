@@ -226,6 +226,7 @@ public interface IModelRepository
     Task<IReadOnlyList<DataModel>> ListAsync(CancellationToken ct = default);
     Task<DataModel?> GetAsync(Guid id, CancellationToken ct = default);
     Task SaveAsync(DataModel model, CancellationToken ct = default);
+    Task<bool> TrySaveRevisionAsync(DataModel model, DateTimeOffset expected, CancellationToken ct);
     Task DeleteAsync(Guid id, CancellationToken ct = default);
 }
 

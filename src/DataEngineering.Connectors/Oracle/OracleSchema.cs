@@ -12,9 +12,9 @@ public sealed partial class OracleConnector : IDeclaredSchemaSource, ICompositeE
         CompositeCatalogEvidence.MeasureAsync(context,path,key.TargetPath,key.Columns,key.Name,
             ()=>new OracleConnection(BuildConnectionString(context)),Quote,CatalogMeasureDialect.Oracle,ct);
 
-    public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context,string source,string target,List<ForeignKeyMember> members,CancellationToken ct) =>
+    public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context,string source,string target,List<ForeignKeyMember> members,CancellationToken ct, bool includeEmpty = false) =>
         CompositeCatalogEvidence.MeasureAsync(context,source,target,members,null,
-            ()=>new OracleConnection(BuildConnectionString(context)),Quote,CatalogMeasureDialect.Oracle,ct);
+            ()=>new OracleConnection(BuildConnectionString(context)),Quote,CatalogMeasureDialect.Oracle,ct, includeEmpty);
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context,string objectPath,CancellationToken ct)
     {

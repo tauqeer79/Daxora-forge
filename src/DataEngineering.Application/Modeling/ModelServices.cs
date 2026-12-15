@@ -142,6 +142,14 @@ public sealed record ObjectRef(Guid ConnectionId, string ConnectionName, string 
 /// <summary>One pipeline a model would generate, before it is saved: the entity it loads, the design, and whether it is that entity's aggregate.</summary>
 public sealed record GeneratedDesign(ModelEntity Entity, PipelineDefinition Design, bool Aggregate);
 
+public sealed record WarehouseMappingReview(string Source, string Target, string Type, bool Key, bool Trim);
+public sealed record WarehouseLoadReview(string Source, string Schema, string Table, string Role, string Grain,
+    string LoadMode, string WriteMode, string? Watermark, IReadOnlyList<WarehouseMappingReview> Columns,
+    IReadOnlyList<string> Transformations, IReadOnlyList<string> Checks, IReadOnlyList<WarehouseProfileFinding> Findings,
+    IReadOnlyList<WarehouseRelationship> Relationships);
+public sealed record WarehouseWorkflowReview(int ContractVersion, Guid ModelId, DateTimeOffset Revision, string? Model,
+    string Style, IReadOnlyList<WarehouseLoadReview> Loads, IReadOnlyList<string> Dependencies, IReadOnlyList<string> QualityConcerns);
+
 public sealed class ModelAppService(
     IModelRepository models,
     IProfileStore profiles,
@@ -942,6 +950,18 @@ public sealed class ModelAppService(
         }
 
         var byPath = model.Entities.ToDictionary(e => e.ObjectPath);
+        // Each completed analysis replaces its own evidence; never offer omitted suggestions from an earlier run.
+        foreach (var entity in model.Entities)
+        {
+            entity.AiRole = null; entity.AiName = entity.AiGrain = entity.AiDescription = entity.AiReasoning = null;
+            entity.AiConfidence = null;
+            foreach (var column in entity.Columns)
+            {
+                column.AiFriendlyName = column.AiReasoning = null;
+                column.AiConfidence = null; column.AiSemantic = null; column.AiAggregation = null;
+            }
+        }
+        model.QualityConcerns.RemoveAll(note => note.StartsWith("AI: ", StringComparison.Ordinal));
         foreach (var t in ai.Tables)
         {
             var e = byPath[t.Object];
@@ -988,14 +1008,13 @@ public sealed class ModelAppService(
         model.AiStyleReasoning = ai.ModelStyleReasoning;
         foreach (var q in ai.QualityConcerns) if (!model.QualityConcerns.Contains("AI: " + q)) model.QualityConcerns.Add("AI: " + q);
         model.AiNotes = ai.ValidationNotes.ToList();
-        var current = await models.GetAsync(modelId,ct);
-        if (current is null || current.UpdatedAt != model.UpdatedAt) throw new ValidationException("The model changed during AI analysis. Re-run the analysis against the current design.");
+        var revision = model.UpdatedAt;
         model.LastAnalysisJob = jobId;
         model.AiAnalyzedAt = DateTimeOffset.UtcNow;
         model.AiModel = ai.Model;
         model.AiSampleValuesShared = includeSampleValues;
         model.UpdatedAt = DateTimeOffset.UtcNow;
-        await models.SaveAsync(model, ct);
+        if (!await models.TrySaveRevisionAsync(model, revision, ct)) throw new ValidationException("The model changed during AI analysis. Review the current design before retrying.");
         await audit.WriteAsync(user.UserName, "model.ai-analyze", model.Name,
             $"model {ai.Model}, {ai.Seconds:N1} s; {ai.Tables.Count} tables, {ai.Columns.Count} columns, {ai.Relationships.Count} relationships ({added} new); " +
             $"{ai.ValidationNotes.Count} items dropped by validation; sample values {(includeSampleValues ? "shared" : "withheld")}", ct: ct);
@@ -1003,9 +1022,24 @@ public sealed class ModelAppService(
     }
 
     /// <summary>Applies AI names, roles, grains and column semantics at or above the confidence threshold. Relationships are not touched.</summary>
-    public async Task<int> ApplyAiSuggestionsAsync(Guid modelId, double minConfidence, CancellationToken ct = default)
+    public async Task<int> ApplyAiSuggestionsAsync(Guid modelId, double minConfidence, CancellationToken ct = default, DateTimeOffset? reviewedRevision = null, bool approveDeclared = false)
     {
         var (user, model) = await LoadForEditAsync(modelId, ct);
+        if (reviewedRevision.HasValue && model.UpdatedAt != reviewedRevision)
+            throw new ValidationException("The model changed since it was reviewed. Reload its recommendations before approving.");
+        if (approveDeclared && model.AiAnalyzedAt is null)
+            throw new ValidationException("Warehouse recommendations must complete before approval.");
+        var revision = model.UpdatedAt;
+        var n = await ApplyRecommendationsAsync(model, minConfidence, approveDeclared, user.UserName, ct);
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        if (!await models.TrySaveRevisionAsync(model, revision, ct)) throw new ValidationException("The model changed during approval. Reload the recommendations.");
+        await audit.WriteAsync(user.UserName, "model.ai-apply", model.Name, $"{n} changes at confidence ≥ {minConfidence:P0}", ct: ct);
+        return n;
+    }
+
+    private async Task<int> ApplyRecommendationsAsync(DataModel model, double minConfidence, bool approveDeclared,
+        string approvedBy, CancellationToken ct)
+    {
         var n = 0;
         foreach (var e in model.Entities.Where(e => e.AiConfidence >= minConfidence))
         {
@@ -1027,10 +1061,43 @@ public sealed class ModelAppService(
             // Changing a non-additive measure to SUM requires an explicit grain and unit decision.
             if (c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }
         }
-        model.UpdatedAt = DateTimeOffset.UtcNow;
-        await models.SaveAsync(model, ct);
-        await audit.WriteAsync(user.UserName, "model.ai-apply", model.Name, $"{n} changes at confidence ≥ {minConfidence:P0}", ct: ct);
+        if (approveDeclared)
+        {
+            foreach (var edge in model.Relationships.Where(r => r.Status == RelationshipStatus.Proposed &&
+                r.Evidence is { Exact: true, Sufficient: true, Coverage: 1, Matched: > 0, DeclaredConstraint: not null }))
+            {
+                var source = model.Entities.Single(e => e.Id == edge.FromEntityId).ObjectPath;
+                var target = model.Entities.Single(e => e.Id == edge.ToEntityId).ObjectPath;
+                if (model.CompositeCandidates.Any(c => c.Source == source && c.Target == target && c.Status != RelationshipStatus.Rejected))
+                    continue;
+                edge.Status = RelationshipStatus.Accepted;
+                edge.DecidedBy = approvedBy; edge.DecidedAt = DateTimeOffset.UtcNow; n++;
+            }
+        }
         return n;
+    }
+
+    public async Task<WarehouseWorkflowReview> ReviewWarehouseAsync(Guid id, Guid target, string schema,
+        bool aggregates, CancellationToken ct = default)
+    {
+        var (user, model) = await LoadForEditAsync(id, ct);
+        if (target == Guid.Empty) throw new ValidationException("Select a destination to preview the warehouse.");
+        var connectionService = (DataEngineering.Application.Connections.ConnectionAppService)services.GetService(typeof(DataEngineering.Application.Connections.ConnectionAppService))!;
+        if (!(await connectionService.GetAsync(target, ct)).CanWrite) throw new ValidationException("A writable destination is required.");
+        if (model.AiAnalyzedAt.HasValue) await ApplyRecommendationsAsync(model, 0.7, true, user.UserName, ct);
+        var plans = await ComposeAsync(model, target, schema, aggregates, null, ct);
+        var (order, notes) = DataEngineering.Application.Operations.ScenarioAppService.Order(plans.Select(p => p.Design).ToList());
+        return new(1, id, model.UpdatedAt, model.AiModel, model.Style.ToString(), order.Select(design =>
+        {
+            var semantics = design.WarehouseSemantics;
+            return new WarehouseLoadReview(design.Source.ObjectPath, design.Target.Schema, design.Target.Table,
+                semantics?.Role ?? "", semantics?.Grain ?? "", design.LoadMode.ToString(), design.Target.WriteMode.ToString(),
+                design.WatermarkColumn, design.Columns.Where(c => c.Include).Select(c =>
+                    new WarehouseMappingReview(c.SourceName, c.TargetName, c.TargetType.ToString(), c.IsKey, c.Trim)).ToList(),
+                design.Steps.Where(s => s.Enabled).Select(s => s.Name).ToList(),
+                design.QualityRules.Select(r => r.Name).ToList(), semantics?.ProfileFindings ?? [],
+                semantics?.Relationships ?? []);
+        }).ToList(), notes, model.QualityConcerns);
     }
 
     private static string ProfileDescription(ColumnProfile column, ColumnSemantic role, string? context, ModelEntity entity)
@@ -1072,18 +1139,23 @@ public sealed class ModelAppService(
     public static DataIntelligencePackage BuildPackage(DataModel model, IReadOnlyDictionary<Guid, ObjectProfile> profilesByEntity, bool includeSamples)
     {
         static string Trunc(string s, int n) => s.Length <= n ? s : s[..n] + "…";
-        var objects = model.Entities.Where(e => profilesByEntity.ContainsKey(e.Id)).Take(30).Select(e =>
+        var objects = model.Entities.Where(e => profilesByEntity.ContainsKey(e.Id)).Select(e =>
         {
             var p = profilesByEntity[e.Id];
-            var cols = p.Columns.Take(100).Select(c =>
+            var declared = p.DeclaredSchema?.Columns.ToDictionary(column => column.Name, StringComparer.Ordinal);
+            var cols = p.Columns.Select(c =>
             {
                 var sensitive = c.Is(ColumnFlags.Sensitive);
                 return new DipColumn(c.Name, c.Type.ToString(), Math.Round(c.NullPct, 4), c.Distinct, c.Unique,
                     sensitive ? null : c.Min, sensitive ? null : c.Max, sensitive ? null : c.Mean,
                     Enum.GetValues<ColumnFlags>().Where(f => f != ColumnFlags.None && c.Is(f)).Select(f => f.ToString()).ToList(),
-                    includeSamples && !sensitive ? c.TopValues.Take(3).Select(v => Trunc(v.Value, 40)).ToList() : null);
+                    includeSamples && !sensitive ? c.TopValues.Take(3).Select(v => Trunc(v.Value, 40)).ToList() : null)
+                {
+                    CatalogDescription = !sensitive && declared?.GetValueOrDefault(c.Name)?.Description is { Length: > 0 } description
+                        ? Trunc(description, 500) : null
+                };
             }).ToList();
-            return new DipObject(p.ObjectPath, p.RowsScanned, p.IsComplete, Math.Round(p.DuplicatePct, 4), cols) { DeclaredPrimaryKey = p.DeclaredSchema?.PrimaryColumns() ?? [] };
+            return new DipObject(p.ObjectPath, p.RowsScanned, p.IsComplete, Math.Round(p.DuplicatePct, 4), cols) { DeclaredPrimaryKey = p.DeclaredSchema?.PrimaryColumns() ?? [], CatalogDescription = p.DeclaredSchema?.Description is { Length: > 0 } text ? Trunc(text, 500) : null };
         }).ToList();
         var names = model.Entities.ToDictionary(e => e.Id, e => e.ObjectPath);
         var rels = model.Relationships.Where(r => r.Status != RelationshipStatus.Rejected && r.Evidence is not null)

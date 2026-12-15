@@ -9,8 +9,8 @@ public sealed partial class MySqlConnector : IDeclaredSchemaSource, ICompositeEv
         key.Disabled || key.Untrusted ? Task.FromResult<CompositeLink?>(null) :
         CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => Open(context), Dialect.Quote, CatalogMeasureDialect.MySql, ct);
 
-    public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct) =>
-        CompositeCatalogEvidence.MeasureAsync(context, source, target, members, null, () => Open(context), Dialect.Quote, CatalogMeasureDialect.MySql, ct);
+    public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct, bool includeEmpty = false) =>
+        CompositeCatalogEvidence.MeasureAsync(context, source, target, members, null, () => Open(context), Dialect.Quote, CatalogMeasureDialect.MySql, ct, includeEmpty);
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
     {

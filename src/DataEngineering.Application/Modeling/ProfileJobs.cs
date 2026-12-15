@@ -1,4 +1,7 @@
 using DataEngineering.Application.Pipelines;
+using DataEngineering.Application.Operations;
+using DataEngineering.Application.Connections;
+using DataEngineering.Connectors.Abstractions;
 using DataEngineering.Domain;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -25,6 +28,11 @@ public sealed class ProfileJob
     public Guid TargetConnectionId { get; init; }
     public string TargetSchema { get; init; } = "";
     public bool IncludeAggregates { get; init; }
+    public bool PublishApproved { get; init; }
+    public Guid? ScenarioId { get; set; }
+    public PublishedWarehouse? Publication { get; set; }
+    public string Progress { get; set; } = "";
+    public DateTimeOffset? NextCheck { get; set; }
     public List<PipelineDefinition>? Drafts { get; set; }
     public List<Guid> GeneratedPipelines { get; init; } = [];
     public Guid? AnalysisModelId { get; init; }
@@ -54,7 +62,7 @@ public interface IProfileJobStore
     Task<ProfileJob?> ChangeAsync(Func<IReadOnlyCollection<ProfileJob>, ProfileJob?> change, CancellationToken ct);
 }
 
-public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profiler, ModelAppService models, IProfileStore profiles, AccessGuard guard, PipelineAppService pipelines, IPipelineRepository pipelineStore)
+public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profiler, ModelAppService models, IProfileStore profiles, AccessGuard guard, PipelineAppService pipelines, IPipelineRepository pipelineStore, DeploymentAppService deployments, ScenarioAppService scenarios, RunAppService runs, IConnectionRepository connectionStore, ConnectionAppService connections, IConnectorRegistry connectors)
 {
     public async Task<ProfileJob> SubmitAsync(Guid connectionId, IReadOnlyList<string> paths, long? maxRows, CancellationToken ct = default)
     {
@@ -67,16 +75,18 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
     }
 
     public async Task<ProfileJob> SubmitModelAsync(string name, string description, IReadOnlyList<ObjectRef> objects,
-        long? maxRows, bool reprofile, CancellationToken ct = default, bool analyzeAfterDiscovery = false)
+        long? maxRows, bool reprofile, CancellationToken ct = default, bool analyzeAfterDiscovery = false, Guid destination = default, string schema = "")
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         if (string.IsNullOrWhiteSpace(name) || objects.Count == 0 || objects.Any(o => o.ConnectionId == Guid.Empty || string.IsNullOrWhiteSpace(o.Path))
             || objects.Select(o => o.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != objects.Count || maxRows <= 0)
             throw new ValidationException("Choose a model name and one or more distinct objects.");
+        if (destination != Guid.Empty && !(await connections.GetAsync(destination, ct)).CanWrite)
+            throw new ValidationException("Choose a writable destination connection.");
         if (analyzeAfterDiscovery && !await models.LlmConfiguredAsync(ct)) throw new ValidationException("Configure the warehouse model before requesting AI recommendations.");
         var job = new ProfileJob
         {
-            AnalyzeAfterDiscovery = analyzeAfterDiscovery,
+            AnalyzeAfterDiscovery = analyzeAfterDiscovery, TargetConnectionId = destination, TargetSchema = schema.Trim(),
             OwnerId = user.Id,
             ModelName = name.Trim(),
             ModelDescription = description,
@@ -89,16 +99,22 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         return job;
     }
 
-    public async Task<ProfileJob> SubmitGenerationAsync(Guid modelId, Guid target, string schema, bool aggregates, CancellationToken ct=default)
+    public async Task<ProfileJob> SubmitGenerationAsync(Guid modelId, Guid target, string schema, bool aggregates, CancellationToken ct=default, bool publishApproved = false)
     {
         var user=await guard.RequireAsync(Permission.ManagePipelines,ct);
         var model=await models.GetAsync(modelId,ct);
-        if (target==Guid.Empty) throw new ValidationException("Choose a destination connection.");
+        if (publishApproved)
+        {
+            await guard.RequireAsync(Permission.ManageSchedules, ct);
+            await guard.RequireAsync(Permission.RunPipelines, ct);
+            if (model.AiAnalyzedAt is null) throw new ValidationException("Review a complete warehouse analysis before publishing.");
+        }
+        if (target == Guid.Empty || !(await connections.GetAsync(target, ct)).CanWrite) throw new ValidationException("Choose a writable destination connection.");
         var job=new ProfileJob { OwnerId=user.Id,GenerationModelId=model.Id,DesignRevision=model.UpdatedAt,ModelName=model.Name,
-            TargetConnectionId=target,TargetSchema=schema.Trim(),IncludeAggregates=aggregates };
+            TargetConnectionId=target,TargetSchema=schema.Trim(),IncludeAggregates=aggregates,PublishApproved=publishApproved };
         return (await jobs.ChangeAsync(all=>all.FirstOrDefault(j=>j.OwnerId==user.Id && j.GenerationModelId==modelId &&
             j.DesignRevision==job.DesignRevision && j.TargetConnectionId==target && j.TargetSchema==job.TargetSchema &&
-            j.IncludeAggregates==aggregates && j.Status is RunStatus.Queued or RunStatus.Running) ?? job,ct))!;
+            j.IncludeAggregates==aggregates && j.PublishApproved == publishApproved && j.Status is RunStatus.Queued or RunStatus.Running) ?? job,ct))!;
     }
     public async Task<ProfileJob> SubmitAnalysisAsync(Guid modelId, bool shareSamples, CancellationToken ct = default)
     {
@@ -117,22 +133,79 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         return await jobs.ListAsync(user.Id, ct);
     }
 
+    public async Task<PublishedWarehouse> PublicationAsync(Guid id, CancellationToken ct = default)
+    {
+        await guard.RequireAsync(Permission.ViewPipelines, ct);
+        var job = await jobs.GetAsync(id, ct);
+        if (job?.Status != RunStatus.Succeeded || job.Publication is not { } publication)
+            throw new NotFoundException("The verified warehouse publication is unavailable.");
+        foreach (var table in publication.Tables) await runs.GetAsync(table.RunId, ct);
+        return publication;
+    }
+
+    private async Task<PublishedWarehouse> VerifyPublicationAsync(ProfileJob job, ScenarioExecution execution, CancellationToken ct)
+    {
+        var manifests = new List<PublishedWarehouseManifest>();
+        var checks = new List<PublishedReferenceCheck>();
+        var byStep = execution.Steps.GroupBy(step => step.Index).Select(group => group.Last()).ToList();
+        foreach (var step in byStep)
+        {
+            if (step.RunId is not Guid runId) throw new ValidationException("A warehouse load has no execution receipt.");
+            var table = await runs.WarehouseManifestAsync(runId, ct);
+            if (table.Reconciled == false) throw new ValidationException($"Reconciliation failed for {table.DestinationTable}.");
+            manifests.Add(table);
+        }
+        if (!job.GeneratedPipelines.ToHashSet().SetEquals(manifests.Select(m => m.PipelineId)))
+            throw new ValidationException("The loaded pipelines differ from the approved warehouse.");
+        var connection = await connectionStore.GetAsync(job.TargetConnectionId, ct) ?? throw new NotFoundException("Destination connection unavailable.");
+        foreach (var table in manifests)
+        {
+            var path = ConnectorExtensions.JoinObjectPath(table.DestinationSchema, table.DestinationTable);
+            foreach (var edge in table.Semantics.Relationships.Where(r => r.PublishedTarget != null && r.DestinationMembers.Count > 0))
+            {
+                if (connectors.Get(connection.ConnectorKey) is not ICompositeEvidenceSource verifier)
+                    throw new ValidationException($"Destination relationship verification is unavailable for {connection.ConnectorKey}.");
+                var evidence = await verifier.VerifyCandidateAsync(connections.BuildContext(connection, TimeSpan.FromMinutes(5)),
+                    path, edge.PublishedTarget!, edge.DestinationMembers.ToList(), ct, includeEmpty: true);
+                if (evidence is null)
+                    throw new ValidationException($"Cannot verify a unique target for {path} to {edge.PublishedTarget}.");
+                if (evidence.OrphanRows > 0 && table.Semantics.OrphanPolicy != WarehouseOrphanPolicy.Defer)
+                    throw new ValidationException($"{path} has {evidence.OrphanRows} unresolved rows for {edge.PublishedTarget}.");
+                checks.Add(new(path, edge.PublishedTarget!, edge.DestinationMembers, evidence.ComparedRows,
+                    evidence.OrphanRows, evidence.NullRows, evidence.DistinctTuples, evidence.MatchedTuples));
+            }
+        }
+        return new(1, job.Id, job.GenerationModelId!.Value, execution.Id, DateTimeOffset.UtcNow, manifests, checks);
+    }
+
     public async Task CancelAsync(Guid id, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
-        await jobs.ChangeAsync(all =>
+        var cancelled = await jobs.ChangeAsync(all =>
         {
             var job = all.SingleOrDefault(j => j.Id == id && j.OwnerId == user.Id) ?? throw new NotFoundException("Profiling job unavailable.");
             if (job.Status is RunStatus.Queued or RunStatus.Running) job.Status = RunStatus.Cancelled;
             return job;
         }, ct);
+        if (cancelled?.Status == RunStatus.Cancelled && cancelled.ScenarioId is Guid sid &&
+            await scenarios.GetAsync(sid, ct) is { Current: { } current } scenario && current.Id == cancelled.Id)
+        {
+            var active = scenario.ActiveRunIds.ToList();
+            await scenarios.StopAsync(sid, ct);
+            foreach (var runId in active)
+            {
+                if (!(await runs.GetAsync(runId, ct)).Run.IsFinished)
+                    await runs.CancelAsync(runId, ct);
+            }
+        }
+
     }
 
     internal async Task<bool> ProcessNextAsync(DateTimeOffset now, CancellationToken ct)
     {
         var job = await jobs.ChangeAsync(all =>
         {
-            var j = all.Where(x => x.Status == RunStatus.Queued || x.Status == RunStatus.Running && x.LeaseUntil <= now)
+            var j = all.Where(x => (x.Status == RunStatus.Queued && (x.NextCheck == null || x.NextCheck <= now)) || x.Status == RunStatus.Running && x.LeaseUntil <= now)
                 .OrderBy(x => x.Submitted).FirstOrDefault();
             if (j is null) return null;
             if (j.Attempts >= 3) { j.Status = RunStatus.Failed; j.Error = "The profiling worker lost three consecutive leases."; return j; }
@@ -190,7 +263,45 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                     await Update(j=> { j.GeneratedPipelines.Add(draft.Id); j.Status=RunStatus.Queued; j.LeaseUntil=null; j.Attempts=0; },ct);
                     return true;
                 }
-                await Update(j=> { j.ModelId=generationId; j.Status=RunStatus.Succeeded; j.Drafts=null; j.LeaseUntil=null; },ct);
+                if (job.PublishApproved)
+                {
+                    if (job.GeneratedPipelines.Count == 0) throw new ValidationException("The approved warehouse contains no pipelines.");
+                    async Task WaitFor(string progress)
+                    {
+                        await Update(j => { j.Progress = progress; j.Status = RunStatus.Queued; j.NextCheck = now.AddSeconds(5);
+                            j.Attempts = 0; j.LeaseUntil = null; }, ct);
+                    }
+                    if (job.ScenarioId is not Guid scenarioId)
+                    {
+                        var waiting = false;
+                        foreach (var id in job.GeneratedPipelines)
+                        {
+                            var design = await pipelines.GetAsync(id, work.Token);
+                            if (design.CurrentVersion != 1) throw new ValidationException("A generated pipeline was edited; review its new version before publication.");
+                            if (design.DeployedVersion == 1) continue;
+                            if (design.PendingDeploy?.Version == 1) { waiting = true; continue; }
+                            var deploy = await deployments.RequestDeployAsync(id, 1, "Approved warehouse workflow", work.Token);
+                            waiting |= deploy.Pending is not null;
+                        }
+                        if (waiting) { await WaitFor("Waiting for deployment approval"); return true; }
+                        var name = $"Warehouse {job.Id:N}";
+                        var (scenario, _) = await scenarios.BuildFromDependenciesAsync(name, job.GeneratedPipelines, "", "UTC",
+                            false, work.Token, requireAcyclic: true);
+                        await Update(j => { j.ScenarioId = scenario.Id; j.Progress = "Pipelines deployed"; j.Status = RunStatus.Queued;
+                            j.Attempts = 0; j.LeaseUntil = null; }, ct);
+                        return true;
+                    }
+                    var running = await scenarios.RunNowAsync(scenarioId, work.Token, requestId: job.Id);
+                    var execution = running.History.FirstOrDefault(e => e.Id == job.Id);
+                    if (execution is null) { await WaitFor("Loading warehouse in dependency order"); return true; }
+                    if (execution.Status != ScenarioStatus.Succeeded)
+                        throw new ValidationException($"Warehouse scenario ended with {execution.Status}. Review the pipeline run evidence.");
+                    var verified = await VerifyPublicationAsync(job, execution, work.Token);
+                    await Update(j => { j.Publication = verified; j.ModelId = generationId; j.Status = RunStatus.Succeeded;
+                        j.Progress = "Warehouse verified and published"; j.Drafts = null; j.Error = ""; j.LeaseUntil = null; }, ct);
+                    return true;
+                }
+                await Update(j=> { j.Progress = job.PublishApproved ? "Warehouse loads completed" : "Drafts ready"; j.ModelId=generationId; j.Status=RunStatus.Succeeded; j.Drafts=null; j.LeaseUntil=null; },ct);
                 return true;
             }
             if ((job.AnalysisModelId ?? (job.AnalyzeAfterDiscovery ? job.ModelId : null)) is Guid analysisId)

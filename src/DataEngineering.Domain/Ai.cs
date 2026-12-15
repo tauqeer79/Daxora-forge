@@ -14,10 +14,14 @@ public sealed record DipColumn(
     string? Max,
     double? Mean,
     IReadOnlyList<string> Flags,
-    IReadOnlyList<string>? SampleValues);
+    IReadOnlyList<string>? SampleValues)
+{
+    public string? CatalogDescription { get; init; }
+}
 
 public sealed record DipObject(string Name, long RowsProfiled, bool CompleteScan, double DuplicateRowPct, IReadOnlyList<DipColumn> Columns)
 {
+    public string? CatalogDescription { get; init; }
     public IReadOnlyList<string> DeclaredPrimaryKey { get; init; } = [];
 }
 

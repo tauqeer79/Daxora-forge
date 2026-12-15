@@ -12,7 +12,13 @@
 <Notice Text="@Message" Error="MessageIsError" OnClose="ClearMessage" />
 <section class="panel">
     <div class="form-grid">
-        <label>Model name<input @bind="name" placeholder="e.g. Used car sales" /></label>
+        <label>Model name <small>(optional)</small><input @bind="name" placeholder="e.g. Used car sales" /></label>
+        <label>Destination
+            <select @bind="target"><option value="@Guid.Empty">Choose later</option>
+                @foreach (var item in destinations) { <option value="@item.Id">@item.Name</option> }
+            </select>
+        </label>
+        @if (target != Guid.Empty) { <label>Warehouse schema<input @bind="schema" /></label> }
         <label>Description<input @bind="description" /></label>
     </div>
     <ObjectPicker @bind-ConnectionId="connectionId" Selected="selected" SelectionChanged="StateHasChanged" />
@@ -49,6 +55,8 @@
     protected override async Task OnInitializedAsync()
     {
         aiAvailable = analyze = await Models.LlmConfiguredAsync();
+        destinations = (await Connections.ListAsync(false)).Where(c => c.CanWrite && c.Capabilities.HasFlag(ConnectorCapabilities.Write)).ToList();
+        if (destinations.Count == 1) target = destinations[0].Id;
         if (StartConnection is Guid c && !string.IsNullOrEmpty(StartObject))
         {
             connectionId = c;
@@ -63,6 +71,9 @@
     HashSet<string> selected = [];
     int sampleIndex = 3;
     bool reprofile, analyze, aiAvailable;
+    Guid target;
+    string schema = "warehouse";
+    List<ConnectionView> destinations = [];
     List<ObjectRef> basket = [];
 
     async Task AddSelected()
@@ -75,7 +86,9 @@
 
     async Task Create()
     {
-        if (await Run(async () => { await Jobs.SubmitModelAsync(name, description, basket, ProfilingAppService.SampleSizes[sampleIndex], reprofile, analyzeAfterDiscovery: analyze); }))
+        if (await Run(async () => { var title = string.IsNullOrWhiteSpace(name) ? $"{(basket.Count == 1 ? basket[0].Path : basket[0].ConnectionName)} warehouse" : name;
+            await Jobs.SubmitModelAsync(title, description, basket, ProfilingAppService.SampleSizes[sampleIndex], reprofile,
+                analyzeAfterDiscovery: analyze, destination: target, schema: schema); }))
             Nav.NavigateTo("/models");
     }
 }

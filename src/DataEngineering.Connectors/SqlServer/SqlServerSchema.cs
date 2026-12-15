@@ -14,8 +14,8 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource
         return await DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context, path, key.TargetPath, key.Columns, key.Name, () => new SqlConnection(BuildConnectionString(context)), SqlServerTypes.Quote, DataEngineering.Connectors.Sql.CatalogMeasureDialect.SqlServer, ct);
     }
 
-    public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct) =>
-        DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context,source,target,members,null,() => new SqlConnection(BuildConnectionString(context)),SqlServerTypes.Quote,DataEngineering.Connectors.Sql.CatalogMeasureDialect.SqlServer,ct);
+    public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target, List<ForeignKeyMember> members, CancellationToken ct, bool includeEmpty = false) =>
+        DataEngineering.Connectors.Sql.CompositeCatalogEvidence.MeasureAsync(context,source,target,members,null,() => new SqlConnection(BuildConnectionString(context)),SqlServerTypes.Quote,DataEngineering.Connectors.Sql.CatalogMeasureDialect.SqlServer,ct, includeEmpty);
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
     {

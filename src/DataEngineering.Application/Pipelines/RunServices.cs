@@ -96,8 +96,14 @@ public sealed class RunAppService(
     }
 
     /// <summary>Queues a run without a permission check: callers (Run now, the scheduler) authorise first.</summary>
-    internal async Task<RunRecord> QueueAsync(PipelineDefinition p, int version, string trigger, string requestedBy, CancellationToken ct, IReadOnlyDictionary<string, string>? values = null)
+    internal async Task<RunRecord> QueueAsync(PipelineDefinition p, int version, string trigger, string requestedBy, CancellationToken ct, IReadOnlyDictionary<string, string>? values = null, Guid? requestId = null)
     {
+        if (requestId is Guid retryId && await runs.GetAsync(retryId, ct) is { } existing)
+        {
+            if (existing.PipelineId != p.Id || existing.Version != version)
+                throw new ValidationException("A recovered scenario step refers to a different pipeline version.");
+            return existing;
+        }
         if ((await runs.QueryAsync(new RunQuery { PipelineId = p.Id, ActiveOnly = true, Take = 1 }, ct)).Count > 0)
             throw new ValidationException($"'{p.Name}' already has a queued or running run.");
         var retries = (await settings.GetAsync(ct)).Runtime.MaxRetries;
@@ -106,6 +112,7 @@ public sealed class RunAppService(
         var load = Compiler.PackageSerializer.Read(package).Pipeline.Load;
         var run = new RunRecord
         {
+            Id = requestId ?? Guid.NewGuid(),
             PipelineId = p.Id, PipelineName = p.Name, Version = version, RequestedBy = requestedBy, Trigger = trigger,
             MaxAttempts = retries + 1, Pool = p.AgentPool.Trim(),
             WatermarkColumn = string.Equals(load.Mode, nameof(LoadMode.Incremental), StringComparison.OrdinalIgnoreCase)

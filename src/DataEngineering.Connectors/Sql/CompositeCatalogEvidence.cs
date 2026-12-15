@@ -8,7 +8,7 @@ internal enum CatalogMeasureDialect { PostgreSql, SqlServer, MySql, Oracle }
 
 internal static class CompositeCatalogEvidence
 {
-    internal static async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, string targetPath, List<ForeignKeyMember> members, string? declaration, Func<DbConnection> open, Func<string,string> quote, CatalogMeasureDialect dialect, CancellationToken ct)
+    internal static async Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, string targetPath, List<ForeignKeyMember> members, string? declaration, Func<DbConnection> open, Func<string,string> quote, CatalogMeasureDialect dialect, CancellationToken ct, bool includeEmpty = false)
     {
         var integer = dialect switch { CatalogMeasureDialect.MySql => "SIGNED", CatalogMeasureDialect.Oracle => "NUMBER(19)", _ => "bigint" };
         var count = dialect == CatalogMeasureDialect.SqlServer ? "COUNT_BIG" : "COUNT";
@@ -44,7 +44,7 @@ internal static class CompositeCatalogEvidence
         if (!await r.ReadAsync(ct)) return null;
         var rows = r.GetInt64(0);
         var distinct = r.GetInt64(2);
-        return distinct == 0 ? null : new CompositeLink(path, targetPath, members, rows, r.GetInt64(1), distinct,
-            r.GetInt64(3), rows == distinct) { DeclaredConstraint = declaration, OrphanRows = r.GetInt64(4) };
+        return distinct == 0 && !includeEmpty ? null : new CompositeLink(path, targetPath, members, rows, r.GetInt64(1), distinct,
+            r.GetInt64(3), rows > 0 && rows == distinct) { DeclaredConstraint = declaration, OrphanRows = r.GetInt64(4) };
     }
 }

@@ -5327,12 +5327,12 @@ Test("GenAI: personal-data redaction, provider wire formats, prompt protocol, ch
 
     using (var req = LlmWire.Chat(LlmProviders.OpenAi, "https://llmapi.govai.ae", "warehouse", null, "sys", "hi", enableThinking: false))
     {
-        using var json = JsonDocument.Parse(await req.Content!.ReadAsStringAsync());
+        using var json = System.Text.Json.JsonDocument.Parse(await req.Content!.ReadAsStringAsync());
         Assert.False(json.RootElement.GetProperty("chat_template_kwargs").GetProperty("enable_thinking").GetBoolean(), "warehouse wire contract disables thinking");
     }
     using (var req = LlmWire.Chat(LlmProviders.OpenAi, "https://llmapi.govai.ae", "general", null, "sys", "hi"))
     {
-        using var json = JsonDocument.Parse(await req.Content!.ReadAsStringAsync());
+        using var json = System.Text.Json.JsonDocument.Parse(await req.Content!.ReadAsStringAsync());
         Assert.False(json.RootElement.TryGetProperty("chat_template_kwargs", out _), "general chat keeps its configured default");
     }
     using (var req = LlmWire.Chat(LlmProviders.Anthropic, "https://api.anthropic.com", "claude-x", "k", "sys", "hi"))

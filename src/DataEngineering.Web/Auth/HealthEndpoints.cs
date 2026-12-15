@@ -104,6 +104,20 @@ public static class BackupEndpoints
 
     public static void MapLineageEndpoints(this WebApplication app)
     {
+        app.MapGet("/api/warehouse/v1/publications/{id:guid}", async (Guid id, DataEngineering.Application.Modeling.ProfileJobs jobs, CancellationToken ct) =>
+        {
+            try { return Results.Json(await jobs.PublicationAsync(id, ct)); }
+            catch (AccessDeniedException) { return Results.Forbid(); }
+            catch (NotFoundException) { return Results.NotFound(); }
+        }).RequireAuthorization();
+        app.MapGet("/api/warehouse/v1/models/{id:guid}/review", async (Guid id, Guid target, string schema, bool? aggregates,
+            DataEngineering.Application.Modeling.ModelAppService models, CancellationToken ct) =>
+        {
+            try { return Results.Json(await models.ReviewWarehouseAsync(id, target, schema, aggregates ?? false, ct)); }
+            catch (AccessDeniedException) { return Results.Forbid(); }
+            catch (NotFoundException) { return Results.NotFound(); }
+            catch (ValidationException ex) { return Results.BadRequest(ex.Message); }
+        }).RequireAuthorization();
         app.MapGet("/api/warehouse/v1/runs/{runId:guid}/manifest", async (Guid runId, DataEngineering.Application.Pipelines.RunAppService runs, CancellationToken ct) =>
         {
             try { return Results.Json(await runs.WarehouseManifestAsync(runId, ct)); }

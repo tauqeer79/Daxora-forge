@@ -40,7 +40,7 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
         foreach (var (s, i) in input.Steps.Select((s, i) => (s, i)))
         {
             if (!byId.TryGetValue(s.PipelineId, out var p)) { errors.Add($"Step {i + 1}: choose a pipeline."); continue; }
-            steps.Add(new ScenarioStep { PipelineId = p.Id, PipelineName = p.Name, Condition = i == 0 ? ScenarioCondition.Always : s.Condition, WithPrevious = i > 0 && s.WithPrevious });
+            steps.Add(new ScenarioStep { PipelineId = p.Id, ApprovedVersion = s.ApprovedVersion, PipelineName = p.Name, Condition = i == 0 ? ScenarioCondition.Always : s.Condition, WithPrevious = i > 0 && s.WithPrevious });
         }
         string cron = "";
         TimeZoneInfo zone = TimeZoneInfo.Utc;
@@ -90,6 +90,9 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
         static string TargetPath(PipelineDefinition p) => N(string.IsNullOrWhiteSpace(p.Target.Schema) ? p.Target.Table : DataEngineering.Connectors.Abstractions.ConnectorExtensions.JoinObjectPath(p.Target.Schema, p.Target.Table));
         IEnumerable<(Guid Conn, string Path)> Reads(PipelineDefinition p)
         {
+            if (p.WarehouseSemantics is { } semantics)
+                foreach (var link in semantics.Relationships.Where(r => !r.Recursive && !string.IsNullOrWhiteSpace(r.PublishedTarget)))
+                    yield return (p.Target.ConnectionId, N(link.PublishedTarget!));
             if (!p.Source.IsQuery) yield return (p.Source.ConnectionId, N(p.Source.ObjectPath));
             foreach (var s in p.Steps.Where(s => s.Enabled && s.Other is not null)) yield return (s.Other!.ConnectionId, N(s.Other.ObjectPath));
         }
@@ -127,7 +130,7 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
 
     /// <summary>One scenario with the pipelines in dependency order; optionally turns off their own schedules so nothing runs twice.</summary>
     public async Task<(Scenario Scenario, IReadOnlyList<string> Notes)> BuildFromDependenciesAsync(string name, IReadOnlyList<Guid> pipelineIds, string cron, string timeZone,
-        bool replaceOwnSchedules, CancellationToken ct = default)
+        bool replaceOwnSchedules, CancellationToken ct = default, bool requireAcyclic = false)
     {
         var user = await guard.RequireAsync(Permission.ManageSchedules, ct);
         var scope = await projectService.ScopeAsync(ct);
@@ -135,10 +138,13 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
         var chosen = (pipelineIds.Count == 0 ? all.Where(p => !p.IsDisabled) : all.Where(p => pipelineIds.Contains(p.Id))).ToList();
         if (chosen.Count == 0) throw new ValidationException("Choose at least one pipeline.");
         if (chosen.Count > MaxSteps) throw new ValidationException($"A scenario can have at most {MaxSteps} steps; choose fewer pipelines.");
+        if (requireAcyclic && chosen.Any(p => p.DeployedVersion == null)) throw new ValidationException("Every governed step needs an approved deployment.");
         var (order, notes) = Order(chosen);
+        if (requireAcyclic && notes.Any(n => n.StartsWith("Circular dependency", StringComparison.Ordinal)))
+            throw new ValidationException("Review the circular destination dependencies before publishing.");
         var existing = (await scenarios.ListAsync(ct)).FirstOrDefault(x => string.Equals(x.Name, Text.Clean(name), StringComparison.OrdinalIgnoreCase));
         var sc = await SaveAsync(new ScenarioInput(existing?.Id, name, "Built automatically from pipeline dependencies.",
-            order.Select(p => new ScenarioStep { PipelineId = p.Id, Condition = ScenarioCondition.AfterSuccess }).ToList(), cron, timeZone, true, ScenarioAlert.OnFailure, ""), ct);
+            order.Select(p => new ScenarioStep { PipelineId = p.Id, ApprovedVersion = requireAcyclic ? p.DeployedVersion : null, Condition = ScenarioCondition.AfterSuccess }).ToList(), cron, timeZone, true, ScenarioAlert.OnFailure, ""), ct);
         if (replaceOwnSchedules && cron.Length > 0)
         {
             var ids = order.Select(p => p.Id).ToHashSet();
@@ -155,7 +161,7 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
         return (sc, notes);
     }
 
-    public async Task<Scenario> RunNowAsync(Guid id, CancellationToken ct = default)
+    public async Task<Scenario> RunNowAsync(Guid id, CancellationToken ct = default, Guid? requestId = null)
     {
         var user = await guard.RequireAsync(Permission.RunPipelines, ct);
         var s = await scenarios.GetAsync(id, ct) ?? throw new NotFoundException("The scenario no longer exists.");
@@ -168,8 +174,9 @@ public sealed class ScenarioAppService(IScenarioRepository scenarios, IPipelineR
         try
         {
             s = await scenarios.GetAsync(id, ct) ?? throw new NotFoundException("The scenario no longer exists.");
+            if (requestId.HasValue && (s.Current?.Id == requestId || s.History.Any(e => e.Id == requestId))) return s;
             if (s.LastStatus == ScenarioStatus.Running) throw new ValidationException("The scenario is already running.");
-            await runner.StartAsync(s, $"Run now by {user.UserName}", scheduled: false, ct);
+            await runner.StartAsync(s, $"Run now by {user.UserName}", scheduled: false, ct, requestId);
         }
         finally { SchedulerGate.Lock.Release(); }
         await audit.WriteAsync(user.UserName, "scenario.run", s.Name, ct: ct);
@@ -240,9 +247,9 @@ public sealed class ScenarioRunner(IScenarioRepository scenarios, IPipelineRepos
         return started;
     }
 
-    public async Task StartAsync(Scenario s, string trigger, bool scheduled, CancellationToken ct)
+    public async Task StartAsync(Scenario s, string trigger, bool scheduled, CancellationToken ct, Guid? requestId = null)
     {
-        s.Current = new ScenarioExecution { Trigger = scheduled ? "Schedule" : trigger, Scheduled = scheduled };
+        s.Current = new ScenarioExecution { Id = requestId ?? Guid.NewGuid(), Trigger = scheduled ? "Schedule" : trigger, Scheduled = scheduled };
         s.LastStatus = ScenarioStatus.Running;
         s.CurrentStep = -1;
         s.ActiveRunId = null;
@@ -274,11 +281,18 @@ public sealed class ScenarioRunner(IScenarioRepository scenarios, IPipelineRepos
                 else
                 {
                     var env = (await settings.GetAsync(ct)).Application.EnvironmentName;
-                    var version = RunAppService.VersionToRun(p, env, scheduled: s.Current!.Scheduled, out var why);
-                    if (version is null) problem = why;
+                    var version = RunAppService.VersionToRun(p, env, scheduled: s.Current!.Scheduled || step.ApprovedVersion.HasValue, out var why);
+                    if (step.ApprovedVersion.HasValue && p.DeployedVersion != step.ApprovedVersion) problem = "The approved deployment changed. Review the warehouse again.";
+                    else if (version is null) problem = why;
+
                     else
                     {
-                        try { run = await runService.QueueAsync(p, version.Value, $"Scenario: {s.Name} (step {i + 1})", "scenario", ct); }
+                        try
+                        {
+                            var stepKey = System.Text.Encoding.UTF8.GetBytes($"{s.Current.Id:N}/{i}");
+                            var runId = new Guid(System.Security.Cryptography.SHA256.HashData(stepKey).AsSpan(0, 16));
+                            run = await runService.QueueAsync(p, step.ApprovedVersion ?? version.Value, $"Scenario: {s.Name} (step {i + 1})", "scenario", ct, requestId: runId);
+                        }
                         catch (ValidationException ex) { problem = ex.Message; }
                     }
                 }
@@ -326,7 +340,12 @@ public sealed class ScenarioRunner(IScenarioRepository scenarios, IPipelineRepos
                 var retry = (await runs.QueryAsync(new RunQuery { RetryOf = run.Id, Take = 1 }, ct)).FirstOrDefault();
                 if (retry is not null)
                 {
-                    Result(s, run.Id)?.Apply(r => r.Outcome = $"Failed (attempt {run.Attempt}); retrying");
+                    if (Result(s, run.Id) is { } previous)
+                    {
+                        previous.Outcome = $"Failed (attempt {run.Attempt}); retrying";
+                        s.Current.Steps.Add(new ScenarioStepResult { Index = previous.Index, Pipeline = previous.Pipeline,
+                            RunId = retry.Id, Outcome = $"Queued retry {retry.Attempt}" });
+                    }
                     ids[k] = retry.Id;
                     changed = true;
                     continue;

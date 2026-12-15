@@ -58,5 +58,7 @@ public sealed class JsonModelRepository(MetadataOptions options) : IModelReposit
     public Task<IReadOnlyList<DataModel>> ListAsync(CancellationToken ct = default) => _store.ListAsync(ct);
     public Task<DataModel?> GetAsync(Guid id, CancellationToken ct = default) => _store.GetAsync(id, ct);
     public Task SaveAsync(DataModel model, CancellationToken ct = default) => _store.UpsertAsync(model, ct);
+    public async Task<bool> TrySaveRevisionAsync(DataModel model, DateTimeOffset expected, CancellationToken ct) =>
+        await _store.MutateAsync(items => items.Any(m => m.Id == model.Id && m.UpdatedAt == expected) ? model : null, ct) is not null;
     public Task DeleteAsync(Guid id, CancellationToken ct = default) => _store.DeleteAsync(id, ct);
 }

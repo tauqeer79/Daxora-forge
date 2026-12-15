@@ -96,9 +96,35 @@ else
                 </select>
                 <input @bind="genSchema" placeholder="schema" style="width:110px" />
                 <label class="check"><input type="checkbox" @bind="genAggregates" /> Include aggregates</label>
+                <button class="btn" disabled="@(Busy || genTarget == Guid.Empty)" @onclick="PreviewWarehouse">Preview warehouse and mappings</button>
+                @if (model.AiAnalyzedAt.HasValue)
+                {
+                    <button class="btn primary" disabled="@(Busy || genTarget == Guid.Empty)" @onclick="ApproveAndQueue">Approve and publish warehouse</button>
+                }
                 <button class="btn primary" disabled="@(Busy || genTarget == Guid.Empty)" @onclick="Generate">Generate</button>
                 <button class="btn" disabled="@(Busy || genTarget == Guid.Empty)" @onclick="QueueDrafts">Queue editable drafts</button>
             </div>
+            @if (warehouseReview is not null && reviewedTarget == genTarget && reviewedSchema == genSchema &&
+                reviewedAggregates == genAggregates && warehouseReview.Revision == model.UpdatedAt)
+            {
+                <h3>Proposed warehouse loads</h3>
+                @foreach (var load in warehouseReview.Loads)
+                {
+                    <details>
+                        <summary><b>@load.Schema.@load.Table</b> · @load.Role · @load.WriteMode</summary>
+                        <p>@load.Source → @load.Table · @load.Grain</p>
+                        <p>Refresh: @load.LoadMode @load.Watermark</p>
+                        <table class="data compact"><thead><tr><th>Source column</th><th>Warehouse column</th><th>Type</th><th>Preparation</th></tr></thead>
+                            <tbody>@foreach (var col in load.Columns) { <tr><td>@col.Source</td><td>@col.Target</td><td>@col.Type</td><td>@(col.Trim ? "Trim text" : "")</td></tr> }</tbody>
+                        </table>
+                        @foreach (var finding in load.Findings) { <p>@finding.Kind · @finding.Count @finding.CountUnit · @finding.RecommendedAction</p> }
+                        @foreach (var step in load.Transformations) { <p>@step</p> }
+                        @foreach (var check in load.Checks) { <p>@check</p> }
+                    </details>
+                }
+                @if (warehouseReview.Dependencies.Count > 0)
+                { <h4>Load dependencies</h4><ul>@foreach (var dep in warehouseReview.Dependencies) { <li>@dep</li> }</ul> }
+            }
             @if (generated.Count > 0)
             {
                 <ul class="small">@foreach (var g in generated) { <li><a href="/pipelines/@g.Pipeline.Id">@g.Pipeline.Name</a> → @g.Pipeline.Target.Schema.@g.Pipeline.Target.Table (v@(g.Version))</li> }</ul>
@@ -283,9 +309,11 @@ else
 @code {
     bool justSaved;
     [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "target")] public Guid? RequestedTarget { get; set; }
+    [SupplyParameterFromQuery(Name = "schema")] public string? RequestedSchema { get; set; }
     [CascadingParameter] Task<AuthenticationState>? AuthState { get; set; }
     DataModel? model;
-    bool canEdit, llmConfigured, shareSamples = true, analyzing, confirmDelete;
+    bool canEdit, llmConfigured, shareSamples = false, analyzing, confirmDelete;
     Guid? overrideFor, editFor;
     string overrideReason = "", editFromCol = "", editToCol = "", newFromCol = "", newToCol = "";
     Guid editToEntity, newFrom, newTo;
@@ -295,6 +323,25 @@ else
     string genSchema = "dbo";
     bool genAggregates = true;
     List<DataEngineering.Application.Pipelines.SaveResult> generated = [];
+
+    WarehouseWorkflowReview? warehouseReview;
+    Guid reviewedTarget;
+    string reviewedSchema = "";
+    bool reviewedAggregates;
+    async Task PreviewWarehouse()
+    {
+        var target = genTarget; var schema = genSchema; var aggregates = genAggregates;
+        if (await Run(async () => warehouseReview = await ModelService.ReviewWarehouseAsync(Id, target, schema, aggregates)))
+        { reviewedTarget = target; reviewedSchema = schema; reviewedAggregates = aggregates; }
+    }
+    async Task ApproveAndQueue()
+    {
+        if (await Run(async () =>
+        {
+            await ModelService.ApplyAiSuggestionsAsync(Id, 0.7, reviewedRevision: model!.UpdatedAt, approveDeclared: true);
+            await Jobs.SubmitGenerationAsync(Id, genTarget, genSchema, genAggregates, publishApproved: true);
+        })) Nav.NavigateTo("/models");
+    }
 
     async Task QueueDrafts()
     {
@@ -333,6 +380,11 @@ else
         }
         llmConfigured = await ModelService.LlmConfiguredAsync();
         try { destinations = (await Connections.ListAsync(false)).Where(c => c.CanWrite && c.Capabilities.HasFlag(ConnectorCapabilities.Write)).ToList(); } catch (AppException) { }
+        if (RequestedTarget.HasValue && destinations.Any(c => c.Id == RequestedTarget.Value))
+        {
+            genTarget = RequestedTarget.Value;
+            if (!string.IsNullOrWhiteSpace(RequestedSchema)) genSchema = RequestedSchema;
+        }
     }
 
     async Task Load()

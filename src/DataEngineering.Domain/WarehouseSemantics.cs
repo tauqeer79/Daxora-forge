@@ -53,3 +53,9 @@ public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId,
     public string? Watermark { get; init; }
     public string? WatermarkColumn { get; init; }
 }
+
+public sealed record PublishedReferenceCheck(string Source, string Target, IReadOnlyList<ForeignKeyMember> Members,
+    long ComparedRows, long? OrphanRows, long NullRows, long DistinctKeys, long MatchedKeys);
+public sealed record PublishedWarehouse(int ContractVersion, Guid PublicationId, Guid ModelId, Guid ExecutionId,
+    DateTimeOffset ValidatedAt, IReadOnlyList<PublishedWarehouseManifest> Tables,
+    IReadOnlyList<PublishedReferenceCheck> ReferenceChecks);

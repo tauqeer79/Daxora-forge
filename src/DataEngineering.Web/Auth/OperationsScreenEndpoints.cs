@@ -23,11 +23,13 @@ internal static partial class OperationsScreenEndpoints
         MapProducts(ops);
         MapAggregateScreens(ops);
         MapRuntimeScreens(ops);
-        ops.MapGet("/runs", async (Guid? pipeline, RunAppService runs, DisplayClock clock, CancellationToken ct) =>
+        MapCopilotScreens(ops);
+        ops.MapGet("/runs", async (Guid? pipeline, RunStatus? status, string? search, int? offset, int? limit, RunAppService runs, DisplayClock clock, CancellationToken ct) =>
         {
             await clock.InitAsync();
-            return new { Zone = clock.Zone, Statuses = Enum.GetNames<RunStatus>(),
-                Items = (await runs.ListAsync(pipeline, 300, ct)).Select(r => new {
+            var page = await runs.HistoryPageAsync(pipeline, status, search, offset ?? 0, limit ?? 100, ct);
+            return new { Zone = clock.Zone, Statuses = Enum.GetNames<RunStatus>(), page.Total,
+                Items = page.Items.Select(r => new {
                     r.Id, r.PipelineId, r.PipelineName, r.Trigger, r.Version, r.RequestedBy, r.AgentName,
                     r.QueuedAt, QueuedDisplay = clock.Format(r.QueuedAt, "MM-dd HH:mm:ss"), Status = r.Status.ToString(),
                     r.IsFinished, r.Attempt, r.MaxAttempts, r.CancelRequested, r.CurrentStep,
@@ -123,6 +125,7 @@ internal static partial class OperationsScreenEndpoints
             view.Done, view.Running, view.Failed, view.RowsWritten };
     }
 }
+
 
 
 

@@ -1,0 +1,6 @@
+[
+  "Keyboard opens Copilot, focus moves to command field, and open runs produces navigation proposal",
+  "Recommendation is read-only until confirmation. A different authenticated Data Engineer cannot claim its ticket",
+  "User approval queued exactly one background pipeline run; replay rejected",
+  "Escape closes the drawer and restores toolbar focus"
+]

@@ -74,6 +74,12 @@ public sealed class JsonRunRepository(MetadataOptions options) : IRunRepository
         var parts = new List<string> { "1 = 1" };
         var args = new List<(string, object?)>();
         if (q.PipelineId is { } pid) { parts.Add("pipeline_id = @pid"); args.Add(("@pid", pid)); }
+        if (!string.IsNullOrEmpty(q.SearchText))
+        {
+            // CHARINDEX treats user input literally, including SQL LIKE wildcards.
+            parts.Add("(CHARINDEX(@search, JSON_VALUE(json,'$.PipelineName') COLLATE Latin1_General_100_CI_AS) > 0 OR CHARINDEX(@search, JSON_VALUE(json,'$.AgentName') COLLATE Latin1_General_100_CI_AS) > 0 OR CHARINDEX(@search, JSON_VALUE(json,'$.RequestedBy') COLLATE Latin1_General_100_CI_AS) > 0)");
+            args.Add(("@search", q.SearchText));
+        }
         if (q.PipelineIds is { } ids) { parts.Add("pipeline_id IN (SELECT TRY_CONVERT(uniqueidentifier, value) FROM OPENJSON(@pids))"); args.Add(("@pids", JsonSerializer.Serialize(ids))); }
         if (q.BackfillId is { } bid) { parts.Add("JSON_VALUE(json, '$.BackfillId') = @bid"); args.Add(("@bid", bid.ToString())); }
         if (q.RetryOf is { } rid) { parts.Add("JSON_VALUE(json, '$.RetryOfRunId') = @rid"); args.Add(("@rid", rid.ToString())); }

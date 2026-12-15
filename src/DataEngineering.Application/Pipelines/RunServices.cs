@@ -172,6 +172,25 @@ public sealed class RunAppService(
         return result.Take(take).ToList();
     }
 
+    public async Task<(IReadOnlyList<RunRecord> Items, int Total)> HistoryPageAsync(Guid? pipeline, RunStatus? status, string? search, int offset, int limit, CancellationToken ct = default)
+    {
+        var actor = await guard.RequireAsync(Permission.ViewPipelines, ct);
+        var scope = await projectScope.ScopeAsync(ct);
+        var query = new RunQuery
+        {
+            PipelineId = pipeline, Statuses = status is {} selected ? [selected] : null,
+            SearchText = string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+        };
+        if (actor.Role != AppRole.Administrator || scope.Focus.HasValue)
+        {
+            var filter = await projectScope.PipelineFilterAsync(ct);
+            var visible = (await pipelines.ListAsync(ct)).Select(p => p.Id).Where(filter).ToList();
+            if (visible.Count == 0 || (pipeline is {} requested && !visible.Contains(requested))) return ([], 0);
+            query = query with { PipelineIds = visible };
+        }
+        var total = await runs.CountAsync(query, ct);
+        return (await runs.QueryAsync(query with { Skip = Math.Max(0, offset), Take = Math.Clamp(limit, 1, 100) }, ct), total);
+    }
     public async Task<RunDetail> GetAsync(Guid runId, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.ViewPipelines, ct);

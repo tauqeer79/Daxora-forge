@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ErrorNotice,
   Heading,
@@ -51,24 +51,35 @@ export function duration(s: number | null) {
 }
 export function RunsScreen() {
   const pipeline = new URLSearchParams(location.search).get("pipeline");
-  const q = useScreen<{ zone: string; statuses: string[]; items: Run[] }>(
-    "runs" + (pipeline ? "?pipeline=" + encodeURIComponent(pipeline) : ""),
-    (d) => (d?.items.some((r) => !r.isFinished) ? 5000 : false),
-  );
   const [search, setSearch] = useState(""),
-    [status, setStatus] = useState(""),
-    [limit, show] = useState(100);
-  const items = q.data?.items ?? [];
+    [debounced, setDebounced] = useState(""),
+    [status, setStatus] = useState(
+      new URLSearchParams(location.search).get("status") ?? "",
+    ),
+    [offset, setOffset] = useState(0);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebounced(search);
+      setOffset(0);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+  const params = new URLSearchParams({ offset: String(offset), limit: "100" });
+  if (pipeline) params.set("pipeline", pipeline);
+  if (status) params.set("status", status);
+  if (debounced) params.set("search", debounced);
+  const q = useScreen<{
+    zone: string;
+    statuses: string[];
+    items: Run[];
+    total: number;
+  }>("runs?" + params, (data) =>
+    data?.items.some((r) => !r.isFinished) ? 5000 : false,
+  );
+  const items = q.data?.items ?? [],
+    total = q.data?.total ?? 0;
   const today = items.filter(
     (r) => Date.parse(r.queuedAt) > Date.now() - 86400000,
-  );
-  const query = search.toLocaleLowerCase();
-  const filtered = items.filter(
-    (r) =>
-      (!status || r.status === status) &&
-      [r.pipelineName, r.agentName, r.requestedBy].some((v) =>
-        v.toLocaleLowerCase().includes(query),
-      ),
   );
   return (
     <>
@@ -80,14 +91,20 @@ export function RunsScreen() {
       {q.data && (
         <Stats
           items={[
-            ["Queued / running", items.filter((r) => !r.isFinished).length],
             [
-              "Succeeded today",
+              "Queued / running on page",
+              items.filter((r) => !r.isFinished).length,
+            ],
+            [
+              "Succeeded today on page",
               today.filter((r) => r.status === "Succeeded").length,
             ],
-            ["Failed today", today.filter((r) => r.status === "Failed").length],
             [
-              "Rows written today",
+              "Failed today on page",
+              today.filter((r) => r.status === "Failed").length,
+            ],
+            [
+              "Rows written today on page",
               today.reduce((n, r) => n + r.rowsWritten, 0),
             ],
           ]}
@@ -102,7 +119,7 @@ export function RunsScreen() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              show(100);
+              setOffset(0);
             }}
           />
           <select
@@ -110,7 +127,7 @@ export function RunsScreen() {
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
-              show(100);
+              setOffset(0);
             }}
           >
             <option value="">{t("All statuses")}</option>
@@ -126,7 +143,7 @@ export function RunsScreen() {
             </a>
           )}
           <span className="muted small push">
-            {filtered.length} {t("runs")} · {q.data?.zone}
+            {total} {t("runs")} · {q.data?.zone}
           </span>
         </div>
         {q.isLoading && <Loading />}
@@ -155,7 +172,7 @@ export function RunsScreen() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.slice(0, limit).map((r) => (
+                {items.map((r) => (
                   <tr key={r.id}>
                     <td className="nowrap">
                       <a href={"/runs/" + r.id}>{r.queuedDisplay}</a>
@@ -192,10 +209,26 @@ export function RunsScreen() {
             </table>
           </div>
         )}
-        {filtered.length > limit && (
-          <button className="btn small ghost" onClick={() => show(limit + 100)}>
-            {t("Show more")} ({limit} / {filtered.length})
-          </button>
+        {total > 100 && (
+          <nav className="actions" aria-label={t("Run history pages")}>
+            <button
+              className="btn small"
+              disabled={offset === 0}
+              onClick={() => setOffset(Math.max(0, offset - 100))}
+            >
+              {t("Previous")}
+            </button>
+            <span>
+              {offset + 1}–{Math.min(offset + 100, total)} / {total}
+            </span>
+            <button
+              className="btn small"
+              disabled={offset + 100 >= total}
+              onClick={() => setOffset(offset + 100)}
+            >
+              {t("Next")}
+            </button>
+          </nav>
         )}
       </section>
     </>

@@ -1,3 +1,4 @@
+import { useCopilotPage } from "../CopilotContext";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
@@ -170,6 +171,45 @@ export function Experiments() {
     },
   });
   const error = catalog.error ?? newView.error ?? save.error;
+  useCopilotPage(
+    newForm || !e
+      ? {
+          route: "/experiments",
+          datasetConnection: newData?.connectionId,
+          datasetPath: newData?.path,
+          columns: newView.data?.columns.map((c) => c.name),
+        }
+      : null,
+    {
+      action: async (instruction) => {
+        if (
+          !instruction.toLowerCase().startsWith("target:") ||
+          !newForm ||
+          !newData
+        )
+          throw Error(t("Choose the dataset for a new experiment first."));
+        const asked = instruction.slice(7).trim(),
+          column = newView.data?.columns.find(
+            (c) => c.name.toLowerCase() === asked.toLowerCase(),
+          );
+        if (!column) throw Error(t("Choose an existing target column."));
+        const result = await api<Experiment>(url, "POST", {
+          ...newData,
+          name: name.trim() || "Predict " + column.name,
+          description,
+          target: column.name,
+        });
+        await client.invalidateQueries({ queryKey: ["experiments"] });
+        pick(result.id);
+        create(false);
+        source(undefined);
+        setTarget("");
+        setName("");
+        describe("");
+        return t("Experiment created") + " · " + result.name;
+      },
+    },
+  );
   return (
     <>
       <div className="page-head">
@@ -296,7 +336,8 @@ function ExperimentDetail({
         { connectionId: e.dataset.connectionId, path: e.dataset.objectPath },
       ),
   });
-  const choices = (view.data?.columns ?? []).filter(c => c.kind !== "Date")
+  const choices = (view.data?.columns ?? [])
+    .filter((c) => c.kind !== "Date")
     .map((c) => c.name)
     .filter((n) => n !== e.target);
   const [features, setFeatures] = useState<string[]>([]),
@@ -368,6 +409,27 @@ function ExperimentDetail({
       }),
     onSuccess: () => jobs.refetch(),
   });
+  useCopilotPage(
+    {
+      route: "/experiments",
+      datasetConnection: e.dataset.connectionId,
+      datasetPath: e.dataset.objectPath,
+      itemName: e.name,
+      columns: view.data?.columns.map((c) => c.name),
+    },
+    {
+      action: async (instruction) => {
+        if (instruction.toLowerCase() !== "automl")
+          throw Error(t("That action is unavailable for this experiment."));
+        if (!features.length)
+          throw Error(t("Choose at least one feature column."));
+        if (auto.isPending)
+          throw Error(t("Training is already being requested."));
+        await auto.mutateAsync();
+        return t("Training started") + " · " + e.name;
+      },
+    },
+  );
   const remove = useMutation({
     mutationFn: () => api(endpoint, "DELETE"),
     onSuccess: async () => {

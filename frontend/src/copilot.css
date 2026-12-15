@@ -1,0 +1,18 @@
+#react-copilot {
+  max-width: 100vw;
+}
+#react-copilot .cp-msg p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#react-copilot .cp-input input {
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  html.copilot-open .app-main {
+    width: 100%;
+  }
+  #react-copilot {
+    width: min(100vw, 340px);
+  }
+}

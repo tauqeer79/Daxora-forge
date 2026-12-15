@@ -159,6 +159,7 @@ public sealed record RunQuery
     public IReadOnlyCollection<RunStatus>? Statuses { get; init; }
     public DateTimeOffset? QueuedSince { get; init; }
     public string? Trigger { get; init; }
+    public string? SearchText { get; init; }
     public int Skip { get; init; }
     public int? Take { get; init; }
 
@@ -169,7 +170,8 @@ public sealed record RunQuery
         && (BackfillId is null || r.BackfillId == BackfillId) && (RetryOf is null || r.RetryOfRunId == RetryOf)
         && (!ActiveOnly || !r.IsFinished) && (!FinishedOnly || r.IsFinished)
         && (Statuses is null || Statuses.Contains(r.Status)) && (QueuedSince is null || r.QueuedAt >= QueuedSince)
-        && (Trigger is null || r.Trigger == Trigger);
+        && (Trigger is null || r.Trigger == Trigger)
+        && (string.IsNullOrEmpty(SearchText) || r.PipelineName.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || r.AgentName.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || r.RequestedBy.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
     public IReadOnlyList<RunRecord> Apply(IEnumerable<RunRecord> all)
     {

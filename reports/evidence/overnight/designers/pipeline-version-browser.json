@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "Typed limit saved as native integer",
+    "Instantiated group receives new step identity and source group reference",
+    "Row multiset comparison matches independent fixture expectations",
+    "Restore creates version 4 and preserves history",
+    "Saved branch records distinct staging target and disabled state"
+  ],
+  "run": "201232",
+  "pipeline": "d3bb0809-d00e-41e3-ae80-26eddc7b0959",
+  "status": "passed"
+}

@@ -603,8 +603,8 @@ public sealed class PipelineAppService(
             var python = py.Enabled ?new PythonProcessRunner(new PythonOptions(py.Executable, py.AllowedModules, py.TimeoutSeconds, py.MaxMemoryMb)) : null;
             var evalCtx = new EvalContext { Holidays = (await settings.GetAsync(ct)).Organization.HolidayMap() };
             if (branchId is { } previewBranch)
-                return await PreviewBranchAsync(d, previewBranch, branchSteps, mapped, Mapped(), new WebOtherSources(connectionStore, registry, connections), evalCtx, ai, python, rejections, () => read, cts.Token);
-            var engine = new StepEngine(mapped, d.Steps, new WebOtherSources(connectionStore, registry, connections), evalCtx, ai, python) { TraceFailures = probe is not null };
+                return await PreviewBranchAsync(d, previewBranch, branchSteps, mapped, Mapped(), new WebOtherSources((id, token) => OpenSourceAsync(id, token), connections), evalCtx, ai, python, rejections, () => read, cts.Token);
+            var engine = new StepEngine(mapped, d.Steps, new WebOtherSources((id, token) => OpenSourceAsync(id, token), connections), evalCtx, ai, python) { TraceFailures = probe is not null };
             if (probe is not null) { probe.Engine = engine; probe.SourceRowsRead = () => read; probe.Rejections = rejections; }
             var output = new List<object?[]>();
             await foreach (var r in engine.Run(Mapped(), rj => { if (rejections.Count < 50) rejections.Add($"{rj.Column}: {rj.Reason}"); }, cts.Token))
@@ -673,7 +673,7 @@ public sealed class PipelineAppService(
             }
             var evalCtx = new EvalContext { Holidays = (await settings.GetAsync(ct)).Organization.HolidayMap() };
             var engine = new StepEngine(irCols.Select(x => new FlowColumn(x.TargetName, x.TargetType, x.Nullable, [], [])).ToList(), d.Steps,
-                new WebOtherSources(connectionStore, registry, connections), evalCtx);
+                new WebOtherSources((id, token) => OpenSourceAsync(id, token), connections), evalCtx);
             var output = new List<object?[]>();
             var stoppedEarly = false;
             await foreach (var r in engine.Run(Mapped(), _ => rejected++, cts.Token))
@@ -727,7 +727,7 @@ public sealed class PipelineAppService(
                 await Task.CompletedTask;
             }
             var engine = new StepEngine(irCols.Select(x => new FlowColumn(x.TargetName, x.TargetType, x.Nullable, [], [])).ToList(), d.Steps,
-                new WebOtherSources(connectionStore, registry, connections), evalCtx);
+                new WebOtherSources((id, token) => OpenSourceAsync(id, token), connections), evalCtx);
             var output = new List<object?[]>();
             await foreach (var r in engine.Run(Mapped(), _ => rejected++, cts.Token)) output.Add(r);
             return (engine.Output, output, rejected);
@@ -786,13 +786,13 @@ public sealed class PipelineAppService(
         throw new ValidationException("The branch could not be previewed.");
     }
 
-    private sealed class WebOtherSources(IConnectionRepository store, IConnectorRegistry registry, ConnectionAppService connections) : IOtherSourceReader
+    private sealed class WebOtherSources(Func<Guid, CancellationToken, Task<(Connection, ISourceConnector)>> open, ConnectionAppService connections) : IOtherSourceReader
     {
         public async IAsyncEnumerable<object?[]> ReadAsync(OtherSource other, IReadOnlyList<ForeignColumn> columns,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
         {
-            var c = await store.GetAsync(other.ConnectionId, ct) ?? throw new ValidationException($"The connection for {other.ObjectPath} no longer exists.");
-            if (!registry.TryGet(c.ConnectorKey, out var conn) || conn is not ISourceConnector src) throw new ValidationException($"{c.ConnectorKey} cannot read.");
+            var (c, src) = await open(other.ConnectionId, ct);
+
             await using var reader = await src.OpenReaderAsync(connections.BuildContext(c, TimeSpan.FromMinutes(3)), other.ObjectPath, new ReadOptions(), ct);
             var idx = columns.Select(col => reader.Columns.ToList().FindIndex(x => string.Equals(x.Name, col.Name, StringComparison.OrdinalIgnoreCase))).ToArray();
             if (idx.Any(i => i < 0)) throw new ValidationException($"{other.ObjectPath} is missing a column the step uses.");

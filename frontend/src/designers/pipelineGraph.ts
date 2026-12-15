@@ -53,6 +53,7 @@ export type Document = {
   design: Design;
   canEdit: boolean;
   kinds: { value: number; name: string }[];
+  options?: Record<string, string[]>;
   loadModes: string[];
   writeModes: string[];
 };

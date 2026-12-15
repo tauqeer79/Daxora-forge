@@ -1,3 +1,7 @@
+import { StepGroupsTool } from "./StepGroupsTool";
+import { OtherSourceEditor } from "./OtherSourceEditor";
+import { StepFields } from "./StepFields";
+import { VersionTools } from "./VersionTools";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -324,12 +328,118 @@ export function Editor({
           <button disabled={!editable} onClick={add}>
             Add transformation
           </button>
+          <button
+            disabled={!editable}
+            onClick={() => {
+              const id = crypto.randomUUID();
+              edit((d) => {
+                const from = d.branches.find((b) => b.id === lane?.id);
+                const parentSteps = from?.steps ?? d.steps;
+                const afterStep =
+                  step?.id ??
+                  (selected.startsWith("out:")
+                    ? parentSteps.at(-1)?.id
+                    : undefined);
+                const target = structuredClone(from?.target ?? d.target);
+                target.table = "";
+                d.branches.push({
+                  id,
+                  name: "Branch " + (d.branches.length + 1),
+                  fromBranch: from?.id ?? null,
+                  afterStep: afterStep ?? null,
+                  steps: [],
+                  enabled: false,
+                  target,
+                });
+              });
+              select("lane:" + id);
+            }}
+          >
+            Add branch here
+          </button>{" "}
         </div>
+      )}
+      {editable && !creating && (
+        <StepGroupsTool
+          key={lane?.id ?? "main"}
+          pipelineId={design.id}
+          revision={base.updatedAt}
+          branchId={lane?.id}
+          steps={lane?.steps ?? design.steps}
+          dirty={dirty}
+          append={(copies) =>
+            edit((d) => {
+              (
+                d.branches.find((b) => b.id === lane?.id)?.steps ?? d.steps
+              ).push(...copies);
+            })
+          }
+        />
       )}
       <section className="panel">
         <h2>
           {graph.cards.find((c) => c.id === selected)?.title ?? "Configuration"}
         </h2>
+        {lane && selected === "lane:" + lane.id && (
+          <div className="designer-fields">
+            <label>
+              Branch name
+              <input
+                disabled={!editable}
+                value={lane.name}
+                onChange={(e) =>
+                  edit((d) => {
+                    d.branches.find((b) => b.id === lane.id)!.name =
+                      e.target.value;
+                  })
+                }
+              />
+            </label>
+            <label>
+              Enable branch
+              <input
+                type="checkbox"
+                disabled={!editable}
+                checked={lane.enabled}
+                onChange={(e) =>
+                  edit((d) => {
+                    d.branches.find((b) => b.id === lane.id)!.enabled =
+                      e.target.checked;
+                  })
+                }
+              />
+            </label>
+            <button onClick={() => select(outputId(lane.id))}>
+              Configure branch destination
+            </button>
+            {editable && (
+              <button
+                onClick={() => {
+                  const used =
+                    design.branches.some((b) => b.fromBranch === lane.id) ||
+                    [
+                      design.steps,
+                      ...design.branches
+                        .filter((b) => b.id !== lane.id)
+                        .map((b) => b.steps),
+                    ].some((steps) =>
+                      steps.some((s) => s.other?.branchId === lane.id),
+                    );
+                  if (used) {
+                    fail("Remove the dependent branch or lookup first.");
+                    return;
+                  }
+                  edit((d) => {
+                    d.branches = d.branches.filter((b) => b.id !== lane.id);
+                  });
+                  select("source");
+                }}
+              >
+                Remove branch
+              </button>
+            )}
+          </div>
+        )}{" "}
         {selected === "source" && (
           <>
             <div className="designer-fields">
@@ -454,23 +564,29 @@ export function Editor({
                   }
                 />
               </label>
-              {["Derive", "Rule", "Filter"].includes(
-                doc.kinds.find((k) => k.value === step.kind)?.name ?? "",
-              ) && (
-                <label>
-                  Expression
-                  <input
-                    value={step.expression ?? ""}
-                    disabled={!editable}
-                    onChange={(e) =>
-                      updateStep((s) => {
-                        s.expression = e.target.value;
-                      })
-                    }
-                  />
-                </label>
-              )}
             </div>
+            <StepFields
+              step={step}
+              kind={doc.kinds.find((k) => k.value === step.kind)?.name ?? ""}
+              options={doc.options ?? {}}
+              available={design.columns
+                .filter((c) => c.include)
+                .map((c) => c.targetName)}
+              editable={editable}
+              change={updateStep}
+            />
+            {["Lookup", "Union"].includes(
+              doc.kinds.find((k) => k.value === step.kind)?.name ?? "",
+            ) && (
+              <OtherSourceEditor
+                key={step.id}
+                step={step}
+                lanes={design.branches}
+                laneId={lane?.id}
+                change={updateStep}
+                editable={editable}
+              />
+            )}
             <StepOptions
               step={step}
               editable={editable}
@@ -676,6 +792,12 @@ export function Editor({
                 </li>
               ))}
             </ul>
+            <VersionTools
+              path={path}
+              versions={history.versions.map((v) => v.version)}
+              revision={base.updatedAt}
+              editable={editable && !dirty}
+            />
             <h3>Runs</h3>
             <ul>
               {history.runs.map((r) => (

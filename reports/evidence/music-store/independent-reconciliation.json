@@ -1,0 +1,54 @@
+{
+  "UpstreamCommit": "7f67772503d71ba90f19283c38e93923addb43fa",
+  "SQLiteSHA256": "7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15",
+  "RestoredDatabase": "daxora_music_restore_32025dce",
+  "SourceCounts": {
+    "Album": 347,
+    "Artist": 275,
+    "Customer": 59,
+    "Employee": 8,
+    "Genre": 25,
+    "Invoice": 412,
+    "InvoiceLine": 2240,
+    "MediaType": 5,
+    "Playlist": 18,
+    "PlaylistTrack": 8715,
+    "Track": 3503
+  },
+  "SourceRows": 15607,
+  "VerifiedInvoices": 412,
+  "VerifiedLines": 2240,
+  "InvoiceTotal": "2328.60",
+  "LineTotal": "2328.60",
+  "Relationships": {
+    "Correct": 11,
+    "Missing": [],
+    "Unexpected": []
+  },
+  "RoleChecks": [
+    {
+      "Entity": "invoice",
+      "Expected": "Fact",
+      "Actual": "Dimension",
+      "Passed": false
+    },
+    {
+      "Entity": "invoice_line",
+      "Expected": "Fact",
+      "Actual": "Fact",
+      "Passed": true
+    },
+    {
+      "Entity": "track",
+      "Expected": "Dimension",
+      "Actual": "Fact",
+      "Passed": false
+    },
+    {
+      "Entity": "playlist_track",
+      "Expected": "Bridge",
+      "Actual": "Bridge",
+      "Passed": true
+    }
+  ]
+}

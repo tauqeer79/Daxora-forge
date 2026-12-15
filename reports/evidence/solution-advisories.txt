@@ -1,0 +1,26 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+
+The given project `DataEngineering.AI` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Application` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Compiler` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Connectors` has no vulnerable packages given the current sources.
+The given project `DataEngineering.DataQuality` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Domain` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Infrastructure` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Intelligence` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Metadata` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Modeling` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Notifications` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Profiling` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Runtime` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Scheduler` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Transformations` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Web` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Tests` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Agent` has no vulnerable packages given the current sources.
+The given project `DataEngineering.MachineLearning` has no vulnerable packages given the current sources.
+The given project `DataEngineering.Bench` has no vulnerable packages given the current sources.

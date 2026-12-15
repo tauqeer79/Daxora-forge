@@ -1,0 +1,949 @@
+{
+  "domain": "laboratory",
+  "source": "src_ffd7937a1d1b",
+  "destination": "dw_ffd7937a1d1b",
+  "SourceTables": 1,
+  "SourceRows": 10,
+  "DeclaredRelationships": 0,
+  "RelationshipAccuracy": {
+    "Correct": 0,
+    "Incorrect": 0,
+    "Missing": 0,
+    "Ambiguous": 0
+  },
+  "Proposals": 0,
+  "PolicyChecks": [],
+  "MeasuredRelationships": [],
+  "RecommendedStyle": "Star",
+  "ExpectedInitial": 110.00,
+  "ExpectedFinal": 127.50,
+  "ActualFinal": 127.50,
+  "DurationMs": 5231,
+  "ProcessPeakBytes": 111116288,
+  "Manifests": [
+    {
+      "ContractVersion": 1,
+      "RunId": "a8195011-6891-4233-83c2-7e86c25ab381",
+      "PipelineId": "64bf1c93-e9bc-4d26-845a-22bc37f73403",
+      "PipelineVersion": 1,
+      "PackageSha256": "9bb292f7ecbe3ec7fdc39208c5fece5cc90cafc5699a02237a85d244edda58cc",
+      "CompletedAt": "2026-12-15T10:40:01.8216736+00:00",
+      "SourceObject": "src_ffd7937a1d1b.assay",
+      "DestinationSchema": "dw_ffd7937a1d1b",
+      "DestinationTable": "Fact_Assay",
+      "Semantics": {
+        "ModelId": "b61a0086-7197-4449-a001-2ca6a6a81bfc",
+        "BusinessName": "Assay",
+        "Description": "Assay. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_ffd7937a1d1b.assay.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_ffd7937a1d1b.assay.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Assay.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 10,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "0035c7e5-29ca-4504-853a-aaa0244febf8",
+      "PipelineId": "ad5ac878-86ea-44e8-9a7f-38efd428646c",
+      "PipelineVersion": 1,
+      "PackageSha256": "368701040cd7a3f3fcff29a9e40dd2f7cd1eda23dc391d3d8a14877f7a70d770",
+      "CompletedAt": "2026-12-15T10:40:02.1418571+00:00",
+      "SourceObject": "src_ffd7937a1d1b.assay",
+      "DestinationSchema": "dw_ffd7937a1d1b",
+      "DestinationTable": "Agg_AssayMonthly",
+      "Semantics": {
+        "ModelId": "b61a0086-7197-4449-a001-2ca6a6a81bfc",
+        "BusinessName": "Assay",
+        "Description": "Assay. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Aggregate",
+        "Grain": "one row per Month",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_ffd7937a1d1b.assay.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_ffd7937a1d1b.assay.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Assay.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Month",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "derive Month = DATE_TRUNC(\u0027month\u0027, [Posted_On])",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim",
+            "SUM(Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 1,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Month",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "ac308016-c297-41bf-ad43-8504f03bcd22",
+      "PipelineId": "a922dca9-1515-451d-a07b-81dfe1561a6e",
+      "PipelineVersion": 1,
+      "PackageSha256": "d5c6f7b868fc451c68736915a721151d44db363b24a667ebd1b4364fb7620f0e",
+      "CompletedAt": "2026-12-15T10:40:02.5592352+00:00",
+      "SourceObject": "src_ffd7937a1d1b.assay",
+      "DestinationSchema": "dw_ffd7937a1d1b",
+      "DestinationTable": "Fact_Assay",
+      "Semantics": {
+        "ModelId": "b61a0086-7197-4449-a001-2ca6a6a81bfc",
+        "BusinessName": "Assay",
+        "Description": "Assay. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_ffd7937a1d1b.assay.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_ffd7937a1d1b.assay.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Assay.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 10,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "10",
+      "WatermarkColumn": "Revision"
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "afcf6e1f-9130-4040-b0b0-4d2eca6b0c21",
+      "PipelineId": "a922dca9-1515-451d-a07b-81dfe1561a6e",
+      "PipelineVersion": 1,
+      "PackageSha256": "d5c6f7b868fc451c68736915a721151d44db363b24a667ebd1b4364fb7620f0e",
+      "CompletedAt": "2026-12-15T10:40:02.8009275+00:00",
+      "SourceObject": "src_ffd7937a1d1b.assay",
+      "DestinationSchema": "dw_ffd7937a1d1b",
+      "DestinationTable": "Fact_Assay",
+      "Semantics": {
+        "ModelId": "b61a0086-7197-4449-a001-2ca6a6a81bfc",
+        "BusinessName": "Assay",
+        "Description": "Assay. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_ffd7937a1d1b.assay.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_ffd7937a1d1b.assay.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Assay.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "12",
+      "WatermarkColumn": "Revision"
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "681696e8-46ad-4e02-838b-2f39617afa37",
+      "PipelineId": "a922dca9-1515-451d-a07b-81dfe1561a6e",
+      "PipelineVersion": 1,
+      "PackageSha256": "d5c6f7b868fc451c68736915a721151d44db363b24a667ebd1b4364fb7620f0e",
+      "CompletedAt": "2026-12-15T10:40:03.0149941+00:00",
+      "SourceObject": "src_ffd7937a1d1b.assay",
+      "DestinationSchema": "dw_ffd7937a1d1b",
+      "DestinationTable": "Fact_Assay",
+      "Semantics": {
+        "ModelId": "b61a0086-7197-4449-a001-2ca6a6a81bfc",
+        "BusinessName": "Assay",
+        "Description": "Assay. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_ffd7937a1d1b.assay.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_ffd7937a1d1b.assay.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a DateTime temporal attribute of Assay.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 0,
+      "RowsWritten": 0,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "12",
+      "WatermarkColumn": "Revision"
+    }
+  ]
+}

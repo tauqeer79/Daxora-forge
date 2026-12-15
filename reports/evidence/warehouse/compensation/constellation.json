@@ -1,0 +1,1488 @@
+{
+  "source": "hr_005ee2e2ee67",
+  "destination": "dw_005ee2e2ee67",
+  "Design": "Hybrid",
+  "SourceRows": 9,
+  "SourceTables": 3,
+  "ExpectedPayroll": 2500,
+  "VerifiedPayroll": 2500,
+  "ExpectedBenefits": 17,
+  "VerifiedBenefits": 17,
+  "PayrollRows": 4,
+  "BenefitRows": 3,
+  "PublicationPasses": 2,
+  "DurationMs": 8511,
+  "ProcessPeakBytes": 119341056,
+  "Manifests": [
+    {
+      "ContractVersion": 1,
+      "RunId": "54001975-f8b9-4d46-b381-6de9f14a4dce",
+      "PipelineId": "c1342b53-cf0b-450b-9b7f-7fd3dac644a6",
+      "PipelineVersion": 1,
+      "PackageSha256": "8d07e2f3b36ce58c2ade991d2059395ee396c6a59ece8d7049858dbf32eec110",
+      "CompletedAt": "2026-12-15T10:42:09.7594839+00:00",
+      "SourceObject": "hr_005ee2e2ee67.department",
+      "DestinationSchema": "dw_005ee2e2ee67",
+      "DestinationTable": "Dim_Department",
+      "Semantics": {
+        "ModelId": "3c962871-50fe-4b4a-ab29-4db505af8498",
+        "BusinessName": "Department",
+        "Description": "Department. Recommended role: Dimension. Profiled grain: one row per unit_code.",
+        "Role": "Dimension",
+        "Grain": "one row per unit_code",
+        "SourceColumns": [
+          {
+            "SourceName": "unit_code",
+            "BusinessName": "Unit Code",
+            "Description": "Unit Code qualifies measures on Department. Group measures by this Unit unless an approved conversion is available.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": "Unit"
+          },
+          {
+            "SourceName": "title",
+            "BusinessName": "Title",
+            "Description": "Title is a String(max) identifier from hr_005ee2e2ee67.department.title.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "unit_code"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Unit_Code",
+          "CanonicalType": "String(max)",
+          "Nullable": false,
+          "Sources": [
+            "source.unit_code"
+          ],
+          "Operations": [
+            "rename unit_code -\u003E Unit_Code",
+            "convert text -\u003E String(max)"
+          ]
+        },
+        {
+          "Name": "Title",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.title"
+          ],
+          "Operations": [
+            "rename title -\u003E Title",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Unit_Code",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Title",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_Department_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Unit_Code",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "9e0aeee7-ccf3-461f-8cce-9867980aaa67",
+      "PipelineId": "70e96cee-476c-4b4d-bdc6-f244899b45bf",
+      "PipelineVersion": 1,
+      "PackageSha256": "bc14e9e667d3018552b6483e8f2fba990bcdc4adb83bbc26dd4285ddd3e0d839",
+      "CompletedAt": "2026-12-15T10:42:10.0956215+00:00",
+      "SourceObject": "hr_005ee2e2ee67.benefit_payment",
+      "DestinationSchema": "dw_005ee2e2ee67",
+      "DestinationTable": "Fact_BenefitPayment",
+      "Semantics": {
+        "ModelId": "3c962871-50fe-4b4a-ab29-4db505af8498",
+        "BusinessName": "Benefit Payment",
+        "Description": "Benefit Payment. Recommended role: Fact. Profiled grain: one row per voucher.",
+        "Role": "Fact",
+        "Grain": "one row per voucher",
+        "SourceColumns": [
+          {
+            "SourceName": "voucher",
+            "BusinessName": "Voucher",
+            "Description": "Voucher is a Int32 identifier from hr_005ee2e2ee67.benefit_payment.voucher.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "unit",
+            "BusinessName": "Unit",
+            "Description": "Unit qualifies measures on Benefit Payment. Group measures by this Unit unless an approved conversion is available.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": "Unit"
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Benefit Payment.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "paid_on",
+            "BusinessName": "Paid On",
+            "Description": "Paid On is a DateTime temporal attribute of Benefit Payment.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": "dw_005ee2e2ee67.Calendar_Compensation",
+            "CalendarJoin": "Local calendar date to Calendar_Date",
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "voucher"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "hr_005ee2e2ee67.department",
+            "Members": [
+              {
+                "Source": "unit",
+                "Target": "unit_code"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Unit",
+                "Target": "Unit_Code"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_005ee2e2ee67.Dim_Department",
+            "PublishedForeignKey": "Unit",
+            "PublishedTargetKey": "Unit_Code"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Voucher",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.voucher"
+          ],
+          "Operations": [
+            "rename voucher -\u003E Voucher",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Unit",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.unit"
+          ],
+          "Operations": [
+            "rename unit -\u003E Unit",
+            "convert text -\u003E String(max)"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(18,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(18,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Paid_On",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "rename paid_on -\u003E Paid_On",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 3,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Department",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 3,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Voucher",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Unit",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(18,2)",
+            "MaxLength": -1,
+            "Precision": 18,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Paid_On",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "15d17a6d-c46e-44c5-bc34-285f0e76a031",
+      "PipelineId": "9b53aac4-3004-478b-9ff3-206268bb2821",
+      "PipelineVersion": 1,
+      "PackageSha256": "4ac3bed109881f9bdf6cb847e2fbe266a4d19059991d68e83052a2063421e79a",
+      "CompletedAt": "2026-12-15T10:42:10.4134871+00:00",
+      "SourceObject": "hr_005ee2e2ee67.benefit_payment",
+      "DestinationSchema": "dw_005ee2e2ee67",
+      "DestinationTable": "Agg_BenefitPaymentMonthly",
+      "Semantics": {
+        "ModelId": "3c962871-50fe-4b4a-ab29-4db505af8498",
+        "BusinessName": "Benefit Payment",
+        "Description": "Benefit Payment. Recommended role: Fact. Profiled grain: one row per voucher.",
+        "Role": "Aggregate",
+        "Grain": "one row per Unit \u002B Month",
+        "SourceColumns": [
+          {
+            "SourceName": "voucher",
+            "BusinessName": "Voucher",
+            "Description": "Voucher is a Int32 identifier from hr_005ee2e2ee67.benefit_payment.voucher.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "unit",
+            "BusinessName": "Unit",
+            "Description": "Unit qualifies measures on Benefit Payment. Group measures by this Unit unless an approved conversion is available.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": "Unit"
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Benefit Payment.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "paid_on",
+            "BusinessName": "Paid On",
+            "Description": "Paid On is a DateTime temporal attribute of Benefit Payment.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "voucher"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "hr_005ee2e2ee67.department",
+            "Members": [
+              {
+                "Source": "unit",
+                "Target": "unit_code"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Unit",
+                "Target": "Unit_Code"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_005ee2e2ee67.Dim_Department",
+            "PublishedForeignKey": "Unit",
+            "PublishedTargetKey": "Unit_Code"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Unit",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.unit"
+          ],
+          "Operations": [
+            "rename unit -\u003E Unit",
+            "convert text -\u003E String(max)",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Month",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "derive Month = DATE_TRUNC(\u0027month\u0027, [Paid_On])",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(18,2)",
+            "trim",
+            "SUM(Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Department",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 2,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Unit",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Month",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "7b51530d-c488-4290-9d97-eba39ac1a6ec",
+      "PipelineId": "e1d9e042-d44a-41b3-83aa-4ec7e318dec7",
+      "PipelineVersion": 1,
+      "PackageSha256": "132e955a0219a741db3ef614021aab7fbeb0a3d1b3995730cb567962188c2068",
+      "CompletedAt": "2026-12-15T10:42:10.6897439+00:00",
+      "SourceObject": "hr_005ee2e2ee67.payroll_line",
+      "DestinationSchema": "dw_005ee2e2ee67",
+      "DestinationTable": "Fact_PayrollLine",
+      "Semantics": {
+        "ModelId": "3c962871-50fe-4b4a-ab29-4db505af8498",
+        "BusinessName": "Payroll Line",
+        "Description": "Payroll Line. Recommended role: Fact. Profiled grain: one row per slip.",
+        "Role": "Fact",
+        "Grain": "one row per slip",
+        "SourceColumns": [
+          {
+            "SourceName": "slip",
+            "BusinessName": "Slip",
+            "Description": "Slip is a Int32 identifier from hr_005ee2e2ee67.payroll_line.slip.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "cost_centre",
+            "BusinessName": "Cost Centre",
+            "Description": "Cost Centre is a candidate reference on Payroll Line. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "gross_amount",
+            "BusinessName": "Gross Amount",
+            "Description": "Gross Amount is a numeric measure at the grain of Payroll Line.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "payroll_date",
+            "BusinessName": "Payroll Date",
+            "Description": "Payroll Date is a DateTime temporal attribute of Payroll Line.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": "dw_005ee2e2ee67.Calendar_Compensation",
+            "CalendarJoin": "Local calendar date to Calendar_Date",
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "slip"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "hr_005ee2e2ee67.department",
+            "Members": [
+              {
+                "Source": "cost_centre",
+                "Target": "unit_code"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Cost_Centre",
+                "Target": "Unit_Code"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 4,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_005ee2e2ee67.Dim_Department",
+            "PublishedForeignKey": "Cost_Centre",
+            "PublishedTargetKey": "Unit_Code"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Slip",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.slip"
+          ],
+          "Operations": [
+            "rename slip -\u003E Slip",
+            "convert integer -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Cost_Centre",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.cost_centre"
+          ],
+          "Operations": [
+            "rename cost_centre -\u003E Cost_Centre",
+            "convert text -\u003E String(max)"
+          ]
+        },
+        {
+          "Name": "Gross_Amount",
+          "CanonicalType": "Decimal(18,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.gross_amount"
+          ],
+          "Operations": [
+            "rename gross_amount -\u003E Gross_Amount",
+            "convert numeric -\u003E Decimal(18,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Payroll_Date",
+          "CanonicalType": "DateTime",
+          "Nullable": true,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "rename payroll_date -\u003E Payroll_Date",
+            "convert date -\u003E DateTime",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 4,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Department",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 4,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Slip",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Cost_Centre",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Gross_Amount",
+            "Type": "numeric(18,2)",
+            "MaxLength": -1,
+            "Precision": 18,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Payroll_Date",
+            "Type": "timestamp without time zone",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "1510ef9d-d3ba-4775-a781-150ceb847f47",
+      "PipelineId": "2d06ceb7-faa0-48f0-876c-e3c364c2d1a1",
+      "PipelineVersion": 1,
+      "PackageSha256": "6ca9f4ab6c6503e3587eac33cf9b7c2d66270ca6b05e6012695bcfcdba49708d",
+      "CompletedAt": "2026-12-15T10:42:11.0645906+00:00",
+      "SourceObject": "hr_005ee2e2ee67.payroll_line",
+      "DestinationSchema": "dw_005ee2e2ee67",
+      "DestinationTable": "Agg_PayrollLineMonthly",
+      "Semantics": {
+        "ModelId": "3c962871-50fe-4b4a-ab29-4db505af8498",
+        "BusinessName": "Payroll Line",
+        "Description": "Payroll Line. Recommended role: Fact. Profiled grain: one row per slip.",
+        "Role": "Aggregate",
+        "Grain": "one row per Cost_Centre \u002B Month",
+        "SourceColumns": [
+          {
+            "SourceName": "slip",
+            "BusinessName": "Slip",
+            "Description": "Slip is a Int32 identifier from hr_005ee2e2ee67.payroll_line.slip.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "cost_centre",
+            "BusinessName": "Cost Centre",
+            "Description": "Cost Centre is a candidate reference on Payroll Line. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "gross_amount",
+            "BusinessName": "Gross Amount",
+            "Description": "Gross Amount is a numeric measure at the grain of Payroll Line.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "payroll_date",
+            "BusinessName": "Payroll Date",
+            "Description": "Payroll Date is a DateTime temporal attribute of Payroll Line.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "slip"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "hr_005ee2e2ee67.department",
+            "Members": [
+              {
+                "Source": "cost_centre",
+                "Target": "unit_code"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Cost_Centre",
+                "Target": "Unit_Code"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 4,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_005ee2e2ee67.Dim_Department",
+            "PublishedForeignKey": "Cost_Centre",
+            "PublishedTargetKey": "Unit_Code"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Cost_Centre",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.cost_centre"
+          ],
+          "Operations": [
+            "rename cost_centre -\u003E Cost_Centre",
+            "convert text -\u003E String(max)",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Month",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "derive Month = DATE_TRUNC(\u0027month\u0027, [Payroll_Date])",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Gross_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.gross_amount"
+          ],
+          "Operations": [
+            "rename gross_amount -\u003E Gross_Amount",
+            "convert numeric -\u003E Decimal(18,2)",
+            "trim",
+            "SUM(Gross_Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 3,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Department",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 3,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Cost_Centre",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Month",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Gross_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "c97d48df-17f3-4054-b22c-d0a857be6e09",
+      "PipelineId": "ffc29d16-3b1a-4834-8043-96f24a37a3cb",
+      "PipelineVersion": 1,
+      "PackageSha256": "26337a5607add95ad828f3fd1fd9060ac3bc9baa0c4bcee20693b7564fd32b92",
+      "CompletedAt": "2026-12-15T10:42:11.2613147+00:00",
+      "SourceObject": "hr_005ee2e2ee67.benefit_payment",
+      "DestinationSchema": "dw_005ee2e2ee67",
+      "DestinationTable": "Calendar_Compensation",
+      "Semantics": {
+        "ModelId": "3c962871-50fe-4b4a-ab29-4db505af8498",
+        "BusinessName": "Calendar",
+        "Description": "Gregorian calendar with ISO week and week-year.",
+        "Role": "DateDimension",
+        "Grain": "one row per calendar date",
+        "SourceColumns": [
+          {
+            "SourceName": "paid_on",
+            "BusinessName": "Paid On",
+            "Description": "Paid On is a DateTime temporal attribute of Benefit Payment.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 0,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [],
+        "Relationships": [],
+        "OrphanPolicy": null
+      },
+      "OutputColumns": [
+        {
+          "Name": "Calendar_Date",
+          "CanonicalType": "Date",
+          "Nullable": false,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Calendar_Year",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Calendar_Quarter",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Calendar_Month",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Iso_Week_Year",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Iso_Week",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Iso_Weekday",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.paid_on"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Calendar_Date",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Calendar_Year",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Calendar_Quarter",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Calendar_Month",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Iso_Week_Year",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Iso_Week",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Iso_Weekday",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Calendar_Compensation_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Calendar_Date",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "9278da96-7f0b-4d08-a795-c26e0dc3998c",
+      "PipelineId": "0e88a7f9-c5f9-4187-8ab9-69d112682c65",
+      "PipelineVersion": 1,
+      "PackageSha256": "163474111fd098b9e9bef5258d17810aeba8f2380cb6a40d4b06bd961acae8fe",
+      "CompletedAt": "2026-12-15T10:42:11.4386602+00:00",
+      "SourceObject": "hr_005ee2e2ee67.payroll_line",
+      "DestinationSchema": "dw_005ee2e2ee67",
+      "DestinationTable": "Calendar_Compensation",
+      "Semantics": {
+        "ModelId": "3c962871-50fe-4b4a-ab29-4db505af8498",
+        "BusinessName": "Calendar",
+        "Description": "Gregorian calendar with ISO week and week-year.",
+        "Role": "DateDimension",
+        "Grain": "one row per calendar date",
+        "SourceColumns": [
+          {
+            "SourceName": "payroll_date",
+            "BusinessName": "Payroll Date",
+            "Description": "Payroll Date is a DateTime temporal attribute of Payroll Line.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 0,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [],
+        "Relationships": [],
+        "OrphanPolicy": null
+      },
+      "OutputColumns": [
+        {
+          "Name": "Calendar_Date",
+          "CanonicalType": "Date",
+          "Nullable": false,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Calendar_Year",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Calendar_Quarter",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Calendar_Month",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Iso_Week_Year",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Iso_Week",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        },
+        {
+          "Name": "Iso_Weekday",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.payroll_date"
+          ],
+          "Operations": [
+            "Gregorian calendar range, ISO week and week-year"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 4,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Calendar_Date",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Calendar_Year",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Calendar_Quarter",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Calendar_Month",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Iso_Week_Year",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Iso_Week",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Iso_Weekday",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Calendar_Compensation_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Calendar_Date",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    }
+  ]
+}

@@ -1,0 +1,361 @@
+{
+  "Database": "daxora_restore_fcdfaa083cb5",
+  "Restored": [
+    {
+      "Domain": "compensation",
+      "Schema": "dw_005ee2e2ee67",
+      "Tables": [
+        {
+          "Table": "Dim_Department",
+          "Rows": 2
+        },
+        {
+          "Table": "Fact_BenefitPayment",
+          "Rows": 3
+        },
+        {
+          "Table": "Fact_PayrollLine",
+          "Rows": 4
+        },
+        {
+          "Table": "Calendar_Compensation",
+          "Rows": 5
+        }
+      ],
+      "DumpSha256": "ECD5FD9DDD2CE0B347B18CEE5937D250017D949D508235B362B05064177B0773"
+    },
+    {
+      "Domain": "industrial",
+      "Schema": "dw_a5b3a89d2940",
+      "Tables": [
+        {
+          "Table": "Dim_Attribute1",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute2",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute3",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute4",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute5",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute6",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute7",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute8",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute9",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute10",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute11",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute12",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute13",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute14",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute15",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute16",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute17",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute18",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute19",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute20",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute21",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute22",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute23",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute24",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute25",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute26",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute27",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute28",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute29",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute30",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute31",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute32",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute33",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute34",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute35",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute36",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute37",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute38",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute39",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute40",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute41",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute42",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute43",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute44",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute45",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute46",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute47",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute48",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Attribute49",
+          "Rows": 5
+        },
+        {
+          "Table": "Fact_Movement",
+          "Rows": 11
+        }
+      ],
+      "DumpSha256": "8B8BEA8CEBA8CA953283CEC34D099E0D9A0E756C06C523D8689B97EAE3A8B576"
+    },
+    {
+      "Domain": "insurance",
+      "Schema": "dw_301e8164e017",
+      "Tables": [
+        {
+          "Table": "Dim_Policy",
+          "Rows": 5
+        },
+        {
+          "Table": "Fact_Settlement",
+          "Rows": 11
+        }
+      ],
+      "DumpSha256": "A9DB0624879900D44041B2C5B779208489AA242C8B4D830F78A1FA5201268091"
+    },
+    {
+      "Domain": "inventory",
+      "Schema": "dw_e435ecd0709f",
+      "Tables": [
+        {
+          "Table": "Dim_Component",
+          "Rows": 2
+        },
+        {
+          "Table": "Fact_DailyPosition",
+          "Rows": 4
+        },
+        {
+          "Table": "Fact_Inspection",
+          "Rows": 3
+        }
+      ],
+      "DumpSha256": "20EC66E10C5CACD4B95ED547C5721D35E774C71AE8D404BE592C8AA255BF4BA0"
+    },
+    {
+      "Domain": "laboratory",
+      "Schema": "dw_ffd7937a1d1b",
+      "Tables": [
+        {
+          "Table": "Fact_Assay",
+          "Rows": 11
+        }
+      ],
+      "DumpSha256": "DC6E73EE3354120E8AAE0798FD8184E5B8EA5D23BB3C734F3CF6828912698DB0"
+    },
+    {
+      "Domain": "logistics",
+      "Schema": "dw_fc7b01133d41",
+      "Tables": [
+        {
+          "Table": "Dim_Carrier",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Depot",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Route",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Customer",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Contract",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Zone",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Vehicle",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Service",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Terminal",
+          "Rows": 5
+        },
+        {
+          "Table": "Fact_Charge",
+          "Rows": 11
+        }
+      ],
+      "DumpSha256": "C3063FF6DEC32F0B31A2E84487983F010DF60E199AA76E91E2CECC346DC7570C"
+    },
+    {
+      "Domain": "purchasing",
+      "Schema": "dw_cd0f6cd0f2ab",
+      "Tables": [
+        {
+          "Table": "Dim_Supplier",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Depot",
+          "Rows": 5
+        },
+        {
+          "Table": "Dim_Article",
+          "Rows": 5
+        },
+        {
+          "Table": "Fact_Receipt",
+          "Rows": 11
+        }
+      ],
+      "DumpSha256": "A5A3F710F87360855B851919E6EDE4C0F4B826F9CF3AA2A9589B8EBB427DCD39"
+    },
+    {
+      "Domain": "treasury",
+      "Schema": "dw_747b5eb11a33",
+      "Tables": [
+        {
+          "Table": "Fact_Posting",
+          "Rows": 11
+        }
+      ],
+      "DumpSha256": "02946FCA3535E69B7950B100924E07E7EDDFFD18A37FF3D7092F2057AF721215"
+    }
+  ]
+}

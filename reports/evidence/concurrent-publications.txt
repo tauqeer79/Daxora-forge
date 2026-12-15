@@ -1,0 +1,3 @@
+workers=1 runs=24 elapsedMs=221005
+workers=2 runs=24 elapsedMs=80790
+workers=4 runs=24 elapsedMs=69173

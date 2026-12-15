@@ -1,0 +1,709 @@
+[
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "64e80c33-5202-40c2-8fd1-cca2b27a6c01",
+      "BusinessName": "Region Dc252a98d",
+      "Description": "Region Dc252a98d. Recommended role: Dimension. Profiled grain: one row per REGION_ID.",
+      "Role": "Dimension",
+      "Grain": "one row per REGION_ID",
+      "SourceColumns": [
+        {
+          "SourceName": "REGION_ID",
+          "BusinessName": "Region ID",
+          "Description": "Region ID is a Decimal(38,10) identifier from DAXORA_QA.REGION_DC252A98D.REGION_ID.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "DESCRIPTION",
+          "BusinessName": "Description",
+          "Description": "Description is a String(60) identifier from DAXORA_QA.REGION_DC252A98D.DESCRIPTION.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "REGION_ID"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "306c3154-fc98-451a-95bf-f1563566688c",
+    "Name": "Receivables: load Region Dc252a98d",
+    "Description": "Generated from model \u0027Receivables\u0027 (Dimension, grain: one row per REGION_ID).",
+    "Source": {
+      "ConnectionId": "f02e15aa-2a3e-42be-8cc8-f9caeb83dd18",
+      "ObjectPath": "DAXORA_QA.REGION_DC252A98D",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "REGION_ID",
+        "SourceType": "Decimal",
+        "TargetName": "Region_ID",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": true,
+        "SourceCanonical": 3,
+        "SourceNullable": false,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "DESCRIPTION",
+        "SourceType": "String",
+        "TargetName": "Description",
+        "TargetType": {
+          "Type": 0,
+          "Length": 60,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 0,
+        "SourceNullable": true,
+        "SourceLength": 60
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "0fe1eef3-1d76-4f5b-bfc7-5af161c83cf1",
+      "Schema": "native_dw_dc252a98d",
+      "Table": "Dim_RegionDc252a98d",
+      "WriteMode": 3,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "ee4c2bc5-dee3-4aea-a850-bb87a67c89af",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T10:44:56.3485079+00:00",
+    "UpdatedAt": "2026-12-15T10:44:56.3491489+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "64e80c33-5202-40c2-8fd1-cca2b27a6c01",
+      "BusinessName": "Invoice Dc252a98d",
+      "Description": "Invoice Dc252a98d. Recommended role: Fact. Profiled grain: one row per INVOICE_ID.",
+      "Role": "Fact",
+      "Grain": "one row per INVOICE_ID",
+      "SourceColumns": [
+        {
+          "SourceName": "INVOICE_ID",
+          "BusinessName": "Invoice ID",
+          "Description": "Invoice ID is a Decimal(38,10) identifier from DAXORA_QA.INVOICE_DC252A98D.INVOICE_ID.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "REGION_REF",
+          "BusinessName": "Region REF",
+          "Description": "Region REF is a candidate reference on Invoice Dc252a98d. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "AMOUNT",
+          "BusinessName": "Amount",
+          "Description": "Amount is a numeric measure at the grain of Invoice Dc252a98d.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "INVOICE_ID"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "DAXORA_QA.REGION_DC252A98D",
+          "Members": [
+            {
+              "Source": "REGION_REF",
+              "Target": "REGION_ID"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 2,
+          "MatchedDistinct": 2,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Region_REF",
+              "Target": "Region_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "native_dw_dc252a98d.Dim_RegionDc252a98d",
+          "PublishedForeignKey": "Region_REF",
+          "PublishedTargetKey": "Region_ID"
+        }
+      ],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "e085c566-22b7-4ac3-bce5-89957b6f214b",
+    "Name": "Receivables: load Invoice Dc252a98d",
+    "Description": "Generated from model \u0027Receivables\u0027 (Fact, grain: one row per INVOICE_ID).",
+    "Source": {
+      "ConnectionId": "f02e15aa-2a3e-42be-8cc8-f9caeb83dd18",
+      "ObjectPath": "DAXORA_QA.INVOICE_DC252A98D",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "INVOICE_ID",
+        "SourceType": "Decimal",
+        "TargetName": "Invoice_ID",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": false,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "REGION_REF",
+        "SourceType": "Decimal",
+        "TargetName": "Region_REF",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "AMOUNT",
+        "SourceType": "Double",
+        "TargetName": "Amount",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 12,
+          "Scale": 2
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "0fe1eef3-1d76-4f5b-bfc7-5af161c83cf1",
+      "Schema": "native_dw_dc252a98d",
+      "Table": "Fact_InvoiceDc252a98d",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Amount"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "ee4c2bc5-dee3-4aea-a850-bb87a67c89af",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T10:44:56.7654477+00:00",
+    "UpdatedAt": "2026-12-15T10:44:56.7654695+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "7ccd7e57",
+        "Name": "Reference to Region Dc252a98d",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Region_REF"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "f02e15aa-2a3e-42be-8cc8-f9caeb83dd18",
+          "ConnectionName": "Operational",
+          "ConnectorKey": "oracle",
+          "ObjectPath": "DAXORA_QA.REGION_DC252A98D",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "REGION_ID",
+        "ReferenceColumns": [
+          "REGION_ID"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "64e80c33-5202-40c2-8fd1-cca2b27a6c01",
+      "BusinessName": "Invoice Dc252a98d",
+      "Description": "Invoice Dc252a98d. Recommended role: Fact. Profiled grain: one row per INVOICE_ID.",
+      "Role": "Aggregate",
+      "Grain": "one row per Region_REF",
+      "SourceColumns": [
+        {
+          "SourceName": "INVOICE_ID",
+          "BusinessName": "Invoice ID",
+          "Description": "Invoice ID is a Decimal(38,10) identifier from DAXORA_QA.INVOICE_DC252A98D.INVOICE_ID.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "REGION_REF",
+          "BusinessName": "Region REF",
+          "Description": "Region REF is a candidate reference on Invoice Dc252a98d. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "AMOUNT",
+          "BusinessName": "Amount",
+          "Description": "Amount is a numeric measure at the grain of Invoice Dc252a98d.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 1,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "INVOICE_ID"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "DAXORA_QA.REGION_DC252A98D",
+          "Members": [
+            {
+              "Source": "REGION_REF",
+              "Target": "REGION_ID"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 2,
+          "MatchedDistinct": 2,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Region_REF",
+              "Target": "Region_ID"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "native_dw_dc252a98d.Dim_RegionDc252a98d",
+          "PublishedForeignKey": "Region_REF",
+          "PublishedTargetKey": "Region_ID"
+        }
+      ],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "57657518-71b6-4585-9c4f-305a32b1838d",
+    "Name": "Receivables: Invoice Dc252a98d monthly aggregate",
+    "Description": "Generated aggregate of \u0027Invoice Dc252a98d\u0027 by Region_REF.",
+    "Source": {
+      "ConnectionId": "f02e15aa-2a3e-42be-8cc8-f9caeb83dd18",
+      "ObjectPath": "DAXORA_QA.INVOICE_DC252A98D",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "INVOICE_ID",
+        "SourceType": "Decimal",
+        "TargetName": "Invoice_ID",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": false,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "REGION_REF",
+        "SourceType": "Decimal",
+        "TargetName": "Region_REF",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 38,
+          "Scale": 10
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "AMOUNT",
+        "SourceType": "Double",
+        "TargetName": "Amount",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 12,
+          "Scale": 2
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [
+      {
+        "Id": "3f56dec5-52f1-49d4-8d27-51a2ca604f41",
+        "Kind": 12,
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Aggregate",
+        "Enabled": true,
+        "Expression": null,
+        "OutputColumn": null,
+        "OutputType": null,
+        "RuleAction": 0,
+        "Columns": [
+          "Region_REF"
+        ],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": 0,
+        "CleanOptions": [],
+        "NullAction": 0,
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [
+          {
+            "Output": "Sum_Amount",
+            "Function": 0,
+            "Column": "Amount"
+          },
+          {
+            "Output": "Row_Count",
+            "Function": 1,
+            "Column": null
+          }
+        ],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": true,
+        "JoinType": 0,
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": 0,
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": 0,
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": 0,
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": 0,
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      }
+    ],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "0fe1eef3-1d76-4f5b-bfc7-5af161c83cf1",
+      "Schema": "native_dw_dc252a98d",
+      "Table": "Agg_InvoiceDc252a98d",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Sum_Amount"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "ee4c2bc5-dee3-4aea-a850-bb87a67c89af",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T10:44:56.831282+00:00",
+    "UpdatedAt": "2026-12-15T10:44:56.8312998+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "7ccd7e57",
+        "Name": "Reference to Region Dc252a98d",
+        "PreserveKeyText": true,
+        "Kind": 9,
+        "Enabled": true,
+        "Severity": 0,
+        "Columns": [
+          "Region_REF"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "f02e15aa-2a3e-42be-8cc8-f9caeb83dd18",
+          "ConnectionName": "Operational",
+          "ConnectorKey": "oracle",
+          "ObjectPath": "DAXORA_QA.REGION_DC252A98D",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "REGION_ID",
+        "ReferenceColumns": [
+          "REGION_ID"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  }
+]

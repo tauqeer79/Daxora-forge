@@ -1,0 +1,314 @@
+  PASS  large capped parent keys retain database-verified undocumented references
+  PASS  warehouse publication 50 - industrial ledger
+  SKIP  SQL Server catalog retains table and column business descriptions
+  PASS  Dremio catalog REST job maps documented metadata and escapes dataset names
+  SKIP  ODBC driver reflection against isolated SQL Server
+  SKIP  live Dremio catalog and PostgreSQL warehouse publication
+  SKIP  native Oracle to PostgreSQL warehouse publication and replay
+  SKIP  native MySQL to PostgreSQL warehouse publication and replay
+  SKIP  Oracle native catalog preserves ordered members and untrusted constraint state
+  SKIP  MariaDB catalog and database-side ordered relationship evidence
+  PASS  composite grouping keys preserve tuple boundaries and distinguish null
+  PASS  progressive discovery across 55 objects
+  PASS  parallel PostgreSQL publication to a missing schema
+  SKIP  external digital music store warehouse publication and replay
+  PASS  inventory snapshot grain and factless inspections
+  PASS  compensation constellation shares a dimension across independently grained facts
+  PASS  warehouse publication currency - treasury
+  PASS  warehouse publication 1 - laboratory
+  PASS  warehouse publication 2 - insurance
+  PASS  warehouse publication 4 - purchasing
+  PASS  warehouse publication 10 - logistics
+  PASS  background profiling survives a disconnected caller and an expired worker lease
+  PASS  model queue recovers a pinned profile checkpoint after a process restarts
+  PASS  phase 2 PostgreSQL ordered catalog
+  SKIP  library architecture: live SQL Server ordered catalog metadata
+  PASS  library architecture: independent names, repeated codes and sampled approval
+  PASS  library architecture: composite grain is measured from ordered tuples
+  PASS  library architecture: undocumented composite relationships require tuple overlap
+  PASS  library architecture: approved composite model join preserves fact rows and totals
+  PASS  library architecture: graph components and directed cycles
+  PASS  library architecture: numeric profiles agree with reference moments
+  PASS  secret is encrypted at rest and never returned
+  PASS  editing without a new secret keeps the stored one
+  PASS  required fields, unknown settings and duplicate names are rejected
+  PASS  windows authentication drops username and secret
+  PASS  file connectors cannot be destinations and need an uploaded file
+  PASS  CSV upload, save, test and discovery work end to end
+  PASS  CSV reader handles quotes, embedded delimiters and line breaks
+  PASS  viewers cannot change connections; engineers only their own
+  PASS  disabled connections are hidden from sources and cannot be tested
+  PASS  every connection action is audited without secrets
+  PASS  setup creates exactly one first administrator
+  PASS  password policy and lockout after five failures
+  PASS  sign-in succeeds and session stamp changes on role change
+  PASS  the last administrator cannot be disabled or demoted
+  PASS  a disabled user loses access immediately
+  PASS  settings hide secrets and validate input
+  PASS  audit retention purges only old entries
+  PASS  v2.1 connections.json is imported with encrypted secrets
+  PASS  connector capability flags match what each plugin implements
+  PASS  value converter: numbers, dates with format, lengths, decimals
+  PASS  type inference picks the narrowest type and keeps codes as text
+  PASS  row transformer renames, converts and rejects with reasons
+  PASS  compiler produces a verified package and detects tampering
+  PASS  saving compiles a version only when the design changes
+  PASS  run queue, agent lease with secrets, file access and completion
+  PASS  compiler enforces incremental and upsert rules
+  PASS  MERGE keeps the last row per key and reports insert/update counts
+  PASS  watermark values round-trip and compare
+  PASS  watermark advances only on success; failures retry with delay
+  PASS  category spelling reports affected rows without changing case-sensitive values
+  PASS  whole-row duplicate evidence preserves raw identifiers and binary values
+  PASS  profiler finds types, keys, nulls, duplicates and sensitive columns
+  PASS  relationship finder measures coverage, orphans and cardinality
+  PASS  AI output is validated: invented names and bad enums are dropped
+  PASS  model: measured relationships, override rule, AI suggestions kept separate, no sensitive values sent
+  PASS  expressions: arithmetic, NULL logic, CASE, functions and type errors
+  PASS  pushdown emits only superset-safe SQL
+  PASS  query guard accepts SELECT and refuses anything that writes
+  PASS  step engine: clean, derive, rule, lookup, dedupe, aggregate, pivot, unpivot, split, union
+  PASS  lineage follows columns through lookups and aggregates
+  PASS  model generator creates load and aggregate pipelines
+  PASS  cron: parsing, next times, time zones and day rules
+  PASS  deploy, rollback and which version runs in each environment
+  PASS  scheduler queues the deployed version, skips when nothing is deployed or a run is active
+  PASS  release file: export, verify, map connections and import into another environment
+  PASS  alerts: when they fire, who gets them, and failures are recorded
+  PASS  quality rules: every kind, tolerance, samples and validation
+  PASS  schema drift: compare and policy decisions
+  PASS  package carries quality.json; tampering is detected; rules are validated at save
+  PASS  control plane stores quality and drift from a run, de-duplicates drift, and the live check finds changes
+  PASS  catalog: objects from pipelines and profiles, business metadata, search and permissions
+  PASS  Data IQ: typing, statistics, correlation and time series
+  PASS  Data IQ: sampling methods are reproducible and do what they say
+  PASS  Data IQ: anomalies in values, series, volume and categories
+  PASS  Data IQ: k-means finds well-separated segments and forecasting picks the right method
+  PASS  Data IQ: forecasting adds damped trend, automatic ARIMA and gradient boosting on lags
+  PASS  Data IQ: regression and classification are accurate and export to pipeline expressions
+  PASS  Data IQ service: experiments, registry stages, scoring, explanations and permissions
+  PASS  REST connector: page numbers, records path, flattening, auth and incremental parameter
+  PASS  REST connector: next links, cursors, refusals
+  PASS  quality: Reject and Quarantine remove failing rows; whole-load rules cannot
+  PARTIAL  PostgreSQL dialect: DDL, stage and upsert SQL run on a real server
+  PASS  MySQL and Oracle dialects produce the expected statements
+  PASS  JSON file connector: arrays, JSON Lines and nested documents
+  PASS  OData connector: service document, server paging and incremental filter
+  PASS  REST extras: POST bodies, OAuth client credentials, retries on 429 and rate limiting
+  PASS  agent pools route runs; API trigger tokens queue the deployed version
+  PASS  change tracking: compiler rules, CHANGETABLE plan and delete SQL
+  PASS  quality: datatype, reference (FK), row-count variance and SQL checks
+  PASS  drift: nullability, length, removed object and downstream impact; catalog AI drafts are validated
+  PASS  SSO: id_token checks, PKCE challenge and external sign-in rules
+  PASS  AI pipeline assistant: validates every suggestion and drops what the compiler rejects
+  PASS  multi-tenant: context, per-tenant file roots, table map and secret isolation
+  PASS  saving without a source or destination reports what to choose instead of crashing
+  PASS  AI enrich: validated answers, cache per distinct text, empty and failed rows, schema columns
+  PASS  fuzzy lookup, area step and run reports
+  PASS  branches: analysis, validation, compile into the package, step chain with spools and joins between branches
+  PASS  location tools: distance and geohash functions, nearest-location lookup matches brute force, map chart
+  PASS  parse functions: regex extract/match/replace, split part, JSON value
+  PASS  run forms: inputs are checked, defaults fill gaps, values reach the run as parameters
+  PASS  clean options: phones, emails, punctuation, Arabic, spaces, title case and empty to NULL
+  PASS  step groups: save, insert into pipelines, improve once and update every pipeline; a pipeline that no longer fits is reported
+  PASS  fuzzy match: normalises Arabic/English name variants, groups near-duplicates, removes or marks them
+  PASS  window step: row number, rank, running total, previous, moving average, group totals, % of group
+  PASS  history (SCD type 2): SQL closes changed rows and inserts versions; needs a key and a SQL Server destination
+  PASS  scenario: steps run in order, follow conditions, stop on failure and email once
+  PASS  AI cleaning: standardize to a list, extract fields; answers validated
+  PASS  score with a model: binary and multi-class become expression steps that match the model
+  PASS  reconciliation: rows and totals before vs after, per write mode; SQL is one COUNT/SUM query
+  PASS  freshness: fresh, due, stale, never; one alert per stale period, re-armed by a success
+  PASS  deploy approval: a request waits for a different user; rollback stays immediate
+  PASS  design export is Git-friendly (no ids, connections by name) and imports back by name
+  PASS  impact analysis: column-level, downstream through destination tables, scenarios
+  PASS  ask your data: AI only picks an approved query and its declared filters; never SQL
+  PASS  quick load: key detection, table names, plan and one-click build with staggered schedules
+  PASS  model shape advice: wide table, star merging parents, snowflake for big shared parents, copy without facts
+  PASS  one wide table: every related table merges into the fact (chains, child tables), nothing left as a separate pipeline
+  PASS  describe the result: an indicator table becomes the fact, AI steps and a reviewed breakdown mapping shape one wide table
+  PASS  Excel discovery: sheet names and row counts come from the file index without loading the cells
+  PASS  code library: the SQL snippet examples are valid SQL steps
+  PASS  object paths: schema and table names that contain a dot are bracketed and split back correctly
+  PASS  automatic run order: readers after writers, dimensions before facts before aggregates
+  PASS  run fixes: recognises failures and applies a fix with a new version and a re-run
+  PASS  smart defaults, draft questions, needs-attention list and the daily summary
+  PASS  REST connector: XML, CSV and JSON Lines responses, automatic records path, one row per nested item
+  PASS  REST connector: Link header, has-more, capped page size, APIs that ignore paging, API key in the query, login token
+  PASS  REST detect settings: format, records path, page / cursor / next-link paging and nested lists
+  PASS  chart engine: grouping, time grain, series, filters, top N, KPI and ECharts options
+  PASS  preparation median retains decimal precision and only proposes representable integer fills
+  PASS  prepare: suggestions read from the values become steps that run
+  PASS  flow layout: no overlaps, readable at 600 nodes, deterministic, manual offsets honoured
+  PASS  flow collapse keeps every real dependency and role mapping holds
+  PASS  flow view: roles, explainer answers only from real objects, layout prefs never touch definitions
+  PASS  sample project: three files become load, clean, a warehouse model and a prediction that really run
+  PASS  flow graph: sources, pipelines and tables in layers; downstream; charts and dashboards saved
+  PASS  sensitive data: masked for users without access, real for administrators and granted users, audited, catalog override
+  PASS  projects: members see their items, others do not; viewers cannot edit; focus filters lists; delete keeps items
+  PASS  SQL step: SELECT is translated into steps that run; grouping, HAVING, windows, LIKE, CAST, BETWEEN, LIMIT; clear errors
+  PARTIAL  in-database: PostgreSQL gives exactly the engine's rows (case, spaces, empty text, NULLs, division by zero, rounding, SQL step); plan explained
+  PASS  cloud files: S3 signatures match AWS's botocore; SharePoint, Azure Blob, S3 and HTTPS read with wildcards and write CSV/Excel
+  PASS  backfill: partitions, parallel limit, partition leases, Replace by range, cancel and retry, validation
+  SKIP  Python step: pandas and rows, declared outputs, library modules, guards refuse imports/eval/files/network, time limit, notebooks
+  SKIP  code library and Python pipelines: turned off by default, modules copied into the step on save
+  PASS  charts refuse tables larger than the limit unless a sample is chosen, and say so
+  SKIP  notebooks: SQL and Python cells on a typed sample, masking applies, cells become pipeline steps
+  PASS  SHAP: exact for linear models (exact and sampled paths), additive for trees, zero for unused columns
+  PASS  AutoML date features: a date column becomes year/month/day/weekday parts, scored the same from DateTime or text
+  SKIP  AutoML Python engine: scikit-learn models export to portable trees that score in .NET without Python
+  PASS  Clustering and row anomalies: k-means, Ward and DBSCAN recover 3 blobs; isolation forest finds rows unusual only in combination
+  PASS  AutoML modes and tuning: presets pick algorithms, tuning searches on validation rows and never does worse than defaults by much, decision tree works
+  PASS  AutoML: trees beat linear on non-linear data, deterministic, permutation importance and partial dependence
+  PASS  AutoML in Data IQ: leaderboard runs, register with baseline, explain a row, Score step in pipelines, drift monitoring
+  PASS  Model operations: AutoML in the background queue, retraining compared on the same rows, timetable and permissions
+  PASS  project roles: operator runs but cannot edit; viewer cannot run; dashboard-only sees dashboards and charts only; ownership hand-over
+  PASS  Project start: the wizard profiles the data, suggests a plan, creates the project and builds the pipelines in it
+  PASS  Copilot: plain commands open pages, start projects and pipelines, run pipelines and draft steps; the LLM is a checked fallback
+  PASS  Model operations: training runs on a Runtime agent that can train, and falls back to the web server
+  PASS  GenAI: personal-data redaction, provider wire formats, prompt protocol, chunking, retrieval and grounding checks
+  PASS  GenAI services: gateway usage, budget and redaction; Prompt Studio test, compare and pipeline step; knowledge bank answers; agent usage
+  PASS  rolling aggregates: periods, week starts, the midnight hand-over, PARAM and the generated steps
+  PASS  dependents: a backfill or full reload of a table reopens the rolling aggregates that read it
+  PASS  rolling aggregates service: validation, generated pipelines per grain, refresh ranges, success moves the final mark, failures do not
+  PASS  Git per project: push designs to a branch, compare, a teammate's change is pulled as a new version, branches, credentials stay out of the repo
+  PASS  discussions: threads, @mentions to the inbox, replies notify participants, resolve, edit and delete rights
+  PASS  plugins: the sample plugin installs, templates expand into valid steps, Python modules join the library, bad plugins are refused
+  PASS  no-code steps with AI: drafts are validated at their position, code and sources are stripped, unsupported kinds refused
+  PASS  SFTP: wildcard read, atomic upload, absolute folders, host key pinned, fields validated
+  PASS  dashboard e-mail: schedule math, tick sends once as the owner, masked, Excel attached, disabled owner stops it
+  PASS  destination self-test: every load mode on the real target, read back, Arabic and NULLs checked, broken driver caught
+  PASS  parallel runs: global cap, a pipeline never runs twice at once, backfill partitions still run in parallel
+  PASS  Gulf calendar and UAE checks: Hijri, Ramadan, holidays, weekend rule change, Emirates ID, mobile, TRN, IBAN, emirates, Arabic matching
+  PASS  run explanations in plain words; self-healing: a renamed source column is re-mapped (preview first), a removed one kept as NULL
+  PASS  cost and capacity: agent time per pipeline, hours split correctly, wasted failures and heavy full loads suggested
+  PASS  compliance: personal-data map with categories and destinations; person search by mobile, Emirates ID and e-mail; value never logged
+  PASS  Arabic: every menu group and item has a translation; Arabic formats dates in the Gregorian calendar
+  PASS  screens: the real web app starts, and every page renders for an administrator, in English and in Arabic
+  PASS  chart pictures: valid PNGs for each supported type, none for KPIs and tables, long-format series are pivoted
+  PASS  Git over SSH: deploy key and pinned host key, key file private and removed after each command, wrong host key refused
+  PARTIAL  change capture, PostgreSQL: test_decoding lines, touched keys, checks, and the generated SQL run on a real server with a replication slot
+  PASS  change capture, Oracle: Flashback Version Query plan, consistent as of one SCN, deletes and key changes, errors in words
+  PARTIAL  change capture slots: orphaned and lagging slots reach Needs attention, a slot in use cannot be dropped, the SQL runs on a real server
+  SKIP  browser flows: setup, sign in, connections, a pipeline run by the built-in agent, a chart on a dashboard, Arabic (Python Playwright)
+  PASS  e-mails follow the organisation's language: alerts, the daily summary and dashboard e-mails (right-to-left in Arabic)
+  PASS  SQL Server CDC: net changes when Change Tracking is off, every change with time and order when kept, LSN positions, compiler rules
+  PASS  several web servers: shared state is single-use across callers, servers list each other, a data folder that is not shared or mixed versions reach Needs attention
+  PASS  streaming: runs again after each cycle, quiet cycles leave no history, stop cancels the next cycle, a failure pauses it, the scheduler restarts a lost stream
+  PASS  run history at scale: filters and paging, the SQL the database runs, and no hot path loads every run
+  PASS  upgrade safety: a newer version backs up first, an older one refuses to start, and a backup restores into a fresh data folder
+  PASS  connection reuse: REST reads share one connection pool per API and credentials
+  PASS  business apps: Salesforce, HubSpot, Stripe, Zendesk, ServiceNow, Jira and Shopify read through their own paging, auth and incremental filters
+  PARTIAL  warehouse targets: Snowflake and Fabric SQL, sign-in, and the stage-before-transaction path run through the writer on a real server
+  PARTIAL  change capture, MySQL: binlog sign-in (TLS, RSA key, native), touched keys for inserts, updates, key changes and deletes, DDL and purge refusals, on a real server
+  PASS  identity: roles from groups at sign-in, and SCIM provisioning as Entra ID and Okta send it
+  PASS  reverse ETL: Salesforce and HubSpot take upserts and creates in batches, report rejected records, and refuse what does not fit
+  PASS  more business apps: Freshdesk, Xero, SAP OData V2, NetSuite (signed), Google Ads (refresh token) and Google Analytics 4 (service account)
+  PASS  bulk loads: the load file's CSV round-trips through a real COPY, Snowflake PUT then COPY INTO, Fabric upload then COPY INTO, switching over at the threshold
+  PASS  SAML 2.0: signed responses accepted; tampering, wrapping, duplicate IDs, wrong certificate, SHA-1, audience, request, recipient and expiry refused
+  PASS  Entra ID groups overage: detected in the token, and the groups fetched from Microsoft Graph
+  PASS  OpenLineage: run events with datasets, schemas and column lineage are sent after runs, a failure carries its error, and the export lists every pipeline
+  PASS  chart pictures: Urdu and Persian letters join, Hebrew runs right to left, Cyrillic, Greek and accented Latin are drawn; scripts without glyphs are left to the table
+  SKIP  change capture, MariaDB: sign-in, settings, positions and touched keys from a real MariaDB binlog
+  PASS  Gulf-region apps: Odoo (JSON-RPC), Business Central (company by name), Oracle Fusion (offset and q filter) and Zoho CRM (refresh token, page tokens)
+  PASS  REST connections refuse cloud metadata addresses after DNS, and still reach on-premises APIs
+  PASS  v1.63 fixes: in-database is refused with branches; AI never sees sensitive sample values; drift, catalog and slots follow project roles
+  PASS  v1.63 security: contracts, live views, feature sets, the debugger and recommendations follow project roles; serving keys are per tenant; viewers cannot release
+  SKIP  live SQL Server: pushdown read, Replace, incremental Upsert, History (SCD2), in-database, Change Tracking deletes, and a failed load leaves the target unchanged
+  SKIP  live Oracle: read with the filter pushed down into SQL Server, and Flashback change capture applies updates and deletes
+  SKIP  live PostgreSQL: filters pushed to the source keep every row (trimmed text, LIKE escapes, booleans, dates), statistics and the plan before a run
+  PASS  pipeline advisor: evidence-based typed changes, checked on the same sample rows, saved as a new version, compared and restored
+  PASS  health trends: slower runs, slower writes, volume, rejects, retries and memory, only with enough history and a clear margin
+  PASS  project intelligence: detectors use recorded facts only; confirmed problems and possible anomalies are kept apart
+  PASS  project intelligence: real runs, analysis, lifecycle, notifications, plans from preview to verified, rollback and production approval
+  PASS  project intelligence: permissions follow platform and project roles; no AI model is used
+  PASS  project intelligence: every sentence and label has Arabic, with the same placeholders
+  SKIP  browser: Project Intelligence end to end on a real web app and agent, in English and Arabic (Python Playwright)
+  PASS  data contracts: drafted from the design, enforced on save while active, revised with a note, retired before delete
+  PASS  data products: owned outputs, published only with active contracts, health from recorded runs, retired before delete
+  SKIP  live SQL Server metadata: data contracts, products and feature sets get their own tables, created idempotently, with readable columns
+  PASS  live view (read-only virtualization): the saved design computed from the source without writing, masked, capped, partial answers refused
+  SKIP  live Kafka: topics as bounded batches, every message appended once across runs, position stored only after the commit, retention gaps caught
+  SKIP  live feature store: point-in-time lookups never use later values, feature sets over pipeline outputs, generated training set run end to end
+  PASS  visual debugger: measured counts and schema changes per step, the failing step blamed (not the steps it passed through), later steps stopped
+  PASS  recommendations panel: advisor advice from the last measured run, quality gaps on contracted outputs, warnings on every recent run, unused serving keys, project scope
+  PASS  experiment tracking and model serving: data fingerprint, structured settings, side-by-side runs, keyed REST scoring equal to pipelines, shadow version logged only
+  SKIP  e2e workflow: Oracle → transformation → SQL Server (values, types, keys, NULLs and money totals checked against Oracle)
+  SKIP  e2e workflow: SQL Server join and aggregate → SQL Server (every group equal to the same SQL on the source, orphans kept)
+  SKIP  e2e workflow: PostgreSQL → preparation → SQL Server warehouse (cleaning, duplicates, rejected values, then an incremental upsert)
+  SKIP  e2e workflow: CSV → profiling → transformation → PostgreSQL (profile facts, then every value checked against the file)
+  SKIP  e2e workflow: REST API → incremental extraction → PostgreSQL (two runs, inclusive API filter, no duplicates)
+  SKIP  e2e workflow: multiple files → star schema → SQL Server warehouse (generated pipelines run; keys, orphans and totals checked)
+  SKIP  e2e workflow: PostgreSQL change capture (logical slot) → SQL Server (inserts, updates, deletes, a quiet run, slot position after commit)
+  SKIP  e2e workflow: ML prediction → PostgreSQL write-back (every stored probability equals the registered model's own scoring)
+  SKIP  e2e write modes on SQL Server and PostgreSQL: Append, Replace, Recreate, Upsert and History
+  SKIP  failure: the agent process is killed mid-load; the load rolls back, the lease expires, the retry loads every row exactly once and the watermark is right
+  SKIP  failure: the web server is down while an agent finishes a load; the result is delivered when it is back, so nothing is retried or loaded twice
+  SKIP  failure: database sessions killed mid-read and mid-write (SQL Server and PostgreSQL): the run fails cleanly, the target and watermark are unchanged, the automatic retry is exact
+  SKIP  failure: the database container is paused mid-load (a network outage) and resumed; the end state is exact, never partial or doubled
+  SKIP  failure: destination constraints (unique key, NOT NULL, CHECK) refuse a load on SQL Server and PostgreSQL; nothing of it is kept and the error names the constraint
+  PASS  late results: a success that arrives after the lease expired is recorded and cancels the waiting retry; one that arrives after the retry started is flagged
+  PASS  enterprise validation: per-connector success, throughput and proven modes, recovery, reconciliation, agents, and what was never exercised
+  SKIP  commit ledger: two attempts of one load on SQL Server, PostgreSQL, MySQL, MariaDB and Oracle; the second waits for the fence, then refuses; an older attempt cannot overwrite a newer commit
+  SKIP  effectively once, Append on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing
+  SKIP  effectively once, Replace on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing
+  SKIP  effectively once, Upsert on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing
+  SKIP  effectively once, History on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing
+  SKIP  effectively once, Append on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing
+  SKIP  effectively once, Replace on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing
+  SKIP  effectively once, Upsert on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing
+  SKIP  effectively once, History on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing
+  SKIP  effectively once, Append on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands
+  SKIP  effectively once, Replace on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands
+  SKIP  effectively once, Upsert on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands
+  SKIP  effectively once, History on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands
+  SKIP  effectively once, Append on PostgreSQL: the agent dies right after COMMIT; one load lands
+  SKIP  effectively once, Append on PostgreSQL: the commit acknowledgement is lost; one load lands
+  SKIP  effectively once, Append on PostgreSQL: cut off with the load open, the retry starts, both try to commit; one load lands
+  SKIP  effectively once, Replace on PostgreSQL: the agent dies right after COMMIT; one load lands
+  SKIP  effectively once, Replace on PostgreSQL: the commit acknowledgement is lost; one load lands
+  SKIP  effectively once, Replace on PostgreSQL: cut off with the load open, the retry starts, both try to commit; one load lands
+  SKIP  effectively once, Upsert on PostgreSQL: the agent dies right after COMMIT; one load lands
+  SKIP  effectively once, Upsert on PostgreSQL: the commit acknowledgement is lost; one load lands
+  SKIP  effectively once, Upsert on PostgreSQL: cut off with the load open, the retry starts, both try to commit; one load lands
+  SKIP  effectively once, History on PostgreSQL: the agent dies right after COMMIT; one load lands
+  SKIP  effectively once, History on PostgreSQL: the commit acknowledgement is lost; one load lands
+  SKIP  effectively once, History on PostgreSQL: cut off with the load open, the retry starts, both try to commit; one load lands
+  SKIP  effectively once, Append on SQL Server: the web app restarts three times during the load and is down when the agent commits and reports
+  SKIP  effectively once, Append on SQL Server: the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded
+  SKIP  effectively once, Replace on SQL Server: the web app restarts three times during the load and is down when the agent commits and reports
+  SKIP  effectively once, Replace on SQL Server: the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded
+  SKIP  effectively once, Upsert on SQL Server: the web app restarts three times during the load and is down when the agent commits and reports
+  SKIP  effectively once, Upsert on SQL Server: the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded
+  SKIP  effectively once, History on SQL Server: the web app restarts three times during the load and is down when the agent commits and reports
+  SKIP  effectively once, History on SQL Server: the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded
+  SKIP  effectively once, Append on SQL Server: a stalled older attempt wakes up after a newer run committed; the ledger refuses it
+  SKIP  effectively once, Replace on SQL Server: a stalled older attempt wakes up after a newer run committed; the ledger refuses it
+  SKIP  PostgreSQL History (SCD2): insert, update, unchanged, duplicate key, NULL change, delete, rollback, reconciliation, and one current version per key
+  SKIP  CDC end to end, PostgreSQL logical slot → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery
+  SKIP  CDC end to end, SQL Server Change Tracking → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery
+  SKIP  CDC end to end, SQL Server CDC → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery
+  SKIP  CDC end to end, Oracle Flashback → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery
+  SKIP  CDC end to end, Oracle Flashback with the SCN from the clock → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery
+  SKIP  CDC end to end, MySQL 8 binlog → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery
+  SKIP  CDC end to end, MariaDB binlog → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery
+  SKIP  remote agent on an isolated network host: HTTPS with a private CA, registration, package verification, network database access, latency, a 60 s network cut, a 150 s control-plane outage at completion, agent restart, web restart, a long job
+  SKIP  completion patience in real time: the control plane is unreachable for 29 minutes after the agent commits; the agent is still sending its result and it is accepted; one load lands
+  SKIP  completion patience in real time: the control plane is unreachable for 32 minutes after the agent commits; the agent has given up; the retry finds the load in the ledger; one load lands
+  PASS  guided interpreter: the acceptance sentence becomes an intent with tables, measure, period, destination and refresh
+  PASS  guided scenario A: a CSV file is profiled, cleaned, published to a destination and run; row counts come from the real run
+  PASS  guided scenario B and D: sales + customers in words → evidence-based relationship → join + monthly totals → nightly schedule, all through the real services
+  PARTIAL  guided scenario C and E: PostgreSQL orders → upsert on the key, incremental on a watermark, a quality rule that fails the run, explained, edited and retried
+  PASS  guided scenario F: drafts resume where they stopped, two people cannot save over each other, viewers cannot edit, discarded drafts leave the list
+  SKIP  guided V2.1 acceptance: Oracle customer, sales, product and location → SQL Server monthly sales warehouse through one scenario, verified in the database
+  SKIP  live LLM evaluation of guided planning (configured model, real Oracle metadata): table, column, grain, clarification, invented-name rejection, latency and tokens
+  PASS  delivery guarantees: each destination's class; a lost acknowledgement on an at-least-once Append is not retried automatically; idempotent Replace is; a create API call that fails with 5xx is not sent again
+  PASS  scheduler reliability: repeated and concurrent triggers start one run; a scenario survives an application restart; daylight-saving days fire once; a real 5-minute schedule fires on the clock and its run succeeds
+  SKIP  V2.2 security over HTTP against the running web app: every endpoint refuses anonymous, wrong-token and cross-pipeline calls; a real run leaves no password in any log
+  SKIP  V2.2 database pairs, 200,000 rows each (Oracle, SQL Server, PostgreSQL and a file → SQL Server; SQL Server and Oracle → PostgreSQL): discovery, initial load, incremental upsert of changed and new rows, a rerun, reconciliation in the destination
+  SKIP  V2.2 mail: STARTTLS with a CA-issued certificate and a login; a wrong password, an untrusted certificate, a server without STARTTLS and a refused recipient fail honestly; pipeline alerts show configured, connection verified, delivery verified or failed; no password in any record
+  PASS  guided V2.1 scenario A/B: English and Arabic requests become the same validated plan; invented names are dropped; no model means an honest refusal
+  PASS  guided V2.1 scenario D: "update my monthly sales pipeline to include customer region" becomes a new version behind deploy approval; compare, approve, roll back; stale edits refused
+  PASS  guided V2.1 scenarios F, G and H: alerts to the owner, operators and a chosen member are saved, validated and delivered by a real SMTP server; failure, then recovery; outsiders refused
+  PASS  guided V2.1 scenario E/H: a warehouse of CSV files runs as one scenario; independent dimensions start together; a failing dimension stops the fact; after the fix Run all succeeds
+219 passed, 0 failed, 87 skipped, 7 partial

@@ -1,0 +1,4870 @@
+[
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Album",
+      "Description": "Album. Recommended role: Dimension. Profiled grain: one row per album_id.",
+      "Role": "Dimension",
+      "Grain": "one row per album_id",
+      "SourceColumns": [
+        {
+          "SourceName": "album_id",
+          "BusinessName": "Album Id",
+          "Description": "Album Id is a Int32 identifier from public.album.album_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "title",
+          "BusinessName": "Title",
+          "Description": "Title is a String(160) text from public.album.title.",
+          "Role": "Text",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "artist_id",
+          "BusinessName": "Artist Id",
+          "Description": "Artist Id is a candidate reference on Album. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "album_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.artist",
+          "Members": [
+            {
+              "Source": "artist_id",
+              "Target": "artist_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 204,
+          "MatchedDistinct": 204,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Artist_Id",
+              "Target": "Artist_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 347,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Artist",
+          "PublishedForeignKey": "Artist_Id",
+          "PublishedTargetKey": "Artist_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "e083c0ac-d0ff-4ba5-97e4-aaaea01ffd01",
+    "Name": "Music store: load Album",
+    "Description": "Generated from model \u0027Music store\u0027 (Dimension, grain: one row per album_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.album",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "album_id",
+        "SourceType": "integer",
+        "TargetName": "Album_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "title",
+        "SourceType": "character varying",
+        "TargetName": "Title",
+        "TargetType": {
+          "Type": "String",
+          "Length": 160,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 160
+      },
+      {
+        "Include": true,
+        "SourceName": "artist_id",
+        "SourceType": "integer",
+        "TargetName": "Artist_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Dim_Album",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.4947245+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.4949477+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "e9700208",
+        "Name": "Reference to Artist",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Artist_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.artist",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "artist_id",
+        "ReferenceColumns": [
+          "artist_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Artist",
+      "Description": "Artist. Recommended role: Dimension. Profiled grain: one row per artist_id.",
+      "Role": "Dimension",
+      "Grain": "one row per artist_id",
+      "SourceColumns": [
+        {
+          "SourceName": "artist_id",
+          "BusinessName": "Artist Id",
+          "Description": "Artist Id is a Int32 identifier from public.artist.artist_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "name",
+          "BusinessName": "Name",
+          "Description": "Name is a String(120) identifier from public.artist.name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "artist_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "581e8b7e-b066-4c66-ae5f-878c54aeb9cb",
+    "Name": "Music store: load Artist",
+    "Description": "Generated from model \u0027Music store\u0027 (Dimension, grain: one row per artist_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.artist",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "artist_id",
+        "SourceType": "integer",
+        "TargetName": "Artist_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "name",
+        "SourceType": "character varying",
+        "TargetName": "Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 120,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 120
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Dim_Artist",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.6130725+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.613079+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Customer",
+      "Description": "Customer. Recommended role: Dimension. Profiled grain: one row per customer_id.",
+      "Role": "Dimension",
+      "Grain": "one row per customer_id",
+      "SourceColumns": [
+        {
+          "SourceName": "customer_id",
+          "BusinessName": "Customer Id",
+          "Description": "Customer Id is a Int32 identifier from public.customer.customer_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "first_name",
+          "BusinessName": "First Name",
+          "Description": "First Name is a String(40) attribute from public.customer.first_name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "last_name",
+          "BusinessName": "Last Name",
+          "Description": "Last Name is a String(20) attribute from public.customer.last_name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "company",
+          "BusinessName": "Company",
+          "Description": "Company is a String(80) attribute from public.customer.company.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "address",
+          "BusinessName": "Address",
+          "Description": "Address is a String(70) attribute from public.customer.address.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "city",
+          "BusinessName": "City",
+          "Description": "City is a String(40) code from public.customer.city.",
+          "Role": "Code",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "state",
+          "BusinessName": "State",
+          "Description": "State is a String(40) code from public.customer.state.",
+          "Role": "Code",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "country",
+          "BusinessName": "Country",
+          "Description": "Country is a String(40) code from public.customer.country.",
+          "Role": "Code",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "postal_code",
+          "BusinessName": "Postal Code",
+          "Description": "Postal Code is a String(10) identifier from public.customer.postal_code.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "phone",
+          "BusinessName": "Phone",
+          "Description": "Phone is a String(24) attribute from public.customer.phone.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "fax",
+          "BusinessName": "Fax",
+          "Description": "Fax is a String(24) code from public.customer.fax.",
+          "Role": "Code",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "email",
+          "BusinessName": "Email",
+          "Description": "Email is a String(60) attribute from public.customer.email.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "support_rep_id",
+          "BusinessName": "Support Rep Id",
+          "Description": "Support Rep Id is a candidate reference on Customer. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "company"
+          ],
+          "Count": 49,
+          "CountUnit": "rows",
+          "ProfiledRows": 59,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        },
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "state"
+          ],
+          "Count": 29,
+          "CountUnit": "rows",
+          "ProfiledRows": 59,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        },
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "postal_code"
+          ],
+          "Count": 4,
+          "CountUnit": "rows",
+          "ProfiledRows": 59,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        },
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "phone"
+          ],
+          "Count": 1,
+          "CountUnit": "rows",
+          "ProfiledRows": 59,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        },
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "fax"
+          ],
+          "Count": 47,
+          "CountUnit": "rows",
+          "ProfiledRows": 59,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "customer_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.employee",
+          "Members": [
+            {
+              "Source": "support_rep_id",
+              "Target": "employee_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 3,
+          "MatchedDistinct": 3,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Support_Rep_Id",
+              "Target": "Employee_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 59,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Employee",
+          "PublishedForeignKey": "Support_Rep_Id",
+          "PublishedTargetKey": "Employee_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "c3ed65f7-bb54-4548-acaf-e3929710bd3e",
+    "Name": "Music store: load Customer",
+    "Description": "Generated from model \u0027Music store\u0027 (Dimension, grain: one row per customer_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.customer",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "customer_id",
+        "SourceType": "integer",
+        "TargetName": "Customer_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "first_name",
+        "SourceType": "character varying",
+        "TargetName": "First_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": true,
+        "SourceName": "last_name",
+        "SourceType": "character varying",
+        "TargetName": "Last_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 20,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 20
+      },
+      {
+        "Include": true,
+        "SourceName": "company",
+        "SourceType": "character varying",
+        "TargetName": "Company",
+        "TargetType": {
+          "Type": "String",
+          "Length": 80,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 80
+      },
+      {
+        "Include": true,
+        "SourceName": "address",
+        "SourceType": "character varying",
+        "TargetName": "Address",
+        "TargetType": {
+          "Type": "String",
+          "Length": 70,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 70
+      },
+      {
+        "Include": true,
+        "SourceName": "city",
+        "SourceType": "character varying",
+        "TargetName": "City",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": true,
+        "SourceName": "state",
+        "SourceType": "character varying",
+        "TargetName": "State",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": true,
+        "SourceName": "country",
+        "SourceType": "character varying",
+        "TargetName": "Country",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": true,
+        "SourceName": "postal_code",
+        "SourceType": "character varying",
+        "TargetName": "Postal_Code",
+        "TargetType": {
+          "Type": "String",
+          "Length": 10,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 10
+      },
+      {
+        "Include": true,
+        "SourceName": "phone",
+        "SourceType": "character varying",
+        "TargetName": "Phone",
+        "TargetType": {
+          "Type": "String",
+          "Length": 24,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 24
+      },
+      {
+        "Include": true,
+        "SourceName": "fax",
+        "SourceType": "character varying",
+        "TargetName": "Fax",
+        "TargetType": {
+          "Type": "String",
+          "Length": 24,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 24
+      },
+      {
+        "Include": true,
+        "SourceName": "email",
+        "SourceType": "character varying",
+        "TargetName": "Email",
+        "TargetType": {
+          "Type": "String",
+          "Length": 60,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 60
+      },
+      {
+        "Include": true,
+        "SourceName": "support_rep_id",
+        "SourceType": "integer",
+        "TargetName": "Support_Rep_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Dim_Customer",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.6227248+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.6227335+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "d67fba46",
+        "Name": "Reference to Employee",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Support_Rep_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.employee",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "employee_id",
+        "ReferenceColumns": [
+          "employee_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Employee",
+      "Description": "Employee. Recommended role: Dimension. Profiled grain: one row per employee_id.",
+      "Role": "Dimension",
+      "Grain": "one row per employee_id",
+      "SourceColumns": [
+        {
+          "SourceName": "employee_id",
+          "BusinessName": "Employee Id",
+          "Description": "Employee Id is a Int32 identifier from public.employee.employee_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "last_name",
+          "BusinessName": "Last Name",
+          "Description": "Last Name is a String(20) attribute from public.employee.last_name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "first_name",
+          "BusinessName": "First Name",
+          "Description": "First Name is a String(20) attribute from public.employee.first_name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "title",
+          "BusinessName": "Title",
+          "Description": "Title is a String(30) text from public.employee.title.",
+          "Role": "Text",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "reports_to",
+          "BusinessName": "Reports To",
+          "Description": "Reports To is a candidate reference on Employee. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "birth_date",
+          "BusinessName": "Birth Date",
+          "Description": "Birth Date is a DateTime temporal attribute of Employee.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "hire_date",
+          "BusinessName": "Hire Date",
+          "Description": "Hire Date is a DateTime temporal attribute of Employee.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "address",
+          "BusinessName": "Address",
+          "Description": "Address is a String(70) attribute from public.employee.address.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "city",
+          "BusinessName": "City",
+          "Description": "City is a String(40) code from public.employee.city.",
+          "Role": "Code",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "postal_code",
+          "BusinessName": "Postal Code",
+          "Description": "Postal Code is a String(10) identifier from public.employee.postal_code.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "phone",
+          "BusinessName": "Phone",
+          "Description": "Phone is a String(24) attribute from public.employee.phone.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "fax",
+          "BusinessName": "Fax",
+          "Description": "Fax is a String(24) identifier from public.employee.fax.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "email",
+          "BusinessName": "Email",
+          "Description": "Email is a String(60) attribute from public.employee.email.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "reports_to"
+          ],
+          "Count": 1,
+          "CountUnit": "rows",
+          "ProfiledRows": 8,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "employee_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.employee",
+          "Members": [
+            {
+              "Source": "reports_to",
+              "Target": "employee_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 3,
+          "MatchedDistinct": 3,
+          "CompleteEvidence": true,
+          "Recursive": true,
+          "DestinationMembers": [
+            {
+              "Source": "Reports_To",
+              "Target": "Employee_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 7,
+          "NullRows": 1,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Employee",
+          "PublishedForeignKey": "Reports_To",
+          "PublishedTargetKey": "Employee_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "ab225c50-4815-4c09-898e-83560a23456b",
+    "Name": "Music store: load Employee",
+    "Description": "Generated from model \u0027Music store\u0027 (Dimension, grain: one row per employee_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.employee",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "employee_id",
+        "SourceType": "integer",
+        "TargetName": "Employee_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "last_name",
+        "SourceType": "character varying",
+        "TargetName": "Last_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 20,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 20
+      },
+      {
+        "Include": true,
+        "SourceName": "first_name",
+        "SourceType": "character varying",
+        "TargetName": "First_Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 20,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 20
+      },
+      {
+        "Include": true,
+        "SourceName": "title",
+        "SourceType": "character varying",
+        "TargetName": "Title",
+        "TargetType": {
+          "Type": "String",
+          "Length": 30,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 30
+      },
+      {
+        "Include": true,
+        "SourceName": "reports_to",
+        "SourceType": "integer",
+        "TargetName": "Reports_To",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "birth_date",
+        "SourceType": "timestamp without time zone",
+        "TargetName": "Birth_Date",
+        "TargetType": {
+          "Type": "DateTime",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "DateTime",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "hire_date",
+        "SourceType": "timestamp without time zone",
+        "TargetName": "Hire_Date",
+        "TargetType": {
+          "Type": "DateTime",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "DateTime",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "address",
+        "SourceType": "character varying",
+        "TargetName": "Address",
+        "TargetType": {
+          "Type": "String",
+          "Length": 70,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 70
+      },
+      {
+        "Include": true,
+        "SourceName": "city",
+        "SourceType": "character varying",
+        "TargetName": "City",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": false,
+        "SourceName": "state",
+        "SourceType": "character varying",
+        "TargetName": "State",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": false,
+        "SourceName": "country",
+        "SourceType": "character varying",
+        "TargetName": "Country",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": true,
+        "SourceName": "postal_code",
+        "SourceType": "character varying",
+        "TargetName": "Postal_Code",
+        "TargetType": {
+          "Type": "String",
+          "Length": 10,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 10
+      },
+      {
+        "Include": true,
+        "SourceName": "phone",
+        "SourceType": "character varying",
+        "TargetName": "Phone",
+        "TargetType": {
+          "Type": "String",
+          "Length": 24,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 24
+      },
+      {
+        "Include": true,
+        "SourceName": "fax",
+        "SourceType": "character varying",
+        "TargetName": "Fax",
+        "TargetType": {
+          "Type": "String",
+          "Length": 24,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 24
+      },
+      {
+        "Include": true,
+        "SourceName": "email",
+        "SourceType": "character varying",
+        "TargetName": "Email",
+        "TargetType": {
+          "Type": "String",
+          "Length": 60,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 60
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Dim_Employee",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.6345906+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.6345987+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "85e839ea",
+        "Name": "Reference to Employee",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Reports_To"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.employee",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "employee_id",
+        "ReferenceColumns": [
+          "employee_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Genre",
+      "Description": "Genre. Recommended role: Dimension. Profiled grain: one row per genre_id.",
+      "Role": "Dimension",
+      "Grain": "one row per genre_id",
+      "SourceColumns": [
+        {
+          "SourceName": "genre_id",
+          "BusinessName": "Genre Id",
+          "Description": "Genre Id is a Int32 identifier from public.genre.genre_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "name",
+          "BusinessName": "Name",
+          "Description": "Name is a String(120) identifier from public.genre.name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "genre_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "df44c981-753d-4ea3-887b-0d1c5694575f",
+    "Name": "Music store: load Genre",
+    "Description": "Generated from model \u0027Music store\u0027 (Dimension, grain: one row per genre_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.genre",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "genre_id",
+        "SourceType": "integer",
+        "TargetName": "Genre_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "name",
+        "SourceType": "character varying",
+        "TargetName": "Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 120,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 120
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Dim_Genre",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.6456205+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.6456284+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Invoice",
+      "Description": "Invoice. Recommended role: Dimension. Profiled grain: one row per invoice_id.",
+      "Role": "Dimension",
+      "Grain": "one row per invoice_id",
+      "SourceColumns": [
+        {
+          "SourceName": "invoice_id",
+          "BusinessName": "Invoice Id",
+          "Description": "Invoice Id is a Int32 identifier from public.invoice.invoice_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "customer_id",
+          "BusinessName": "Customer Id",
+          "Description": "Customer Id is a candidate reference on Invoice. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "invoice_date",
+          "BusinessName": "Invoice Date",
+          "Description": "Invoice Date is a DateTime temporal attribute of Invoice.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "billing_address",
+          "BusinessName": "Billing Address",
+          "Description": "Billing Address is a String(70) attribute from public.invoice.billing_address.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "billing_city",
+          "BusinessName": "Billing City",
+          "Description": "Billing City is a String(40) code from public.invoice.billing_city.",
+          "Role": "Code",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "billing_state",
+          "BusinessName": "Billing State",
+          "Description": "Billing State is a String(40) code from public.invoice.billing_state.",
+          "Role": "Code",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "billing_country",
+          "BusinessName": "Billing Country",
+          "Description": "Billing Country is a String(40) code from public.invoice.billing_country.",
+          "Role": "Code",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "billing_postal_code",
+          "BusinessName": "Billing Postal Code",
+          "Description": "Billing Postal Code is a String(10) identifier from public.invoice.billing_postal_code.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "total",
+          "BusinessName": "Total",
+          "Description": "Total is a numeric measure at the grain of Invoice.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "billing_state"
+          ],
+          "Count": 202,
+          "CountUnit": "rows",
+          "ProfiledRows": 412,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        },
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "billing_postal_code"
+          ],
+          "Count": 28,
+          "CountUnit": "rows",
+          "ProfiledRows": 412,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        },
+        {
+          "Kind": "Repeated identifier",
+          "SourceColumns": [
+            "billing_postal_code"
+          ],
+          "Count": 329,
+          "CountUnit": "excess non-null occurrences",
+          "ProfiledRows": 412,
+          "CompleteProfile": true,
+          "RecommendedAction": "Check transaction grain, composite keys and history before treating repeated identifiers as errors."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "invoice_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.customer",
+          "Members": [
+            {
+              "Source": "customer_id",
+              "Target": "customer_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 59,
+          "MatchedDistinct": 59,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Customer_Id",
+              "Target": "Customer_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 412,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Customer",
+          "PublishedForeignKey": "Customer_Id",
+          "PublishedTargetKey": "Customer_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "9ebbbfb6-d85b-4192-95c9-d6e3e1fe5f02",
+    "Name": "Music store: load Invoice",
+    "Description": "Generated from model \u0027Music store\u0027 (Dimension, grain: one row per invoice_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.invoice",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "invoice_id",
+        "SourceType": "integer",
+        "TargetName": "Invoice_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "customer_id",
+        "SourceType": "integer",
+        "TargetName": "Customer_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "invoice_date",
+        "SourceType": "timestamp without time zone",
+        "TargetName": "Invoice_Date",
+        "TargetType": {
+          "Type": "DateTime",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "DateTime",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "billing_address",
+        "SourceType": "character varying",
+        "TargetName": "Billing_Address",
+        "TargetType": {
+          "Type": "String",
+          "Length": 70,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 70
+      },
+      {
+        "Include": true,
+        "SourceName": "billing_city",
+        "SourceType": "character varying",
+        "TargetName": "Billing_City",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": true,
+        "SourceName": "billing_state",
+        "SourceType": "character varying",
+        "TargetName": "Billing_State",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": true,
+        "SourceName": "billing_country",
+        "SourceType": "character varying",
+        "TargetName": "Billing_Country",
+        "TargetType": {
+          "Type": "String",
+          "Length": 40,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 40
+      },
+      {
+        "Include": true,
+        "SourceName": "billing_postal_code",
+        "SourceType": "character varying",
+        "TargetName": "Billing_Postal_Code",
+        "TargetType": {
+          "Type": "String",
+          "Length": 10,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 10
+      },
+      {
+        "Include": true,
+        "SourceName": "total",
+        "SourceType": "numeric",
+        "TargetName": "Total",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 10,
+          "Scale": 2
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Dim_Invoice",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Total"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.6578937+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.6579025+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "b8ab760d",
+        "Name": "Reference to Customer",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Customer_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.customer",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "customer_id",
+        "ReferenceColumns": [
+          "customer_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Invoice Line",
+      "Description": "Invoice Line. Recommended role: Fact. Profiled grain: one row per invoice_line_id.",
+      "Role": "Fact",
+      "Grain": "one row per invoice_line_id",
+      "SourceColumns": [
+        {
+          "SourceName": "invoice_line_id",
+          "BusinessName": "Invoice Line Id",
+          "Description": "Invoice Line Id is a Int32 identifier from public.invoice_line.invoice_line_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "invoice_id",
+          "BusinessName": "Invoice Id",
+          "Description": "Invoice Id is a candidate reference on Invoice Line. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "track_id",
+          "BusinessName": "Track Id",
+          "Description": "Track Id is a candidate reference on Invoice Line. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "unit_price",
+          "BusinessName": "Unit Price",
+          "Description": "Unit Price is a numeric measure at the grain of Invoice Line.",
+          "Role": "Measure",
+          "Aggregation": "Avg",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "quantity",
+          "BusinessName": "Quantity",
+          "Description": "Quantity is a numeric measure at the grain of Invoice Line.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "invoice_line_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.invoice",
+          "Members": [
+            {
+              "Source": "invoice_id",
+              "Target": "invoice_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 412,
+          "MatchedDistinct": 412,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Invoice_Id",
+              "Target": "Invoice_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 2240,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Invoice",
+          "PublishedForeignKey": "Invoice_Id",
+          "PublishedTargetKey": "Invoice_Id"
+        },
+        {
+          "TargetSource": "public.track",
+          "Members": [
+            {
+              "Source": "track_id",
+              "Target": "track_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 1984,
+          "MatchedDistinct": 1984,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Track_Id",
+              "Target": "Track_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 2240,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Fact_Track",
+          "PublishedForeignKey": "Track_Id",
+          "PublishedTargetKey": "Track_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "94dc4cbe-e7f9-4b98-b132-333e624155cd",
+    "Name": "Music store: load Invoice Line",
+    "Description": "Generated from model \u0027Music store\u0027 (Fact, grain: one row per invoice_line_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.invoice_line",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "invoice_line_id",
+        "SourceType": "integer",
+        "TargetName": "Invoice_Line_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "invoice_id",
+        "SourceType": "integer",
+        "TargetName": "Invoice_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "track_id",
+        "SourceType": "integer",
+        "TargetName": "Track_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "unit_price",
+        "SourceType": "numeric",
+        "TargetName": "Unit_Price",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 10,
+          "Scale": 2
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "quantity",
+        "SourceType": "integer",
+        "TargetName": "Quantity",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Fact_InvoiceLine",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Unit_Price",
+        "Quantity"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.6857197+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.6857303+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "d6cc830d",
+        "Name": "Reference to Invoice",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Invoice_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.invoice",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "invoice_id",
+        "ReferenceColumns": [
+          "invoice_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "7346e18d",
+        "Name": "Reference to Track",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Track_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.track",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "track_id",
+        "ReferenceColumns": [
+          "track_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Invoice Line",
+      "Description": "Invoice Line. Recommended role: Fact. Profiled grain: one row per invoice_line_id.",
+      "Role": "Aggregate",
+      "Grain": "one row per Invoice_Id \u002B Track_Id",
+      "SourceColumns": [
+        {
+          "SourceName": "invoice_line_id",
+          "BusinessName": "Invoice Line Id",
+          "Description": "Invoice Line Id is a Int32 identifier from public.invoice_line.invoice_line_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "invoice_id",
+          "BusinessName": "Invoice Id",
+          "Description": "Invoice Id is a candidate reference on Invoice Line. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "track_id",
+          "BusinessName": "Track Id",
+          "Description": "Track Id is a candidate reference on Invoice Line. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "unit_price",
+          "BusinessName": "Unit Price",
+          "Description": "Unit Price is a numeric measure at the grain of Invoice Line.",
+          "Role": "Measure",
+          "Aggregation": "Avg",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "quantity",
+          "BusinessName": "Quantity",
+          "Description": "Quantity is a numeric measure at the grain of Invoice Line.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "invoice_line_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.invoice",
+          "Members": [
+            {
+              "Source": "invoice_id",
+              "Target": "invoice_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 412,
+          "MatchedDistinct": 412,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Invoice_Id",
+              "Target": "Invoice_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 2240,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Invoice",
+          "PublishedForeignKey": "Invoice_Id",
+          "PublishedTargetKey": "Invoice_Id"
+        },
+        {
+          "TargetSource": "public.track",
+          "Members": [
+            {
+              "Source": "track_id",
+              "Target": "track_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 1984,
+          "MatchedDistinct": 1984,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Track_Id",
+              "Target": "Track_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 2240,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Fact_Track",
+          "PublishedForeignKey": "Track_Id",
+          "PublishedTargetKey": "Track_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "1680555a-f00e-4f3b-ac76-b8ca7fbe20b6",
+    "Name": "Music store: Invoice Line monthly aggregate",
+    "Description": "Generated aggregate of \u0027Invoice Line\u0027 by Invoice_Id, Track_Id.",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.invoice_line",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "invoice_line_id",
+        "SourceType": "integer",
+        "TargetName": "Invoice_Line_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "invoice_id",
+        "SourceType": "integer",
+        "TargetName": "Invoice_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "track_id",
+        "SourceType": "integer",
+        "TargetName": "Track_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "unit_price",
+        "SourceType": "numeric",
+        "TargetName": "Unit_Price",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 10,
+          "Scale": 2
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "quantity",
+        "SourceType": "integer",
+        "TargetName": "Quantity",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [
+      {
+        "Id": "c3ead6a1-dcbe-4a91-8eef-e962e1a0154d",
+        "Kind": "Aggregate",
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Aggregate",
+        "Enabled": true,
+        "Expression": null,
+        "OutputColumn": null,
+        "OutputType": null,
+        "RuleAction": "RejectRow",
+        "Columns": [
+          "Invoice_Id",
+          "Track_Id"
+        ],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": "None",
+        "CleanOptions": [],
+        "NullAction": "Replace",
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [
+          {
+            "Output": "Avg_Unit_Price",
+            "Function": "Avg",
+            "Column": "Unit_Price"
+          },
+          {
+            "Output": "Sum_Quantity",
+            "Function": "Sum",
+            "Column": "Quantity"
+          },
+          {
+            "Output": "Row_Count",
+            "Function": "Count",
+            "Column": null
+          }
+        ],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": true,
+        "JoinType": "Left",
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": "Sum",
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": "Sentiment",
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": "LeaveEmpty",
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": "Text",
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      }
+    ],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Agg_InvoiceLine",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Avg_Unit_Price",
+        "Sum_Quantity"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.7242183+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.7242365+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "d6cc830d",
+        "Name": "Reference to Invoice",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Invoice_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.invoice",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "invoice_id",
+        "ReferenceColumns": [
+          "invoice_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "7346e18d",
+        "Name": "Reference to Track",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Track_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.track",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "track_id",
+        "ReferenceColumns": [
+          "track_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Media Type",
+      "Description": "Media Type. Recommended role: Dimension. Profiled grain: one row per media_type_id.",
+      "Role": "Dimension",
+      "Grain": "one row per media_type_id",
+      "SourceColumns": [
+        {
+          "SourceName": "media_type_id",
+          "BusinessName": "Media Type Id",
+          "Description": "Media Type Id is a Int32 identifier from public.media_type.media_type_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "name",
+          "BusinessName": "Name",
+          "Description": "Name is a String(120) identifier from public.media_type.name.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "media_type_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "05cc562f-0efd-4ecf-8fef-49303a2a184c",
+    "Name": "Music store: load Media Type",
+    "Description": "Generated from model \u0027Music store\u0027 (Dimension, grain: one row per media_type_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.media_type",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "media_type_id",
+        "SourceType": "integer",
+        "TargetName": "Media_Type_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "name",
+        "SourceType": "character varying",
+        "TargetName": "Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 120,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 120
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Dim_MediaType",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.7604144+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.7604224+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Playlist",
+      "Description": "Playlist. Recommended role: Dimension. Profiled grain: one row per playlist_id.",
+      "Role": "Dimension",
+      "Grain": "one row per playlist_id",
+      "SourceColumns": [
+        {
+          "SourceName": "playlist_id",
+          "BusinessName": "Playlist Id",
+          "Description": "Playlist Id is a Int32 identifier from public.playlist.playlist_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "name",
+          "BusinessName": "Name",
+          "Description": "Name is a String(120) attribute from public.playlist.name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "playlist_id"
+      ],
+      "Relationships": [],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "f1f5f550-8c2c-49d4-bf6c-06ed14e4f7e6",
+    "Name": "Music store: load Playlist",
+    "Description": "Generated from model \u0027Music store\u0027 (Dimension, grain: one row per playlist_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.playlist",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "playlist_id",
+        "SourceType": "integer",
+        "TargetName": "Playlist_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "name",
+        "SourceType": "character varying",
+        "TargetName": "Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 120,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 120
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Dim_Playlist",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.7749669+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.7749772+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Playlist Track",
+      "Description": "Playlist Track. Recommended role: Bridge. Profiled grain: one row per playlist_id \u002B track_id.",
+      "Role": "Bridge",
+      "Grain": "one row per playlist_id \u002B track_id",
+      "SourceColumns": [
+        {
+          "SourceName": "playlist_id",
+          "BusinessName": "Playlist Id",
+          "Description": "Playlist Id is a candidate reference on Playlist Track. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "track_id",
+          "BusinessName": "Track Id",
+          "Description": "Track Id is a candidate reference on Playlist Track. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "playlist_id",
+        "track_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.playlist",
+          "Members": [
+            {
+              "Source": "playlist_id",
+              "Target": "playlist_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 14,
+          "MatchedDistinct": 14,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Playlist_Id",
+              "Target": "Playlist_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 8715,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Playlist",
+          "PublishedForeignKey": "Playlist_Id",
+          "PublishedTargetKey": "Playlist_Id"
+        },
+        {
+          "TargetSource": "public.track",
+          "Members": [
+            {
+              "Source": "track_id",
+              "Target": "track_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 3503,
+          "MatchedDistinct": 3503,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Track_Id",
+              "Target": "Track_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 8715,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Fact_Track",
+          "PublishedForeignKey": "Track_Id",
+          "PublishedTargetKey": "Track_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "cb968dfe-aaf8-4c98-a60a-2c2bc921a8cd",
+    "Name": "Music store: load Playlist Track",
+    "Description": "Generated from model \u0027Music store\u0027 (Bridge, grain: one row per playlist_id \u002B track_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.playlist_track",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "playlist_id",
+        "SourceType": "integer",
+        "TargetName": "Playlist_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "track_id",
+        "SourceType": "integer",
+        "TargetName": "Track_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": true,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Bridge_PlaylistTrack",
+      "WriteMode": "Upsert",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.7920607+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.7920723+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "1b6952f7",
+        "Name": "Reference to Playlist",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Playlist_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.playlist",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "playlist_id",
+        "ReferenceColumns": [
+          "playlist_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "9e8e6dd3",
+        "Name": "Reference to Track",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Track_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.track",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "track_id",
+        "ReferenceColumns": [
+          "track_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Track",
+      "Description": "Track. Recommended role: Fact. Profiled grain: one row per track_id.",
+      "Role": "Fact",
+      "Grain": "one row per track_id",
+      "SourceColumns": [
+        {
+          "SourceName": "track_id",
+          "BusinessName": "Track Id",
+          "Description": "Track Id is a Int32 identifier from public.track.track_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "name",
+          "BusinessName": "Name",
+          "Description": "Name is a String(200) attribute from public.track.name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "album_id",
+          "BusinessName": "Album Id",
+          "Description": "Album Id is a candidate reference on Track. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "media_type_id",
+          "BusinessName": "Media Type Id",
+          "Description": "Media Type Id is a candidate reference on Track. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "genre_id",
+          "BusinessName": "Genre Id",
+          "Description": "Genre Id is a candidate reference on Track. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "composer",
+          "BusinessName": "Composer",
+          "Description": "Composer is a String(220) attribute from public.track.composer.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "milliseconds",
+          "BusinessName": "Milliseconds",
+          "Description": "Milliseconds is a Int32 attribute from public.track.milliseconds.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "bytes",
+          "BusinessName": "Bytes",
+          "Description": "Bytes is a Int32 attribute from public.track.bytes.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "unit_price",
+          "BusinessName": "Unit Price",
+          "Description": "Unit Price is a numeric measure at the grain of Track.",
+          "Role": "Measure",
+          "Aggregation": "Avg",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "composer"
+          ],
+          "Count": 977,
+          "CountUnit": "rows",
+          "ProfiledRows": 3503,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "track_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.album",
+          "Members": [
+            {
+              "Source": "album_id",
+              "Target": "album_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 347,
+          "MatchedDistinct": 347,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Album_Id",
+              "Target": "Album_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3503,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Album",
+          "PublishedForeignKey": "Album_Id",
+          "PublishedTargetKey": "Album_Id"
+        },
+        {
+          "TargetSource": "public.genre",
+          "Members": [
+            {
+              "Source": "genre_id",
+              "Target": "genre_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 25,
+          "MatchedDistinct": 25,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Genre_Id",
+              "Target": "Genre_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3503,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Genre",
+          "PublishedForeignKey": "Genre_Id",
+          "PublishedTargetKey": "Genre_Id"
+        },
+        {
+          "TargetSource": "public.media_type",
+          "Members": [
+            {
+              "Source": "media_type_id",
+              "Target": "media_type_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Media_Type_Id",
+              "Target": "Media_Type_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3503,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_MediaType",
+          "PublishedForeignKey": "Media_Type_Id",
+          "PublishedTargetKey": "Media_Type_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "4cc5f1e5-85be-45d3-930e-9fc8af37d6e9",
+    "Name": "Music store: load Track",
+    "Description": "Generated from model \u0027Music store\u0027 (Fact, grain: one row per track_id).",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.track",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "track_id",
+        "SourceType": "integer",
+        "TargetName": "Track_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "name",
+        "SourceType": "character varying",
+        "TargetName": "Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 200,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 200
+      },
+      {
+        "Include": true,
+        "SourceName": "album_id",
+        "SourceType": "integer",
+        "TargetName": "Album_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "media_type_id",
+        "SourceType": "integer",
+        "TargetName": "Media_Type_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "genre_id",
+        "SourceType": "integer",
+        "TargetName": "Genre_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "composer",
+        "SourceType": "character varying",
+        "TargetName": "Composer",
+        "TargetType": {
+          "Type": "String",
+          "Length": 220,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 220
+      },
+      {
+        "Include": true,
+        "SourceName": "milliseconds",
+        "SourceType": "integer",
+        "TargetName": "Milliseconds",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "bytes",
+        "SourceType": "integer",
+        "TargetName": "Bytes",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "unit_price",
+        "SourceType": "numeric",
+        "TargetName": "Unit_Price",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 10,
+          "Scale": 2
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Fact_Track",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Unit_Price"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.8096936+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.8097033+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "437b7097",
+        "Name": "Reference to Album",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Album_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.album",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "album_id",
+        "ReferenceColumns": [
+          "album_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "7f49e31c",
+        "Name": "Reference to Genre",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Genre_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.genre",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "genre_id",
+        "ReferenceColumns": [
+          "genre_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "b66e210a",
+        "Name": "Reference to Media Type",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Media_Type_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.media_type",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "media_type_id",
+        "ReferenceColumns": [
+          "media_type_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  },
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "b36d16b3-e00c-48c0-b51e-86904e9354e9",
+      "BusinessName": "Track",
+      "Description": "Track. Recommended role: Fact. Profiled grain: one row per track_id.",
+      "Role": "Aggregate",
+      "Grain": "one row per Album_Id \u002B Genre_Id \u002B Media_Type_Id",
+      "SourceColumns": [
+        {
+          "SourceName": "track_id",
+          "BusinessName": "Track Id",
+          "Description": "Track Id is a Int32 identifier from public.track.track_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "name",
+          "BusinessName": "Name",
+          "Description": "Name is a String(200) attribute from public.track.name.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "album_id",
+          "BusinessName": "Album Id",
+          "Description": "Album Id is a candidate reference on Track. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "media_type_id",
+          "BusinessName": "Media Type Id",
+          "Description": "Media Type Id is a candidate reference on Track. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "genre_id",
+          "BusinessName": "Genre Id",
+          "Description": "Genre Id is a candidate reference on Track. Use the approved relationship for its target and cardinality.",
+          "Role": "ForeignKey",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "composer",
+          "BusinessName": "Composer",
+          "Description": "Composer is a String(220) attribute from public.track.composer.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": "Preserve text",
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "milliseconds",
+          "BusinessName": "Milliseconds",
+          "Description": "Milliseconds is a Int32 attribute from public.track.milliseconds.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "bytes",
+          "BusinessName": "Bytes",
+          "Description": "Bytes is a Int32 attribute from public.track.bytes.",
+          "Role": "Attribute",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "unit_price",
+          "BusinessName": "Unit Price",
+          "Description": "Unit Price is a numeric measure at the grain of Track.",
+          "Role": "Measure",
+          "Aggregation": "Avg",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [
+        {
+          "Kind": "Missing value",
+          "SourceColumns": [
+            "composer"
+          ],
+          "Count": 977,
+          "CountUnit": "rows",
+          "ProfiledRows": 3503,
+          "CompleteProfile": true,
+          "RecommendedAction": "Review whether missing values are valid for this business attribute."
+        }
+      ],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": "VisibleCatalog",
+      "CatalogNote": null,
+      "DeclaredSourceKey": [
+        "track_id"
+      ],
+      "Relationships": [
+        {
+          "TargetSource": "public.album",
+          "Members": [
+            {
+              "Source": "album_id",
+              "Target": "album_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 347,
+          "MatchedDistinct": 347,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Album_Id",
+              "Target": "Album_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3503,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Album",
+          "PublishedForeignKey": "Album_Id",
+          "PublishedTargetKey": "Album_Id"
+        },
+        {
+          "TargetSource": "public.genre",
+          "Members": [
+            {
+              "Source": "genre_id",
+              "Target": "genre_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 25,
+          "MatchedDistinct": 25,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Genre_Id",
+              "Target": "Genre_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3503,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_Genre",
+          "PublishedForeignKey": "Genre_Id",
+          "PublishedTargetKey": "Genre_Id"
+        },
+        {
+          "TargetSource": "public.media_type",
+          "Members": [
+            {
+              "Source": "media_type_id",
+              "Target": "media_type_id"
+            }
+          ],
+          "Cardinality": "ManyToOne",
+          "ComparedDistinct": 5,
+          "MatchedDistinct": 5,
+          "CompleteEvidence": true,
+          "Recursive": false,
+          "DestinationMembers": [
+            {
+              "Source": "Media_Type_Id",
+              "Target": "Media_Type_Id"
+            }
+          ],
+          "DestinationConstraintState": "Unknown",
+          "DestinationConstraintName": null,
+          "ComparedRows": 3503,
+          "NullRows": 0,
+          "OrphanRows": 0,
+          "PublishedTarget": "music_dw_f88ae03187.Dim_MediaType",
+          "PublishedForeignKey": "Media_Type_Id",
+          "PublishedTargetKey": "Media_Type_Id"
+        }
+      ],
+      "OrphanPolicy": "Defer"
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "9234354d-bc18-447e-8423-38cf9b937ea4",
+    "Name": "Music store: Track monthly aggregate",
+    "Description": "Generated aggregate of \u0027Track\u0027 by Album_Id, Genre_Id, Media_Type_Id.",
+    "Source": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "ObjectPath": "public.track",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "track_id",
+        "SourceType": "integer",
+        "TargetName": "Track_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": false,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "name",
+        "SourceType": "character varying",
+        "TargetName": "Name",
+        "TargetType": {
+          "Type": "String",
+          "Length": 200,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 200
+      },
+      {
+        "Include": true,
+        "SourceName": "album_id",
+        "SourceType": "integer",
+        "TargetName": "Album_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "media_type_id",
+        "SourceType": "integer",
+        "TargetName": "Media_Type_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "genre_id",
+        "SourceType": "integer",
+        "TargetName": "Genre_Id",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "composer",
+        "SourceType": "character varying",
+        "TargetName": "Composer",
+        "TargetType": {
+          "Type": "String",
+          "Length": 220,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": false,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "String",
+        "SourceNullable": true,
+        "SourceLength": 220
+      },
+      {
+        "Include": true,
+        "SourceName": "milliseconds",
+        "SourceType": "integer",
+        "TargetName": "Milliseconds",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "bytes",
+        "SourceType": "integer",
+        "TargetName": "Bytes",
+        "TargetType": {
+          "Type": "Int32",
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Int32",
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "unit_price",
+        "SourceType": "numeric",
+        "TargetName": "Unit_Price",
+        "TargetType": {
+          "Type": "Decimal",
+          "Length": null,
+          "Precision": 10,
+          "Scale": 2
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": "RejectRow",
+        "IsKey": false,
+        "SourceCanonical": "Decimal",
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [
+      {
+        "Id": "5348fe82-f318-4702-b93a-e55305fbd671",
+        "Kind": "Aggregate",
+        "GroupId": null,
+        "GroupVersion": null,
+        "Name": "Aggregate",
+        "Enabled": true,
+        "Expression": null,
+        "OutputColumn": null,
+        "OutputType": null,
+        "RuleAction": "RejectRow",
+        "Columns": [
+          "Album_Id",
+          "Genre_Id",
+          "Media_Type_Id"
+        ],
+        "Renames": [],
+        "Converts": [],
+        "Trim": true,
+        "Find": null,
+        "ReplaceWith": null,
+        "Case": "None",
+        "CleanOptions": [],
+        "NullAction": "Replace",
+        "NullValue": null,
+        "Delimiter": null,
+        "OutputColumns": [],
+        "KeepLast": false,
+        "Fuzzy": false,
+        "FuzzyThreshold": 0.9,
+        "FuzzyMark": false,
+        "SortKeys": [],
+        "Aggregates": [
+          {
+            "Output": "Avg_Unit_Price",
+            "Function": "Avg",
+            "Column": "Unit_Price"
+          },
+          {
+            "Output": "Row_Count",
+            "Function": "Count",
+            "Column": null
+          }
+        ],
+        "Other": null,
+        "RequireUniqueLookup": false,
+        "PreserveKeyText": true,
+        "JoinType": "Left",
+        "Keys": [],
+        "Nearest": false,
+        "AsOfLeft": null,
+        "AsOfRight": null,
+        "AreaGeoJson": null,
+        "AreaProperties": [],
+        "MaxKm": null,
+        "DistanceColumn": "distance_km",
+        "BringColumns": [],
+        "PivotColumn": null,
+        "ValueColumn": null,
+        "PivotFunction": "Sum",
+        "PivotValues": [],
+        "Windows": [],
+        "AiTask": "Sentiment",
+        "AiLabels": [],
+        "AiInstructions": null,
+        "AiOnFailure": "LeaveEmpty",
+        "AiProfileId": null,
+        "PromptTemplate": null,
+        "PromptOutput": "Text",
+        "Code": null,
+        "Outputs": [],
+        "KeepInput": true,
+        "UsePandas": true,
+        "Library": {},
+        "Model": null,
+        "Limit": null
+      }
+    ],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": "Excel",
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+      "Schema": "music_dw_f88ae03187",
+      "Table": "Agg_Track",
+      "WriteMode": "Replace",
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Avg_Unit_Price"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": "Full",
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "950a2820-6ed2-40dc-b0bf-06b639ee590d",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T11:19:56.8278087+00:00",
+    "UpdatedAt": "2026-12-15T11:19:56.8278169+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [
+      {
+        "Id": "437b7097",
+        "Name": "Reference to Album",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Album_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.album",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "album_id",
+        "ReferenceColumns": [
+          "album_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "7f49e31c",
+        "Name": "Reference to Genre",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Genre_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.genre",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "genre_id",
+        "ReferenceColumns": [
+          "genre_id"
+        ],
+        "Query": null
+      },
+      {
+        "Id": "b66e210a",
+        "Name": "Reference to Media Type",
+        "PreserveKeyText": true,
+        "Kind": "ReferenceExists",
+        "Enabled": true,
+        "Severity": "Warn",
+        "Columns": [
+          "Media_Type_Id"
+        ],
+        "Min": null,
+        "Max": null,
+        "Pattern": null,
+        "Values": [],
+        "Expression": null,
+        "MaxAgeHours": null,
+        "TolerancePercent": 0,
+        "ExpectedType": null,
+        "Reference": {
+          "ConnectionId": "7ac4779f-aea3-42c1-8d9d-552e111d8344",
+          "ConnectionName": "Digital music",
+          "ConnectorKey": "postgresql",
+          "ObjectPath": "public.media_type",
+          "Columns": [],
+          "Optional": false,
+          "BranchId": null
+        },
+        "ReferenceColumn": "media_type_id",
+        "ReferenceColumns": [
+          "media_type_id"
+        ],
+        "Query": null
+      }
+    ],
+    "AgentPool": "",
+    "DriftPolicy": "FailOnBreaking",
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  }
+]

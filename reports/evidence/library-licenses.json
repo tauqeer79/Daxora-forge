@@ -1,0 +1,72 @@
+[
+  {
+    "Package": "QuikGraph",
+    "Version": "2.5.0",
+    "Terms": "MS-PL",
+    "PackagePage": "https://www.nuget.org/packages/QuikGraph/2.5.0",
+    "MetadataSHA256": "312F0E388C285E3E0F32141A0C50844D614A974EABDD412ACCA3CF5B1118BD0C"
+  },
+  {
+    "Package": "MathNet.Numerics",
+    "Version": "5.0.0",
+    "Terms": "MIT",
+    "PackagePage": "https://www.nuget.org/packages/MathNet.Numerics/5.0.0",
+    "MetadataSHA256": "CFF33BE848D7E0E8066F96FEE7980ADAD223C7EFF6F586F1E8221CE07A95467D"
+  },
+  {
+    "Package": "DatabaseSchemaReader",
+    "Version": "2.22.0",
+    "Terms": "MS-PL",
+    "PackagePage": "https://www.nuget.org/packages/DatabaseSchemaReader/2.22.0",
+    "MetadataSHA256": "32771A3D8C99E238AF7D1428D0963D4C220B8EF1CFC8C517FE7E3709041712B9"
+  },
+  {
+    "Package": "Npgsql",
+    "Version": "8.0.5",
+    "Terms": "PostgreSQL",
+    "PackagePage": "https://www.nuget.org/packages/Npgsql/8.0.5",
+    "MetadataSHA256": "9E37B8069183AF1498CAC598963582991F16C3AD2BB0E9060A3EE78AE030FBAD"
+  },
+  {
+    "Package": "Microsoft.Data.SqlClient",
+    "Version": "5.2.2",
+    "Terms": "MIT",
+    "PackagePage": "https://www.nuget.org/packages/Microsoft.Data.SqlClient/5.2.2",
+    "MetadataSHA256": "B05A0B1A13B25A6874F6D087BA0C3DA16961AACD2C7A55D9B848D3F441D3AA90"
+  },
+  {
+    "Package": "MySqlConnector",
+    "Version": "2.6.2",
+    "Terms": "MIT",
+    "PackagePage": "https://www.nuget.org/packages/MySqlConnector/2.6.2",
+    "MetadataSHA256": "5ADF00CA05C59D3879E534FD8E159AC314D574BE3DEA33D49B38C093A326BBE0"
+  },
+  {
+    "Package": "Oracle.ManagedDataAccess.Core",
+    "Version": "23.5.1",
+    "Terms": "Oracle Free Distribution, Hosting, and Use Terms and Conditions (included LICENSE.txt)",
+    "PackagePage": "https://www.nuget.org/packages/Oracle.ManagedDataAccess.Core/23.5.1",
+    "MetadataSHA256": "EFBFD1FDB8C711A2E3249D5D2B01C835FA00EB8514F808D20CD09F8211A7F835"
+  },
+  {
+    "Package": "DuckDB.NET.Data.Full",
+    "Version": "2.0.1",
+    "Terms": "MIT",
+    "PackagePage": "https://www.nuget.org/packages/DuckDB.NET.Data.Full/2.0.1",
+    "MetadataSHA256": "95714BE1021C24A993BD812E5E2DC78DFF79EB779A7E448CD13090102E9B02E4"
+  },
+  {
+    "Package": "System.Security.Cryptography.Pkcs",
+    "Version": "8.0.2",
+    "Terms": "MIT",
+    "PackagePage": "https://www.nuget.org/packages/System.Security.Cryptography.Pkcs/8.0.2",
+    "MetadataSHA256": "19E3688AC8D4B34A7C1851D2BCC8519A272E2D9C4E7B7CDBDACED3C95290C9B0"
+  },
+  {
+    "Package": "System.Data.Odbc",
+    "Version": "8.0.1",
+    "Terms": "MIT",
+    "PackagePage": "https://www.nuget.org/packages/System.Data.Odbc/8.0.1",
+    "MetadataSHA256": "72CBA5F2FCB326B469A0F27D03495E9300975C3DF05DD3576984A782004897D6"
+  }
+]

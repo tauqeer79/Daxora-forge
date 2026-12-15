@@ -1,0 +1,46 @@
+{
+  "Database": "daxora_restore_cf6e2ad6de67",
+  "Restored": [
+    {
+      "Domain": "dremio",
+      "Schema": "dremio_dw_cce04cdad6",
+      "Tables": [
+        {
+          "Table": "Fact_Receivables",
+          "Rows": 3
+        }
+      ],
+      "DumpSha256": "84D3362990950CB713BAE6864580DB12432FC9A6B4896EEBD99BADD786EC2406"
+    },
+    {
+      "Domain": "mysql",
+      "Schema": "native_dw_f34f19c68",
+      "Tables": [
+        {
+          "Table": "Dim_RegionF34f19c68",
+          "Rows": 2
+        },
+        {
+          "Table": "Fact_InvoiceF34f19c68",
+          "Rows": 4
+        }
+      ],
+      "DumpSha256": "D8B03DFA937ADE5CDC671C742FAA3CB80E39725B6495F15EF2252FA8B5802357"
+    },
+    {
+      "Domain": "oracle",
+      "Schema": "native_dw_dc252a98d",
+      "Tables": [
+        {
+          "Table": "Dim_RegionDc252a98d",
+          "Rows": 2
+        },
+        {
+          "Table": "Fact_InvoiceDc252a98d",
+          "Rows": 4
+        }
+      ],
+      "DumpSha256": "AFFC2F274A2E3E9260180DFCF796D4B1E50DF61CD98F9D19FA4BFC880153E747"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+[
+  {
+    "RunInDatabase": false,
+    "WarehouseSemantics": {
+      "ModelId": "5ae4ca20-1f38-4a1f-ae28-fe5d2d5f932e",
+      "BusinessName": "Receivables",
+      "Description": "Receivables. Recommended role: Fact. Profiled grain: one row per invoice_id.",
+      "Role": "Fact",
+      "Grain": "one row per invoice_id",
+      "SourceColumns": [
+        {
+          "SourceName": "invoice_id",
+          "BusinessName": "Invoice Id",
+          "Description": "Invoice Id is a Int32 identifier from DaxoraQA.receivables.invoice_id.",
+          "Role": "Identifier",
+          "Aggregation": "CountDistinct",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "amount",
+          "BusinessName": "Amount",
+          "Description": "Amount is a numeric measure at the grain of Receivables.",
+          "Role": "Measure",
+          "Aggregation": "Sum",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        },
+        {
+          "SourceName": "posted_on",
+          "BusinessName": "Posted On",
+          "Description": "Posted On is a Date temporal attribute of Receivables.",
+          "Role": "Date",
+          "Aggregation": "None",
+          "DescriptionSource": "Profile",
+          "TextPreparation": null,
+          "ObservedPaddedRows": 0,
+          "CalendarTable": null,
+          "CalendarJoin": null,
+          "MeasurementContext": null
+        }
+      ],
+      "DescriptionSource": "Profile",
+      "ProfileFindings": [],
+      "FactPattern": null,
+      "FactPatternEvidence": null,
+      "SourceConstraintCoverage": 2,
+      "CatalogNote": null,
+      "DeclaredSourceKey": [],
+      "Relationships": [],
+      "OrphanPolicy": 0
+    },
+    "PartitionColumn": null,
+    "ProjectId": null,
+    "Id": "d3a498b7-f895-4c8f-a2ae-fc5b37e55911",
+    "Name": "Receivables: load Receivables",
+    "Description": "Generated from model \u0027Receivables\u0027 (Fact, grain: one row per invoice_id).",
+    "Source": {
+      "ConnectionId": "2f17a063-14ec-4eec-a8da-2841a2d6a96c",
+      "ObjectPath": "DaxoraQA.receivables",
+      "Query": null,
+      "IsQuery": false
+    },
+    "Columns": [
+      {
+        "Include": true,
+        "SourceName": "invoice_id",
+        "SourceType": "INTEGER",
+        "TargetName": "Invoice_Id",
+        "TargetType": {
+          "Type": 1,
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 1,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "amount",
+        "SourceType": "DECIMAL",
+        "TargetName": "Amount",
+        "TargetType": {
+          "Type": 3,
+          "Length": null,
+          "Precision": 12,
+          "Scale": 2
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 3,
+        "SourceNullable": true,
+        "SourceLength": null
+      },
+      {
+        "Include": true,
+        "SourceName": "posted_on",
+        "SourceType": "DATE",
+        "TargetName": "Posted_On",
+        "TargetType": {
+          "Type": 6,
+          "Length": null,
+          "Precision": null,
+          "Scale": null
+        },
+        "Nullable": true,
+        "Format": null,
+        "Trim": true,
+        "OnError": 0,
+        "IsKey": false,
+        "SourceCanonical": 6,
+        "SourceNullable": true,
+        "SourceLength": null
+      }
+    ],
+    "Steps": [],
+    "Branches": [],
+    "Report": {
+      "Enabled": false,
+      "Recipients": "",
+      "Title": "",
+      "Format": 0,
+      "MaxRows": 1000
+    },
+    "Inputs": [],
+    "Target": {
+      "ConnectionId": "e598a3bf-67e8-4828-90f7-30eb65276f8b",
+      "Schema": "dremio_dw_cce04cdad6",
+      "Table": "Fact_Receivables",
+      "WriteMode": 1,
+      "CreateIfMissing": true,
+      "KeyColumns": [],
+      "Reconcile": true,
+      "ReconcileColumns": [
+        "Amount"
+      ],
+      "ReconcileFailOnMismatch": false
+    },
+    "BatchSize": null,
+    "LoadMode": 0,
+    "KeepChangeHistory": false,
+    "StreamSeconds": null,
+    "StreamPausedReason": "",
+    "WatermarkColumn": null,
+    "WatermarkResetEpoch": 0,
+    "IsDisabled": false,
+    "OwnerId": "fedac95e-eb91-426f-b8db-dfe720d5b563",
+    "OwnerName": "as-dataengineer",
+    "CreatedAt": "2026-12-15T10:45:16.1349076+00:00",
+    "UpdatedAt": "2026-12-15T10:45:16.1356586+00:00",
+    "CurrentVersion": 1,
+    "DeployedVersion": null,
+    "AlertRecipients": "",
+    "Notifications": null,
+    "QualityRules": [],
+    "AgentPool": "",
+    "DriftPolicy": 0,
+    "FreshnessHours": null,
+    "StaleAlertedAt": null,
+    "PendingDeploy": null
+  }
+]

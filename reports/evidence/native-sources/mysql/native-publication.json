@@ -1,0 +1,1763 @@
+{
+  "Destination": "native_dw_f34f19c68",
+  "SourceTables": [
+    "daxora_catalog_fixture.REGION_F34F19C68",
+    "daxora_catalog_fixture.INVOICE_F34F19C68"
+  ],
+  "SourceRows": 5,
+  "Manifests": [
+    {
+      "ContractVersion": 1,
+      "RunId": "0b92cad8-9e79-4b3c-ad93-e99d5cfaf9b1",
+      "PipelineId": "43fc6113-fec7-44f7-88d9-06d5fd3a45fa",
+      "PipelineVersion": 1,
+      "PackageSha256": "b59aceb377224331f141d1ab7b41d0ff34ae45dac2aabb665dff6f669efd1787",
+      "CompletedAt": "2026-12-15T10:45:06.0946125+00:00",
+      "SourceObject": "daxora_catalog_fixture.REGION_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Dim_RegionF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Region F34f19c68",
+        "Description": "Region F34f19c68. Recommended role: Dimension. Profiled grain: one row per REGION_ID.",
+        "Role": "Dimension",
+        "Grain": "one row per REGION_ID",
+        "SourceColumns": [
+          {
+            "SourceName": "REGION_ID",
+            "BusinessName": "Region ID",
+            "Description": "Region ID is a Int32 identifier from daxora_catalog_fixture.REGION_F34F19C68.REGION_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "DESCRIPTION",
+            "BusinessName": "Description",
+            "Description": "Description is a String(60) identifier from daxora_catalog_fixture.REGION_F34F19C68.DESCRIPTION.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "REGION_ID"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Region_ID",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.REGION_ID"
+          ],
+          "Operations": [
+            "rename REGION_ID -\u003E Region_ID",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Description",
+          "CanonicalType": "String(60)",
+          "Nullable": true,
+          "Sources": [
+            "source.DESCRIPTION"
+          ],
+          "Operations": [
+            "rename DESCRIPTION -\u003E Description",
+            "convert VARCHAR -\u003E String(60)"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Region_ID",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Description",
+            "Type": "character varying(60)",
+            "MaxLength": 60,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_RegionF34f19c68_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Region_ID",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "161466bc-c61b-47e6-aee9-1d2ca79524f6",
+      "PipelineId": "96488ed0-42e2-406d-8f55-4ddc4180a1f1",
+      "PipelineVersion": 1,
+      "PackageSha256": "4f0a5944c8c6386fd931268c708a1be762f605e99c058e40bf5aba255abd4589",
+      "CompletedAt": "2026-12-15T10:45:06.3968576+00:00",
+      "SourceObject": "daxora_catalog_fixture.INVOICE_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Fact_InvoiceF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Invoice F34f19c68",
+        "Description": "Invoice F34f19c68. Recommended role: Fact. Profiled grain: one row per INVOICE_ID.",
+        "Role": "Fact",
+        "Grain": "one row per INVOICE_ID",
+        "SourceColumns": [
+          {
+            "SourceName": "INVOICE_ID",
+            "BusinessName": "Invoice ID",
+            "Description": "Invoice ID is a Int32 identifier from daxora_catalog_fixture.INVOICE_F34F19C68.INVOICE_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "REGION_REF",
+            "BusinessName": "Region REF",
+            "Description": "Region REF is a candidate reference on Invoice F34f19c68. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "AMOUNT",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Invoice F34f19c68.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "INVOICE_ID"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "daxora_catalog_fixture.REGION_F34F19C68",
+            "Members": [
+              {
+                "Source": "REGION_REF",
+                "Target": "REGION_ID"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Region_REF",
+                "Target": "Region_ID"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "native_dw_f34f19c68.Dim_RegionF34f19c68",
+            "PublishedForeignKey": "Region_REF",
+            "PublishedTargetKey": "Region_ID"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Invoice_ID",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.INVOICE_ID"
+          ],
+          "Operations": [
+            "rename INVOICE_ID -\u003E Invoice_ID",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Region_REF",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.REGION_REF"
+          ],
+          "Operations": [
+            "rename REGION_REF -\u003E Region_REF",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(12,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.AMOUNT"
+          ],
+          "Operations": [
+            "rename AMOUNT -\u003E Amount",
+            "convert DECIMAL -\u003E Decimal(12,2)",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 3,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Region F34f19c68",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 3,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Invoice_ID",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Region_REF",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(12,2)",
+            "MaxLength": -1,
+            "Precision": 12,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "07090c07-d9ba-40ee-b51b-f2aced4694d8",
+      "PipelineId": "a1487b77-551e-4288-b1b4-8f7173462baf",
+      "PipelineVersion": 1,
+      "PackageSha256": "8009feefbba4b0071773338b2ae1b21fde0b82ce167d811d5225e2b21b62a451",
+      "CompletedAt": "2026-12-15T10:45:06.5465069+00:00",
+      "SourceObject": "daxora_catalog_fixture.INVOICE_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Agg_InvoiceF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Invoice F34f19c68",
+        "Description": "Invoice F34f19c68. Recommended role: Fact. Profiled grain: one row per INVOICE_ID.",
+        "Role": "Aggregate",
+        "Grain": "one row per Region_REF",
+        "SourceColumns": [
+          {
+            "SourceName": "INVOICE_ID",
+            "BusinessName": "Invoice ID",
+            "Description": "Invoice ID is a Int32 identifier from daxora_catalog_fixture.INVOICE_F34F19C68.INVOICE_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "REGION_REF",
+            "BusinessName": "Region REF",
+            "Description": "Region REF is a candidate reference on Invoice F34f19c68. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "AMOUNT",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Invoice F34f19c68.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "INVOICE_ID"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "daxora_catalog_fixture.REGION_F34F19C68",
+            "Members": [
+              {
+                "Source": "REGION_REF",
+                "Target": "REGION_ID"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Region_REF",
+                "Target": "Region_ID"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "native_dw_f34f19c68.Dim_RegionF34f19c68",
+            "PublishedForeignKey": "Region_REF",
+            "PublishedTargetKey": "Region_ID"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Region_REF",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.REGION_REF"
+          ],
+          "Operations": [
+            "rename REGION_REF -\u003E Region_REF",
+            "convert INT -\u003E Int32",
+            "trim",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.AMOUNT"
+          ],
+          "Operations": [
+            "rename AMOUNT -\u003E Amount",
+            "convert DECIMAL -\u003E Decimal(12,2)",
+            "trim",
+            "SUM(Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Region F34f19c68",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 2,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Region_REF",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "b4cd73c6-98e5-4f8a-a003-7bf32071cba0",
+      "PipelineId": "43fc6113-fec7-44f7-88d9-06d5fd3a45fa",
+      "PipelineVersion": 1,
+      "PackageSha256": "b59aceb377224331f141d1ab7b41d0ff34ae45dac2aabb665dff6f669efd1787",
+      "CompletedAt": "2026-12-15T10:45:06.7726134+00:00",
+      "SourceObject": "daxora_catalog_fixture.REGION_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Dim_RegionF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Region F34f19c68",
+        "Description": "Region F34f19c68. Recommended role: Dimension. Profiled grain: one row per REGION_ID.",
+        "Role": "Dimension",
+        "Grain": "one row per REGION_ID",
+        "SourceColumns": [
+          {
+            "SourceName": "REGION_ID",
+            "BusinessName": "Region ID",
+            "Description": "Region ID is a Int32 identifier from daxora_catalog_fixture.REGION_F34F19C68.REGION_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "DESCRIPTION",
+            "BusinessName": "Description",
+            "Description": "Description is a String(60) identifier from daxora_catalog_fixture.REGION_F34F19C68.DESCRIPTION.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "REGION_ID"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Region_ID",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.REGION_ID"
+          ],
+          "Operations": [
+            "rename REGION_ID -\u003E Region_ID",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Description",
+          "CanonicalType": "String(60)",
+          "Nullable": true,
+          "Sources": [
+            "source.DESCRIPTION"
+          ],
+          "Operations": [
+            "rename DESCRIPTION -\u003E Description",
+            "convert VARCHAR -\u003E String(60)"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Region_ID",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Description",
+            "Type": "character varying(60)",
+            "MaxLength": 60,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_RegionF34f19c68_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Region_ID",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "b0b78969-a7c8-419f-9cc6-3b87cc5e2f75",
+      "PipelineId": "96488ed0-42e2-406d-8f55-4ddc4180a1f1",
+      "PipelineVersion": 1,
+      "PackageSha256": "4f0a5944c8c6386fd931268c708a1be762f605e99c058e40bf5aba255abd4589",
+      "CompletedAt": "2026-12-15T10:45:06.9089016+00:00",
+      "SourceObject": "daxora_catalog_fixture.INVOICE_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Fact_InvoiceF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Invoice F34f19c68",
+        "Description": "Invoice F34f19c68. Recommended role: Fact. Profiled grain: one row per INVOICE_ID.",
+        "Role": "Fact",
+        "Grain": "one row per INVOICE_ID",
+        "SourceColumns": [
+          {
+            "SourceName": "INVOICE_ID",
+            "BusinessName": "Invoice ID",
+            "Description": "Invoice ID is a Int32 identifier from daxora_catalog_fixture.INVOICE_F34F19C68.INVOICE_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "REGION_REF",
+            "BusinessName": "Region REF",
+            "Description": "Region REF is a candidate reference on Invoice F34f19c68. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "AMOUNT",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Invoice F34f19c68.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "INVOICE_ID"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "daxora_catalog_fixture.REGION_F34F19C68",
+            "Members": [
+              {
+                "Source": "REGION_REF",
+                "Target": "REGION_ID"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Region_REF",
+                "Target": "Region_ID"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "native_dw_f34f19c68.Dim_RegionF34f19c68",
+            "PublishedForeignKey": "Region_REF",
+            "PublishedTargetKey": "Region_ID"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Invoice_ID",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.INVOICE_ID"
+          ],
+          "Operations": [
+            "rename INVOICE_ID -\u003E Invoice_ID",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Region_REF",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.REGION_REF"
+          ],
+          "Operations": [
+            "rename REGION_REF -\u003E Region_REF",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(12,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.AMOUNT"
+          ],
+          "Operations": [
+            "rename AMOUNT -\u003E Amount",
+            "convert DECIMAL -\u003E Decimal(12,2)",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 4,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Region F34f19c68",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 4,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Invoice_ID",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Region_REF",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(12,2)",
+            "MaxLength": -1,
+            "Precision": 12,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "5a60e7c6-cc13-4d13-9c79-a14b798a34a4",
+      "PipelineId": "a1487b77-551e-4288-b1b4-8f7173462baf",
+      "PipelineVersion": 1,
+      "PackageSha256": "8009feefbba4b0071773338b2ae1b21fde0b82ce167d811d5225e2b21b62a451",
+      "CompletedAt": "2026-12-15T10:45:07.0784555+00:00",
+      "SourceObject": "daxora_catalog_fixture.INVOICE_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Agg_InvoiceF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Invoice F34f19c68",
+        "Description": "Invoice F34f19c68. Recommended role: Fact. Profiled grain: one row per INVOICE_ID.",
+        "Role": "Aggregate",
+        "Grain": "one row per Region_REF",
+        "SourceColumns": [
+          {
+            "SourceName": "INVOICE_ID",
+            "BusinessName": "Invoice ID",
+            "Description": "Invoice ID is a Int32 identifier from daxora_catalog_fixture.INVOICE_F34F19C68.INVOICE_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "REGION_REF",
+            "BusinessName": "Region REF",
+            "Description": "Region REF is a candidate reference on Invoice F34f19c68. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "AMOUNT",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Invoice F34f19c68.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "INVOICE_ID"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "daxora_catalog_fixture.REGION_F34F19C68",
+            "Members": [
+              {
+                "Source": "REGION_REF",
+                "Target": "REGION_ID"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Region_REF",
+                "Target": "Region_ID"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "native_dw_f34f19c68.Dim_RegionF34f19c68",
+            "PublishedForeignKey": "Region_REF",
+            "PublishedTargetKey": "Region_ID"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Region_REF",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.REGION_REF"
+          ],
+          "Operations": [
+            "rename REGION_REF -\u003E Region_REF",
+            "convert INT -\u003E Int32",
+            "trim",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.AMOUNT"
+          ],
+          "Operations": [
+            "rename AMOUNT -\u003E Amount",
+            "convert DECIMAL -\u003E Decimal(12,2)",
+            "trim",
+            "SUM(Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Region F34f19c68",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 2,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Region_REF",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "502e5b6e-8d49-4dd6-878b-89417e88a575",
+      "PipelineId": "43fc6113-fec7-44f7-88d9-06d5fd3a45fa",
+      "PipelineVersion": 1,
+      "PackageSha256": "b59aceb377224331f141d1ab7b41d0ff34ae45dac2aabb665dff6f669efd1787",
+      "CompletedAt": "2026-12-15T10:45:07.2179327+00:00",
+      "SourceObject": "daxora_catalog_fixture.REGION_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Dim_RegionF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Region F34f19c68",
+        "Description": "Region F34f19c68. Recommended role: Dimension. Profiled grain: one row per REGION_ID.",
+        "Role": "Dimension",
+        "Grain": "one row per REGION_ID",
+        "SourceColumns": [
+          {
+            "SourceName": "REGION_ID",
+            "BusinessName": "Region ID",
+            "Description": "Region ID is a Int32 identifier from daxora_catalog_fixture.REGION_F34F19C68.REGION_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "DESCRIPTION",
+            "BusinessName": "Description",
+            "Description": "Description is a String(60) identifier from daxora_catalog_fixture.REGION_F34F19C68.DESCRIPTION.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "REGION_ID"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Region_ID",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.REGION_ID"
+          ],
+          "Operations": [
+            "rename REGION_ID -\u003E Region_ID",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Description",
+          "CanonicalType": "String(60)",
+          "Nullable": true,
+          "Sources": [
+            "source.DESCRIPTION"
+          ],
+          "Operations": [
+            "rename DESCRIPTION -\u003E Description",
+            "convert VARCHAR -\u003E String(60)"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Region_ID",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Description",
+            "Type": "character varying(60)",
+            "MaxLength": 60,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_RegionF34f19c68_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Region_ID",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "bfc0c10f-8122-48ac-98e8-efbc9ddafe7d",
+      "PipelineId": "96488ed0-42e2-406d-8f55-4ddc4180a1f1",
+      "PipelineVersion": 1,
+      "PackageSha256": "4f0a5944c8c6386fd931268c708a1be762f605e99c058e40bf5aba255abd4589",
+      "CompletedAt": "2026-12-15T10:45:07.3390398+00:00",
+      "SourceObject": "daxora_catalog_fixture.INVOICE_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Fact_InvoiceF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Invoice F34f19c68",
+        "Description": "Invoice F34f19c68. Recommended role: Fact. Profiled grain: one row per INVOICE_ID.",
+        "Role": "Fact",
+        "Grain": "one row per INVOICE_ID",
+        "SourceColumns": [
+          {
+            "SourceName": "INVOICE_ID",
+            "BusinessName": "Invoice ID",
+            "Description": "Invoice ID is a Int32 identifier from daxora_catalog_fixture.INVOICE_F34F19C68.INVOICE_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "REGION_REF",
+            "BusinessName": "Region REF",
+            "Description": "Region REF is a candidate reference on Invoice F34f19c68. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "AMOUNT",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Invoice F34f19c68.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "INVOICE_ID"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "daxora_catalog_fixture.REGION_F34F19C68",
+            "Members": [
+              {
+                "Source": "REGION_REF",
+                "Target": "REGION_ID"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Region_REF",
+                "Target": "Region_ID"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "native_dw_f34f19c68.Dim_RegionF34f19c68",
+            "PublishedForeignKey": "Region_REF",
+            "PublishedTargetKey": "Region_ID"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Invoice_ID",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.INVOICE_ID"
+          ],
+          "Operations": [
+            "rename INVOICE_ID -\u003E Invoice_ID",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Region_REF",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.REGION_REF"
+          ],
+          "Operations": [
+            "rename REGION_REF -\u003E Region_REF",
+            "convert INT -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(12,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.AMOUNT"
+          ],
+          "Operations": [
+            "rename AMOUNT -\u003E Amount",
+            "convert DECIMAL -\u003E Decimal(12,2)",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 4,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Region F34f19c68",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 4,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Invoice_ID",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Region_REF",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(12,2)",
+            "MaxLength": -1,
+            "Precision": 12,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "ebb4cd76-8cc6-4503-96c5-3c291b60b53a",
+      "PipelineId": "a1487b77-551e-4288-b1b4-8f7173462baf",
+      "PipelineVersion": 1,
+      "PackageSha256": "8009feefbba4b0071773338b2ae1b21fde0b82ce167d811d5225e2b21b62a451",
+      "CompletedAt": "2026-12-15T10:45:07.4354711+00:00",
+      "SourceObject": "daxora_catalog_fixture.INVOICE_F34F19C68",
+      "DestinationSchema": "native_dw_f34f19c68",
+      "DestinationTable": "Agg_InvoiceF34f19c68",
+      "Semantics": {
+        "ModelId": "99699a70-3c18-4256-9da0-b8a849aa45d3",
+        "BusinessName": "Invoice F34f19c68",
+        "Description": "Invoice F34f19c68. Recommended role: Fact. Profiled grain: one row per INVOICE_ID.",
+        "Role": "Aggregate",
+        "Grain": "one row per Region_REF",
+        "SourceColumns": [
+          {
+            "SourceName": "INVOICE_ID",
+            "BusinessName": "Invoice ID",
+            "Description": "Invoice ID is a Int32 identifier from daxora_catalog_fixture.INVOICE_F34F19C68.INVOICE_ID.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "REGION_REF",
+            "BusinessName": "Region REF",
+            "Description": "Region REF is a candidate reference on Invoice F34f19c68. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "AMOUNT",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Invoice F34f19c68.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "INVOICE_ID"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "daxora_catalog_fixture.REGION_F34F19C68",
+            "Members": [
+              {
+                "Source": "REGION_REF",
+                "Target": "REGION_ID"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 2,
+            "MatchedDistinct": 2,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Region_REF",
+                "Target": "Region_ID"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 3,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "native_dw_f34f19c68.Dim_RegionF34f19c68",
+            "PublishedForeignKey": "Region_REF",
+            "PublishedTargetKey": "Region_ID"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Region_REF",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.REGION_REF"
+          ],
+          "Operations": [
+            "rename REGION_REF -\u003E Region_REF",
+            "convert INT -\u003E Int32",
+            "trim",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.AMOUNT"
+          ],
+          "Operations": [
+            "rename AMOUNT -\u003E Amount",
+            "convert DECIMAL -\u003E Decimal(12,2)",
+            "trim",
+            "SUM(Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 4,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Region F34f19c68",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 2,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Region_REF",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    }
+  ],
+  "Rounds": [
+    {
+      "Round": 0,
+      "Expected": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 12.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        }
+      ],
+      "Source": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 12.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2.00
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        }
+      ],
+      "Destination": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 12.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2.00
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        }
+      ]
+    },
+    {
+      "Round": 1,
+      "Expected": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 13.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        },
+        {
+          "Id": 14,
+          "Region": 2,
+          "Amount": 4.25
+        }
+      ],
+      "Source": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 13.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2.00
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        },
+        {
+          "Id": 14,
+          "Region": 2,
+          "Amount": 4.25
+        }
+      ],
+      "Destination": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 13.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2.00
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        },
+        {
+          "Id": 14,
+          "Region": 2,
+          "Amount": 4.25
+        }
+      ]
+    },
+    {
+      "Round": 2,
+      "Expected": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 13.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        },
+        {
+          "Id": 14,
+          "Region": 2,
+          "Amount": 4.25
+        }
+      ],
+      "Source": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 13.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2.00
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        },
+        {
+          "Id": 14,
+          "Region": 2,
+          "Amount": 4.25
+        }
+      ],
+      "Destination": [
+        {
+          "Id": 11,
+          "Region": 1,
+          "Amount": 13.50
+        },
+        {
+          "Id": 12,
+          "Region": 1,
+          "Amount": -2.00
+        },
+        {
+          "Id": 13,
+          "Region": 2,
+          "Amount": 3.75
+        },
+        {
+          "Id": 14,
+          "Region": 2,
+          "Amount": 4.25
+        }
+      ]
+    }
+  ],
+  "DurationMs": 7585,
+  "ProcessPeakBytes": 154058752
+}

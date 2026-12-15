@@ -1,0 +1,365 @@
+{
+  "Destination": "dremio_dw_cce04cdad6",
+  "Source": "DaxoraQA.receivables",
+  "SourceCatalog": {
+    "Columns": [
+      {
+        "Name": "invoice_id",
+        "Type": "INTEGER",
+        "MaxLength": -1,
+        "Precision": 32,
+        "Scale": 0,
+        "Nullable": true,
+        "Description": null
+      },
+      {
+        "Name": "amount",
+        "Type": "DECIMAL",
+        "MaxLength": -1,
+        "Precision": 12,
+        "Scale": 2,
+        "Nullable": true,
+        "Description": null
+      },
+      {
+        "Name": "posted_on",
+        "Type": "DATE",
+        "MaxLength": -1,
+        "Precision": 0,
+        "Scale": 0,
+        "Nullable": true,
+        "Description": null
+      }
+    ],
+    "Indexes": [],
+    "ForeignKeys": [],
+    "Description": null,
+    "ConstraintCoverage": 2
+  },
+  "Manifests": [
+    {
+      "ContractVersion": 1,
+      "RunId": "e6713c02-b3b5-496d-afcf-4749503bef32",
+      "PipelineId": "d3a498b7-f895-4c8f-a2ae-fc5b37e55911",
+      "PipelineVersion": 1,
+      "PackageSha256": "ffd08d2699416745a669fa9abdc7aab35e54c2360c8695afea48e43b97189513",
+      "CompletedAt": "2026-12-15T10:45:17.6147933+00:00",
+      "SourceObject": "DaxoraQA.receivables",
+      "DestinationSchema": "dremio_dw_cce04cdad6",
+      "DestinationTable": "Fact_Receivables",
+      "Semantics": {
+        "ModelId": "5ae4ca20-1f38-4a1f-ae28-fe5d2d5f932e",
+        "BusinessName": "Receivables",
+        "Description": "Receivables. Recommended role: Fact. Profiled grain: one row per invoice_id.",
+        "Role": "Fact",
+        "Grain": "one row per invoice_id",
+        "SourceColumns": [
+          {
+            "SourceName": "invoice_id",
+            "BusinessName": "Invoice Id",
+            "Description": "Invoice Id is a Int32 identifier from DaxoraQA.receivables.invoice_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Receivables.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Receivables.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 2,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Invoice_Id",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.invoice_id"
+          ],
+          "Operations": [
+            "rename invoice_id -\u003E Invoice_Id",
+            "convert INTEGER -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(12,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert DECIMAL -\u003E Decimal(12,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert DATE -\u003E Date",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 3,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Invoice_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(12,2)",
+            "MaxLength": -1,
+            "Precision": 12,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "a60db91b-e6ff-4352-8a24-a56368f497eb",
+      "PipelineId": "d3a498b7-f895-4c8f-a2ae-fc5b37e55911",
+      "PipelineVersion": 1,
+      "PackageSha256": "ffd08d2699416745a669fa9abdc7aab35e54c2360c8695afea48e43b97189513",
+      "CompletedAt": "2026-12-15T10:45:18.1824399+00:00",
+      "SourceObject": "DaxoraQA.receivables",
+      "DestinationSchema": "dremio_dw_cce04cdad6",
+      "DestinationTable": "Fact_Receivables",
+      "Semantics": {
+        "ModelId": "5ae4ca20-1f38-4a1f-ae28-fe5d2d5f932e",
+        "BusinessName": "Receivables",
+        "Description": "Receivables. Recommended role: Fact. Profiled grain: one row per invoice_id.",
+        "Role": "Fact",
+        "Grain": "one row per invoice_id",
+        "SourceColumns": [
+          {
+            "SourceName": "invoice_id",
+            "BusinessName": "Invoice Id",
+            "Description": "Invoice Id is a Int32 identifier from DaxoraQA.receivables.invoice_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Amount is a numeric measure at the grain of Receivables.",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Receivables.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 2,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Invoice_Id",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.invoice_id"
+          ],
+          "Operations": [
+            "rename invoice_id -\u003E Invoice_Id",
+            "convert INTEGER -\u003E Int32",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(12,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert DECIMAL -\u003E Decimal(12,2)",
+            "trim"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert DATE -\u003E Date",
+            "trim"
+          ]
+        }
+      ],
+      "RowsRead": 3,
+      "RowsWritten": 3,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Invoice_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(12,2)",
+            "MaxLength": -1,
+            "Precision": 12,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    }
+  ],
+  "ActualRows": [
+    {
+      "Id": 11,
+      "Amount": 12.50
+    },
+    {
+      "Id": 12,
+      "Amount": -2.00
+    },
+    {
+      "Id": 13,
+      "Amount": 3.75
+    }
+  ],
+  "ExpectedCount": 3,
+  "ExpectedSum": 14.25,
+  "DurationMs": 8494,
+  "ProcessPeakBytes": 153587712
+}

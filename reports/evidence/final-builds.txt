@@ -1,0 +1,12 @@
+Final Windows Release solution
+C:\ETL-DataIKU\DataForge_v1.46.20\BI_NextGen\tests\DataEngineering.Tests\Program.cs(6893,12): warning CS8321: The local function 'Q' is declared but never used [C:\ETL-DataIKU\DataForge_v1.46.20\BI_NextGen\tests\DataEngineering.Tests\DataEngineering.Tests.csproj]
+    26 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:01:53.88
+Final native Ubuntu Release solution
+/opt/daxora-source/tests/DataEngineering.Tests/Program.cs(6893,12): warning CS8321: The local function 'Q' is declared but never used [/opt/daxora-source/tests/DataEngineering.Tests/DataEngineering.Tests.csproj]
+    30 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:02:15.61

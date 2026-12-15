@@ -1,0 +1,29 @@
+[
+  {
+    "Rows": 24,
+    "Groups": 17,
+    "DuckDbGroupMs": 15.1092,
+    "RuntimeGroupMs": 14.4725,
+    "ParquetBytes": 767,
+    "ProcessPeakBytes": 70320128,
+    "ParquetDifferences": 0
+  },
+  {
+    "Rows": 10000,
+    "Groups": 18,
+    "DuckDbGroupMs": 1.6851,
+    "RuntimeGroupMs": 11.2481,
+    "ParquetBytes": 43558,
+    "ProcessPeakBytes": 77721600,
+    "ParquetDifferences": 0
+  },
+  {
+    "Rows": 250000,
+    "Groups": 18,
+    "DuckDbGroupMs": 2.9193,
+    "RuntimeGroupMs": 130.9869,
+    "ParquetBytes": 1033734,
+    "ProcessPeakBytes": 144220160,
+    "ParquetDifferences": 0
+  }
+]

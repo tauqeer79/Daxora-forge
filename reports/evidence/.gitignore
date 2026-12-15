@@ -1,0 +1,3 @@
+# Full runner output can contain local service details. Portable results are in the text summaries.
+*.log
+*.tmp

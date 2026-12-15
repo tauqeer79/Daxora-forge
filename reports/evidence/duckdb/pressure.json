@@ -1,0 +1,11 @@
+{
+  "Rows": 3500000,
+  "CompositeGroups": 6887,
+  "ExpectedAmount": -12.22,
+  "VerifiedAmount": -12.22,
+  "PeakNativeBufferBytes": 66936344,
+  "PeakSpillBytes": 36044800,
+  "SortedParquetMs": 1301,
+  "ConcurrentReads": 2,
+  "ConcurrentMs": 122
+}

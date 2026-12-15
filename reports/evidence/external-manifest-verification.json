@@ -1,0 +1,2618 @@
+[
+  {
+    "Domain": "compensation",
+    "Table": "Dim_Department",
+    "PhysicalColumns": 2,
+    "Rows": 2,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "compensation",
+    "Table": "Fact_BenefitPayment",
+    "PhysicalColumns": 4,
+    "Rows": 3,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "dw_005ee2e2ee67.Dim_Department",
+        "Members": [
+          {
+            "Source": "Unit",
+            "Target": "Unit_Code"
+          }
+        ],
+        "JoinedRows": 3,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "compensation",
+    "Table": "Agg_BenefitPaymentMonthly",
+    "PhysicalColumns": 4,
+    "Rows": 2,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "dw_005ee2e2ee67.Dim_Department",
+        "Members": [
+          {
+            "Source": "Unit",
+            "Target": "Unit_Code"
+          }
+        ],
+        "JoinedRows": 2,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "compensation",
+    "Table": "Fact_PayrollLine",
+    "PhysicalColumns": 4,
+    "Rows": 4,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "dw_005ee2e2ee67.Dim_Department",
+        "Members": [
+          {
+            "Source": "Cost_Centre",
+            "Target": "Unit_Code"
+          }
+        ],
+        "JoinedRows": 4,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "compensation",
+    "Table": "Agg_PayrollLineMonthly",
+    "PhysicalColumns": 4,
+    "Rows": 3,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "dw_005ee2e2ee67.Dim_Department",
+        "Members": [
+          {
+            "Source": "Cost_Centre",
+            "Target": "Unit_Code"
+          }
+        ],
+        "JoinedRows": 3,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "compensation",
+    "Table": "Calendar_Compensation",
+    "PhysicalColumns": 7,
+    "Rows": 5,
+    "Role": "DateDimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute1",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute2",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute3",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute4",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute5",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute6",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute7",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute8",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute9",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute10",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute11",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute12",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute13",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute14",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute15",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute16",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute17",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute18",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute19",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute20",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute21",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute22",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute23",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute24",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute25",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute26",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute27",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute28",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute29",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute30",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute31",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute32",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute33",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute34",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute35",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute36",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute37",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute38",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute39",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute40",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute41",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute42",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute43",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute44",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute45",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute46",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute47",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute48",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Dim_Attribute49",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Fact_Movement",
+    "PhysicalColumns": 53,
+    "Rows": 11,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute10",
+        "Members": [
+          {
+            "Source": "Attribute_10_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute11",
+        "Members": [
+          {
+            "Source": "Attribute_11_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute12",
+        "Members": [
+          {
+            "Source": "Attribute_12_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute13",
+        "Members": [
+          {
+            "Source": "Attribute_13_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute14",
+        "Members": [
+          {
+            "Source": "Attribute_14_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute15",
+        "Members": [
+          {
+            "Source": "Attribute_15_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute16",
+        "Members": [
+          {
+            "Source": "Attribute_16_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute17",
+        "Members": [
+          {
+            "Source": "Attribute_17_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute18",
+        "Members": [
+          {
+            "Source": "Attribute_18_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute19",
+        "Members": [
+          {
+            "Source": "Attribute_19_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute1",
+        "Members": [
+          {
+            "Source": "Attribute_1_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute20",
+        "Members": [
+          {
+            "Source": "Attribute_20_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute21",
+        "Members": [
+          {
+            "Source": "Attribute_21_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute22",
+        "Members": [
+          {
+            "Source": "Attribute_22_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute23",
+        "Members": [
+          {
+            "Source": "Attribute_23_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute24",
+        "Members": [
+          {
+            "Source": "Attribute_24_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute25",
+        "Members": [
+          {
+            "Source": "Attribute_25_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute26",
+        "Members": [
+          {
+            "Source": "Attribute_26_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute27",
+        "Members": [
+          {
+            "Source": "Attribute_27_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute28",
+        "Members": [
+          {
+            "Source": "Attribute_28_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute29",
+        "Members": [
+          {
+            "Source": "Attribute_29_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute2",
+        "Members": [
+          {
+            "Source": "Attribute_2_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute30",
+        "Members": [
+          {
+            "Source": "Attribute_30_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute31",
+        "Members": [
+          {
+            "Source": "Attribute_31_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute32",
+        "Members": [
+          {
+            "Source": "Attribute_32_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute33",
+        "Members": [
+          {
+            "Source": "Attribute_33_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute34",
+        "Members": [
+          {
+            "Source": "Attribute_34_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute35",
+        "Members": [
+          {
+            "Source": "Attribute_35_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute36",
+        "Members": [
+          {
+            "Source": "Attribute_36_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute37",
+        "Members": [
+          {
+            "Source": "Attribute_37_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute38",
+        "Members": [
+          {
+            "Source": "Attribute_38_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute39",
+        "Members": [
+          {
+            "Source": "Attribute_39_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute3",
+        "Members": [
+          {
+            "Source": "Attribute_3_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute40",
+        "Members": [
+          {
+            "Source": "Attribute_40_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute41",
+        "Members": [
+          {
+            "Source": "Attribute_41_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute42",
+        "Members": [
+          {
+            "Source": "Attribute_42_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute43",
+        "Members": [
+          {
+            "Source": "Attribute_43_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute44",
+        "Members": [
+          {
+            "Source": "Attribute_44_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute45",
+        "Members": [
+          {
+            "Source": "Attribute_45_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute46",
+        "Members": [
+          {
+            "Source": "Attribute_46_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute47",
+        "Members": [
+          {
+            "Source": "Attribute_47_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute48",
+        "Members": [
+          {
+            "Source": "Attribute_48_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute49",
+        "Members": [
+          {
+            "Source": "Attribute_49_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute4",
+        "Members": [
+          {
+            "Source": "Attribute_4_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute5",
+        "Members": [
+          {
+            "Source": "Attribute_5_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute6",
+        "Members": [
+          {
+            "Source": "Attribute_6_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute7",
+        "Members": [
+          {
+            "Source": "Attribute_7_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute8",
+        "Members": [
+          {
+            "Source": "Attribute_8_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute9",
+        "Members": [
+          {
+            "Source": "Attribute_9_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "industrial",
+    "Table": "Agg_MovementMonthly",
+    "PhysicalColumns": 52,
+    "Rows": 6,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute10",
+        "Members": [
+          {
+            "Source": "Attribute_10_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute11",
+        "Members": [
+          {
+            "Source": "Attribute_11_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute12",
+        "Members": [
+          {
+            "Source": "Attribute_12_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute13",
+        "Members": [
+          {
+            "Source": "Attribute_13_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute14",
+        "Members": [
+          {
+            "Source": "Attribute_14_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute15",
+        "Members": [
+          {
+            "Source": "Attribute_15_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute16",
+        "Members": [
+          {
+            "Source": "Attribute_16_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute17",
+        "Members": [
+          {
+            "Source": "Attribute_17_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute18",
+        "Members": [
+          {
+            "Source": "Attribute_18_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute19",
+        "Members": [
+          {
+            "Source": "Attribute_19_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute1",
+        "Members": [
+          {
+            "Source": "Attribute_1_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute20",
+        "Members": [
+          {
+            "Source": "Attribute_20_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute21",
+        "Members": [
+          {
+            "Source": "Attribute_21_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute22",
+        "Members": [
+          {
+            "Source": "Attribute_22_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute23",
+        "Members": [
+          {
+            "Source": "Attribute_23_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute24",
+        "Members": [
+          {
+            "Source": "Attribute_24_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute25",
+        "Members": [
+          {
+            "Source": "Attribute_25_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute26",
+        "Members": [
+          {
+            "Source": "Attribute_26_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute27",
+        "Members": [
+          {
+            "Source": "Attribute_27_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute28",
+        "Members": [
+          {
+            "Source": "Attribute_28_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute29",
+        "Members": [
+          {
+            "Source": "Attribute_29_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute2",
+        "Members": [
+          {
+            "Source": "Attribute_2_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute30",
+        "Members": [
+          {
+            "Source": "Attribute_30_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute31",
+        "Members": [
+          {
+            "Source": "Attribute_31_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute32",
+        "Members": [
+          {
+            "Source": "Attribute_32_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute33",
+        "Members": [
+          {
+            "Source": "Attribute_33_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute34",
+        "Members": [
+          {
+            "Source": "Attribute_34_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute35",
+        "Members": [
+          {
+            "Source": "Attribute_35_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute36",
+        "Members": [
+          {
+            "Source": "Attribute_36_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute37",
+        "Members": [
+          {
+            "Source": "Attribute_37_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute38",
+        "Members": [
+          {
+            "Source": "Attribute_38_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute39",
+        "Members": [
+          {
+            "Source": "Attribute_39_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute3",
+        "Members": [
+          {
+            "Source": "Attribute_3_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute40",
+        "Members": [
+          {
+            "Source": "Attribute_40_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute41",
+        "Members": [
+          {
+            "Source": "Attribute_41_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute42",
+        "Members": [
+          {
+            "Source": "Attribute_42_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute43",
+        "Members": [
+          {
+            "Source": "Attribute_43_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute44",
+        "Members": [
+          {
+            "Source": "Attribute_44_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute45",
+        "Members": [
+          {
+            "Source": "Attribute_45_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute46",
+        "Members": [
+          {
+            "Source": "Attribute_46_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute47",
+        "Members": [
+          {
+            "Source": "Attribute_47_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute48",
+        "Members": [
+          {
+            "Source": "Attribute_48_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute49",
+        "Members": [
+          {
+            "Source": "Attribute_49_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute4",
+        "Members": [
+          {
+            "Source": "Attribute_4_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute5",
+        "Members": [
+          {
+            "Source": "Attribute_5_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute6",
+        "Members": [
+          {
+            "Source": "Attribute_6_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute7",
+        "Members": [
+          {
+            "Source": "Attribute_7_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute8",
+        "Members": [
+          {
+            "Source": "Attribute_8_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_a5b3a89d2940.Dim_Attribute9",
+        "Members": [
+          {
+            "Source": "Attribute_9_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "insurance",
+    "Table": "Dim_Policy",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "insurance",
+    "Table": "Fact_Settlement",
+    "PhysicalColumns": 5,
+    "Rows": 11,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "dw_301e8164e017.Dim_Policy",
+        "Members": [
+          {
+            "Source": "Policy_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "insurance",
+    "Table": "Agg_SettlementMonthly",
+    "PhysicalColumns": 4,
+    "Rows": 6,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "dw_301e8164e017.Dim_Policy",
+        "Members": [
+          {
+            "Source": "Policy_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "inventory",
+    "Table": "Dim_Component",
+    "PhysicalColumns": 2,
+    "Rows": 2,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "inventory",
+    "Table": "Fact_DailyPosition",
+    "PhysicalColumns": 3,
+    "Rows": 4,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "dw_e435ecd0709f.Dim_Component",
+        "Members": [
+          {
+            "Source": "Sku",
+            "Target": "Sku"
+          }
+        ],
+        "JoinedRows": 4,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "inventory",
+    "Table": "Agg_DailyPositionMonthly",
+    "PhysicalColumns": 3,
+    "Rows": 2,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "dw_e435ecd0709f.Dim_Component",
+        "Members": [
+          {
+            "Source": "Sku",
+            "Target": "Sku"
+          }
+        ],
+        "JoinedRows": 2,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "inventory",
+    "Table": "Fact_Inspection",
+    "PhysicalColumns": 2,
+    "Rows": 3,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "dw_e435ecd0709f.Dim_Component",
+        "Members": [
+          {
+            "Source": "Sku",
+            "Target": "Sku"
+          }
+        ],
+        "JoinedRows": 3,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "inventory",
+    "Table": "Agg_InspectionMonthly",
+    "PhysicalColumns": 3,
+    "Rows": 2,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "dw_e435ecd0709f.Dim_Component",
+        "Members": [
+          {
+            "Source": "Sku",
+            "Target": "Sku"
+          }
+        ],
+        "JoinedRows": 2,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "laboratory",
+    "Table": "Fact_Assay",
+    "PhysicalColumns": 4,
+    "Rows": 11,
+    "Role": "Fact",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "laboratory",
+    "Table": "Agg_AssayMonthly",
+    "PhysicalColumns": 3,
+    "Rows": 2,
+    "Role": "Aggregate",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Carrier",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Depot",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Route",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Customer",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Contract",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Zone",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Vehicle",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Service",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Dim_Terminal",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Fact_Charge",
+    "PhysicalColumns": 13,
+    "Rows": 11,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "dw_fc7b01133d41.Dim_Carrier",
+        "Members": [
+          {
+            "Source": "Carrier_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Contract",
+        "Members": [
+          {
+            "Source": "Contract_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Customer",
+        "Members": [
+          {
+            "Source": "Customer_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Depot",
+        "Members": [
+          {
+            "Source": "Depot_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Route",
+        "Members": [
+          {
+            "Source": "Route_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Service",
+        "Members": [
+          {
+            "Source": "Service_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Terminal",
+        "Members": [
+          {
+            "Source": "Terminal_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Vehicle",
+        "Members": [
+          {
+            "Source": "Vehicle_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Zone",
+        "Members": [
+          {
+            "Source": "Zone_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "logistics",
+    "Table": "Agg_ChargeMonthly",
+    "PhysicalColumns": 12,
+    "Rows": 6,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "dw_fc7b01133d41.Dim_Carrier",
+        "Members": [
+          {
+            "Source": "Carrier_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Contract",
+        "Members": [
+          {
+            "Source": "Contract_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Customer",
+        "Members": [
+          {
+            "Source": "Customer_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Depot",
+        "Members": [
+          {
+            "Source": "Depot_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Route",
+        "Members": [
+          {
+            "Source": "Route_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Service",
+        "Members": [
+          {
+            "Source": "Service_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Terminal",
+        "Members": [
+          {
+            "Source": "Terminal_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Vehicle",
+        "Members": [
+          {
+            "Source": "Vehicle_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_fc7b01133d41.Dim_Zone",
+        "Members": [
+          {
+            "Source": "Zone_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "purchasing",
+    "Table": "Dim_Supplier",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "purchasing",
+    "Table": "Dim_Depot",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "purchasing",
+    "Table": "Dim_Article",
+    "PhysicalColumns": 2,
+    "Rows": 5,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "purchasing",
+    "Table": "Fact_Receipt",
+    "PhysicalColumns": 7,
+    "Rows": 11,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "dw_cd0f6cd0f2ab.Dim_Article",
+        "Members": [
+          {
+            "Source": "Article_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_cd0f6cd0f2ab.Dim_Depot",
+        "Members": [
+          {
+            "Source": "Depot_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_cd0f6cd0f2ab.Dim_Supplier",
+        "Members": [
+          {
+            "Source": "Supplier_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 11,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "purchasing",
+    "Table": "Agg_ReceiptMonthly",
+    "PhysicalColumns": 6,
+    "Rows": 6,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "dw_cd0f6cd0f2ab.Dim_Article",
+        "Members": [
+          {
+            "Source": "Article_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_cd0f6cd0f2ab.Dim_Depot",
+        "Members": [
+          {
+            "Source": "Depot_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      },
+      {
+        "Target": "dw_cd0f6cd0f2ab.Dim_Supplier",
+        "Members": [
+          {
+            "Source": "Supplier_Ref",
+            "Target": "Id"
+          }
+        ],
+        "JoinedRows": 6,
+        "UnmatchedOrNullRows": 1,
+        "NullKeyRows": 1,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "treasury",
+    "Table": "Fact_Posting",
+    "PhysicalColumns": 5,
+    "Rows": 11,
+    "Role": "Fact",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "treasury",
+    "Table": "Agg_PostingMonthly",
+    "PhysicalColumns": 4,
+    "Rows": 3,
+    "Role": "Aggregate",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "dremio",
+    "Table": "Fact_Receivables",
+    "PhysicalColumns": 3,
+    "Rows": 3,
+    "Role": "Fact",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "mysql",
+    "Table": "Dim_RegionF34f19c68",
+    "PhysicalColumns": 2,
+    "Rows": 2,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "mysql",
+    "Table": "Fact_InvoiceF34f19c68",
+    "PhysicalColumns": 3,
+    "Rows": 4,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "native_dw_f34f19c68.Dim_RegionF34f19c68",
+        "Members": [
+          {
+            "Source": "Region_REF",
+            "Target": "Region_ID"
+          }
+        ],
+        "JoinedRows": 4,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "mysql",
+    "Table": "Agg_InvoiceF34f19c68",
+    "PhysicalColumns": 3,
+    "Rows": 2,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "native_dw_f34f19c68.Dim_RegionF34f19c68",
+        "Members": [
+          {
+            "Source": "Region_REF",
+            "Target": "Region_ID"
+          }
+        ],
+        "JoinedRows": 2,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "oracle",
+    "Table": "Dim_RegionDc252a98d",
+    "PhysicalColumns": 2,
+    "Rows": 2,
+    "Role": "Dimension",
+    "Joins": [],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "oracle",
+    "Table": "Fact_InvoiceDc252a98d",
+    "PhysicalColumns": 3,
+    "Rows": 4,
+    "Role": "Fact",
+    "Joins": [
+      {
+        "Target": "native_dw_dc252a98d.Dim_RegionDc252a98d",
+        "Members": [
+          {
+            "Source": "Region_REF",
+            "Target": "Region_ID"
+          }
+        ],
+        "JoinedRows": 4,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  },
+  {
+    "Domain": "oracle",
+    "Table": "Agg_InvoiceDc252a98d",
+    "PhysicalColumns": 3,
+    "Rows": 2,
+    "Role": "Aggregate",
+    "Joins": [
+      {
+        "Target": "native_dw_dc252a98d.Dim_RegionDc252a98d",
+        "Members": [
+          {
+            "Source": "Region_REF",
+            "Target": "Region_ID"
+          }
+        ],
+        "JoinedRows": 2,
+        "UnmatchedOrNullRows": 0,
+        "NullKeyRows": 0,
+        "OrphanRows": 0
+      }
+    ],
+    "UntestedRelationships": []
+  }
+]

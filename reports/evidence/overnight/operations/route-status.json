@@ -60,9 +60,9 @@
     "remaining": "Live reconciliation execution and downloads need further browser coverage."
   },
   "/monitor": {
-    "status": "API integration implemented",
-    "evidence": "Authenticated hub and navigation rendered. execution-lineage-plugins.json",
-    "remaining": "Every destination link and alerts badge count need comparison with Blazor."
+    "status": "User operations verified",
+    "evidence": "All five authenticated KPI links matched the original Blazor route definitions. Checked five numeric results against the live API, traversed every target, and verified the independent React destinations and refresh control. monitor-browser.json",
+    "remaining": "Role-dependent counters and other language/theme combinations still need independent comparison."
   },
   "/monitoring": {
     "status": "User operations verified",

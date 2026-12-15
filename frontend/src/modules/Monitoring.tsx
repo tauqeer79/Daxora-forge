@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Activity, Bell, Clock, Play, Server } from "lucide-react";
 import { t } from "../i18n";
 import {
   ErrorNotice,
@@ -39,16 +40,15 @@ function AttentionRow({ item: i }: { item: Attention }) {
 }
 export function AttentionScreen() {
   const q = useScreen<Attention[]>("attention");
-  const tips =
-    useScreen<
-      {
-        area: string;
-        title: string;
-        evidence: string;
-        link: string;
-        action: string;
-      }[]
-    >("recommendations");
+  const tips = useScreen<
+    {
+      area: string;
+      title: string;
+      evidence: string;
+      link: string;
+      action: string;
+    }[]
+  >("recommendations");
   return (
     <>
       <Heading
@@ -183,46 +183,65 @@ export function MonitorHubScreen() {
         <>
           <div className="kpis five">
             {[
-              [
-                "/runs?status=Running",
-                "Running now",
-                d.running,
-                d.runsToday + " " + t("runs today"),
-              ],
-              [
-                "/runs?status=Failed",
-                "Failed, 24 hours",
-                d.failedToday,
-                d.succeeded7d + " / " + d.finished7d + " " + t("finished runs"),
-              ],
-              [
-                "/attention",
-                "Needs attention",
-                d.total,
-                d.problems +
+              {
+                href: "/runs?status=Running",
+                label: "Running now",
+                value: d.running,
+                note: d.runsToday + " " + t("runs today"),
+                icon: Play,
+              },
+              {
+                href: "/runs?status=Failed",
+                label: "Failed, 24 hours",
+                value: d.failedToday,
+                note:
+                  d.succeeded7d +
+                  " / " +
+                  d.finished7d +
+                  " " +
+                  t("finished runs"),
+                icon: Activity,
+                warning: d.failedToday > 0,
+              },
+              {
+                href: "/attention",
+                label: "Needs attention",
+                value: d.total,
+                note:
+                  d.problems +
                   " " +
                   t("to fix") +
                   " · " +
                   d.waiting +
                   " " +
                   t("waiting"),
-              ],
-              [
-                "/freshness",
-                "Rows written, 7 days",
-                d.rowsWritten7d,
-                d.pipelines + " " + t("pipelines"),
-              ],
-              [
-                "/diagnostics",
-                "Runtime agents",
-                d.agentsOnline + " / " + d.agentsRegistered,
-                t("online / registered"),
-              ],
-            ].map(([url, label, value, note]) => (
-              <a key={url} className="kpi" href={String(url)}>
-                <span>{t(String(label))}</span>
-                <b>{value.toLocaleString()}</b>
+                icon: Bell,
+                warning: d.problems > 0,
+              },
+              {
+                href: "/freshness",
+                label: "Rows written, 7 days",
+                value: d.rowsWritten7d,
+                note: d.pipelines + " " + t("pipelines"),
+                icon: Clock,
+              },
+              {
+                href: "/diagnostics",
+                label: "Runtime agents",
+                value: d.agentsOnline + " / " + d.agentsRegistered,
+                note: t("online / registered"),
+                icon: Server,
+                warning: d.agentsRegistered > 0 && d.agentsOnline === 0,
+              },
+            ].map(({ href, label, value, note, icon: Icon, warning }) => (
+              <a
+                key={href}
+                className={"kpi kpi-i" + (warning ? " kpi-bad" : "")}
+                href={href}
+              >
+                <Icon size={20} aria-hidden="true" />
+                <span>{t(label)}</span>
+                <b>{value.toLocaleString(document.documentElement.lang)}</b>
                 <small>{note}</small>
               </a>
             ))}

@@ -1,0 +1,26 @@
+{
+  "linksMatchedLegacyMarkup": 5,
+  "matchedApiCounters": 5,
+  "independentDestinations": [
+    {
+      "href": "/runs?status=Running",
+      "heading": "Runs"
+    },
+    {
+      "href": "/runs?status=Failed",
+      "heading": "Runs"
+    },
+    {
+      "href": "/attention",
+      "heading": "Needs attention"
+    },
+    {
+      "href": "/freshness",
+      "heading": "Data freshness"
+    },
+    {
+      "href": "/diagnostics",
+      "heading": "Diagnostics"
+    }
+  ]
+}

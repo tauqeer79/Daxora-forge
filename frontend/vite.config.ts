@@ -6,6 +6,7 @@ export default defineConfig({
   build: {
     outDir: "../src/DataEngineering.Web/wwwroot/etl-ui",
     emptyOutDir: true,
+    cssCodeSplit: false,
     rollupOptions: {
       output: {
         entryFileNames: "assets/workspace.js",
@@ -18,3 +19,4 @@ export default defineConfig({
   },
   server: { proxy: { "/api": "http://localhost:51793" } },
 });
+

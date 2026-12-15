@@ -1,0 +1,102 @@
+{
+  "/workspace": {
+    "status": "User operations verified",
+    "evidence": "browser/orchard-publication.json; browser/orchard-reconciliation.json; browser/desktop-workspace.png",
+    "remaining": "Independent desktop, theme, RTL, database publication and data correctness verified. Full accessibility and browser matrix pending."
+  },
+  "/account": {
+    "status": "User operations verified",
+    "evidence": "browser/account-governance.json",
+    "remaining": "Original account password flow and revocation verified. Full locale parity pending."
+  },
+  "/dashboards": {
+    "status": "User operations verified",
+    "evidence": "browser/account-governance.json",
+    "remaining": "Creation and persisted listing verified. Editor tracked separately."
+  },
+  "/data-sources": {
+    "status": "User operations verified",
+    "evidence": "browser/connection-verification.png; browser/orchard-publication.json",
+    "remaining": "CSV draft test, upload, creation, edit, saved test and enable/disable verified. Connector-specific probe and live provider parity pending."
+  },
+  "/projects": {
+    "status": "User operations verified",
+    "evidence": "browser/project-create.json",
+    "remaining": "Quick creation persisted. Sample creation and complete project membership workflows remain under review."
+  },
+  "/admin/audit": {
+    "status": "User operations verified",
+    "evidence": "operations/; browser/admin-audit.png",
+    "remaining": "Filtering and CSV export tested. Full parity review pending."
+  },
+  "/schedules": {
+    "status": "User operations verified",
+    "evidence": "operations/; browser/schedules.png",
+    "remaining": "Create, edit, disable, enable, delete and invalid cron tested. Remaining parity review pending."
+  },
+  "/pipelines/{Id:guid}": {
+    "status": "User operations verified",
+    "evidence": "designers/designer-browser.json; designers/pipeline-designer.png",
+    "remaining": "Advanced branch editors, every step type and version interactions require separate verification."
+  },
+  "/models/{Id:guid}": {
+    "status": "User operations verified",
+    "evidence": "designers/designer-browser.json; designers/warehouse-designer.png",
+    "remaining": "Graph edits and persistence verified. Broader provider and cardinality parity pending."
+  },
+  "/inbox": {
+    "status": "User operations verified",
+    "evidence": "browser/inbox-discussion.json",
+    "remaining": "Opening a mention and persisting its read state were verified. Bulk read and all fallback paths require independent review."
+  },
+  "/knowledge": {
+    "status": "User operations verified",
+    "evidence": "browser/inbox-discussion.json",
+    "remaining": "Created a bank and persisted its discussion. Document indexing, citations and removal remain separate checks."
+  },
+  "/knowledge/:id": {
+    "status": "User operations verified",
+    "evidence": "browser/inbox-discussion.json",
+    "remaining": "Two-account discussion, inbox link and resolve/reopen persisted. Document lifecycle and grounded inference remain separate checks."
+  },
+  "/projects/:id": {
+    "status": "User operations verified",
+    "evidence": "browser/project-create.json; browser/project-workspace.png",
+    "remaining": "Opened the actual project. Ownership transfer and destructive controls require additional verification."
+  },
+  "/notebooks": {
+    "status": "User operations verified",
+    "evidence": "browser/notebook-query.json",
+    "remaining": "Created and opened a notebook using a sampled CSV. Deletion remains unverified."
+  },
+  "/notebooks/:id": {
+    "status": "User operations verified",
+    "evidence": "browser/notebook-query.json; browser/notebook-query.png",
+    "remaining": "Executed SQL and independently verified the retained result after reload. Python browser execution and promote-to-pipeline remain separate checks."
+  },
+  "/prompts": {
+    "status": "User operations verified",
+    "evidence": "browser/prompt-editor.json",
+    "remaining": "Created and persisted the prompt template. Live general-purpose prompt sampling remains a separate check."
+  },
+  "/prompts/:id": {
+    "status": "User operations verified",
+    "evidence": "browser/prompt-editor.json; browser/prompt-editor.png",
+    "remaining": "Persisted exact source placeholder. Model comparison was not repeated."
+  },
+  "/overview": {
+    "status": "User operations verified",
+    "evidence": "browser/overview-dashboard.png; browser/navigation-search.json",
+    "remaining": "KPIs, activity view and keyboard search verified; full interactions and RTL comparison remain under review."
+  },
+  "/projects/:id/git": {
+    "status": "API integration implemented",
+    "evidence": "browser/project-create.json",
+    "remaining": "Browser opened the real project subpage; full actions remain unverified."
+  },
+  "/projects/:id/intelligence": {
+    "status": "API integration implemented",
+    "evidence": "browser/project-create.json",
+    "remaining": "Browser opened the real project subpage; full actions remain unverified."
+  }
+}

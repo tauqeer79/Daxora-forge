@@ -1,3 +1,4 @@
+import { openCopilot } from "./CopilotContext";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Inbox, Search } from "lucide-react";
@@ -110,6 +111,15 @@ export function ToolbarSearch({ navigation }: { navigation: Navigation }) {
         {results.isError && (
           <p role="alert">{t("Unable to load pipelines and datasets.")}</p>
         )}
+        <button
+          className="btn small"
+          onClick={() => {
+            setOpen(false);
+            openCopilot(term, Boolean(term.trim()));
+          }}
+        >
+          {t("Ask the copilot")}
+        </button>
         <ul className="pal-list">
           {hits.map((h, i) => (
             <li

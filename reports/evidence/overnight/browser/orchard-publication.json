@@ -1,0 +1,253 @@
+{
+  "contractVersion": 1,
+  "publicationId": "3bcc80ee-88f2-4f8f-9608-2c92459d0595",
+  "modelId": "4c725f7e-66d8-4667-bcca-088d8486f9c5",
+  "executionId": "3bcc80ee-88f2-4f8f-9608-2c92459d0595",
+  "validatedAt": "2026-12-15T19:29:09.7386857+00:00",
+  "tables": [
+    {
+      "contractVersion": 1,
+      "runId": "fb3efd24-f4ab-bb1e-1083-1cd842fed738",
+      "pipelineId": "ab0e2e09-ab02-4989-952d-b981a4ab6963",
+      "pipelineVersion": 1,
+      "packageSha256": "95a9bfe1570058692aa2e8f532347917150bebc5b536e27ed432252b037f9316",
+      "completedAt": "2026-12-15T19:29:08.8215505+00:00",
+      "sourceObject": "harvest.csv",
+      "destinationSchema": "overnight_0f186635",
+      "destinationTable": "Fact_Harvest",
+      "semantics": {
+        "modelId": "4c725f7e-66d8-4667-bcca-088d8486f9c5",
+        "businessName": "Harvest",
+        "description": "Harvest records with lot identifier, harvest date, weight in kilograms, amount, and currency. Each row represents a distinct harvest event.",
+        "role": "Fact",
+        "grain": "one row per harvest lot",
+        "sourceColumns": [
+          {
+            "sourceName": "Lot",
+            "businessName": "Harvest Lot",
+            "description": "Lot is a String(50) identifier from harvest.csv.Lot.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "HarvestDate",
+            "businessName": "Harvest Date",
+            "description": "Harvest Date is a Date temporal attribute of Harvest.",
+            "role": "Date",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": "CalendarDate"
+          },
+          {
+            "sourceName": "Kg",
+            "businessName": "Weight (kg)",
+            "description": "Kg is a Int32 identifier from harvest.csv.Kg.",
+            "role": "Identifier",
+            "aggregation": "CountDistinct",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [],
+            "dateRole": null
+          },
+          {
+            "sourceName": "Amount",
+            "businessName": "Amount",
+            "description": "Amount is a numeric measure at the grain of Harvest.",
+            "role": "Measure",
+            "aggregation": "Sum",
+            "descriptionSource": "Profile",
+            "textPreparation": null,
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": null,
+            "aggregationContextSources": [
+              "Currency"
+            ],
+            "dateRole": null
+          },
+          {
+            "sourceName": "Currency",
+            "businessName": "Currency",
+            "description": "Currency qualifies measures on Harvest. Group measures by this Currency unless an approved conversion is available.",
+            "role": "Code",
+            "aggregation": "None",
+            "descriptionSource": "Profile",
+            "textPreparation": "Preserve text",
+            "observedPaddedRows": 0,
+            "calendarTable": null,
+            "calendarJoin": null,
+            "measurementContext": "Currency",
+            "aggregationContextSources": [],
+            "dateRole": null
+          }
+        ],
+        "descriptionSource": "Approved AI suggestion",
+        "operationalAdvice": {
+          "refresh": "FullRead",
+          "refreshReason": "No unambiguous change marker was measured; a full read is the safest approach until native change capture is confirmed.",
+          "preparation": "No deduplication or imputation needed; data is complete with no nulls or duplicates. Ensure date and currency formats are consistent.",
+          "aggregation": "Sum of Kg and Amount can be aggregated across rows, but only within the same currency (Currency is constant here). For multi-currency scenarios, convert amounts to a common currency before summing."
+        },
+        "profileFindings": [],
+        "factPattern": null,
+        "factPatternEvidence": null,
+        "sourceConstraintCoverage": 2,
+        "catalogNote": null,
+        "declaredSourceKey": [],
+        "relationships": [],
+        "orphanPolicy": 0
+      },
+      "outputColumns": [
+        {
+          "name": "Harvest_Lot",
+          "canonicalType": "String(50)",
+          "nullable": true,
+          "sources": [
+            "source.Lot"
+          ],
+          "operations": [
+            "rename Lot -> Harvest_Lot",
+            "convert text -> String(50)"
+          ]
+        },
+        {
+          "name": "Harvest_Date",
+          "canonicalType": "Date",
+          "nullable": true,
+          "sources": [
+            "source.HarvestDate"
+          ],
+          "operations": [
+            "rename HarvestDate -> Harvest_Date",
+            "convert text -> Date using yyyy-MM-dd",
+            "trim"
+          ]
+        },
+        {
+          "name": "Weight_kg",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.Kg"
+          ],
+          "operations": [
+            "rename Kg -> Weight_kg",
+            "convert text -> Int32",
+            "trim"
+          ]
+        },
+        {
+          "name": "Amount",
+          "canonicalType": "Decimal(18,2)",
+          "nullable": true,
+          "sources": [
+            "source.Amount"
+          ],
+          "operations": [
+            "convert text -> Decimal(18,2)",
+            "trim"
+          ]
+        },
+        {
+          "name": "Currency",
+          "canonicalType": "String(50)",
+          "nullable": true,
+          "sources": [
+            "source.Currency"
+          ],
+          "operations": [
+            "convert text -> String(50)"
+          ]
+        }
+      ],
+      "rowsRead": 2,
+      "rowsWritten": 2,
+      "rowsRejected": 0,
+      "qualityScore": null,
+      "reconciled": true,
+      "quarantinedRows": 0,
+      "executionSeconds": 2.4420255,
+      "agentPeakMemoryMb": 314,
+      "qualityChecks": [],
+      "destinationCatalog": {
+        "columns": [
+          {
+            "name": "Harvest_Lot",
+            "type": "character varying(50)",
+            "maxLength": 50,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Harvest_Date",
+            "type": "date",
+            "maxLength": -1,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Weight_kg",
+            "type": "integer",
+            "maxLength": -1,
+            "precision": 32,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Amount",
+            "type": "numeric(18,2)",
+            "maxLength": -1,
+            "precision": 18,
+            "scale": 2,
+            "nullable": true,
+            "description": null
+          },
+          {
+            "name": "Currency",
+            "type": "character varying(50)",
+            "maxLength": 50,
+            "precision": 0,
+            "scale": 0,
+            "nullable": true,
+            "description": null
+          }
+        ],
+        "indexes": [],
+        "foreignKeys": [],
+        "description": null,
+        "constraintCoverage": 1
+      },
+      "loadMode": "Full",
+      "watermark": null,
+      "watermarkColumn": null
+    }
+  ],
+  "referenceChecks": [],
+  "requestedAt": "2026-12-15T19:29:02.8244701+00:00",
+  "previousPublicationId": null,
+  "releaseSchema": "dx_release_3bcc80ee88f24f8f96082c92459d0595"
+}

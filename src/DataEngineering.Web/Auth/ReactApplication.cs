@@ -24,6 +24,7 @@ internal static class ReactApplication
 
     public static void UseReactApplication(this WebApplication app)
     {
+        var index = new Lazy<string>(() => File.ReadAllText(Path.Combine(app.Environment.WebRootPath, "etl-ui", "index.html")));
         app.Use(async (http, next) =>
         {
             var path = http.Request.Path.Value?.TrimEnd('/') ?? "";
@@ -47,7 +48,17 @@ internal static class ReactApplication
             }
             http.Response.Headers.CacheControl = "no-store";
             http.Response.ContentType = "text/html; charset=utf-8";
-            await http.Response.SendFileAsync(Path.Combine(app.Environment.WebRootPath, "etl-ui", "index.html"), http.RequestAborted);
+            var language = System.Net.WebUtility.HtmlEncode(UiText.Lang);
+            var direction = UiText.Lang == "ar" ? "rtl" : "ltr";
+            var document = index.Value.Replace("<html lang=\"en\">", $"<html lang=\"{language}\" dir=\"{direction}\">", StringComparison.Ordinal);
+            var page = routeTemplate == "/overview" ? "Home" :
+                Workspaces.All.SelectMany(w => w.Items).FirstOrDefault(item => item.Href == path)?.Label;
+            if (page is not null)
+            {
+                var title = System.Net.WebUtility.HtmlEncode(UiText.Tr(page));
+                document = document.Replace("<title>Daxora ETL</title>", $"<title>{title} · Daxora ETL</title>", StringComparison.Ordinal);
+            }
+            await http.Response.WriteAsync(document, http.RequestAborted);
         });
     }
 

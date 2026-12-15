@@ -1,0 +1,7 @@
+{
+  "fixture": "two orchard lots",
+  "templatePersisted": true,
+  "actualTemplate": "Summarize {{Lot}}.",
+  "inferenceRequested": false,
+  "route": "/prompts/7471c285-6b34-49c6-9c34-3fe6aed80df5"
+}

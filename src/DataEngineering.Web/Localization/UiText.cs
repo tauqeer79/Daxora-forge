@@ -2299,6 +2299,7 @@ public static class UiText
         ["Profile four related tables, accept their links, then build a star schema with Quick load."] = "حلّل أربعة جداول مترابطة واقبل روابطها، ثم ابنِ مخططاً نجمياً بالتحميل السريع.",
         ["Make a dashboard from the fact table and approve one question in Ask your data."] = "أنشئ لوحة معلومات من جدول الحقائق واعتمد سؤالاً واحداً في اسأل بياناتك.",
         ["Create a project, add a teammate as Viewer and deploy a pipeline."] = "أنشئ مشروعاً وأضف زميلاً بدور مشاهد وانشر خط بيانات.",
+        ["Engineering workspace"] = "مساحة عمل هندسة البيانات",
         ["Learning guide"] = "دليل التعلم",
         ["Daxora ETL has about 60 screens, but daily work uses about 10 of them: connect a source, build a pipeline, run it, watch it. Learn those first, then the rest by menu group."] = "يضم Daxora ETL نحو 60 شاشة، لكن العمل اليومي يستخدم نحو 10 منها: ربط مصدر، وبناء خط بيانات، وتشغيله، ومراقبته. تعلّم هذه أولاً ثم الباقي حسب مجموعات القائمة.",
         ["How the work flows"] = "كيف يسير العمل",

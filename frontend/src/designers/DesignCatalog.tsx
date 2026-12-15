@@ -6,25 +6,7 @@ import { Pipelines, NewPipeline } from "./PipelineCatalog";
 import { Models, NewModel } from "./ModelCatalog";
 import { Profiles, ProfileDetail } from "./ProfileCatalog";
 import { StepsCatalog, Relationships } from "./StepCatalog";
-export const designCatalogRoutes = [
-  "/discovery",
-  "/catalog",
-  "/catalog/item",
-  "/prepare/:id",
-  "/flow",
-  "/step-groups",
-  "/run-forms",
-  "/library",
-  "/pipelines",
-  "/pipelines/new",
-  "/models",
-  "/models/new",
-  "/profiling",
-  "/profiling/:id",
-  "/transformations",
-  "/aggregations",
-  "/relationships",
-];
+export { designCatalogRoutes } from "./routes";
 export function DesignCatalogScreen({ path }: { path: string }) {
   if (path.startsWith("/prepare/"))
     return <Preparation id={path.split("/")[2]} />;

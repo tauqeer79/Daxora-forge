@@ -33,6 +33,7 @@ public static class WarehouseWorkflowEndpoints
         api.MapApplicationScreens();
         api.MapReactApplication();
         api.MapDiscussionScreen();
+        api.MapWarehouseProgress();
         api.MapHomeScreens();
         api.MapConnectionScreens();
         api.MapProjectScreens();

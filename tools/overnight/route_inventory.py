@@ -18,11 +18,17 @@ def main():
         baseline = list(csv.DictReader(f))
     checks_path = EVIDENCE / "route-verification.json"
     checks = json.loads(checks_path.read_text(encoding="utf-8-sig")) if checks_path.exists() else {}
+    checks = {route_template(k): v for k, v in checks.items()}
+    for owner in ("analytics", "designers", "operations"):
+        path = EVIDENCE / owner / "route-status.json"
+        if path.exists():
+            values = json.loads(path.read_text(encoding="utf-8-sig"))
+            checks.update({route_template(k): v for k, v in values.items()})
     records = []
     for original in baseline:
         path = original["Route"]
         wired = route_template(path) in routes
-        evidence = checks.get(path, {})
+        evidence = checks.get(route_template(path), {})
         records.append({
             "route": path, "page": original["Page"],
             "previous": "React content in Blazor layout" if original["ContentRenderer"]=="React" else "Not migrated",

@@ -1,5 +1,5 @@
 import { t as uiText } from "./i18n";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, useConnections } from "./api";
 
@@ -130,9 +130,15 @@ export function ProjectNew() {
     [time, at] = useState("02:00");
   const [plan, review] = useState<Plan | null>(null),
     [style, choose] = useState(0);
+  const selectionRevision = useRef(0);
   const analyze = useMutation({
-    mutationFn: () => api<Plan>("/projects/analyze", "POST", objects),
-    onSuccess: (p) => {
+    mutationFn: async () => {
+      const revision = selectionRevision.current;
+      const result = await api<Plan>("/projects/analyze", "POST", objects);
+      return { revision, result };
+    },
+    onSuccess: ({ revision, result: p }) => {
+      if (selectionRevision.current !== revision) return;
       review(p);
       choose(p.shape.recommended.style);
       if (!description) describe(p.description);
@@ -156,6 +162,7 @@ export function ProjectNew() {
       }),
   });
   function change(rows: ObjectRef[]) {
+    selectionRevision.current++;
     review(null);
     pick(rows);
   }
@@ -371,4 +378,3 @@ export function ProjectNew() {
     </>
   );
 }
-

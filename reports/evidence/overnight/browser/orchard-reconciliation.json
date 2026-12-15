@@ -1,0 +1,13 @@
+{
+  "source": "uploaded CSV",
+  "destination": "PostgreSQL",
+  "expectedRows": 2,
+  "rows": [
+    "A-1|2026-10-01|12|18.75|USD",
+    "A-2|2026-10-02|9|14.25|USD"
+  ],
+  "distinctLots": 2,
+  "weightKg": "21",
+  "totalUSD": "33.00",
+  "exactRowsMatch": true
+}

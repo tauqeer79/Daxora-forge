@@ -28,40 +28,7 @@ import { BackfillScreen, BackfillsScreen } from "./Backfills";
 import { RunsScreen } from "./Runs";
 import { SchedulesScreen } from "./Schedules";
 
-export const operationsRoutes = [
-  "/admin/runtime",
-  "/rolling-aggregates",
-  "/rolling-aggregates/:id",
-  "/admin/organization",
-  "/data-products",
-  "/admin/email",
-  "/diagnostics",
-  "/data-quality",
-  "/cost",
-  "/deployments",
-  "/scenarios",
-  "/lineage",
-  "/admin/lineage",
-  "/impact",
-  "/admin/connections",
-  "/admin/plugins",
-  "/runs/:id",
-  "/attention",
-  "/monitor",
-  "/monitoring",
-  "/schema-drift",
-  "/freshness",
-  "/notifications",
-  "/admin/change-streams",
-  "/admin/backup",
-  "/admin/compliance",
-  "/admin/validation",
-  "/runs",
-  "/schedules",
-  "/admin/audit",
-  "/backfills",
-  "/backfills/:id",
-];
+export { operationsRoutes } from "./routes";
 export function OperationsScreen({ path }: { path: string }) {
   switch (path) {
     case "/admin/runtime":

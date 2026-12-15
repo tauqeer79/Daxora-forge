@@ -83,7 +83,22 @@ export async function api<T>(
     r.headers.get("content-type")?.includes("text/html")
   )
     throw Error("Sign in to Daxora ETL to continue.");
-  if (!r.ok) throw Error((await r.text()).slice(0, 400) || String(r.status));
+  if (!r.ok) {
+    const body = await r.text();
+    let message = body;
+    if (r.headers.get("content-type")?.includes("json")) {
+      try {
+        const error = JSON.parse(body);
+        message =
+          typeof error === "string"
+            ? error
+            : error.detail || error.title || error.message || body;
+      } catch {
+        /* A proxy may return plain text with a JSON content type. */
+      }
+    }
+    throw Error(String(message || r.status).slice(0, 400));
+  }
   return r.status === 204 ? (undefined as T) : await r.json();
 }
 export const useJobs = () =>

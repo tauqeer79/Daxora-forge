@@ -1,0 +1,8 @@
+{
+  "source": "two independently labeled orchard lots",
+  "query": "SELECT COUNT(*) AS lots FROM input",
+  "expected": 2,
+  "observed": 2,
+  "persistedAfterReload": true,
+  "page": "/notebooks/b7cfb2ae-2a7e-4e08-ac8c-c4e6a4b6fdd0"
+}

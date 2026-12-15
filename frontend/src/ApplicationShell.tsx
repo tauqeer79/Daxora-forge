@@ -1,3 +1,4 @@
+import { CopilotControl } from "./CopilotControl";
 import { ToolbarSearch, ToolbarBadges } from "./Toolbar";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -166,6 +167,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
           </a>
           {c && <ToolbarSearch navigation={c.navigation} />}
           <ToolbarBadges />
+          {c && !c.dashboardsOnly && <CopilotControl />}
           <button
             className="btn small"
             onClick={() => setTheme(window.dfTheme?.next() ?? theme)}

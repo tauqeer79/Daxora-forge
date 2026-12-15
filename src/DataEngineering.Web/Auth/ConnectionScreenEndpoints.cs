@@ -6,6 +6,7 @@ namespace DataEngineering.Web.Auth;
 
 internal static class ConnectionScreenEndpoints
 {
+    internal sealed record WriteTest(int Rows, string Schema);
     internal sealed record Activation(bool Disabled);
     internal static void MapConnectionScreens(this RouteGroupBuilder api)
     {
@@ -13,7 +14,7 @@ internal static class ConnectionScreenEndpoints
         {
             var list = await service.ListAsync(true, ct);
             return Results.Ok(new {
-                canCreate = http.User.Can(Permission.ManageOwnConnections),
+                canCreate = http.User.Can(Permission.ManageOwnConnections), canWriteTest = http.User.Can(Permission.ManageAllConnections),
                 connections = list.Select(c => new { c.Id, c.Name, c.Description, c.ConnectorKey, c.ConnectorName,
                     role = (int)c.Role, c.OwnerName, c.IsDisabled, c.CanEdit, c.LastTestSucceeded }),
                 connectors = service.Connectors.Select(d => new {
@@ -29,6 +30,15 @@ internal static class ConnectionScreenEndpoints
             if (!c.CanEdit) return Results.Forbid();
             return Results.Ok(new { c.Id, c.Name, c.Description, c.ConnectorKey, role = (int)c.Role, c.Settings, c.HasSecret });
         });
+        api.MapDelete("/connection-manager/{id:guid}", async (Guid id, ConnectionAppService service, CancellationToken ct) =>
+        { await service.DeleteAsync(id, ct); return Results.NoContent(); });
+        api.MapPost("/connection-manager/probe", async (ConnectionInput input, ConnectionAppService service, CancellationToken ct) =>
+        {
+            var probe = await service.ProbeRestDraftAsync(input, ct: ct);
+            return Results.Ok(new { probe.Format, probe.RecordsPath, probe.Records, probe.Suggested, probe.Notes });
+        });
+        api.MapPost("/connection-manager/{id:guid}/write-test", async (Guid id, WriteTest input, WriteSelfTestService service, CancellationToken ct) =>
+            Results.Ok(await service.RunAsync(id,input.Rows,input.Schema,ct)));
         api.MapPost("/connection-manager/test", async (ConnectionInput input, ConnectionAppService service, CancellationToken ct) =>
             Results.Ok(await service.TestDraftAsync(input, ct)));
         api.MapPost("/connection-manager/{id:guid}/clone", async (Guid id, ConnectionAppService service, CancellationToken ct) =>

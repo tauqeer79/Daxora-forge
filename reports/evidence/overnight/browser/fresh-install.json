@@ -1,0 +1,7 @@
+{
+  "isolatedJsonStore": true,
+  "setupAndSigninWithoutBlazor": true,
+  "initialAdminCreated": true,
+  "setupClosedAfterRegistration": true,
+  "authenticatedAccountAccessible": true
+}

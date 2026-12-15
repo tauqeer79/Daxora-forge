@@ -66,7 +66,7 @@ export function Discussion({ kind, id }: { kind: string; id: string }) {
     );
   }
   return (
-    <section className="card disc">
+    <section id="discussion" className="card disc">
       <h2>{t("Discussion")}</h2>
       <form
         onSubmit={(e) => {
@@ -143,3 +143,4 @@ export function Discussion({ kind, id }: { kind: string; id: string }) {
     </section>
   );
 }
+

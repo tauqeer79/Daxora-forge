@@ -2105,6 +2105,24 @@ static Frame Synthetic(int n, int seed)
     return Frame.FromRows(["id", "x1", "x2", "region", "y", "buy", "day"], rows);
 }
 
+Test("Published column lineage records trimming only for applicable mappings", async () =>
+{
+    var design = new PipelineDefinition();
+    ColumnMapping Mapping(string name, CanonicalType source, CanonicalType target) => new()
+    {
+        SourceName = name, TargetName = name, SourceCanonical = source,
+        TargetType = new ColumnType(target), Trim = true
+    };
+    design.Columns.Add(Mapping("amount", CanonicalType.Decimal, CanonicalType.Decimal));
+    design.Columns.Add(Mapping("parsed", CanonicalType.String, CanonicalType.Int32));
+    design.Columns.Add(Mapping("label", CanonicalType.String, CanonicalType.String));
+    var columns = DataEngineering.Compiler.PipelineCompiler.StartColumns(design).ToDictionary(c => c.Name);
+    Assert.False(columns["amount"].Ops.Contains("trim"), "decimal-to-decimal conversion does not trim text");
+    Assert.True(columns["parsed"].Ops.Contains("trim"), "text parsing trims the incoming text");
+    Assert.True(columns["label"].Ops.Contains("trim"), "descriptive text is trimmed");
+    await Task.CompletedTask;
+});
+
 Test("Data IQ: typing, statistics, correlation and time series", async () =>
 {
     var f = Synthetic(1200, 1);
@@ -4799,8 +4817,8 @@ Test("backfill: partitions, parallel limit, partition leases, Replace by range, 
 
 Test("Python step: pandas and rows, declared outputs, library modules, guards refuse imports/eval/files/network, time limit, notebooks", async () =>
 {
-    if (!HasPython()) { TestCoverage.Omit("        (skipped: python3 with pandas not found)"); return; }
-    var py = new PythonProcessRunner(new PythonOptions("python3", PythonSettings.DefaultModules, 20, 2048));
+    if (!HasPython()) { TestCoverage.Omit("        (skipped: configured Python interpreter with pandas unavailable)"); return; }
+    var py = new PythonProcessRunner(new PythonOptions(TestPythonExecutable(), PythonSettings.DefaultModules, 20, 2048));
     var input = new List<FlowColumn>
     {
         new("id", new(CanonicalType.Int64), false, ["s.id"], []), new("name", ColumnType.Text(), true, ["s.name"], []),
@@ -4853,7 +4871,7 @@ Test("Python step: pandas and rows, declared outputs, library modules, guards re
     }
     Assert.True((await Fails("import pandas as pd\ndef transform(df):\n    return pd.read_csv('/etc/passwd')\n")).Contains("only open files in their own work folder"), "local files refused");
     Assert.True((await Fails("import pandas as pd\ndef transform(df):\n    return pd.read_csv('http://127.0.0.1:9/x.csv')\n")).Contains("network access is not allowed"), "network refused");
-    var slow = new PythonProcessRunner(new PythonOptions("python3", PythonSettings.DefaultModules, 5, 0));
+    var slow = new PythonProcessRunner(new PythonOptions(TestPythonExecutable(), PythonSettings.DefaultModules, 5, 0));
     var sw = System.Diagnostics.Stopwatch.StartNew();
     try { await slow.RunStepAsync(new StepDefinition { Kind = StepKind.Python, Code = "def transform(df):\n    while True:\n        pass\n" }, input, rows, input, default); throw new Exception("not stopped"); }
     catch (PythonException ex) { Assert.True(ex.Message.Contains("longer than 5 s") && sw.Elapsed < TimeSpan.FromSeconds(20), ex.Message); }
@@ -4867,7 +4885,7 @@ Test("Python step: pandas and rows, declared outputs, library modules, guards re
 
 Test("code library and Python pipelines: turned off by default, modules copied into the step on save", async () =>
 {
-    if (!HasPython()) { TestCoverage.Omit("        (skipped: python3 with pandas not found)"); return; }
+    if (!HasPython()) { TestCoverage.Omit("        (skipped: configured Python interpreter with pandas unavailable)"); return; }
     using var h = await Harness.CreateAsync();
     var (src, dst) = await CsvToExport(h);
     var svc = h.Get<PipelineAppService>();
@@ -4878,7 +4896,7 @@ Test("code library and Python pipelines: turned off by default, modules copied i
     Assert.True(off.Message.Contains("turned off"), off.Message);
 
     var store = h.Get<ISettingsStore>();
-    var s = await store.GetAsync(); s.Python.Enabled = true; s.Python.Executable = "python3"; await store.SaveAsync(s);
+    var s = await store.GetAsync(); s.Python.Enabled = true; s.Python.Executable = TestPythonExecutable(); await store.SaveAsync(s);
     var missing = await Assert.Throws<ValidationException>(() => svc.SaveAsync(Def()));
     Assert.True(missing.Message.Contains("lib_cars"), missing.Message);
     var lib = h.Get<DataEngineering.Application.Code.CodeLibraryService>();
@@ -4929,10 +4947,10 @@ Test("charts refuse tables larger than the limit unless a sample is chosen, and 
 
 Test("notebooks: SQL and Python cells on a typed sample, masking applies, cells become pipeline steps", async () =>
 {
-    if (!HasPython()) { TestCoverage.Omit("        (skipped: python3 with pandas not found)"); return; }
+    if (!HasPython()) { TestCoverage.Omit("        (skipped: configured Python interpreter with pandas unavailable)"); return; }
     using var h = await Harness.CreateAsync();
     var store = h.Get<ISettingsStore>();
-    var st = await store.GetAsync(); st.Python.Enabled = true; st.Python.Executable = "python3"; await store.SaveAsync(st);
+    var st = await store.GetAsync(); st.Python.Enabled = true; st.Python.Executable = TestPythonExecutable(); await store.SaveAsync(st);
     var (src, dst) = await CsvToExport(h);
     var people = await CsvConnection(h, "people", ("people.csv", "id,email,spend\n1,ali@corp.ae,100.5\n2,sara@corp.ae,20\n"));
     var nbs = h.Get<DataEngineering.Application.Code.NotebookService>();
@@ -6545,7 +6563,8 @@ Test("screens: the real web app starts, and every page renders for an administra
     var root = AppContext.BaseDirectory;
     while (root is not null && !File.Exists(Path.Combine(root, "BI.NextGen.DataEngineering.sln"))) root = Path.GetDirectoryName(root);
     var webDir = Path.Combine(root!, "src", "DataEngineering.Web");
-    var dll = Path.Combine(webDir, "bin", "Debug", "net8.0", "DataEngineering.Web.dll");
+    var config = typeof(Program).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute), false).OfType<System.Reflection.AssemblyConfigurationAttribute>().First().Configuration;
+    var dll = Environment.GetEnvironmentVariable("DAXORA_SCREEN_WEB_DLL") ?? Path.Combine(webDir, "bin", config, "net8.0", "DataEngineering.Web.dll");
     if (!File.Exists(dll)) { TestCoverage.Omit("        (skipped: build the web project first)"); return; }
     var routes = Directory.EnumerateFiles(Path.Combine(webDir, "Components", "Pages"), "*.razor", SearchOption.AllDirectories)
         .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "@page \"(/[^\"{]*)\"").Select(m => m.Groups[1].Value))
@@ -6579,11 +6598,11 @@ Test("screens: the real web app starts, and every page renders for an administra
         Assert.True(up, "the web app did not start: " + output);
 
         // First-time setup creates the administrator and signs in.
-        static string Token(string html) => System.Text.RegularExpressions.Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"|name=\"__RequestVerificationToken\" value=\"([^\"]+)\"") is { Success: true } m ? (m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value) : "";
-        var setupHtml = await http.GetStringAsync("/setup");
+        using var setupContext = System.Text.Json.JsonDocument.Parse(await http.GetStringAsync("/api/frontend/signin"));
+        var csrf = setupContext.RootElement.GetProperty("csrf");
         var setup = await http.PostAsync("/auth/setup", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["__RequestVerificationToken"] = Token(setupHtml), ["displayName"] = "Screen Test", ["userName"] = "screens", ["email"] = "screens@x.ae",
+            [csrf.GetProperty("field").GetString()!] = csrf.GetProperty("value").GetString()!, ["displayName"] = "Screen Test", ["userName"] = "screens", ["email"] = "screens@x.ae",
             ["password"] = "Scr33n-Test-Pass!", ["confirm"] = "Scr33n-Test-Pass!",
         }));
         Assert.True(setup.IsSuccessStatusCode && !setup.RequestMessage!.RequestUri!.AbsolutePath.StartsWith("/setup") && !setup.RequestMessage.RequestUri.AbsolutePath.StartsWith("/login"),
@@ -13370,11 +13389,13 @@ static string OrdersCsv()
 /// <summary>A new DI scope with the same signed-in user (as a new page load or circuit would have).</summary>
 static ScopedServices NewScope(Harness h) => new(h.Services.CreateScope());
 
+static string TestPythonExecutable() => Environment.GetEnvironmentVariable("DAXORA_TEST_PYTHON") ?? PythonOptions.DefaultExecutable;
+
 static bool HasPython()
 {
     try
     {
-        var p = Process.Start(new ProcessStartInfo("python3", "-c \"import pandas\"") { RedirectStandardError = true, RedirectStandardOutput = true })!;
+        var p = Process.Start(new ProcessStartInfo(TestPythonExecutable(), "-c \"import pandas\"") { RedirectStandardError = true, RedirectStandardOutput = true })!;
         p.WaitForExit(30000);
         return p.ExitCode == 0;
     }

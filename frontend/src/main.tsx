@@ -1,24 +1,20 @@
+import {WarehouseExecution} from "./WarehouseExecution";
 import { Discussion } from "./Discussion";
-import { matchAnalytics, AnalyticsPage } from "./analytics/Analytics";
+import { matchAnalytics } from "./analytics/routes";
 import { ScreenBoundary, ScreenLinks } from "./ScreenNavigation";
 
 import { Versions } from "./Versions";
 
-import {
-  DesignCatalogScreen,
-  designCatalogRoutes,
-  PipelineDesigner,
-  WarehouseDesigner,
-} from "./designers";
+import { designCatalogRoutes } from "./designers/routes";
 
-import { OperationsScreen, operationsRoutes } from "./modules/Operations";
+import { operationsRoutes } from "./modules/routes";
 import { matchPath } from "react-router-dom";
 
 import { ApplicationShell } from "./ApplicationShell";
 
 import i18n, { t } from "./i18n";
 import { useTranslation } from "react-i18next";
-import { lazy, Suspense, useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -53,7 +49,7 @@ import {
   Sun,
 } from "lucide-react";
 import { api, useJobs, useConnections, type Job, type Review } from "./api";
-import { Diagram } from "./Diagram";
+
 import "./style.css";
 const HomeOverview = lazy(() =>
   import("./HomeOverview").then((module) => ({ default: module.HomeOverview })),
@@ -128,6 +124,34 @@ const Account = lazy(() =>
 );
 const AccessDenied = lazy(() =>
   import("./Account").then((module) => ({ default: module.AccessDenied })),
+);
+const AnalyticsPage = lazy(() =>
+  import("./analytics/Analytics").then((module) => ({
+    default: module.AnalyticsPage,
+  })),
+);
+const DesignCatalogScreen = lazy(() =>
+  import("./designers/DesignCatalog").then((module) => ({
+    default: module.DesignCatalogScreen,
+  })),
+);
+const OperationsScreen = lazy(() =>
+  import("./modules/Operations").then((module) => ({
+    default: module.OperationsScreen,
+  })),
+);
+const PipelineDesigner = lazy(() =>
+  import("./designers/PipelineDesigner").then((module) => ({
+    default: module.PipelineDesigner,
+  })),
+);
+const WarehouseDesigner = lazy(() =>
+  import("./designers/WarehouseDesigner").then((module) => ({
+    default: module.WarehouseDesigner,
+  })),
+);
+const Diagram = lazy(() =>
+  import("./Diagram").then((module) => ({ default: module.Diagram })),
 );
 const client = new QueryClient({
   defaultOptions: {
@@ -534,6 +558,26 @@ function Details() {
     mutationFn: () => api("/jobs/" + id + "/cancel", "POST"),
     onSuccess: () => client.invalidateQueries({ queryKey: ["jobs"] }),
   });
+  const graph = useMemo(() => {
+    const rows = review.data?.loads ?? [];
+    const bySource = new Map(rows.map((row) => [row.source, row.table]));
+    const links = rows.flatMap((row) =>
+      row.relationships.flatMap((relationship) => {
+        const target = bySource.get(relationship.targetSource);
+        return target
+          ? [{ from: row.table, to: target, label: relationship.cardinality }]
+          : [];
+      }),
+    );
+    return {
+      items: rows.map((row) => ({
+        id: row.table,
+        title: row.table,
+        kind: row.role,
+      })),
+      links,
+    };
+  }, [review.data?.loads]);
   if (!job)
     return (
       <>
@@ -586,6 +630,7 @@ function Details() {
           ))}
         </div>
       </section>
+      {id && job.scenarioId && <WarehouseExecution jobId={id} running={["Running","Queued"].includes(job.status)}/>}
       {job.scenarioId && job.status === "Succeeded" && id && (
         <Versions id={id} />
       )}
@@ -625,19 +670,8 @@ function Details() {
                 <span>{review.data.style}</span>
               </div>
               <Diagram
-                items={loads.map((l) => ({
-                  id: l.table,
-                  title: l.table,
-                  kind: l.role,
-                }))}
-                links={loads.flatMap((l) =>
-                  l.relationships.flatMap((r) => {
-                    const end = loads.find((t) => t.source === r.targetSource);
-                    return end
-                      ? [{ from: l.table, to: end.table, label: r.cardinality }]
-                      : [];
-                  }),
-                )}
+                items={graph.items}
+                links={graph.links}
                 onSelect={select}
               />
               {item && (
@@ -710,9 +744,11 @@ class EngineeringWorkspace extends HTMLElement {
           ) : this.dataset.page === "access-denied" ? (
             <AccessDenied />
           ) : (
-            <HashRouter>
-              <Shell />
-            </HashRouter>
+            <Suspense fallback={<p role="status">{t("Loading…")}</p>}>
+              <HashRouter>
+                <Shell />
+              </HashRouter>
+            </Suspense>
           )}
         </Suspense>
       </QueryClientProvider>,
@@ -825,9 +861,11 @@ if (standaloneRoot)
         {location.pathname.replace(/\/$/, "") === "/workspace" ? (
           <ApplicationShell>
             <div className="workspace-content">
-              <HashRouter>
-                <Shell />
-              </HashRouter>
+              <Suspense fallback={<p role="status">{t("Loading…")}</p>}>
+                <HashRouter>
+                  <Shell />
+                </HashRouter>
+              </Suspense>
             </div>
           </ApplicationShell>
         ) : (

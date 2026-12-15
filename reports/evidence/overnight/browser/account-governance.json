@@ -1,0 +1,11 @@
+{
+  "fixture": "isolated workflow store",
+  "viewerPasswordMismatch": true,
+  "passwordChanged": true,
+  "sessionRevoked": true,
+  "newPasswordLogin": true,
+  "adminPageDenied": true,
+  "csrfStatus": 400,
+  "dashboardCreatedAndListed": true,
+  "fixtureUserDisabled": true
+}

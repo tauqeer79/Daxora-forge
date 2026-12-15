@@ -1,3 +1,6 @@
+import { Workflow } from "lucide-react";
+import { FromTo } from "./FromTo";
+import { useCopilotPage } from "../CopilotContext";
 import { StepGroupsTool } from "./StepGroupsTool";
 import { OtherSourceEditor } from "./OtherSourceEditor";
 import { StepFields } from "./StepFields";
@@ -136,6 +139,47 @@ export function Editor({
       (b) => selected === "lane:" + b.id || selected === outputId(b.id),
     );
   const target = lane?.target ?? design.target;
+  const [instruction, instruct] = useState("");
+  const [draft, propose] = useState<{
+    steps: Step[];
+    explanation: string;
+    problems: string[];
+    position: number;
+    origin: Design;
+  }>();
+  async function draftSteps(text: string) {
+    if (!editable || creating || lane)
+      throw new Error(
+        "Select the saved pipeline main line to request a step draft.",
+      );
+    if (!text.trim()) throw new Error("Describe the requested transformation.");
+    const position = stepInfo ? stepInfo.index + 1 : design.steps.length;
+    const result = await api<{
+      steps: Step[];
+      explanation: string;
+      problems: string[];
+    }>(path + "/draft-steps", "POST", {
+      design,
+      index: position,
+      instruction: text,
+    });
+    propose({ ...result, position, origin: design });
+    return result.steps.length
+      ? "Step draft is ready for review in the pipeline designer."
+      : result.explanation;
+  }
+  useCopilotPage(
+    {
+      route: location.pathname,
+      pipelineId: creating ? null : design.id,
+      pipelineName: design.name,
+      columns: design.columns.filter((c) => c.include).map((c) => c.targetName),
+      canEditPipeline: editable && !creating && !lane,
+      datasetConnection: design.source.connectionId,
+      datasetPath: design.source.objectPath,
+    },
+    { action: draftSteps },
+  );
   function edit(update: (d: Design) => void) {
     const copy = structuredClone(design);
     update(copy);
@@ -174,14 +218,28 @@ export function Editor({
       }
     });
   }
-  function add() {
+  function add(kindToAdd = kind, anchor = selected) {
+    const chosen = doc.kinds.find((k) => k.value === kindToAdd);
+    if (!editable || !chosen) return;
     const newId = crypto.randomUUID();
     edit((d) => {
-      const steps = d.branches.find((b) => b.id === lane?.id)?.steps ?? d.steps;
-      steps.splice(stepInfo ? stepInfo.index + 1 : steps.length, 0, {
+      const insertion = locate(d, anchor);
+      const line =
+        insertion?.lane ??
+        d.branches.find(
+          (b) => anchor === "lane:" + b.id || anchor === outputId(b.id),
+        );
+      const steps = line?.steps ?? d.steps;
+      const index = insertion
+        ? insertion.index + 1
+        : anchor === "source" || anchor.startsWith("lane:")
+          ? 0
+          : steps.length;
+      steps.splice(index, 0, {
+        ...structuredClone(doc.defaults ?? {}),
         id: newId,
-        kind,
-        name: doc.kinds.find((k) => k.value === kind)?.name ?? "",
+        kind: kindToAdd,
+        name: chosen.name,
         enabled: true,
       });
     });
@@ -218,12 +276,17 @@ export function Editor({
   return (
     <>
       <div className="page-head">
-        <div>
-          <h1>{design.name}</h1>
-          <p className="muted">
-            Pipeline designer · Version {design.currentVersion}
-            {dirty ? " · Unsaved changes" : ""}
-          </p>
+        <div className="ph-title">
+          <span className="ph-ico">
+            <Workflow size={22} />
+          </span>
+          <div>
+            <h1>{design.name}</h1>
+            <p className="muted">
+              Pipeline designer · Version {design.currentVersion}
+              {dirty ? " · Unsaved changes" : ""}
+            </p>
+          </div>
         </div>
         <div className="page-actions">
           <button
@@ -275,10 +338,27 @@ export function Editor({
       </div>
       {problem && <p role="alert">{problem}</p>}
       {message && <p role="status">{message}</p>}
+      <FromTo
+        key={
+          design.source.connectionId +
+          design.source.objectPath +
+          (design.source.query ?? "")
+        }
+        design={design}
+        edit={edit}
+        doc={doc}
+        editable={editable}
+      />
       <Canvas
+        storageKey={
+          creating ? undefined : "daxora.designer.layout.pipeline." + design.id
+        }
         {...graph}
         selected={selected}
         onSelect={selectNode}
+        onDropStep={
+          editable ? (type, node) => add(type, node ?? selected) : undefined
+        }
         onConnect={
           editable
             ? (c) => {
@@ -325,7 +405,15 @@ export function Editor({
               ))}
             </select>
           </label>
-          <button disabled={!editable} onClick={add}>
+          <button
+            disabled={!editable}
+            draggable={editable}
+            onDragStart={(e) => {
+              e.dataTransfer.setData("application/x-daxora-step", String(kind));
+              e.dataTransfer.effectAllowed = "copy";
+            }}
+            onClick={() => add()}
+          >
             Add transformation
           </button>
           <button
@@ -358,6 +446,73 @@ export function Editor({
             Add branch here
           </button>{" "}
         </div>
+      )}
+      {!creating && doc.canEdit && (
+        <section className="panel">
+          <h2>Build with AI</h2>
+          <label>
+            Describe a transformation
+            <textarea
+              aria-label="Describe a transformation"
+              value={instruction}
+              onChange={(e) => instruct(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={!editable || !!lane || !instruction.trim()}
+            onClick={() =>
+              action(async () => {
+                notify(await draftSteps(instruction));
+              })
+            }
+          >
+            Draft steps for review
+          </button>
+          {draft && (
+            <div role="status">
+              <p>{draft.explanation}</p>
+              <ul>
+                {draft.steps.map((s, i) => (
+                  <li key={i}>
+                    {s.name} · {doc.kinds.find((k) => k.value === s.kind)?.name}
+                  </li>
+                ))}
+              </ul>
+              {!!draft.problems.length && (
+                <ul>
+                  {draft.problems.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              )}
+              <button
+                disabled={
+                  !editable ||
+                  draft.origin !== design ||
+                  !draft.steps.length ||
+                  !!draft.problems.length
+                }
+                onClick={() => {
+                  edit((d) => {
+                    d.steps.splice(draft.position, 0, ...draft.steps);
+                  });
+                  propose(undefined);
+                }}
+              >
+                Apply reviewed steps
+              </button>
+              <button onClick={() => propose(undefined)}>
+                Discard suggestion
+              </button>
+              {draft.origin !== design && (
+                <p>
+                  The pipeline changed. Request a new draft against the current
+                  design.
+                </p>
+              )}
+            </div>
+          )}
+        </section>
       )}
       {editable && !creating && (
         <StepGroupsTool
@@ -443,18 +598,6 @@ export function Editor({
         {selected === "source" && (
           <>
             <div className="designer-fields">
-              <label>
-                Pipeline name
-                <input
-                  value={design.name}
-                  disabled={!editable}
-                  onChange={(e) =>
-                    edit((d) => {
-                      d.name = e.target.value;
-                    })
-                  }
-                />
-              </label>
               <label>
                 Load mode
                 <select

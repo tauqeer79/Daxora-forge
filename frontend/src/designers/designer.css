@@ -57,3 +57,51 @@
   min-height: 11rem;
   font-family: Consolas, monospace;
 }
+.designer-from-to {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+.designer-from-to .panel {
+  min-width: 0;
+}
+.designer-from-to h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.designer-from-to h2 small {
+  font-size: 0.78em;
+  color: var(--muted);
+}
+.designer-from-to .designer-source {
+  border-top: 4px solid #087ad9;
+}
+.designer-from-to .designer-destination {
+  border-top: 4px solid var(--brand);
+}
+.designer-from-to h2 svg {
+  color: var(--brand);
+}
+.designer-from-to .toolbar {
+  margin-block: 0.75rem;
+}
+@media (max-width: 940px) {
+  .designer-from-to {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+}
+.designer-graph-column {
+  border-top: 1px solid var(--line);
+  line-height: 19px;
+}
+@media (max-width: 650px) {
+  .designer-flow .react-flow__minimap {
+    width: 92px;
+    height: 64px;
+  }
+  .designer-flow {
+    height: 400px;
+  }
+}

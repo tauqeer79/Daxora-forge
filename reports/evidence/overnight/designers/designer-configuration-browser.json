@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "Graph expands metadata for actual source entities",
+    "Real profile evidence and declared primary key shown",
+    "Technical evidence omits source data values",
+    "Native object preview displays two real rows",
+    "Query mode persists actual SELECT source with native mappings",
+    "Refreshing native schema preserves all saved mappings",
+    "On-premises suggestion leaves saved pipeline unchanged",
+    "Reviewed and compiled on-premises suggestion is an executable Limit of one"
+  ],
+  "run": "202823",
+  "pipeline": "034dbc3b-154e-41d1-ac66-719d7a0d1923",
+  "status": "passed"
+}

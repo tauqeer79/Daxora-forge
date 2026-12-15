@@ -40,7 +40,7 @@ export type Design = {
   updatedAt: string;
   currentVersion: number;
   deployedVersion: number | null;
-  source: { objectPath: string; connectionId: string };
+  source: { objectPath: string; connectionId: string; query?: string | null };
   target: Target;
   loadMode: number;
   watermarkColumn: string | null;
@@ -52,6 +52,7 @@ export type Design = {
 export type Document = {
   design: Design;
   canEdit: boolean;
+  defaults?: Step;
   kinds: { value: number; name: string }[];
   options?: Record<string, string[]>;
   loadModes: string[];

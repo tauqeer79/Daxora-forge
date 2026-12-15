@@ -1,3 +1,4 @@
+import { Boxes } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
 import { t } from "../i18n";
@@ -47,55 +48,71 @@ export function WarehousePolicies({ data, path, saved }: Props) {
     [calendar, dates] = useState(model.includeCalendar);
   return (
     <section className="panel">
-      <h2>{t("Warehouse policies")}</h2>
-      <div className="designer-fields">
-        <Option
-          label="Warehouse architecture"
-          values={data.styles}
-          value={style}
-          change={(n) => architecture(n!)}
-        />
-        <Option
-          label="Orphan records"
-          values={data.orphans}
-          value={orphans}
-          change={orphan}
-          optional
-        />
-        <Option
-          label="Text handling"
-          values={data.textPolicies}
-          value={textPolicy}
-          change={text}
-          optional
-        />
-        <label>
-          <input
-            type="checkbox"
-            checked={calendar}
-            onChange={(e) => dates(e.target.checked)}
+      <h2>
+        <Boxes size={18} /> {t("Model style")}
+      </h2>
+      <p>{model.styleReason}</p>
+      <fieldset disabled={!data.canEdit}>
+        <div className="designer-fields">
+          <Option
+            label="Warehouse architecture"
+            values={data.styles}
+            value={style}
+            change={(n) => architecture(n!)}
           />
-          {t("Include calendar dimension")}
-        </label>
-      </div>
-      <button
-        disabled={a.busy}
-        onClick={() =>
-          a.run(async () => {
-            await api(path + "/policy", "PUT", {
-              revision: model.updatedAt,
-              style,
-              orphans,
-              textPolicy,
-              calendar,
-            });
-            await saved();
-          })
-        }
-      >
-        {t("Save warehouse policies")}
-      </button>
-      {a.error && <p role="alert">{a.error.message}</p>}
+          <Option
+            label="Orphan records"
+            values={data.orphans}
+            value={orphans}
+            change={orphan}
+            optional
+          />
+          <Option
+            label="Text handling"
+            values={data.textPolicies}
+            value={textPolicy}
+            change={text}
+            optional
+          />
+          <label>
+            <input
+              type="checkbox"
+              checked={calendar}
+              onChange={(e) => dates(e.target.checked)}
+            />
+            {t("Include calendar dimension")}
+          </label>
+        </div>
+        <button
+          disabled={a.busy}
+          onClick={() =>
+            a.run(async () => {
+              await api(path + "/policy", "PUT", {
+                revision: model.updatedAt,
+                style,
+                orphans,
+                textPolicy,
+                calendar,
+              });
+              await saved();
+            })
+          }
+        >
+          {t("Save warehouse policies")}
+        </button>
+        {a.error && <p role="alert">{a.error.message}</p>}
+        <button
+          disabled={a.busy}
+          onClick={() =>
+            a.run(async () => {
+              await api(path + "/style", "POST", { expected: model.updatedAt });
+              await saved();
+            })
+          }
+        >
+          {t("Recompute from current roles")}
+        </button>
+      </fieldset>
     </section>
   );
 }
@@ -146,7 +163,8 @@ export function ColumnPolicies({
           <label>
             {t("Column description")}
             <textarea
-              aria-label={t("Column description")} value={column.description}
+              aria-label={t("Column description")}
+              value={column.description}
               onChange={(e) => set({ ...column, description: e.target.value })}
             />
           </label>

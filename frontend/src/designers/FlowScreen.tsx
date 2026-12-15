@@ -1,3 +1,4 @@
+import { useCopilotPage } from "../CopilotContext";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -65,6 +66,20 @@ export function FlowScreen() {
     }>(),
     [present, display] = useState(false),
     [reset, key] = useState(0);
+  useCopilotPage(
+    { route: "/flow" },
+    {
+      question: async (question) =>
+        (
+          await api<{ text: string | null }>(
+            "/operations/copilot/flow",
+            "POST",
+            { question, selectedId: selected || null },
+          )
+        ).text,
+    },
+  );
+
   const choose = (id: string) => {
     pick(id);
     pv(undefined);

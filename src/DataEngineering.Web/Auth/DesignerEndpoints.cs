@@ -10,6 +10,7 @@ namespace DataEngineering.Web.Auth;
 
 public static class DesignerEndpoints
 {
+    public sealed record ReadDraft(Guid ConnectionId, string ObjectPath, string? Query, IReadOnlyList<ColumnMapping>? Existing);
     public sealed record ColumnEdit(DateTimeOffset Revision, string Source, string Name, string Description, ColumnSemantic Semantic, AggregationKind Aggregation, bool Include);
     public sealed record WarehousePolicy(DateTimeOffset Revision, ModelStyle Style, WarehouseOrphanPolicy? Orphans, WarehouseTextPolicy? TextPolicy, bool Calendar);
     public sealed record RefreshPolicy(DateTimeOffset Revision, WarehouseRefresh Refresh, string? Watermark, bool KeepHistory);
@@ -23,7 +24,7 @@ public static class DesignerEndpoints
     public sealed record Decision(DateTimeOffset Revision, bool Accept, string? Reason);
 
     internal static object Document(PipelineDefinition design, bool canEdit) => new {
-        design, canEdit, loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
+        design, canEdit, defaults = new StepDefinition(), loadModes = Enum.GetNames<LoadMode>(), writeModes = Enum.GetNames<WriteMode>(),
         options = new Dictionary<string,string[]> {
             ["canonical"]=Enum.GetNames<CanonicalType>(), ["aggregate"]=Enum.GetNames<AggregateFunction>(),
             ["window"]=Enum.GetNames<WindowFunction>(), ["textCase"]=Enum.GetNames<TextCase>(),
@@ -74,12 +75,12 @@ public static class DesignerEndpoints
             return Results.Ok(new { columns = result.Columns.Select(c => c.Name), result.Rows, result.SourceRowsRead,
                 rejected = result.Rejections.Count, masked });
         });
-        api.MapGet("/designer/pipelines/{id:guid}/history", async (Guid id, PipelineAppService pipelines, RunAppService runs, CancellationToken ct) =>
+        api.MapGet("/designer/pipelines/{id:guid}/history", async (Guid id, PipelineAppService pipelines, IRunRepository runs, CancellationToken ct) =>
         {
             await pipelines.GetAsync(id, ct);
             return Results.Ok(new {
                 versions = (await pipelines.VersionsAsync(id, ct)).Select(v => new { v.Version, v.CreatedAt, v.CreatedBy, v.SizeBytes, v.Sha256 }),
-                runs = (await runs.ListAsync(id, 25, ct)).Select(r => new { r.Id, r.Version, status = r.Status.ToString(), r.QueuedAt, r.StartedAt, r.EndedAt, r.RowsWritten })
+                runs = (await runs.QueryAsync(new RunQuery { PipelineId = id, Take = 25 }, ct)).Select(r => new { r.Id, r.Version, status = r.Status.ToString(), r.QueuedAt, r.StartedAt, r.EndedAt, r.RowsWritten })
             });
         });
         api.MapGet("/designer/pipelines/{id:guid}/comparison", async (Guid id,int before,int after,PipelineAppService svc,CancellationToken ct) =>
@@ -100,6 +101,36 @@ public static class DesignerEndpoints
             if(input.Design.Id!=id||input.Design.Source.ConnectionId!=original.Source.ConnectionId)return Results.BadRequest("Choose the saved source before requesting suggestions.");
             var draft=await assistant.DraftAsync(input.Design,input.Index,null,null,input.Instruction,false,ct);
             return Results.Ok(new {draft.Steps,draft.Explanation,draft.Problems});
+        });
+        api.MapPost("/designer/pipelines/source/{operation}", async (string operation, ReadDraft input, PipelineAppService svc, SensitiveDataService masking, CancellationToken ct) =>
+        {
+            var query = string.IsNullOrWhiteSpace(input.Query) ? null : input.Query;
+            if (query is not null) QueryGuard.Validate(query);
+            var path = query is null ? input.ObjectPath : "(query)";
+            if (string.IsNullOrWhiteSpace(path)) return Results.BadRequest("Choose a source object.");
+            if (operation == "preview")
+            {
+                var preview = await svc.PreviewAsync(input.ConnectionId, path, ct, query);
+                var (result, masked) = await masking.ApplyAsync(input.ConnectionId, path, preview, ct);
+                if (query is not null && !await masking.CanSeeAsync(ct))
+                {
+                    // A SQL projection can rename arbitrary source columns and remove lineage.
+                    return Results.Ok(new { columns=result.Columns.Select(c=>c.Name), rows=result.Rows.Select(r=>r.Select(x=>x is null?null:SensitiveDataService.Mask)), masked=result.Columns.Select(c=>c.Name) });
+                }
+                return Results.Ok(new { columns=result.Columns.Select(c=>c.Name), result.Rows, masked });
+            }
+            if (operation != "columns") return Results.NotFound();
+            var native = (await svc.SuggestColumnsAsync(input.ConnectionId,path,ct,query)).Select(s=>s.Mapping).ToList();
+            var columns = input.Existing?.ToList() ?? [];
+            var known = columns.Select(c=>c.SourceName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var output = columns.Select(c=>c.TargetName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var addition in native.Where(c=>!known.Contains(c.SourceName)))
+            {
+                if (input.Existing?.Count>0) addition.TargetName=DataEngineering.Transformations.TypeInference.SuggestTargetName(addition.SourceName,output);
+                columns.Add(addition);
+            }
+            var found = native.Select(c=>c.SourceName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return Results.Ok(new {columns,missing=columns.Where(c=>!found.Contains(c.SourceName)).Select(c=>c.SourceName)});
         });
         api.MapPost("/designer/pipelines/other",async(OtherObject input,PipelineAppService svc,CancellationToken ct)=>
             Results.Ok(await svc.DescribeOtherAsync(input.ConnectionId,input.Path,ct)));
@@ -123,6 +154,18 @@ public static class DesignerEndpoints
                 styles = Enum.GetNames<ModelStyle>(), orphans = Enum.GetNames<WarehouseOrphanPolicy>(), textPolicies = Enum.GetNames<WarehouseTextPolicy>(), refreshModes = Enum.GetNames<WarehouseRefresh>(), aggregations = Enum.GetNames<AggregationKind>(), semantics = Enum.GetNames<ColumnSemantic>(), roles = Enum.GetNames<EntityRole>(), statuses = Enum.GetNames<RelationshipStatus>(), cardinalities = Enum.GetNames<Cardinality>(),
                 composites = model.CompositeCandidates.Select(c => new { id = c.DecisionId, c.Source, c.Target, c.Columns, c.OrphanRows, c.Status, c.ComparedRows }) });
         });
+        api.MapGet("/designer/models/{id:guid}/entities/{entityId:guid}/physical", async (Guid id, Guid entityId, ModelAppService models, ProfilingAppService profiles, CancellationToken ct) =>
+        {
+            var model = await models.GetAsync(id,ct);
+            var entity = model.Entities.FirstOrDefault(e=>e.Id==entityId);
+            if (entity is null) return Results.NotFound();
+            var profile = await profiles.GetAsync(entity.ProfileId,ct);
+            var declared = profile.DeclaredSchema;
+            var primary = declared?.PrimaryColumns().ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+            var foreign = declared?.ForeignKeys.Where(f=>!f.Disabled && !f.Untrusted).SelectMany(f=>f.Columns).Select(c=>c.Source).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+            return Results.Ok(new { profile.RowsScanned, profile.IsComplete, coverage=declared?.ConstraintCoverage.ToString(),
+                columns=profile.Columns.Select(c=>new {c.Name,c.SourceType,type=c.Type.ToString(),primary=primary.Contains(c.Name),foreign=foreign.Contains(c.Name),c.Nulls,c.Distinct,c.DistinctCapped}) });
+        });
         api.MapPut("/designer/models/{id:guid}/entities/{entityId:guid}", async (Guid id, Guid entityId, SaveEntity input,
             ModelAppService models, CancellationToken ct) =>
         {
@@ -137,6 +180,18 @@ public static class DesignerEndpoints
             entity.Grain = input.Grain;
             var saved = await models.SaveDesignAsync(model, ct, input.Revision);
             return Results.Ok(new { revision = saved.UpdatedAt });
+        });
+        api.MapPost("/designer/models/{id:guid}/style", async (Guid id, Revision revision, ModelAppService models, CancellationToken ct) =>
+        {
+            var result = await models.RecomputeStyleAsync(id, ct, revision.Expected);
+            return Results.Ok(new {result.Style, result.StyleReason});
+        });
+        api.MapPost("/designer/models/{id:guid}/suggestions", async (Guid id, Revision revision, ModelAppService models, CancellationToken ct) =>
+            Results.Ok(new { applied=await models.ApplyAiSuggestionsAsync(id, .7, ct, revision.Expected) }));
+        api.MapDelete("/designer/models/{id:guid}", async (Guid id, ModelAppService models, CancellationToken ct) =>
+        {
+            await models.DeleteAsync(id,ct);
+            return Results.NoContent();
         });
         api.MapPut("/designer/models/{id:guid}/policy", async (Guid id, WarehousePolicy input, ModelAppService models, CancellationToken ct) =>
         {

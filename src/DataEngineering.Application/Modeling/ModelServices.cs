@@ -1211,11 +1211,12 @@ public sealed class ModelAppService(
                 other.FromColumn == r.FromColumn && other.ToEntityId != r.ToEntityId))).ToList();
     }
 
-    public async Task<DataModel> RecomputeStyleAsync(Guid modelId, CancellationToken ct = default)
+    public async Task<DataModel> RecomputeStyleAsync(Guid modelId, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var (_, model) = await LoadForEditAsync(modelId, ct);
         (model.Style, model.StyleReason) = ModelAdvisor.SuggestStyle(model.Entities, StructuralRelationships(model));
-        await models.SaveAsync(model, ct);
+        model.UpdatedAt = DateTimeOffset.UtcNow;
+        await SaveReviewedRevisionAsync(model, expectedRevision, ct);
         return model;
     }
 

@@ -16,12 +16,19 @@ import {
 import "@xyflow/react/dist/style.css";
 import "./designer.css";
 
-export type Card = { id: string; title: string; detail: string; kind: string };
+export type Card = {
+  id: string;
+  title: string;
+  detail: string;
+  kind: string;
+  columns?: string[];
+};
 export type Link = {
   id: string;
   source: string;
   target: string;
   label?: string;
+  status?: string;
 };
 type Props = {
   cards: Card[];
@@ -33,6 +40,8 @@ type Props = {
   offsets?: Record<string, { x: number; y: number }>;
   onMove?: (id: string, dx: number, dy: number) => void;
   onReset?: () => void;
+  onDropStep?: (kind: number, node?: string) => void;
+  storageKey?: string;
 };
 export function Canvas({
   cards,
@@ -44,12 +53,56 @@ export function Canvas({
   offsets,
   onMove,
   onReset,
+  storageKey,
+  onDropStep,
 }: Props) {
   const [search, setSearch] = useState("");
   const [layoutVersion, layoutAgain] = useState(0);
   const [client, setClient] = useState<ReactFlowInstance<Node, Edge>>();
   const ref = useRef<HTMLDivElement>(null);
+  const [expanded, expand] = useState(false);
   const positions = useRef(new Map<string, { x: number; y: number }>());
+  useEffect(() => {
+    positions.current.clear();
+    if (storageKey) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+        for (const [key, point] of Object.entries(parsed)) {
+          const p = point as { x: number; y: number };
+          if (p && Number.isFinite(p.x) && Number.isFinite(p.y))
+            positions.current.set(key, p);
+        }
+      } catch {
+        /* Browser storage is optional. */
+      }
+    }
+    layoutAgain((n) => n + 1);
+  }, [storageKey]);
+  function persist() {
+    if (storageKey) {
+      try {
+        localStorage.setItem(
+          storageKey,
+          onDropStep,
+          JSON.stringify(Object.fromEntries(positions.current)),
+        );
+      } catch {
+        /* Storage may be disabled. */
+      }
+    }
+  }
+  const compact =
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 650px)").matches;
+  const heights = new Map(
+    cards.map((c) => [
+      c.id,
+      expanded && c.columns?.length
+        ? 80 + Math.min(7, c.columns.length) * 20
+        : 74,
+    ]),
+  );
+  const geometry = JSON.stringify(Array.from(heights));
   const topology = JSON.stringify([
     cards.map((c) => c.id),
     links.map((e) => [e.source, e.target]),
@@ -57,9 +110,16 @@ export function Canvas({
   const layout = useMemo(() => {
     const [ids, pairs] = JSON.parse(topology) as [string[], [string, string][]];
     const graph = new dagre.graphlib.Graph()
-      .setGraph({ rankdir: "LR", ranksep: 110, nodesep: 40 })
+      .setGraph({
+        rankdir: compact ? "TB" : "LR",
+        ranksep: compact ? 44 : 110,
+        nodesep: 40,
+      })
       .setDefaultEdgeLabel(() => ({}));
-    ids.forEach((id) => graph.setNode(id, { width: 220, height: 74 }));
+    const heightByNode = new Map<string, number>(JSON.parse(geometry));
+    ids.forEach((id) =>
+      graph.setNode(id, { width: 220, height: heightByNode.get(id) ?? 74 }),
+    );
     pairs.forEach(([from, to]) => {
       if (graph.hasNode(from) && graph.hasNode(to)) graph.setEdge(from, to);
     });
@@ -67,10 +127,13 @@ export function Canvas({
     return new Map(
       ids.map((id) => [
         id,
-        { x: graph.node(id).x - 110, y: graph.node(id).y - 37 },
+        {
+          x: graph.node(id).x - 110,
+          y: graph.node(id).y - (heightByNode.get(id) ?? 74) / 2,
+        },
       ]),
     );
-  }, [topology, layoutVersion]);
+  }, [topology, layoutVersion, compact, geometry]);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const original = (id: string) => {
     const p = layout.get(id) ?? { x: 0, y: 0 },
@@ -82,12 +145,19 @@ export function Canvas({
       cards.map((c) => ({
         id: c.id,
         position: positions.current.get(c.id) ?? original(c.id),
+        style: { height: heights.get(c.id) },
         data: {
           label: (
             <>
               <small>{c.kind}</small>
               <b>{c.title}</b>
               <span>{c.detail}</span>
+              {expanded &&
+                c.columns?.slice(0, 7).map((n, i) => (
+                  <small className="designer-graph-column" key={i} title={n}>
+                    {n}
+                  </small>
+                ))}
             </>
           ),
         },
@@ -95,13 +165,17 @@ export function Canvas({
           "designer-node " +
           (c.kind === "Fact" ? "fact" : "") +
           (c.id === selected ? " focused" : ""),
-        targetPosition: Position.Left,
-        sourcePosition: Position.Right,
+        targetPosition: compact ? Position.Top : Position.Left,
+        sourcePosition: compact ? Position.Bottom : Position.Right,
       })),
     );
   }, [layout, cards, selected, setNodes, offsets]);
   const edges: Edge[] = links.map((e) => ({
     ...e,
+    style: {
+      strokeDasharray: e.status === "Proposed" ? "5 4" : undefined,
+      opacity: e.status === "Rejected" ? 0.45 : 1,
+    },
     markerEnd: { type: MarkerType.ArrowClosed },
     labelStyle: { fontSize: 10 },
     interactionWidth: 20,
@@ -118,6 +192,16 @@ export function Canvas({
   return (
     <div ref={ref} className="designer-canvas">
       <div className="toolbar">
+        {cards.some((c) => c.columns?.length) && (
+          <button
+            aria-pressed={expanded}
+            onClick={() => {
+              expand(!expanded);
+            }}
+          >
+            {expanded ? "Collapse columns" : "Expand columns"}
+          </button>
+        )}
         <input
           aria-label="Find a diagram node"
           type="search"
@@ -148,6 +232,7 @@ export function Canvas({
         <button
           onClick={() => {
             positions.current.clear();
+            persist();
             onReset?.();
             layoutAgain((x) => x + 1);
             requestAnimationFrame(
@@ -166,12 +251,35 @@ export function Canvas({
           Full screen
         </button>
       </div>
-      <div className="designer-flow">
+      <div
+        className="designer-flow"
+        onDragOver={(e) => {
+          if (
+            onDropStep &&
+            e.dataTransfer.types.includes("application/x-daxora-step")
+          ) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+          }
+        }}
+        onDrop={(e) => {
+          const raw = e.dataTransfer.getData("application/x-daxora-step");
+          if (onDropStep && raw !== "" && Number.isInteger(Number(raw))) {
+            e.preventDefault();
+            const ele =
+              e.target instanceof Element
+                ? e.target.closest(".react-flow__node")
+                : null;
+            onDropStep(Number(raw), ele?.getAttribute("data-id") ?? undefined);
+          }
+        }}
+      >
         <ReactFlow
           nodes={nodes}
           edges={edges}
           onInit={setClient}
           fitView
+          fitViewOptions={{ maxZoom: 1.15, padding: 0.13 }}
           onNodesChange={onNodesChange}
           onNodeClick={(_, n) => onSelect(n.id)}
           onEdgeClick={(_, e) => onEdge?.(e.id)}
@@ -180,6 +288,7 @@ export function Canvas({
           onNodeDragStop={(_, n) => {
             const previous = positions.current.get(n.id) ?? original(n.id);
             positions.current.set(n.id, n.position);
+            persist();
             onMove?.(
               n.id,
               n.position.x - previous.x,

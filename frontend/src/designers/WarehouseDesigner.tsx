@@ -1,3 +1,4 @@
+import { Workflow, Sparkles } from "lucide-react";
 import { WarehousePolicies, ColumnPolicies } from "./WarehousePolicies";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -63,6 +64,13 @@ export type Contract = {
   refreshModes: string[];
   aggregations: string[];
   model: {
+    styleReason: string;
+    aiStyle?: string;
+    aiStyleReasoning?: string;
+    aiAnalyzedAt?: string;
+    aiModel?: string;
+    aiNotes: string[];
+    ownerName: string;
     style: number;
     orphanPolicy: number | null;
     textPolicy: number | null;
@@ -119,6 +127,7 @@ function Warehouse({
   path: string;
   reload: () => Promise<void>;
 }) {
+  const [deleteConfirm, confirmDelete] = useState(false);
   const { model } = data;
   const [node, select] = useState(model.entities[0]?.id ?? ""),
     [edge, pick] = useState("");
@@ -143,6 +152,30 @@ function Warehouse({
   const byPath = (path: string) =>
     model.entities.find((e) => e.objectPath === path);
   const entity = from(node);
+  type Physical = {
+    rowsScanned: number;
+    isComplete: boolean;
+    coverage: string | null;
+    columns: {
+      name: string;
+      sourceType: string;
+      type: string;
+      primary: boolean;
+      foreign: boolean;
+      nulls: number;
+      distinct: number;
+      distinctCapped: boolean;
+    }[];
+  };
+  const technical = useQuery({
+    queryKey: ["model-physical", idForEntity()],
+    enabled: !!entity,
+    queryFn: () =>
+      api<Physical>(path + "/entities/" + entity!.id + "/physical"),
+  });
+  function idForEntity() {
+    return path + "/" + (entity?.id ?? "");
+  }
   const relationship = model.relationships.find((r) => r.id === edge),
     composite = data.composites.find((c) => c.id === edge);
   const graph = useMemo(() => {
@@ -152,6 +185,9 @@ function Warehouse({
         title: l.schema + "." + l.table,
         kind: l.role,
         detail: l.grain,
+        columns: l.columns.map(
+          (c) => (c.key ? "Key · " : "") + c.target + " · " + c.type,
+        ),
       }));
       const links: Link[] = review.loads.flatMap((l) =>
         l.relationships.map((r, i) => ({
@@ -168,9 +204,22 @@ function Warehouse({
       title: view === "source" ? e.objectPath : e.friendlyName,
       kind: data.roles[e.role],
       detail: view === "source" ? e.friendlyName : e.grain,
+      columns: e.columns.map((c) => {
+        const col =
+          e.id === entity?.id
+            ? technical.data?.columns.find((p) => p.name === c.sourceName)
+            : undefined;
+        const tag = col?.primary ? "PK · " : col?.foreign ? "FK · " : "";
+        return (
+          tag +
+          (view === "source" ? c.sourceName : c.friendlyName) +
+          (col ? " · " + col.sourceType : "")
+        );
+      }),
     }));
     const links: Link[] = model.relationships.map((r) => ({
       id: r.id,
+      status: data.statuses[r.status],
       source: r.fromEntityId,
       target: r.toEntityId,
       label: [
@@ -192,7 +241,7 @@ function Warehouse({
         });
     }
     return { cards, links };
-  }, [model, data, review, view]);
+  }, [model, data, review, view, entity, technical.data]);
   async function action(fn: () => Promise<void>) {
     working(true);
     fail("");
@@ -238,10 +287,122 @@ function Warehouse({
   return (
     <>
       <div className="page-head">
-        <div>
-          <h1>{model.name}</h1>
-          <p className="muted">{model.description}</p>
+        <div className="ph-title">
+          <span className="ph-ico">
+            <Workflow size={22} />
+          </span>
+          <div>
+            <h1>{model.name}</h1>
+            <p className="muted">
+              {model.entities.length} entities ·{" "}
+              {
+                model.relationships.filter(
+                  (r) => data.statuses[r.status] === "Accepted",
+                ).length
+              }{" "}
+              accepted /{" "}
+              {
+                model.relationships.filter(
+                  (r) => data.statuses[r.status] === "Proposed",
+                ).length
+              }{" "}
+              proposed relationships · owner {model.ownerName}
+            </p>
+            {model.description && <p>{model.description}</p>}
+          </div>
         </div>
+        {data.canEdit && (
+          <div className="page-actions">
+            <button onClick={() => confirmDelete(true)}>Delete model</button>
+          </div>
+        )}
+      </div>
+      {deleteConfirm && (
+        <section className="panel">
+          <p>Delete this model definition?</p>
+          <button
+            disabled={busy}
+            onClick={() =>
+              action(async () => {
+                await api(path, "DELETE");
+                location.assign("/models");
+              })
+            }
+          >
+            Confirm model deletion
+          </button>
+          <button onClick={() => confirmDelete(false)}>Cancel</button>
+        </section>
+      )}
+      <div className="designer-from-to">
+        <WarehousePolicies
+          key={model.updatedAt}
+          data={data}
+          path={path}
+          saved={reloadDesign}
+        />
+        <section className="panel">
+          <h2>
+            <Sparkles size={18} /> AI analysis
+          </h2>
+          {model.aiAnalyzedAt && (
+            <p>
+              {model.aiModel} · {new Date(model.aiAnalyzedAt).toLocaleString()}
+            </p>
+          )}
+          {model.aiStyle && (
+            <p>
+              <b>Suggested {model.aiStyle}</b> · {model.aiStyleReasoning}
+            </p>
+          )}
+          {model.aiNotes.length > 0 && (
+            <details>
+              <summary>Validation findings ({model.aiNotes.length})</summary>
+              <ul>
+                {model.aiNotes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {data.canEdit && (
+            <div className="toolbar">
+              <button
+                disabled={busy}
+                onClick={() =>
+                  action(async () => {
+                    const job = await api<{ id: string }>(
+                      "/models/" + model.id + "/analysis",
+                      "POST",
+                      { shareSamples: false },
+                    );
+                    location.assign("/workspace#/job/" + job.id);
+                  })
+                }
+              >
+                Analyze with AI
+              </button>
+              {model.aiAnalyzedAt && (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    action(async () => {
+                      const result = await api<{ applied: number }>(
+                        path + "/suggestions",
+                        "POST",
+                        { expected: model.updatedAt },
+                      );
+                      await reloadDesign();
+                      notify(result.applied + " suggestions applied.");
+                    })
+                  }
+                >
+                  Apply suggestions ≥ 70%
+                </button>
+              )}
+            </div>
+          )}
+        </section>
       </div>
       <div className="toolbar">
         <button
@@ -268,6 +429,7 @@ function Warehouse({
       {problem && <p role="alert">{problem}</p>}
       {message && <p role="status">{message}</p>}
       <Canvas
+        storageKey={"daxora.designer.layout.model." + model.id + "." + view}
         {...graph}
         selected={view === "destination" ? (entity?.objectPath ?? "") : node}
         onSelect={chooseNode}
@@ -483,14 +645,6 @@ function Warehouse({
           }
         />
       )}
-      {data.canEdit && (
-        <WarehousePolicies
-          key={model.updatedAt}
-          data={data}
-          path={path}
-          saved={reloadDesign}
-        />
-      )}
       {data.canEdit && entity && (
         <ColumnPolicies
           key={entity.id + model.updatedAt}
@@ -499,6 +653,68 @@ function Warehouse({
           entity={entity}
           saved={reloadDesign}
         />
+      )}
+      {entity && (
+        <section className="panel">
+          <details>
+            <summary>
+              Physical schema and key evidence · {entity.objectPath}
+            </summary>
+            {technical.isFetching && (
+              <p role="status">Loading technical evidence…</p>
+            )}
+            {technical.error && <p role="alert">{technical.error.message}</p>}
+            {technical.data && (
+              <>
+                <p>
+                  {technical.data.rowsScanned} profiled rows ·{" "}
+                  {technical.data.isComplete
+                    ? "Full profile"
+                    : "Sampled profile"}{" "}
+                  ·{" "}
+                  {technical.data.coverage ?? "Constraint coverage unavailable"}
+                </p>
+                <div className="designer-table">
+                  <table className="data">
+                    <thead>
+                      <tr>
+                        {[
+                          "Source column",
+                          "Physical type",
+                          "Canonical type",
+                          "Declared key",
+                          "Distinct",
+                          "Nulls",
+                        ].map((k) => (
+                          <th key={k}>{k}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {technical.data.columns.map((c) => (
+                        <tr key={c.name}>
+                          <td>{c.name}</td>
+                          <td>{c.sourceType}</td>
+                          <td>{c.type}</td>
+                          <td>
+                            {[c.primary ? "PK" : "", c.foreign ? "FK" : ""]
+                              .filter(Boolean)
+                              .join(", ")}
+                          </td>
+                          <td>
+                            {c.distinctCapped ? "≥" : ""}
+                            {c.distinct}
+                          </td>
+                          <td>{c.nulls}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </details>
+        </section>
       )}
       {model.qualityConcerns.length > 0 && (
         <section className="panel">

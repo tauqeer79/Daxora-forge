@@ -10,7 +10,8 @@ internal static partial class WarehousePublicationStore
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     internal static async Task<PublishedWarehouse> SaveAsync(DbConnection db, string table, bool postgres,
-        PublishedWarehouse publication, TimeSpan timeout, CancellationToken ct, string? servingSchema = null, Func<string,string>? quote = null)
+        PublishedWarehouse publication, TimeSpan timeout, CancellationToken ct, string? servingSchema = null, Func<string,string>? quote = null,
+        bool reuseVerifiedSnapshots = false)
     {
         await using var connection = db;
         await connection.OpenAsync(ct);
@@ -122,11 +123,15 @@ internal static partial class WarehousePublicationStore
                     result.NullRows != edge.NullRows || result.DistinctTuples != edge.DistinctKeys || result.MatchedTuples != edge.MatchedKeys)
                     throw new InvalidOperationException($"Staged relationship changed before activation of {edge.Source}.");
             }
+            var shared = postgres && reuseVerifiedSnapshots
+                ? await VerifiedBackingSnapshotAsync(cmd, stage, previous, publication, quote!, ct)
+                : null;
             foreach (var item in publication.Tables.OrderBy(t => t.DestinationTable, StringComparer.Ordinal))
             {
                 var name = quote(item.DestinationTable);
                 // A separate materialized copy prevents later pipeline edits or executions from mutating an active release.
-                cmd.CommandText = postgres ? $"CREATE MATERIALIZED VIEW {quote(release)}.{name} AS SELECT * FROM {quote(stage)}.{name}"
+                cmd.CommandText = shared is not null ? $"CREATE VIEW {quote(release)}.{name} AS SELECT * FROM {quote(shared)}.{name}"
+                    : postgres ? $"CREATE MATERIALIZED VIEW {quote(release)}.{name} AS SELECT * FROM {quote(stage)}.{name}"
                     : $"SELECT * INTO {quote(release)}.{name} FROM {quote(stage)}.{name}";
                 await cmd.ExecuteNonQueryAsync(ct);
                 var replace = previous?.Tables.Any(t => t.DestinationTable == item.DestinationTable) == true;
@@ -146,7 +151,7 @@ internal static partial class WarehousePublicationStore
             }
             string PathAt(string path) => path.StartsWith(stage + ".", StringComparison.Ordinal) ? servingSchema + path[stage.Length..] : path;
             publication = publication with {
-                ReleaseSchema = release,
+                ReleaseSchema = release, SharedSnapshotSchema = shared,
                 Tables = publication.Tables.Select(t => t with { DestinationSchema = servingSchema,
                     DestinationCatalog = t.DestinationCatalog is null ? null : t.DestinationCatalog with { Indexes = [], ForeignKeys = [] },
                     Semantics = t.Semantics with { Relationships = t.Semantics.Relationships.Select(r => r with {

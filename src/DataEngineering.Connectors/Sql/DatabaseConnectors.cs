@@ -139,6 +139,8 @@ public sealed partial class PostgresConnector : AdoWritableConnector, IDeclaredS
             new("username", "Username", FieldKind.Text, Required: true),
             new("secret", "Password", FieldKind.Secret, Required: true),
             new("ssl", "SSL mode", FieldKind.Choice, Default: "Prefer", Choices: ["Disable", "Prefer", "Require", "VerifyFull"]),
+            new("warehouseSnapshotStorage", "Warehouse snapshot storage", FieldKind.Choice, Default: "Independent copies",
+                Choices: ["Independent copies", "Reuse verified snapshots"]),
             new("schemaFilter", "Schemas to discover", FieldKind.Text, Placeholder: "public, sales"),
         ], [], "PostgreSQL 11+ through Npgsql. Reads, writes, incremental and upsert. Change capture through a logical replication slot (wal_level = logical, a login with REPLICATION).");
     public async Task<SourceStatistics> StatisticsAsync(ConnectorContext context, string objectPath, string? query, string? where, CancellationToken ct)

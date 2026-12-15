@@ -143,7 +143,8 @@ internal static partial class WarehousePublicationStore
         {
             foreach (var t in receipt.Tables.OrderBy(t=>t.DestinationTable,StringComparer.Ordinal))
             {
-                cmd.CommandText = $"DROP {(postgres?"MATERIALIZED VIEW":"TABLE")} {quote(release)}.{quote(t.DestinationTable)}";
+                var objectType = postgres ? (receipt.SharedSnapshotSchema is null ? "MATERIALIZED VIEW" : "VIEW") : "TABLE";
+                cmd.CommandText = $"DROP {objectType} {quote(release)}.{quote(t.DestinationTable)}";
                 await cmd.ExecuteNonQueryAsync(ct);
             }
             cmd.CommandText = $"DROP SCHEMA {quote(release)}";

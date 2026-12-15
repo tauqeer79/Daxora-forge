@@ -23,7 +23,8 @@ public sealed partial class PostgresConnector : ICompositeEvidenceSource, IWareh
 
     public Task<PublishedWarehouse> ActivateAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct) =>
         WarehousePublicationStore.SaveAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), true,
-            publication, context.Timeout, ct, schema, Dialect.Quote);
+            publication, context.Timeout, ct, schema, Dialect.Quote,
+            reuseVerifiedSnapshots: context.Get("warehouseSnapshotStorage") == "Reuse verified snapshots");
 
     public Task<PublishedWarehouse> StorePublicationAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct) =>
         WarehousePublicationStore.SaveAsync(Open(context), Dialect.Table(schema, WarehousePublicationStore.TableName), true, publication, context.Timeout, ct);

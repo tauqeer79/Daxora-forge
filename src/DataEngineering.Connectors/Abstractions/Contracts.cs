@@ -105,7 +105,10 @@ public interface IAtomicWarehousePublisher
 
 public sealed class WarehouseVersionConflict(string message) : InvalidOperationException(message);
 
-public sealed record WarehouseVersionInfo(Guid Id, DateTimeOffset ValidatedAt, bool Active, long Rows, int Tables, long StorageBytes, bool Retained);
+public sealed record WarehouseVersionInfo(Guid Id, DateTimeOffset ValidatedAt, bool Active, long Rows, int Tables, long StorageBytes, bool Retained)
+{
+    public string? SharedSnapshotSchema { get; init; }
+}
 public sealed record WarehouseRetentionPolicy(bool Enabled = false, int KeepVersions = 3, int MinimumAgeDays = 30);
 
 public interface IWarehouseVersionCatalog

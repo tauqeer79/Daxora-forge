@@ -38,13 +38,13 @@ internal static partial class WarehousePublicationStore
             SELECT v.publication_id, v.validated_at, v.is_active, COALESCE(t.rows,0)::bigint, t.tables,
               COALESCE((SELECT SUM(pg_total_relation_size(c.oid)) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                 WHERE n.nspname=v.manifest->>'releaseSchema' AND c.relkind IN ('r','m')),0)::bigint,
-              EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspname=v.manifest->>'releaseSchema')
+              EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspname=v.manifest->>'releaseSchema'), v.manifest->>'sharedSnapshotSchema'
             FROM {catalog} v CROSS JOIN LATERAL (
               SELECT SUM((e->>'rowsWritten')::bigint) AS rows, COUNT(*)::int AS tables FROM jsonb_array_elements(v.manifest->'tables') e
             ) t WHERE v.model_id=@model ORDER BY v.is_active DESC,v.validated_at DESC
             """ : $"""
             SELECT v.publication_id,v.validated_at,v.is_active,COALESCE(t.nrows,0),t.ntables,COALESCE(s.bytes,0),
-              CAST(CASE WHEN SCHEMA_ID(JSON_VALUE(v.manifest,'$.releaseSchema')) IS NOT NULL THEN 1 ELSE 0 END AS bit)
+              CAST(CASE WHEN SCHEMA_ID(JSON_VALUE(v.manifest,'$.releaseSchema')) IS NOT NULL THEN 1 ELSE 0 END AS bit), CAST(NULL AS nvarchar(128))
             FROM {catalog} v CROSS APPLY (
               SELECT SUM(rowsWritten) nrows,COUNT(*) ntables FROM OPENJSON(v.manifest,'$.tables') WITH(rowsWritten bigint '$.rowsWritten')
             ) t OUTER APPLY (
@@ -59,7 +59,8 @@ internal static partial class WarehousePublicationStore
         while (await rows.ReadAsync(ct))
         {
             var at = rows.GetValue(1) switch { DateTime d => new DateTimeOffset(d.ToUniversalTime()), DateTimeOffset d => d, _ => throw new InvalidDataException("Invalid validation time.") };
-            result.Add(new(rows.GetGuid(0), at, rows.GetBoolean(2), rows.GetInt64(3), rows.GetInt32(4), rows.GetInt64(5), rows.GetBoolean(6)));
+            result.Add(new(rows.GetGuid(0), at, rows.GetBoolean(2), rows.GetInt64(3), rows.GetInt32(4), rows.GetInt64(5), rows.GetBoolean(6))
+            { SharedSnapshotSchema = rows.IsDBNull(7) ? null : rows.GetString(7) });
         }
         return result;
     }

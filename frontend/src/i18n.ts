@@ -14,6 +14,7 @@ const ar: Record<string, string> = {
   "Workspace overview": "نظرة عامة على مساحة العمل",
   "Active jobs": "المهام النشطة",
   "Completed jobs": "المهام المكتملة",
+  "Shared immutable snapshot": "نسخة ثابتة مشتركة",
   "All jobs": "جميع المهام",
   "Recent activity": "النشاط الأخير",
   "Find jobs": "البحث في المهام",

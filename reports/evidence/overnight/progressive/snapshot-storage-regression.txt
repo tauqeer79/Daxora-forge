@@ -1,0 +1,2 @@
+  PASS  PostgreSQL snapshot reuse compares exact row bags, protects backing storage and restores aliased versions
+1 passed, 0 failed, 0 skipped, 0 partial

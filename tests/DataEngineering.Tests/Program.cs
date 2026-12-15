@@ -207,6 +207,66 @@ Test("PostgreSQL warehouse activation rolls back both views on second-table inco
     }
     finally { foreach (var schema in fixtures) await Exec($"DROP SCHEMA IF EXISTS {schema} CASCADE"); }
 });
+Test("PostgreSQL snapshot reuse compares exact row bags, protects backing storage and restores aliased versions", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_PHASE2_PG_PORT") is not { } port)
+    { TestCoverage.Omit("Private PostgreSQL unavailable"); return; }
+    var fields = new Dictionary<string,string> { ["host"]="127.0.0.1", ["port"]=port, ["database"]="postgres",
+        ["username"]="daxora", ["ssl"]="Disable", ["warehouseSnapshotStorage"]="Reuse verified snapshots" };
+    var password = Environment.GetEnvironmentVariable("PGPASSWORD");
+    var context = new ConnectorContext(fields,password,TimeSpan.FromSeconds(30));
+    var app = new DbSql.PostgresConnector();
+    var model = Guid.NewGuid();
+    var service = "reuse_test_" + model.ToString("N");
+    await using var db = new Npgsql.NpgsqlConnection(new Npgsql.NpgsqlConnectionStringBuilder {
+        Host="127.0.0.1",Port=int.Parse(port),Database="postgres",Username="daxora",Password=password }.ConnectionString);
+    await db.OpenAsync();
+    async Task Exec(string sql) { await using var cmd = new Npgsql.NpgsqlCommand(sql,db); await cmd.ExecuteNonQueryAsync(); }
+    async Task<long> Count(string sql) { await using var cmd = new Npgsql.NpgsqlCommand(sql,db); return Convert.ToInt64(await cmd.ExecuteScalarAsync()); }
+    var schemas = new List<string> { service };
+    async Task<PublishedWarehouse> Publish(Guid? previous, bool changed)
+    {
+        var id = Guid.NewGuid(); var stage = "dx_stage_"+id.ToString("N");schemas.Add(stage);schemas.Add("dx_release_"+id.ToString("N"));
+        await Exec($"""CREATE SCHEMA {stage}; CREATE TABLE {stage}.postings AS SELECT n%5 AS code, CASE WHEN n%3=0 THEN NULL ELSE (n%7)::numeric(16,4) END AS amount, 'Alpha'::text AS label FROM generate_series(1,10000)n""");
+        if(changed) await Exec($"UPDATE {stage}.postings SET label='alpha' WHERE ctid=(SELECT min(ctid) FROM {stage}.postings)");
+        var t = new PublishedWarehouseManifest(1,Guid.NewGuid(),Guid.NewGuid(),1,"fixture",DateTimeOffset.UtcNow,"postings",stage,"postings",
+            new(model,"Postings","Signed journal postings","Fact","posting",[]),[],10000,10000,0,100,true);
+        return await app.ActivateAsync(context,service,new PublishedWarehouse(1,id,model,id,DateTimeOffset.UtcNow,[t],[])
+            { PreviousPublicationId=previous,RequestedAt=DateTimeOffset.UtcNow },default);
+    }
+    try
+    {
+        var first = await Publish(null,false);
+        var second = await Publish(first.PublicationId,false);
+        Assert.Equal(first.ReleaseSchema,second.SharedSnapshotSchema);
+        var third = await Publish(second.PublicationId,false);
+        Assert.Equal(first.ReleaseSchema,third.SharedSnapshotSchema);
+        var versions=await app.VersionsAsync(context,service,model,default);
+        Assert.True(versions.Single(v=>v.Id==first.PublicationId).StorageBytes>0,"physical snapshot allocated");
+        Assert.Equal(0L,versions.Single(v=>v.Id==third.PublicationId).StorageBytes);
+        await app.SetRetentionAsync(context,service,model,new(true,2,0),default);
+        await Assert.Throws<WarehouseVersionConflict>(()=>app.RetireAsync(context,service,model,first.PublicationId,third.PublicationId,default));
+        var fourth=await Publish(third.PublicationId,true);
+        Assert.Equal<string?>(null,fourth.SharedSnapshotSchema);
+        Assert.Equal(1L,await Count($"SELECT count(*) FROM {service}.postings WHERE label='alpha'"));
+        await app.RestoreAsync(context,service,model,third.PublicationId,fourth.PublicationId,default);
+        Assert.Equal(0L,await Count($"SELECT count(*) FROM {service}.postings WHERE label='alpha'"));
+        await app.RestoreAsync(context,service,model,fourth.PublicationId,third.PublicationId,default);
+        await app.RetireAsync(context,service,model,second.PublicationId,fourth.PublicationId,default);
+        fields["warehouseSnapshotStorage"]="Independent copies";
+        var fifth=await Publish(fourth.PublicationId,true);
+        Assert.Equal<string?>(null,fifth.SharedSnapshotSchema);
+        await app.RetireAsync(context,service,model,third.PublicationId,fifth.PublicationId,default);
+        await app.RetireAsync(context,service,model,first.PublicationId,fifth.PublicationId,default);
+        Assert.Equal(10000L,await Count($"SELECT count(*) FROM {service}.postings"));
+        Assert.Equal(2,(await app.VersionsAsync(context,service,model,default)).Count(v=>v.Retained));
+    }
+    finally
+    {
+        foreach (var schema in schemas.AsEnumerable().Reverse()) await Exec($"DROP SCHEMA IF EXISTS {schema} CASCADE");
+    }
+});
+
 Test("SQL Server warehouse activation rolls back both views on a conflicting unmanaged table", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is not { } host)

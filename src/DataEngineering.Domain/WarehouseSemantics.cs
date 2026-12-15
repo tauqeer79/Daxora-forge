@@ -73,4 +73,6 @@ public sealed record PublishedWarehouse(int ContractVersion, Guid PublicationId,
     public DateTimeOffset? RequestedAt { get; init; }
     public Guid? PreviousPublicationId { get; init; }
     public string? ReleaseSchema { get; init; }
+    /// <summary>Immutable physical release backing this version when native row equality was proved for every table.</summary>
+    public string? SharedSnapshotSchema { get; init; }
 }

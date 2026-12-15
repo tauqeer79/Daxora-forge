@@ -1,0 +1,29 @@
+{
+  "parent": "8900eff3-937e-4465-b50c-cf19e4df7c8e",
+  "parentStorageBytes": 7929856,
+  "sourceRows": 100000,
+  "publications": [
+    {
+      "case": "unchanged",
+      "id": "1539ebcd-5e09-4b02-9383-ada33bcd10cb",
+      "schema": "dx_release_1539ebcd5e094b029383ada33bcd10cb",
+      "shared": "dx_release_8900eff3937e4465b50ccf19e4df7c8e",
+      "rows": 100014,
+      "tables": 3,
+      "storageBytes": 0,
+      "seconds": 17.516
+    },
+    {
+      "case": "one decimal correction",
+      "id": "57d1d850-5790-4540-a373-383587d202cb",
+      "schema": "dx_release_57d1d85057904540a373383587d202cb",
+      "shared": null,
+      "rows": 100014,
+      "tables": 3,
+      "storageBytes": 7929856,
+      "seconds": 12.859
+    }
+  ],
+  "rollbackToSharedVersion": true,
+  "correctedSourceDecimalDifference": "0.0001"
+}

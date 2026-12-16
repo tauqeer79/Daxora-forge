@@ -136,20 +136,15 @@ def to_frame(columns, rows, use_pandas):
 def plain(v):
     if v is None:
         return None
-    try:
-        import numpy as np
-        if isinstance(v, np.generic):
-            v = v.item()
-    except Exception:
-        pass
-    try:
-        import pandas as pd
+    np = sys.modules.get("numpy")
+    if np is not None and isinstance(v, np.generic):
+        v = v.item()
+    pd = sys.modules.get("pandas")
+    if pd is not None:
         if v is pd.NA or v is pd.NaT:
             return None
         if isinstance(v, pd.Timestamp):
             return v.isoformat()
-    except Exception:
-        pass
     if isinstance(v, float) and (math.isnan(v) or math.isinf(v)):
         return None
     if isinstance(v, (datetime.datetime, datetime.date)):
@@ -163,16 +158,13 @@ def plain(v):
 
 def records(result, names, where):
     """Rows of the result as lists in the order of names (DataFrame, list of dicts or iterable of dicts)."""
-    try:
-        import pandas as pd
-        if isinstance(result, pd.DataFrame):
-            missing = [n for n in names if n not in result.columns]
-            if missing:
-                raise ValueError(f"{where} did not return column(s): {', '.join(missing)} (it has: {', '.join(map(str, result.columns))})")
-            sub = result[names]
-            return [[plain(v) for v in row] for row in sub.itertuples(index=False, name=None)]
-    except ImportError:
-        pass
+    pd = sys.modules.get("pandas")
+    if pd is not None and isinstance(result, pd.DataFrame):
+        missing = [n for n in names if n not in result.columns]
+        if missing:
+            raise ValueError(f"{where} did not return column(s): {', '.join(missing)} (it has: {', '.join(map(str, result.columns))})")
+        sub = result[names]
+        return [[plain(v) for v in row] for row in sub.itertuples(index=False, name=None)]
     out = []
     for r in result:
         if not isinstance(r, dict):
@@ -185,19 +177,16 @@ def records(result, names, where):
 
 
 def table(value, limit=100):
-    try:
-        import pandas as pd
-        if isinstance(value, pd.Series):
-            value = value.to_frame()
-        if isinstance(value, pd.DataFrame):
-            # Labels such as describe()'s count/mean/max are part of the answer: show a meaningful index as a column.
-            if value.index.name is not None or value.index.nlevels > 1 or not pd.api.types.is_integer_dtype(value.index.dtype):
-                value = value.reset_index()
-            cols = [str(c) for c in value.columns]
-            rows = [[plain(v) for v in r] for r in value.head(limit).itertuples(index=False, name=None)]
-            return {"type": "table", "columns": cols, "rows": rows, "total": int(len(value))}
-    except ImportError:
-        pass
+    pd = sys.modules.get("pandas")
+    if pd is not None and isinstance(value, pd.Series):
+        value = value.to_frame()
+    if pd is not None and isinstance(value, pd.DataFrame):
+        # Labels such as describe()'s count/mean/max are part of the answer: show a meaningful index as a column.
+        if value.index.name is not None or value.index.nlevels > 1 or not pd.api.types.is_integer_dtype(value.index.dtype):
+            value = value.reset_index()
+        cols = [str(c) for c in value.columns]
+        rows = [[plain(v) for v in r] for r in value.head(limit).itertuples(index=False, name=None)]
+        return {"type": "table", "columns": cols, "rows": rows, "total": int(len(value))}
     if isinstance(value, list) and value and all(isinstance(r, dict) for r in value):
         cols = list(dict.fromkeys(k for r in value for k in r))
         return {"type": "table", "columns": cols, "rows": [[plain(r.get(c)) for c in cols] for r in value[:limit]], "total": len(value)}
@@ -206,12 +195,9 @@ def table(value, limit=100):
 
 
 def frame_schema(value):
-    try:
-        import pandas as pd
-        if isinstance(value, pd.DataFrame):
-            return [{"name": str(c), "dtype": str(t)} for c, t in value.dtypes.items()]
-    except ImportError:
-        pass
+    pd = sys.modules.get("pandas")
+    if pd is not None and isinstance(value, pd.DataFrame):
+        return [{"name": str(c), "dtype": str(t)} for c, t in value.dtypes.items()]
     if isinstance(value, list) and value and isinstance(value[0], dict):
         return [{"name": k, "dtype": type(v).__name__} for k, v in value[0].items()]
     return None
@@ -240,7 +226,7 @@ def main():
         return
     use_pandas = job.get("pandas", True)
     if use_pandas:
-        import pandas  # noqa: F401  (loaded before the guards, so its own imports work)
+        import pandas  # Load trusted library resources before restricting user code.
     with open(job["input"], encoding="utf-8") as f:
         header = json.loads(f.readline())
         rows = [json.loads(line) for line in f if line.strip()]

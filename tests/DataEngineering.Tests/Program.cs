@@ -13683,7 +13683,8 @@ Test("Private supply receipts with approved GovAI warehouse analysis",async ()=>
     Harness.RealLlm=true;
     try
     {
-        using var h=await Harness.CreateAsync();
+        using var stack=LiveStack.Create();
+        using var h=await Harness.CreateAsync(dataPath:stack.Data);
         var admin=h.Get<DataEngineering.Application.Platform.SettingsAppService>();
         var profile=await admin.SaveLlmProfileAsync(new LlmProfile{Name="Warehouse",Endpoint="https://llmapi.govai.ae/chat/completions",Model="deepseek-v4.1-flash",TimeoutSeconds=150},key,false);
         await admin.SetWarehouseProfileAsync(profile.Id);
@@ -13699,6 +13700,43 @@ Test("Private supply receipts with approved GovAI warehouse analysis",async ()=>
         var truth=new[]{"public.clinics","public.suppliers"};
         var objects=new[]{"public.deliveries","public.clinics","public.suppliers","public.alerts"}.Select(t=>new ObjectRef(src.Id,src.Name,t)).ToList();
         var service=h.Get<ModelAppService>();
+        if(Environment.GetEnvironmentVariable("CARE_HANDOFF")=="1" && Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is {Length:>0} lab)
+        {
+            stack.ReleaseLab=lab;
+            var job=await h.Get<ProfileJobs>().SubmitModelAsync("Clinic supplies","Report signed costs of deliveries to clinics in AED.",objects,null,true,analyzeAfterDiscovery:true,destination:dst.Id,schema:"care_"+Guid.NewGuid().ToString("N")[..10]);
+            var worker=h.Services.GetServices<IHostedService>().OfType<ProfileJobWorker>().Single();
+            using var limit=new CancellationTokenSource(TimeSpan.FromMinutes(4));
+            await worker.StartAsync(limit.Token);
+            try
+            {
+                do
+                {
+                    await Task.Delay(500,limit.Token);
+                    job=(await h.Get<IProfileJobStore>().GetAsync(job.Id,limit.Token))!;
+                } while(job.Status is RunStatus.Queued or RunStatus.Running);
+                Assert.True(job.Status==RunStatus.Succeeded,job.Error);
+            }
+            finally {await worker.StopAsync(default);}
+            // Hand off only the persisted, completed recommendation. Do not pass the LLM key to the web host.
+            await admin.SetWarehouseProfileAsync(null);
+            await admin.DeleteLlmProfileAsync(profile.Id);
+            Assert.True(!(await admin.GetAsync()).Settings.LlmProfiles.Any(x=>x.Id==profile.Id),"Remove private inference profile before browser handoff");
+            var registry=h.Get<AgentAppService>();
+            var tokens=new[]{(await registry.RegisterAsync("Clinic 1")).Token,(await registry.RegisterAsync("Clinic 2")).Token};
+            await stack.StartWebAsync();
+            for(int i=0;i<2;i++) stack.StartAgent(tokens[i],"supply"+i);
+            var marker=Path.Combine(lab,"supply.url");
+            await File.WriteAllTextAsync(marker,stack.BaseUrl+"/workspace#/job/"+job.Id);
+            try
+            {
+                for(int tick=0;tick<720 && File.Exists(marker);tick++) await Task.Delay(1000);
+                using var inspect=await Harness.CreateAsync(seedAdmin:false,dataPath:stack.Data);
+                var publication=(await inspect.Get<IProfileJobStore>().ListAsync(job.OwnerId,default)).FirstOrDefault(j=>j.Publication!=null);
+                Assert.True(publication!=null && publication.Status==RunStatus.Succeeded && publication.Publication!.Tables.All(x=>x.Reconciled==true),"Expected a validated browser publication");
+            }
+            finally {File.Delete(marker);}
+            return;
+        }
         var model=await service.CreateAsync("Supply receipts","Report signed costs of deliveries to clinics in AED.",objects,null,true);
         var timer=Stopwatch.StartNew();
         var ai=await service.AnalyzeWithAiAsync(model.Id,includeSampleValues:false);

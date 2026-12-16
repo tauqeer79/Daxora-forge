@@ -124,7 +124,8 @@ export function DataSources() {
       if (back) {
         const dest = new URL(back, location.origin);
         if (dest.origin === location.origin) {
-          dest.searchParams.set("source", saved.id);
+          const slot = new URLSearchParams(location.search).get("slot");
+          dest.searchParams.set(slot === "target" ? "target" : "source", saved.id);
           location.assign(dest);
           return;
         }

@@ -356,14 +356,18 @@ function Connections() {
   );
 }
 function Discover() {
-  const q = useConnections(),
-    nav = useNavigate();
-  const [source, src] = useState(""),
-    [target, dst] = useState(""),
-    [name, title] = useState(""),
-    [schema, sch] = useState(""),
+  const q = useConnections(), nav = useNavigate();
+  const params = new URLSearchParams(window.location.search);
+  const [source, src] = useState(params.get("source") ?? ""),
+    [target, dst] = useState(params.get("target") ?? ""),
+    [name, title] = useState(params.get("workflow") ?? ""),
+    [schema, sch] = useState(params.get("schema") ?? "warehouse"),
     [term, search] = useState(""),
     [selected, pick] = useState<string[]>([]);
+  function connectionUrl(slot: "source" | "target") {
+    const back = new URLSearchParams({source,target,workflow:name,schema});
+    return "/data-sources?" + new URLSearchParams({slot,returnUrl:"/workspace?"+back+"#/new"});
+  }
   const objects = useQuery({
     queryKey: ["objects", source],
     enabled: !!source,
@@ -399,7 +403,14 @@ function Discover() {
   return (
     <>
       <small>{t("GUIDED WORKFLOW")}</small>
-      <h1>{t("Connect and discover")}</h1>
+      <div className="page-head">
+        <h1>{t("Connect and discover")}</h1>
+        <a className="btn" href="/models/new">{t("Advanced engineering")}</a>
+      </div>
+      <nav className="toolbar" aria-label={t("Connections")}>
+        <a className="btn" href={connectionUrl("source")}>{t("Add source")}</a>
+        <a className="btn" href={connectionUrl("target")}>{t("Add destination")}</a>
+      </nav>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -429,6 +440,8 @@ function Discover() {
               required
               value={source}
               onChange={(e) => {
+                const next = q.data?.find(c => c.id === e.target.value);
+                if (!name.trim() && next) title(next.name + " " + t("Warehouse"));
                 src(e.target.value);
                 pick([]);
               }}
@@ -481,8 +494,9 @@ function Discover() {
               pick([...new Set([...selected, ...shown.map((o) => o.path)])])
             }
           >
-            {t("Select all matching")}
+            {t(term || objects.data?.truncated ? "Select all matching" : "Select entire database")}
           </button>
+          <button type="button" disabled={!selected.length} onClick={()=>pick([])}>{t("Clear selection")}</button>
           <div className="objects">
             {shown.map((o) => (
               <label key={o.path}>
@@ -667,6 +681,7 @@ function Details() {
             <section className="panel">
               <div className="toolbar">
                 <h2>{t("Warehouse design")}</h2>
+                <a className="btn" href={"/models/"+job.modelId}>{t("Review relationships and policies")}</a>
                 <span>{review.data.style}</span>
               </div>
               <Diagram

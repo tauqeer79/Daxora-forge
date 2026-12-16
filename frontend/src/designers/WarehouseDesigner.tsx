@@ -228,7 +228,10 @@ function Warehouse({
       id: e.id,
       title: view === "source" ? e.objectPath : e.friendlyName,
       kind: data.roles[e.role],
-      detail: view === "source" ? e.friendlyName : e.grain,
+      detail: [
+        view === "source" ? e.friendlyName : e.grain,
+        e.profileFindings?.length ? e.profileFindings.length + " " + t("Quality findings") : "",
+      ].filter(Boolean).join(" · "),
       columns: e.columns.map((c) => {
         const col =
           e.id === entity?.id
@@ -310,7 +313,7 @@ function Warehouse({
     });
   }
   return (
-    <div className="designer-page">
+    <div className="designer-page warehouse-studio">
       <div className="page-head">
         <div className="ph-title">
           <span className="ph-ico">
@@ -361,6 +364,47 @@ function Warehouse({
           <button onClick={() => confirmDelete(false)}>{t("Cancel")}</button>
         </section>
       )}
+      <div className="toolbar warehouse-views">
+        <button
+          aria-pressed={view === "source"}
+          onClick={() => switchView("source")}
+        >
+          {t("Source relationships")}{" "}
+        </button>
+        <button
+          aria-pressed={view === "business"}
+          onClick={() => switchView("business")}
+        >
+          {t("Business model")}{" "}
+        </button>
+        {review && (
+          <button
+            aria-pressed={view === "destination"}
+            onClick={() => switchView("destination")}
+          >
+            {t("Destination design")}{" "}
+          </button>
+        )}
+        <span className="muted push">
+          {graph.cards.length} {t("Tables")} · {graph.links.length} {t("Relationships")}
+        </span>
+      </div>
+      {problem && <p role="alert">{problem}</p>}
+      {message && <p role="status">{message}</p>}
+      <Canvas
+        storageKey={"daxora.designer.layout.model." + model.id + "." + view}
+        {...graph}
+        selected={view === "destination" ? (entity?.objectPath ?? "") : node}
+        onSelect={chooseNode}
+        onEdge={view === "destination" ? undefined : chooseEdge}
+        onConnect={
+          data.canEdit && view !== "destination"
+            ? (c) => {
+                if (c.source && c.target) startJoin(c.source, c.target);
+              }
+            : undefined
+        }
+      />
       <div className="designer-from-to">
         <WarehousePolicies
           key={model.updatedAt}
@@ -437,44 +481,6 @@ function Warehouse({
           )}
         </section>
       </div>
-      <div className="toolbar">
-        <button
-          aria-pressed={view === "source"}
-          onClick={() => switchView("source")}
-        >
-          {t("Source relationships")}{" "}
-        </button>
-        <button
-          aria-pressed={view === "business"}
-          onClick={() => switchView("business")}
-        >
-          {t("Business model")}{" "}
-        </button>
-        {review && (
-          <button
-            aria-pressed={view === "destination"}
-            onClick={() => switchView("destination")}
-          >
-            {t("Destination design")}{" "}
-          </button>
-        )}
-      </div>
-      {problem && <p role="alert">{problem}</p>}
-      {message && <p role="status">{message}</p>}
-      <Canvas
-        storageKey={"daxora.designer.layout.model." + model.id + "." + view}
-        {...graph}
-        selected={view === "destination" ? (entity?.objectPath ?? "") : node}
-        onSelect={chooseNode}
-        onEdge={view === "destination" ? undefined : chooseEdge}
-        onConnect={
-          data.canEdit && view !== "destination"
-            ? (c) => {
-                if (c.source && c.target) startJoin(c.source, c.target);
-              }
-            : undefined
-        }
-      />
       {view !== "destination" && (
         <section className="panel">
           <h2>{t("Relationships")}</h2>

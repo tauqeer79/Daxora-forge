@@ -157,3 +157,14 @@
   .pipeline-tool-list { min-height:100px; }
   .pipeline-inspector { max-height:none; }
 }
+
+.warehouse-studio > .designer-canvas:not(:fullscreen) .designer-flow {
+  height: clamp(420px, 65vh, 920px);
+}
+.warehouse-views { margin-block: 12px 8px; }
+.warehouse-views button[aria-pressed="true"] {
+  font-weight: 700;
+  box-shadow: inset 0 -3px currentColor;
+}
+.warehouse-views .push { margin-inline-start: auto; }
+.warehouse-studio > .designer-from-to { margin-block-start: 16px; }

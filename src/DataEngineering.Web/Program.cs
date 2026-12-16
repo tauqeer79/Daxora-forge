@@ -13,6 +13,14 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
+var schedulerOnly = args.Contains("--scheduler-only", StringComparer.Ordinal);
+if (schedulerOnly)
+{
+    args = args.Where(x => x != "--scheduler-only").ToArray();
+    var explicitConfig = Environment.GetEnvironmentVariable("BI_NEXTGEN_CONFIG");
+    if (!Path.IsPathFullyQualified(explicitConfig ?? "") || !File.Exists(explicitConfig))
+        throw new InvalidOperationException("Scheduler-only requires an explicit existing BI_NEXTGEN_CONFIG.");
+}
 var builder = WebApplication.CreateBuilder(args);
 // Settings that must survive upgrades live outside the install folder (later files override earlier ones):
 //   %ProgramData%\BI-NextGen\appsettings.json  (Linux: /etc/bi-nextgen/appsettings.json), or the file named by BI_NEXTGEN_CONFIG.
@@ -132,9 +140,23 @@ builder.Services.Configure<KestrelServerOptions>(o => o.Limits.MaxRequestBodySiz
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
     o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto);
 
+// A file store has no distributed lock. Allow only a private, offline test handoff.
+FileStream? isolatedLease = null;
+if (metadata.Sql is null && (schedulerOnly || builder.Configuration.GetValue<bool>("DataEngineering:ExclusiveLab")))
+{
+    var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(metadata.DataPath));
+    if (!builder.Configuration.GetValue<bool>("DataEngineering:ExclusiveLab") ||
+        Path.GetDirectoryName(root) != Path.TrimEndingDirectorySeparator(Path.GetTempPath()) ||
+        !Path.GetFileName(root).StartsWith("df-live-", StringComparison.Ordinal) ||
+        Path.GetFullPath(sharedConfig) != Path.Combine(root, "local.json") ||
+        (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
+        throw new InvalidOperationException("Use SQL Server metadata for independent scheduler services.");
+    isolatedLease = new FileStream(Path.Combine(root, ".exclusive"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+}
+using var labLifetime = isolatedLease;
 var app = builder.Build();
 if (install.Changed) app.Logger.LogWarning("{Message}", install.Message); else app.Logger.LogInformation("{Message}", install.Message);
-if (metadata.Sql is { } sqlMetadata)
+if (!schedulerOnly && metadata.Sql is { } sqlMetadata)
 {
     try { if (await sqlMetadata.EnsureDatabaseAsync(CancellationToken.None)) app.Logger.LogWarning("Created the metadata database."); }
     catch (Exception ex) { app.Logger.LogWarning("Could not check or create the metadata database ({Message}); it must already exist.", ex.Message); }
@@ -159,6 +181,17 @@ using (var scope = app.Services.CreateScope())
         return;
     }
     if (check.From is not null && check.From != check.To) app.Logger.LogWarning("{Message}", check.Message);
+}
+// Reuse the application service registrations and leader lock, without starting Kestrel or a built-in runtime.
+if (schedulerOnly)
+{
+    await using var lifetime = app;
+    var scheduler = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+    scheduler.Services.AddLogging(logging => logging.AddConsole());
+    scheduler.Services.AddSingleton<IHostedService>(_ => ActivatorUtilities.CreateInstance<SchedulerWorker>(app.Services));
+    scheduler.Services.AddSingleton<IHostedService>(_ => ActivatorUtilities.CreateInstance<ScenarioCompletionWorker>(app.Services));
+    await scheduler.Build().RunAsync();
+    return;
 }
 // The enterprise environment overrides stale saved defaults, including rotated credentials.
 var enterpriseAi = app.Configuration.GetSection("ReportStudio:Ai");

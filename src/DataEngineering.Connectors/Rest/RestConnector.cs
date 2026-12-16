@@ -466,9 +466,8 @@ public sealed class RestConnector : IConnector, ISourceConnector
         var header = csv.Read() ?? [];
         var names = header.Select((h, i) => h.Trim() is { Length: > 0 } n ? n : $"column{i + 1}").ToList();
         var arr = new JsonArray();
-        while (csv.Read() is { } row)
+        while (csv.ReadData(names.Count) is { } row)
         {
-            if (row.Count == 1 && row[0].Length == 0) continue;
             var o = new JsonObject();
             for (var i = 0; i < names.Count; i++) o[names[i]] = i < row.Count ? row[i] : null;
             arr.Add(o);

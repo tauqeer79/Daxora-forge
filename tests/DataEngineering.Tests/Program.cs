@@ -963,6 +963,23 @@ Test("CSV upload, save, test and discovery work end to end", async () =>
     await Assert.Throws<ValidationException>(() => h.Connections.UploadAsync("csv", new MemoryStream([1]), "evil.exe"));
 });
 
+Test("CSV reader rejects malformed input without exposing values or losing quoted empty rows", async () =>
+{
+    foreach(var text in new[]{"a,b,secret", "\"secret", "x\"secret", "\"x\"secret"})
+    {
+        using var bad=new CsvRecordReader(new StringReader(text));
+        try { bad.ReadData(2); throw new Exception("A malformed row was accepted"); }
+        catch(InvalidDataException ex) { Assert.True(ex.Message.Contains("line 1") && !ex.Message.Contains("secret"),"Safe location required"); }
+    }
+    using var good=new CsvRecordReader(new StringReader("\r\n\"\"\n 001 \n   \n\"A\nB\""));
+    foreach(var expected in new[]{""," 001 ","   ","A\nB"}) Assert.Equal(expected,good.ReadData(1)!.Single());
+    Assert.True(good.ReadData(1)==null,"Unexpected record");
+    using var h=await Harness.CreateAsync();
+    var src=await CsvConnection(h,"malformed",("wide.csv","key,value\n1,ok\n2,bad,secret\n"));
+    try { await h.Connections.DiscoverAsync(src.Id); throw new Exception("Extra data was truncated"); }
+    catch(ValidationException ex) { Assert.True(ex.Message.Contains("line 3") && !ex.Message.Contains("secret"),"Physical line required"); }
+});
+
 Test("CSV reader handles quotes, embedded delimiters and line breaks", async () =>
 {
     var r = new CsvRecordReader(new StringReader("a;\"b;c\";\"d\"\"e\"\r\n\"multi\nline\";2;3"), ';');
@@ -13571,6 +13588,46 @@ Test("guided V2.1 scenario E/H: a warehouse of CSV files runs as one scenario; i
 
 static bool AnalyzeOk(PipelineAppService svc, PipelineDefinition d) => PipelineAppService.AnalyzeFlow(d).Ok;
 
+Test("Independent scheduler process hands off durable work to runtime after restart", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not { Length: > 0 } lab)
+    { TestCoverage.Omit("Requires an isolated release lab"); return; }
+    using var stack=LiveStack.Create();
+    stack.ReleaseLab=Path.GetFullPath(lab);
+    using var h=await Harness.CreateAsync(dataPath:stack.Data);
+    var src=await CsvConnection(h,"Deliveries",("daily.csv","Route,Units\nNorth,31\nSouth,54\n"));
+    var dst=await h.Connections.SaveAsync(new ConnectionInput { Name="Totals",ConnectorKey="csvexport",Role=ConnectionRole.Destination,Settings=new(){["folder"]="out"} });
+    var svc=h.Get<PipelineAppService>();
+    var p=(await svc.SaveAsync(new PipelineDefinition {Name="Daily dispatch",Source=new(){ConnectionId=src.Id,ObjectPath="daily.csv"},
+        Columns=(await svc.SuggestColumnsAsync(src.Id,"daily.csv")).Select(x=>x.Mapping).ToList(),
+        Target=new(){ConnectionId=dst.Id,Table="daily",WriteMode=WriteMode.Replace}})).Pipeline;
+    await h.Get<DeploymentAppService>().DeployAsync(p.Id,1,null);
+    var token=(await h.Get<AgentAppService>().RegisterAsync("daily")).Token;
+    var trigger=(await h.Get<TriggerAppService>().CreateAsync(p.Id,"verify")).Secret;
+    var s=await h.Get<ScheduleAppService>().SaveAsync(new(null,p.Id,"0 2 * * *","Asia/Dubai",true,""));
+    s.NextRunAt=DateTimeOffset.UtcNow.AddMinutes(-1);
+    await h.Get<IScheduleRepository>().SaveAsync(s);
+    Guid id=Guid.Empty;
+    for(int n=0;n<2;n++)
+    {
+        var clock=stack.StartClock();
+        for(int i=0;i<100 && !clock.HasExited && !stack.Saw(n==0?"Scheduler queued":"restart-clock] Scheduler started");i++) await Task.Delay(100);
+        Assert.True(!clock.HasExited && stack.Saw("Scheduler queued"),stack.Tail());
+        await Task.Delay(1200);
+        clock.Kill(true);clock.WaitForExit(5000);
+        using var view=await Harness.CreateAsync(seedAdmin:false,dataPath:stack.Data);
+        var queued=(await view.Get<IRunRepository>().ListAsync()).Single();
+        Assert.True(queued.Trigger=="Schedule" && queued.Status==RunStatus.Queued && (n==0 || id==queued.Id),"Scheduled run was lost or duplicated");
+        id=queued.Id;
+    }
+    await stack.StartWebAsync();
+    stack.StartAgent(token,"daily");
+    await stack.WaitForAsync(p.Id,id,trigger,TimeSpan.FromSeconds(45),"Succeeded");
+    var output=Directory.GetFiles(Path.Combine(stack.Data,"agent-daily"),"daily.csv",SearchOption.AllDirectories).Single();
+    Assert.True(File.ReadAllLines(output).Skip(1).SequenceEqual(new[]{"North,31","South,54"}),"Incorrect scheduled output");
+    Console.WriteLine($"Scheduled job {id} survived two offline scheduler starts and wrote 85 units");
+});
+
 Test("Isolated release worker acceptance", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not { Length: > 0 } lab)
@@ -13580,6 +13637,8 @@ Test("Isolated release worker acceptance", async () =>
         if (count > int.Parse(Environment.GetEnvironmentVariable("LAB_LIMIT") ?? "200")) { TestCoverage.Omit("Limited workload"); break; }
         using var stack = LiveStack.Create();
         stack.ReleaseLab = Path.GetFullPath(lab);
+        var capture = Environment.GetEnvironmentVariable("LAB_CAPTURE")=="1";
+        if (capture && (workers!=4 || count!=10)) { TestCoverage.Omit("Browser capture subset"); continue; }
         var tokens = new List<string>();
         var work = new List<(Guid Id,string Secret)>();
         using var h = await Harness.CreateAsync(dataPath:stack.Data);
@@ -13632,6 +13691,16 @@ Test("Isolated release worker acceptance", async () =>
         var counts=Enumerable.Range(0,workers).Select(i=>files.Count(f=>f.Contains($"agent-worker{i}"+Path.DirectorySeparatorChar))).ToArray();
         Console.WriteLine($"LAB workers={workers} jobs={count} elapsedMs={timer.ElapsedMilliseconds} allocation={string.Join(",",counts)} cpuMs={stack.Agents.Sum(a=>a.TotalProcessorTime.TotalMilliseconds)} peakMiB={stack.Agents.Sum(a=>a.PeakWorkingSet64)/1048576}");
         Assert.True(counts.All(n=>n>0),"Every agent must complete work");
+        if (capture)
+        {
+            var address=Path.Combine(stack.ReleaseLab,"capture.url");
+            await File.WriteAllTextAsync(address,stack.BaseUrl);
+            try
+            {
+                for(int tick=0;tick<180 && File.Exists(address);tick++) await Task.Delay(1000);
+            }
+            finally { File.Delete(address); }
+        }
     }
 });
 
@@ -14552,7 +14621,8 @@ sealed class LiveStack : IDisposable
             foreach(var key in psi.Environment.Keys.ToList())
                 if (!new[]{"SystemRoot","PATH","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","ProgramData","DOTNET_ROOT","COMPUTERNAME"}.Contains(key,StringComparer.OrdinalIgnoreCase))
                     psi.Environment.Remove(key);
-            var web = tag=="web";
+            var web = tag is "web" or "clock" or "restart-clock";
+            env["DataEngineering__ExclusiveLab"]="true";
             psi.WorkingDirectory=Path.Combine(ReleaseLab,web?"Web":"Runtime");
             dll=Path.Combine(psi.WorkingDirectory,Path.GetFileName(dll));
             env["BI_NEXTGEN_CONFIG"]=Path.Combine(root,"local.json");
@@ -14561,6 +14631,8 @@ sealed class LiveStack : IDisposable
             env["ConnectionStrings__Metadata"]="";
             env["DataEngineering__BuiltInAgent__Enabled"]="false";
             env["ASPNETCORE_ENVIRONMENT"]="Production";
+            if (web && HttpsPort==null && new Uri(BaseUrl).IsLoopback)
+                env["DataEngineering__RequireHttps"]="false";
             if(web) File.WriteAllText(env["BI_NEXTGEN_CONFIG"],System.Text.Json.JsonSerializer.Serialize(new { DataEngineering=new { DataPath=root,MetadataProvider="Files" }}));
             else if(env["Agent__ControlPlaneUrl"]!=BaseUrl || !env["Agent__OutputRoot"].StartsWith(root+Path.DirectorySeparatorChar))
                 throw new InvalidOperationException("Agent outside lab");
@@ -14584,7 +14656,7 @@ sealed class LiveStack : IDisposable
     /// <summary>The web app without its built-in agent, on this stack's data folder and port.</summary>
     public async Task StartWebAsync()
     {
-        var webDir = Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Web");
+        var webDir = ReleaseLab ?? Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Web");
         var env = new Dictionary<string, string>
         {
             ["ASPNETCORE_ENVIRONMENT"] = "Development", ["BI_NEXTGEN_CONFIG"] = Path.Combine(Data, "none.json"),
@@ -14608,12 +14680,20 @@ sealed class LiveStack : IDisposable
         throw new Exception("the web app did not start:\n" + Log);
     }
 
+    public Process StartClock()
+    {
+        if(ReleaseLab==null || Web!=null) throw new InvalidOperationException("Private offline scheduler lab required");
+        var clock=Start("DataEngineering.Web.dll", ReleaseLab, Agents.Count==0?"clock":"restart-clock", new(), "--scheduler-only");
+        Agents.Add(clock);
+        return clock;
+    }
+
     public void KillWeb() { Web?.Kill(entireProcessTree: true); Web?.WaitForExit(10000); Web = null; }
 
     /// <summary>A Runtime agent process (the same program as on an agent server).</summary>
     public Process StartAgent(string token, string name, Dictionary<string, string>? env = null, string? controlPlaneUrl = null)
     {
-        var dir = Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0");
+        var dir = ReleaseLab ?? Path.Combine(LiveStack.SolutionRoot(), "src", "DataEngineering.Runtime", "bin", "Debug", "net8.0");
         var work = Path.Combine(Data, "agent-" + name);
         var vars = new Dictionary<string, string>
         {

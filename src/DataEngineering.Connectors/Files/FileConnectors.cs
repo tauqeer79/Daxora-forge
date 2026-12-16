@@ -197,7 +197,7 @@ public sealed class CsvConnector : IConnector, ISourceConnector
         "UTF-16" => Encoding.Unicode,
         "Windows-1252" => CodePagesOrLatin1(1252),
         "ISO-8859-1" => Encoding.Latin1,
-        _ => new UTF8Encoding(false)
+        _ => new UTF8Encoding(false, throwOnInvalidBytes:true)
     };
 
     private static Encoding CodePagesOrLatin1(int codePage)
@@ -230,7 +230,7 @@ public sealed class CsvConnector : IConnector, ISourceConnector
         using var csv = Open(context);
         var first = csv.Read();
         long rows = 0;
-        while (csv.Read() is not null)
+        while (csv.ReadData(first?.Count ?? 0) is not null)
         {
             rows++;
             if ((rows & 0xFFFF) == 0) ct.ThrowIfCancellationRequested();
@@ -273,16 +273,15 @@ internal sealed class CsvRowReader(CsvRecordReader csv, List<string> names, List
             yield return Shape(firstDataRow, width);
             if (max is { } m0 && ++count >= m0) yield break;
         }
-        while (csv.Read() is { } record)
+        while (csv.ReadData(width) is { } record)
         {
-            if (record.Count == 1 && record[0].Length == 0) continue;
             yield return Shape(record, width);
             if (max is { } m && ++count >= m) yield break;
             if ((count & 0xFFF) == 0) { ct.ThrowIfCancellationRequested(); await Task.Yield(); }
         }
     }
 
-    /// <summary>Short rows are padded with nulls; extra fields beyond the header are ignored.</summary>
+    /// <summary>Short rows are padded with nulls; extra fields are rejected before shaping.</summary>
     private static object?[] Shape(List<string> record, int width)
     {
         var row = new object?[width];

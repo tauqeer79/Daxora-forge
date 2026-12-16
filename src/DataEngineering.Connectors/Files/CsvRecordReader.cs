@@ -11,6 +11,18 @@ public sealed class CsvRecordReader : IDisposable
     private readonly TextReader _reader;
     private readonly char _delimiter;
     private readonly StringBuilder _field = new();
+    public bool IsBlankLine { get; private set; }
+    public List<string>? ReadData(int width)
+    {
+        while (Read() is { } record)
+        {
+            if (IsBlankLine) continue;
+            if (record.Count > width)
+                throw new InvalidDataException($"CSV line {LineNumber}: expected {width} fields, found {record.Count}. Check quoting and delimiter.");
+            return record;
+        }
+        return null;
+    }
 
     public CsvRecordReader(TextReader reader, char delimiter = ',')
     {
@@ -25,6 +37,8 @@ public sealed class CsvRecordReader : IDisposable
     {
         var fields = new List<string>();
         _field.Clear();
+        IsBlankLine = false;
+        var closedQuote = false;
         var inQuotes = false;
         var sawAny = false;
 
@@ -34,19 +48,24 @@ public sealed class CsvRecordReader : IDisposable
             if (i < 0)
             {
                 if (!sawAny) return null;
+                if (inQuotes) throw new InvalidDataException($"CSV line {LineNumber+1}: unterminated quoted field.");
                 fields.Add(_field.ToString());
                 LineNumber++;
                 return fields;
             }
-            sawAny = true;
             var ch = (char)i;
+            IsBlankLine = !sawAny && (ch == '\r' || ch == '\n');
+            sawAny = true;
+            if (closedQuote && ch != _delimiter && ch != '\r' && ch != '\n')
+                throw new InvalidDataException($"CSV line {LineNumber+1}: unexpected text after a closing quote.");
+            closedQuote = false;
 
             if (inQuotes)
             {
                 if (ch == '"')
                 {
                     if (_reader.Peek() == '"') { _reader.Read(); _field.Append('"'); }
-                    else inQuotes = false;
+                    else { inQuotes = false; closedQuote = true; }
                 }
                 else
                 {
@@ -57,6 +76,7 @@ public sealed class CsvRecordReader : IDisposable
             }
 
             if (ch == '"' && _field.Length == 0) { inQuotes = true; continue; }
+            if (ch == '"') throw new InvalidDataException($"CSV line {LineNumber+1}: unexpected quote in unquoted field.");
             if (ch == _delimiter) { fields.Add(_field.ToString()); _field.Clear(); continue; }
             if (ch == '\r')
             {

@@ -62,6 +62,8 @@ type View = {
   storageProvider: string;
   targets: { name: string; outputRoot: string }[];
   agents: Agent[];
+  queue?: { queued: number; running: number; succeeded: number; failed: number;
+    jobs: { id: string; pipelineName: string; agentName: string }[] };
   web: {
     id: string;
     machine: string;
@@ -197,6 +199,15 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
             </button>
           </div>
         </div>
+        {view.queue && (
+          <div aria-live="polite">
+            <p><strong>{t("Visible runs")}</strong> · {view.queue.queued} {t("queued")} · {view.queue.running} {t("running")} · {view.queue.succeeded} {t("succeeded")} · {view.queue.failed} {t("failed")}</p>
+            {view.queue.jobs.length > 0 && <details>
+              <summary>{t("Running pipelines")} ({view.queue.jobs.length} / {view.queue.running})</summary>
+              {view.queue.jobs.map(job => <p key={job.id}>{job.pipelineName} · {job.agentName}</p>)}
+            </details>}
+          </div>
+        )}
         {adding && (
           <form
             className="form-grid"

@@ -13,11 +13,21 @@ internal static partial class OperationsScreenEndpoints
 
     private static void MapRuntimeScreens(RouteGroupBuilder ops)
     {
-        ops.MapGet("/runtime", async (SettingsAppService settings, AgentAppService agents, AgentPackageService packages, WebInstanceService web, StorageInfo storage, CancellationToken ct) =>
+        ops.MapGet("/runtime", async (SettingsAppService settings, AgentAppService agents, AgentPackageService packages, WebInstanceService web, StorageInfo storage, RunAppService runs, AccessGuard guard, CancellationToken ct) =>
         {
             var s = (await settings.GetAsync(ct)).Settings;
             var availability = packages.Availability();
-            return new { s.Runtime, s.Python, s.Application,
+            var actor = await guard.RequireAsync(Permission.ViewPlatform, ct);
+            object? queue = null;
+            if (RolePermissions.Has(actor.Role, Permission.ViewPipelines))
+            {
+                async Task<int> Count(RunStatus state) => (await runs.HistoryPageAsync(null, state, null, 0, 1, ct)).Total;
+                var active = await runs.HistoryPageAsync(null, RunStatus.Running, null, 0, 25, ct);
+                queue = new { Queued = await Count(RunStatus.Queued), Running = active.Total,
+                    Succeeded = await Count(RunStatus.Succeeded), Failed = await Count(RunStatus.Failed),
+                    Jobs = active.Items.Select(r => new { r.Id, r.PipelineName, r.AgentName }) };
+            }
+            return new { Queue = queue, s.Runtime, s.Python, s.Application,
                 Environments = ApplicationSettings.Environments, Zones = TimeZoneInfo.GetSystemTimeZones().Select(z => z.Id),
                 PackageAvailable = availability.Ok, PackageReason = availability.Reason, StorageProvider = storage.Provider,
                 Targets = Enum.GetValues<AgentTarget>().Select(v => new { Name = v.ToString(), OutputRoot = AgentPackageService.DefaultOutputRoot(v, "agent") }),

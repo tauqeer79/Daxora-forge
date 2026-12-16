@@ -44,7 +44,7 @@ public sealed class ProfilingAppService(
         {
             var connection=await connectionStore.GetAsync(group.Key,ct);
             if(connection is null || connection.IsDisabled || !connection.CanRead || registry.Get(connection.ConnectorKey) is not ICompositeEvidenceSource source) continue;
-            const int candidateAlgorithmVersion = 3;
+            const int candidateAlgorithmVersion = 4;
             var state = progress?.Saved.GetValueOrDefault(group.Key);
             if (state?.AlgorithmVersion != candidateAlgorithmVersion) state = null;
             var checkedCount = state?.Checked ?? 0;

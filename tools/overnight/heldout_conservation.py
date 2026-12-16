@@ -9,6 +9,7 @@ from progressive_warehouse import Database, Workflow, quote
 p=argparse.ArgumentParser()
 for arg in ("url","connection","psql"): p.add_argument("--"+arg, required=True)
 for arg in ("state","output"): p.add_argument("--"+arg, required=True,type=Path)
+p.add_argument("--additional-calendar",action="store_true")
 args=p.parse_args()
 w=Workflow(args.url,args.state)
 db=Database(args.psql)
@@ -28,6 +29,8 @@ db.sql(f"""CREATE TABLE {table(ledger)}(accession_tag text,folio int,catalogued_
  INSERT INTO {table(transfers)} SELECT 310000+i,'MS-'||(1+i%3),101+(i/3)%5,DATE '2023-07-20'+((i/15)%2),'TOTE-'||(1+i%15),2.12345 + i/1000.0 FROM generate_series(1,360)i;
  CREATE TABLE {table(drawings)}(sketch_key bigint PRIMARY KEY,box_ref text REFERENCES {table(crates)}(tracking_ref),surveyed_on date);
  INSERT INTO {table(drawings)} SELECT 420000+i,'TOTE-'||(1+i%15),DATE '2021-09-01'+i FROM generate_series(1,45)i;""")
+if args.additional_calendar:
+    db.sql(f"ALTER TABLE {table(transfers)} ADD COLUMN packaging_day date; UPDATE {table(transfers)} SET packaging_day=DATE '2020-03-01'+(record_no%14)::int")
 conn=next(x for x in w.call("/connections") if x["id"]==args.connection)
 objects=[dict(connectionId=conn["id"],connectionName=conn["name"],path="public."+n) for n in [ledger,drawings,crates,transfers]]
 t=time.monotonic()

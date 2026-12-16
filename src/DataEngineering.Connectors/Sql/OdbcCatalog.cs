@@ -7,12 +7,26 @@ namespace DataEngineering.Connectors.Sql;
 
 internal static class OdbcCatalog
 {
-    internal static async Task<DeclaredSchema?> ReadAsync(DbConnection db, string path,CancellationToken ct)
+    internal static async Task<bool> IsSqlServerAsync(DbConnection connection, CancellationToken ct)
+    {
+        try
+        {
+            var info = await connection.GetSchemaAsync(DbMetaDataCollectionNames.DataSourceInformation, ct);
+            return info.Columns.Contains("DataSourceProductName") && info.Rows.Count == 1 &&
+                string.Equals(Convert.ToString(info.Rows[0]["DataSourceProductName"]), "Microsoft SQL Server", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (NotSupportedException) { return false; }
+        catch (System.Data.Odbc.OdbcException ex) when (ex.Errors.Cast<System.Data.Odbc.OdbcError>().Any(e => e.SQLState is "IM001" or "HYC00"))
+        { return false; }
+    }
+    internal static async Task<DeclaredSchema?> ReadAsync(DbConnection db, string path, CancellationToken ct, TimeSpan? nativeTimeout = null)
     {
         await using (db)
         {
             var (schema,name) = ConnectorExtensions.SplitObjectPath(path);
             await db.OpenAsync(ct);
+            if (nativeTimeout is { } timeout && await IsSqlServerAsync(db, ct))
+                return await SqlServer.SqlServerConnector.ReadPhysicalCatalogAsync(db, path, timeout, true, ct);
             var supported=await db.GetSchemaAsync(DbMetaDataCollectionNames.MetaDataCollections,ct);
             var collections=supported.Rows.Cast<DataRow>().ToDictionary(r=>Convert.ToString(r["CollectionName"])!,
                 r=>Convert.ToInt32(r["NumberOfRestrictions"]),StringComparer.OrdinalIgnoreCase);
@@ -56,10 +70,30 @@ internal static class OdbcCatalog
     }
 }
 
-public sealed partial class OdbcConnector : IDeclaredSchemaSource
+public sealed partial class OdbcConnector : IDeclaredSchemaSource, ICompositeEvidenceSource
 {
-    public Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context,string objectPath,CancellationToken ct) =>
-        OdbcCatalog.ReadAsync(Open(context),objectPath,ct);
+    public Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct) =>
+        OdbcCatalog.ReadAsync(Open(context), objectPath, ct, context.Timeout);
+
+    public Task<CompositeLink?> MeasureAsync(ConnectorContext context, string path, CatalogForeignKey key, CancellationToken ct) =>
+        key.Disabled || key.Untrusted ? Task.FromResult<CompositeLink?>(null) :
+        MeasureNativeTupleAsync(context, path, key.TargetPath, key.Columns, key.Name, false, ct);
+
+    public Task<CompositeLink?> VerifyCandidateAsync(ConnectorContext context, string source, string target,
+        List<ForeignKeyMember> members, CancellationToken ct, bool includeEmpty = false) =>
+        MeasureNativeTupleAsync(context, source, target, members, null, includeEmpty, ct);
+
+    private async Task<CompositeLink?> MeasureNativeTupleAsync(ConnectorContext context, string source, string target,
+        List<ForeignKeyMember> members, string? declaration, bool includeEmpty, CancellationToken ct)
+    {
+        await using var db = Open(context);
+        await db.OpenAsync(ct);
+        if (!await OdbcCatalog.IsSqlServerAsync(db, ct)) return null;
+        await using var cmd = db.CreateCommand();
+        cmd.CommandTimeout = (int)Math.Max(30, context.Timeout.TotalSeconds);
+        return await CompositeCatalogEvidence.MeasureAsync(cmd, source, target, members, declaration,
+            SqlServer.SqlServerTypes.Quote, CatalogMeasureDialect.SqlServer, ct, includeEmpty);
+    }
 }
 
 public sealed partial class SnowflakeConnector : IDeclaredSchemaSource

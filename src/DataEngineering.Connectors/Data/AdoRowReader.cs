@@ -52,7 +52,7 @@ public sealed class AdoRowReader : IRowReader
             var schema = await reader.GetColumnSchemaAsync(ct);
             var columns = schema.Select(c => new SourceColumn(
                 c.ColumnName,
-                MapClrType(c.DataType, c.ColumnSize, c.NumericPrecision, c.NumericScale),
+                PhysicalType(connection, c),
                 c.AllowDBNull ?? true,
                 c.DataTypeName ?? c.DataType?.Name ?? "",
                 IsTyped: true)).ToList();
@@ -108,6 +108,15 @@ public sealed class AdoRowReader : IRowReader
         }
     }
 
+    private static ColumnType PhysicalType(DbConnection connection, DbColumn column)
+    {
+        // These providers expose SQL DATE and TIMESTAMP using the same CLR DateTime type.
+        // Oracle DATE stores time of day and continues through its native timestamp mapping.
+        if (column.DataType == typeof(DateTime) && string.Equals(column.DataTypeName, "date", StringComparison.OrdinalIgnoreCase)
+            && connection is Npgsql.NpgsqlConnection or Microsoft.Data.SqlClient.SqlConnection or global::MySqlConnector.MySqlConnection)
+            return new(CanonicalType.Date);
+        return MapClrType(column.DataType, column.ColumnSize, column.NumericPrecision, column.NumericScale);
+    }
     public static ColumnType MapClrType(Type? t, int? size, int? precision, int? scale)
     {
         t = Nullable.GetUnderlyingType(t ?? typeof(string)) ?? t ?? typeof(string);

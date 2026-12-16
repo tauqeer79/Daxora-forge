@@ -1,3 +1,4 @@
+using System.Globalization;
 using DataEngineering.Domain;
 
 namespace DataEngineering.Modeling;
@@ -45,7 +46,7 @@ public static class CompositeRelationships
                     if (!temporal && target.Profile.IsComplete && !targetColumn.DistinctCapped && parentValues is not { Length: >= 2 }) break;
                     var viable=source.Profile.Columns.Where(c => !c.Is(ColumnFlags.Sensitive) && !c.Is(ColumnFlags.Measure) &&
                         NativeComparable(c.Type.Type,targetColumn.Type.Type) && (c.HasValueSet || c.DistinctCapped || temporal && c.NonNull >= 3 && c.Distinct >= 2) &&
-                        (temporal || !target.Profile.IsComplete || !source.Profile.IsComplete || targetColumn.DistinctCapped || c.DistinctCapped ||
+                        (!target.Profile.IsComplete || !source.Profile.IsComplete || temporal && !DisjointCalendarDates(c, targetColumn) || targetColumn.DistinctCapped || c.DistinctCapped ||
                         source.ValueSet(c.Name) is { Length: >= 2 } childValues && parentValues is not null &&
                         RelationshipFinder.CountIntersection(childValues,parentValues) >= childValues.Length*RelationshipEvidence.AcceptCoverage)).ToList();
                     if(viable.Count!=1 || members.Any(m=>m.Source==viable[0].Name)) break;
@@ -59,6 +60,19 @@ public static class CompositeRelationships
         }
     }
 
+    // Raw values are unnecessary when complete DATE domains have no intersecting day.
+    // Persisted older profiles and non-calendar timestamp formats keep all eligible candidates.
+    private static bool DisjointCalendarDates(ColumnProfile child, ColumnProfile parent)
+    {
+        if (child.Type.Type is not (CanonicalType.Date or CanonicalType.DateTime)
+            || parent.Type.Type is not (CanonicalType.Date or CanonicalType.DateTime)) return false;
+        static bool TryDay(string? value, out DateOnly day) =>
+            DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
+        return TryDay(child.Min, out var firstChild) && TryDay(child.Max, out var lastChild)
+            && TryDay(parent.Min, out var firstParent) && TryDay(parent.Max, out var lastParent)
+            && firstChild <= lastChild && firstParent <= lastParent
+            && (lastChild < firstParent || lastParent < firstChild);
+    }
     private static bool NativeComparable(CanonicalType left, CanonicalType right) =>
         left == right || (left is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal &&
             right is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal);

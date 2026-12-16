@@ -42,11 +42,18 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource, IWare
 
     public async Task<DeclaredSchema?> ReadDeclaredSchemaAsync(ConnectorContext context, string objectPath, CancellationToken ct)
     {
-        var (schema, table) = ConnectorExtensions.SplitObjectPath(objectPath);
         await using var db = new SqlConnection(BuildConnectionString(context));
         await db.OpenAsync(ct);
+        return await ReadPhysicalCatalogAsync(db, objectPath, context.Timeout, false, ct);
+    }
+
+    // Share the same native key order, trust flags and descriptions with SQL Server reached through ODBC.
+    internal static async Task<DeclaredSchema?> ReadPhysicalCatalogAsync(System.Data.Common.DbConnection db,
+        string objectPath, TimeSpan timeout, bool positionalParameters, CancellationToken ct)
+    {
+        var (schema, table) = ConnectorExtensions.SplitObjectPath(objectPath);
         await using var cmd = db.CreateCommand();
-        cmd.CommandTimeout = (int)Math.Max(30, context.Timeout.TotalSeconds);
+        cmd.CommandTimeout = (int)Math.Max(30, timeout.TotalSeconds);
         cmd.CommandText = """
             SELECT
                 (SELECT c.name AS Name, TYPE_NAME(c.user_type_id) AS Type, c.max_length AS MaxLength,
@@ -72,8 +79,16 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource, IWare
             FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id
             WHERE s.name=@schema AND o.name=@table AND o.type IN ('U','V')
             """;
-        cmd.Parameters.Add("@schema", System.Data.SqlDbType.NVarChar, 128).Value = schema;
-        cmd.Parameters.Add("@table", System.Data.SqlDbType.NVarChar, 128).Value = table;
+        if (positionalParameters) cmd.CommandText = cmd.CommandText.Replace("@schema", "?").Replace("@table", "?");
+        foreach (var (name, value) in new[] { ("@schema", schema), ("@table", table) })
+        {
+            var parameter = cmd.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.DbType = System.Data.DbType.String;
+            parameter.Size = 128;
+            parameter.Value = value;
+            cmd.Parameters.Add(parameter);
+        }
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) return null;
         List<T> ReadList<T>(int column) => reader.IsDBNull(column) ? [] : JsonSerializer.Deserialize<List<T>>(reader.GetString(column)) ?? [];

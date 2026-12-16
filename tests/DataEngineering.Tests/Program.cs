@@ -384,6 +384,13 @@ Test("Temporal composite members are pruned by physical type and verified as who
     Assert.True(candidate.Members.SequenceEqual([new("district","zone"),new("cycle","effective"),new("class","grade")]),"native verifier receives all ordered members");
     child.Profile.Columns.Add(Column("delivery",CanonicalType.Date,false));
     Assert.Equal(0,DataEngineering.Modeling.CompositeRelationships.CatalogCandidates([parent,child]).Count());
+    var effective = parent.Profile.Columns[1];
+    effective.Min="2024-01-01"; effective.Max="2024-06-30";
+    var unrelated = child.Profile.Columns[^1];
+    unrelated.Min="2019-01-01"; unrelated.Max="2019-12-31";
+    Assert.Equal(1,DataEngineering.Modeling.CompositeRelationships.CatalogCandidates([parent,child]).Count());
+    unrelated.Max="2024-01-02";
+    Assert.Equal(0,DataEngineering.Modeling.CompositeRelationships.CatalogCandidates([parent,child]).Count());
     return Task.CompletedTask;
 });
 Test("Published composite verification measures empty, nullable, orphaned and duplicate-target references", async () =>
@@ -641,6 +648,37 @@ Test("model queue recovers a pinned profile checkpoint after a process restarts"
 });
 Test("phase 2 PostgreSQL ordered catalog", PostgresDiscoveryTests.OrderedCatalog);
 
+Test("ODBC SQL Server returns native ordered keys and whole-table tuple evidence", async () =>
+{
+    var host=Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST");
+    var driver=Environment.GetEnvironmentVariable("DAXORA_ODBC_TEST_DRIVER");
+    if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(driver))
+    { TestCoverage.Omit("SQL Server ODBC fixture unavailable"); return; }
+    var odbcSettings=new System.Data.Odbc.OdbcConnectionStringBuilder { Driver=driver };
+    odbcSettings["Server"]=host; odbcSettings["Database"]="DaxoraMetadataFixture";
+    odbcSettings["Trusted_Connection"]="Yes"; odbcSettings["TrustServerCertificate"]="Yes";
+    var timeout=TimeSpan.FromSeconds(20);
+    var context=new ConnectorContext(new Dictionary<string,string>{["connection"]=odbcSettings.ConnectionString},null,timeout);
+    var nativeContext=new ConnectorContext(new Dictionary<string,string>{["host"]=host,["database"]="DaxoraMetadataFixture",
+        ["auth"]="Windows Integrated",["trustServerCertificate"]="true"},null,timeout);
+    var native=new DataEngineering.Connectors.SqlServer.SqlServerConnector();
+    var odbc=new DbSql.OdbcConnector();
+    foreach (var table in new[]{"dbo.Parent","dbo.Child"})
+    {
+        var expected=await native.ReadDeclaredSchemaAsync(nativeContext,table,default);
+        var actual=await odbc.ReadDeclaredSchemaAsync(context,table,default);
+        Assert.True(actual is { ConstraintCoverage:ConstraintCatalogCoverage.VisibleCatalog },"provider exposes trusted native metadata");
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(expected), System.Text.Json.JsonSerializer.Serialize(actual));
+    }
+    var child=(await odbc.ReadDeclaredSchemaAsync(context,"dbo.Child",default))!;
+    var fk=child.ForeignKeys.Single();
+    var measured=await odbc.MeasureAsync(context,"dbo.Child",fk,default);
+    Assert.True(measured is {ComparedRows:3,DistinctTuples:2,MatchedTuples:2,OrphanRows:0},"ODBC verifies all source tuples");
+    var undeclared=await odbc.VerifyCandidateAsync(context,"dbo.Child","dbo.Parent",fk.Columns,default);
+    Assert.True(undeclared is {DeclaredConstraint:null,ComparedRows:3,DistinctTuples:2,MatchedTuples:2,OrphanRows:0},
+        "undeclared candidates use the same native measurement");
+    Assert.True(await odbc.MeasureAsync(context,"dbo.Child",fk with {Untrusted=true},default) is null,"untrusted declaration stays advisory");
+});
 Test("library architecture: live SQL Server ordered catalog metadata", async () =>
     {
         if (Environment.GetEnvironmentVariable("DAXORA_SCHEMA_FIXTURE_HOST") is not { Length: > 0 } fixtureHost) { TestCoverage.Omit("SQL Server schema fixture unavailable"); return; }
@@ -8554,14 +8592,14 @@ static bool CrossDatabaseLocalDb() => OperatingSystem.IsWindows() && Environment
 static string? SqlServerLive(string database = "master") =>
     CrossDatabaseLocalDb() ? new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource=@"(localdb)\DaxoraLibraryReview", InitialCatalog=database, IntegratedSecurity=true, TrustServerCertificate=true }.ConnectionString :
     Environment.GetEnvironmentVariable("SQLSERVER_TEST_PASSWORD") is { Length: > 0 } pw
-        ? $"Data Source={Environment.GetEnvironmentVariable("SQLSERVER_TEST_HOST") ?? "localhost"},{Environment.GetEnvironmentVariable("SQLSERVER_TEST_PORT") ?? "1433"};Initial Catalog={database};User ID=sa;Password={pw};TrustServerCertificate=True;Encrypt=True"
+        ? $"Data Source={Environment.GetEnvironmentVariable("SQLSERVER_TEST_HOST") ?? "localhost"},{Environment.GetEnvironmentVariable("SQLSERVER_TEST_PORT") ?? "1433"};Initial Catalog={database};User ID={Environment.GetEnvironmentVariable("SQLSERVER_TEST_USER") ?? "sa"};Password={pw};TrustServerCertificate=True;Encrypt=True"
         : null;
 static ConnectionInput SqlServerInput(string name, string database)
 {
     var i = new ConnectionInput { Name = name, ConnectorKey = "sqlserver", Role = ConnectionRole.Both, NewSecret = Environment.GetEnvironmentVariable("SQLSERVER_TEST_PASSWORD") };
     i.Settings["host"] = Environment.GetEnvironmentVariable("SQLSERVER_TEST_HOST") ?? "localhost";
     i.Settings["port"] = Environment.GetEnvironmentVariable("SQLSERVER_TEST_PORT") ?? "1433";
-    i.Settings["database"] = database; i.Settings["username"] = "sa"; i.Settings["trustServerCertificate"] = "true";
+    i.Settings["database"] = database; i.Settings["username"] = Environment.GetEnvironmentVariable("SQLSERVER_TEST_USER") ?? "sa"; i.Settings["trustServerCertificate"] = "true";
     if (CrossDatabaseLocalDb())
     {
         i.Settings["host"]=@"(localdb)\DaxoraLibraryReview";

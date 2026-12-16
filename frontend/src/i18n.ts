@@ -2,6 +2,35 @@ import operationsArabic from "./modules/operations-ar.json";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 const ar: Record<string, string> = {
+  "Build a warehouse or explore a sample project.":
+    "أنشئ مستودع بيانات أو استكشف مشروعاً تجريبياً.",
+  "Create data warehouse": "إنشاء مستودع بيانات",
+  "Warehouse progress": "مراحل إنشاء المستودع",
+  "Select tables": "اختيار الجداول",
+  Connect: "الاتصال",
+  Analyze: "التحليل",
+  Review: "المراجعة",
+  Publish: "النشر",
+  "Guided mode": "الوضع الموجّه",
+  "Warehouse settings": "إعدادات المستودع",
+  Automatic: "تلقائي",
+  "Generated pipelines": "مسارات البيانات المُنشأة",
+  "No aggregate tables": "بدون جداول تجميعية",
+  "Connected groups": "مجموعات مترابطة",
+  "Quality concerns": "مشكلات الجودة",
+  Cleansing: "التنظيف",
+  "All quality concerns": "جميع مشكلات الجودة",
+  "Proposed relationships": "العلاقات المقترحة",
+  "Why this design?": "لماذا هذا التصميم؟",
+  "Reload recommendations": "إعادة تحميل التوصيات",
+  "Tables completed": "الجداول المكتملة",
+  "Execution details": "تفاصيل التنفيذ",
+  "No compatible connection available": "لا يوجد اتصال متوافق",
+  "Preparing review\u2026": "جارٍ تحضير المراجعة…",
+  "Edit relationships": "تعديل العلاقات",
+  "Create sample project": "إنشاء مشروع تجريبي",
+  "Advanced engineering": "الهندسة المتقدمة",
+
   Overview: "نظرة عامة",
   "New workflow": "مسار عمل جديد",
   Connections: "الاتصالات",
@@ -11,15 +40,21 @@ const ar: Record<string, string> = {
   "Toggle navigation": "تبديل التنقل",
   "Switch theme": "تغيير المظهر",
   WORKSPACE: "مساحة العمل",
-  "Project Intelligence": "\u0630\u0643\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
-  "Analyze project": "\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+  "Project Intelligence":
+    "\u0630\u0643\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+  "Analyze project":
+    "\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
   "Needs a look": "يحتاج إلى نظرة",
-  "Needs attention": "\u064a\u062d\u062a\u0627\u062c \u0625\u0644\u0649 \u0646\u0638\u0631\u0629",
-  "Review evidence": "\u0639\u0631\u0636 \u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644",
-  "Evidence": "\u0627\u0644\u0623\u062f\u0644\u0629",
-  "Analyses": "\u0627\u0644\u062a\u062d\u0644\u064a\u0644\u0627\u062a",
-  "Recent investigations": "\u0627\u0644\u062a\u062d\u0644\u064a\u0644\u0627\u062a \u0627\u0644\u0623\u062e\u064a\u0631\u0629",
-  "Hide details": "\u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644",
+  "Needs attention":
+    "\u064a\u062d\u062a\u0627\u062c \u0625\u0644\u0649 \u0646\u0638\u0631\u0629",
+  "Review evidence":
+    "\u0639\u0631\u0636 \u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644",
+  Evidence: "\u0627\u0644\u0623\u062f\u0644\u0629",
+  Analyses: "\u0627\u0644\u062a\u062d\u0644\u064a\u0644\u0627\u062a",
+  "Recent investigations":
+    "\u0627\u0644\u062a\u062d\u0644\u064a\u0644\u0627\u062a \u0627\u0644\u0623\u062e\u064a\u0631\u0629",
+  "Hide details":
+    "\u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644",
   "Workspace overview": "نظرة عامة على مساحة العمل",
   "Active jobs": "المهام النشطة",
   "Completed jobs": "المهام المكتملة",
@@ -106,14 +141,15 @@ const ar: Record<string, string> = {
   Apply: "تطبيق",
   "No issues recorded": "لم تُسجل مشكلات",
 };
-void i18n
-  .use(initReactI18next)
-  .init({
-    resources: { en: { translation: {} }, ar: { translation: { ...operationsArabic, ...ar } } },
-    lng: localStorage.getItem("daxora-language") || "en",
-    fallbackLng: "en",
-    keySeparator: false,
-    interpolation: { escapeValue: false },
-  });
+void i18n.use(initReactI18next).init({
+  resources: {
+    en: { translation: {} },
+    ar: { translation: { ...operationsArabic, ...ar } },
+  },
+  lng: localStorage.getItem("daxora-language") || "en",
+  fallbackLng: "en",
+  keySeparator: false,
+  interpolation: { escapeValue: false },
+});
 export const t = (s: string) => i18n.t(s);
 export default i18n;

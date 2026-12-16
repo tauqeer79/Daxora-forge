@@ -1,0 +1,98 @@
+{
+  "tables": [
+    {
+      "sourceObject": "public.studios",
+      "destinationTable": "Dim_Studios",
+      "destinationSchema": "warehouse",
+      "outputColumns": [
+        {
+          "name": "Studio_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.studio_id"
+          ],
+          "operations": [
+            "rename studio_id -> Studio_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Studio_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.studio_name"
+          ],
+          "operations": [
+            "rename studio_name -> Studio_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRejected": 0,
+      "rowsWritten": 2,
+      "reconciled": true,
+      "loadMode": "Full"
+    },
+    {
+      "sourceObject": "public.invoices",
+      "destinationTable": "Fact_Invoices",
+      "destinationSchema": "warehouse",
+      "outputColumns": [
+        {
+          "name": "Invoice_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.invoice_id"
+          ],
+          "operations": [
+            "rename invoice_id -> Invoice_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Studio_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.studio_id"
+          ],
+          "operations": [
+            "rename studio_id -> Studio_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Invoice_Date",
+          "canonicalType": "Date",
+          "nullable": true,
+          "sources": [
+            "source.invoice_date"
+          ],
+          "operations": [
+            "rename invoice_date -> Invoice_Date",
+            "convert date -> Date"
+          ]
+        },
+        {
+          "name": "Amount_AED",
+          "canonicalType": "Decimal(12,2)",
+          "nullable": true,
+          "sources": [
+            "source.amount_aed"
+          ],
+          "operations": [
+            "rename amount_aed -> Amount_AED",
+            "convert numeric -> Decimal(12,2)"
+          ]
+        }
+      ],
+      "rowsRejected": 0,
+      "rowsWritten": 3,
+      "reconciled": true,
+      "loadMode": "Full"
+    }
+  ]
+}

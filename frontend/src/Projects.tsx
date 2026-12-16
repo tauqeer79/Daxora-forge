@@ -43,13 +43,16 @@ export function Projects() {
           <div>
             <h1>{uiText("Projects")}</h1>
             <p className="muted">
-              {uiText("Everything starts in a project: open one and its data, preparation, outputs and models are on one canvas, with the menu limited to it. Members see the project's items; everyone else does not.")}
+              {uiText("Build a warehouse or explore a sample project.")}
             </p>
           </div>
         </div>
         {list.data?.canCreate && (
           <div className="page-actions">
-            <a className="btn primary" href="/projects/new">
+            <a className="btn primary" href="/workspace#/new">
+              {uiText("Create data warehouse")}
+            </a>
+            <a className="btn" href="/projects/new">
               {uiText("+ New project")}
             </a>
             <button className="btn ghost" onClick={() => toggle(!adding)}>
@@ -121,7 +124,9 @@ export function Projects() {
             </button>
           </div>
           <p className="small muted">
-            {uiText("You become its owner. New pipelines, connections, charts and dashboards you create while the project is chosen in the top bar go into it.")}
+            {uiText(
+              "You become its owner. New pipelines, connections, charts and dashboards you create while the project is chosen in the top bar go into it.",
+            )}
           </p>
         </form>
       )}
@@ -192,7 +197,9 @@ export function Projects() {
                 <small>{uiText("Items outside any project.")}</small>
               </span>
             </div>
-            <div className="pc-counts">{list.data.shared} {uiText("items")}</div>
+            <div className="pc-counts">
+              {list.data.shared} {uiText("items")}
+            </div>
             <span className="pc-open">{uiText("Open →")}</span>
           </a>
         )}

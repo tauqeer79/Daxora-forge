@@ -1,6 +1,9 @@
-import { WarehousePolicies, ColumnPolicies } from "./designers/WarehousePolicies";
+import {
+  WarehousePolicies,
+  ColumnPolicies,
+} from "./designers/WarehousePolicies";
 import type { Contract as WarehouseContract } from "./designers/WarehouseDesigner";
-import {WarehouseExecution} from "./WarehouseExecution";
+import { WarehouseExecution } from "./WarehouseExecution";
 import { Discussion } from "./Discussion";
 import { matchAnalytics } from "./analytics/routes";
 import { ScreenBoundary, ScreenLinks } from "./ScreenNavigation";
@@ -53,6 +56,26 @@ import {
 import { api, useJobs, useConnections, type Job, type Review } from "./api";
 
 import "./style.css";
+import "./guided.css";
+import dagre from "@dagrejs/dagre";
+function Stages({ step }: { step: number }) {
+  return (
+    <ol className="ux-stages" aria-label={t("Warehouse progress")}>
+      {["Connect", "Select tables", "Analyze", "Review", "Publish"].map(
+        (label, i) => (
+          <li
+            key={label}
+            aria-current={i === step ? "step" : undefined}
+            className={i < step ? "ux-done" : ""}
+          >
+            <span>{i < step ? "✓" : i + 1}</span>
+            {t(label)}
+          </li>
+        ),
+      )}
+    </ol>
+  );
+}
 const HomeOverview = lazy(() =>
   import("./HomeOverview").then((module) => ({ default: module.HomeOverview })),
 );
@@ -152,8 +175,8 @@ const WarehouseDesigner = lazy(() =>
     default: module.WarehouseDesigner,
   })),
 );
-const Diagram = lazy(() =>
-  import("./Diagram").then((module) => ({ default: module.Diagram })),
+const Canvas = lazy(() =>
+  import("./designers/Canvas").then((module) => ({ default: module.Canvas })),
 );
 const client = new QueryClient({
   defaultOptions: {
@@ -231,7 +254,7 @@ function Overview({ all = false }: { all?: boolean }) {
         </div>
         <Link className="btn primary" to="/new">
           <Plus size={16} />
-          {t("New workflow")}
+          {t("Create data warehouse")}
         </Link>
       </div>
       <Err e={jobs.error ?? conn.error} />
@@ -358,17 +381,25 @@ function Connections() {
   );
 }
 function Discover() {
-  const q = useConnections(), nav = useNavigate();
+  const q = useConnections(),
+    nav = useNavigate();
   const params = new URLSearchParams(window.location.search);
   const [source, src] = useState(params.get("source") ?? ""),
     [target, dst] = useState(params.get("target") ?? ""),
-    [name, title] = useState(params.get("workflow") ?? ""),
+    [customName, title] = useState(params.get("workflow") ?? ""),
     [schema, sch] = useState(params.get("schema") ?? "warehouse"),
     [term, search] = useState(""),
     [selected, pick] = useState<string[]>([]);
-  function connectionUrl(slot: "source" | "target") {
-    const back = new URLSearchParams({source,target,workflow:name,schema});
-    return "/data-sources?" + new URLSearchParams({slot,returnUrl:"/workspace?"+back+"#/new"});
+  const [slot, setSlot] = useState<1 | 2>();
+  const [advanced, mode] = useState(false);
+  const sourceName = q.data?.find((c) => c.id === source)?.name;
+  const name =
+    customName || (sourceName ? sourceName + " " + t("Warehouse") : "");
+  const ready = !!source && !!target;
+  function choose(id: string) {
+    src(id);
+    pick([]);
+    search("");
   }
   const objects = useQuery({
     queryKey: ["objects", source],
@@ -385,7 +416,7 @@ function Discover() {
   const run = useMutation({
     mutationFn: () =>
       api<Job>("/discovery", "POST", {
-        name,
+        name: name.trim(),
         description: "",
         objects: selected.map((path) => ({
           connectionId: source,
@@ -399,137 +430,192 @@ function Discover() {
       }),
     onSuccess: (j) => {
       client.invalidateQueries({ queryKey: ["jobs"] });
-      nav("/job/" + j.id);
+      nav("/job/" + j.id, { state: { advanced } });
     },
   });
   return (
     <>
-      <small>{t("GUIDED WORKFLOW")}</small>
       <div className="page-head">
-        <h1>{t("Connect and discover")}</h1>
-        <a className="btn" href="/models/new">{t("Advanced engineering")}</a>
+        <h1>{t("Create data warehouse")}</h1>
+        <button aria-pressed={advanced} onClick={() => mode(!advanced)}>
+          {t(advanced ? "Guided mode" : "Advanced engineering")}
+        </button>
       </div>
-      <nav className="toolbar" aria-label={t("Connections")}>
-        <a className="btn" href={connectionUrl("source")}>{t("Add source")}</a>
-        <a className="btn" href={connectionUrl("target")}>{t("Add destination")}</a>
-      </nav>
+      <Stages step={ready && !slot ? 1 : 0} />
+      {slot && (
+        <div className="ux-add">
+          <DataSources
+            key={slot}
+            slot={slot}
+            done={(id) => {
+              if (id) {
+                if (slot === 1) choose(id);
+                else dst(id);
+              }
+              setSlot(undefined);
+            }}
+          />
+        </div>
+      )}
       <form
+        hidden={!!slot}
         onSubmit={(e) => {
           e.preventDefault();
-          run.mutate();
+          if (
+            ready &&
+            name.trim() &&
+            schema.trim() &&
+            selected.length &&
+            !run.isPending
+          )
+            run.mutate();
         }}
       >
-        <section className="panel grid">
-          <label>
-            {t("Workflow name")}
-            <input
-              required
-              value={name}
-              onChange={(e) => title(e.target.value)}
-            />
-          </label>
-          <label>
-            {t("Destination schema")}
-            <input
-              required
-              value={schema}
-              onChange={(e) => sch(e.target.value)}
-            />
-          </label>
-          <label>
-            {t("Source connection")}
-            <select
-              required
-              value={source}
-              onChange={(e) => {
-                const next = q.data?.find(c => c.id === e.target.value);
-                if (!name.trim() && next) title(next.name + " " + t("Warehouse"));
-                src(e.target.value);
-                pick([]);
-              }}
+        <section className="panel ux-pair">
+          <div>
+            <label>
+              {t("Source connection")}
+              <select
+                required
+                value={source}
+                onChange={(e) => choose(e.target.value)}
+              >
+                <option value="">{t("Select a source")}</option>
+                {q.data
+                  ?.filter((c) => c.canRead)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="ux-addbtn"
+              onClick={() => setSlot(1)}
             >
-              <option value="">{t("Select a source")}</option>
-              {q.data
-                ?.filter((c) => c.canRead)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            {t("Destination connection")}
-            <select
-              required
-              value={target}
-              onChange={(e) => dst(e.target.value)}
-            >
-              <option value="">{t("Select a destination")}</option>
-              {q.data
-                ?.filter((c) => c.canWrite)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-        </section>
-        <section className="panel">
-          <div className="toolbar">
-            <h2>{t("Source tables")}</h2>
-            <input
-              placeholder={t("Filter tables")}
-              aria-label={t("Filter tables")}
-              value={term}
-              onChange={(e) => search(e.target.value)}
-            />
+              + {t("Add source")}
+            </button>
           </div>
-          {objects.data?.truncated && (
-            <p>{objects.data.note || "Catalog listing is truncated."}</p>
-          )}
+          <div>
+            <label>
+              {t("Destination connection")}
+              <select
+                required
+                value={target}
+                onChange={(e) => dst(e.target.value)}
+              >
+                <option value="">{t("Select a destination")}</option>
+                {q.data
+                  ?.filter((c) => c.canWrite)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="ux-addbtn"
+              onClick={() => setSlot(2)}
+            >
+              + {t("Add destination")}
+            </button>
+          </div>
+        </section>
+        <details className="ux-options" open={advanced}>
+          <summary>
+            {t("Warehouse settings")} · {name || t("Automatic")} / {schema}
+          </summary>
+          <div className="ux-pair">
+            <label>
+              {t("Workflow name")}
+              <input value={name} onChange={(e) => title(e.target.value)} />
+            </label>
+            <label>
+              {t("Destination schema")}
+              <input value={schema} onChange={(e) => sch(e.target.value)} />
+            </label>
+          </div>
+          <a href="/models/new" target="_blank" rel="noopener">
+            {t("Advanced engineering")} ↗
+          </a>
+        </details>
+        {ready && (
+          <section className="panel">
+            <div className="toolbar">
+              <h2>{t("Source tables")}</h2>
+              <input
+                placeholder={t("Filter tables")}
+                aria-label={t("Filter tables")}
+                value={term}
+                onChange={(e) => search(e.target.value)}
+              />
+            </div>
+            {objects.data?.truncated && (
+              <p>{objects.data.note || "Catalog listing is truncated."}</p>
+            )}
+            <button
+              type="button"
+              disabled={!shown.length}
+              onClick={() =>
+                pick([...new Set([...selected, ...shown.map((o) => o.path)])])
+              }
+            >
+              {t(
+                term || objects.data?.truncated
+                  ? "Select all matching"
+                  : "Select entire database",
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={!selected.length}
+              onClick={() => pick([])}
+            >
+              {t("Clear selection")}
+            </button>
+            <div className="objects">
+              {shown.map((o) => (
+                <label key={o.path}>
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(o.path)}
+                    onChange={(e) =>
+                      pick(
+                        e.target.checked
+                          ? [...selected, o.path]
+                          : selected.filter((p) => p !== o.path),
+                      )
+                    }
+                  />
+                  {o.path}
+                </label>
+              ))}
+            </div>
+            <p>
+              {objects.isFetching
+                ? t("Reading catalog…")
+                : selected.length + " " + t("selected")}
+            </p>
+          </section>
+        )}
+        <Err e={q.error ?? objects.error ?? run.error} />
+        {ready && (
           <button
-            type="button"
-            disabled={!shown.length}
-            onClick={() =>
-              pick([...new Set([...selected, ...shown.map((o) => o.path)])])
+            className="btn primary"
+            disabled={
+              !selected.length ||
+              !name.trim() ||
+              !schema.trim() ||
+              run.isPending
             }
           >
-            {t(term || objects.data?.truncated ? "Select all matching" : "Select entire database")}
+            {t("Start intelligent discovery")} <ArrowRight size={16} />
           </button>
-          <button type="button" disabled={!selected.length} onClick={()=>pick([])}>{t("Clear selection")}</button>
-          <div className="objects">
-            {shown.map((o) => (
-              <label key={o.path}>
-                <input
-                  type="checkbox"
-                  checked={selected.includes(o.path)}
-                  onChange={(e) =>
-                    pick(
-                      e.target.checked
-                        ? [...selected, o.path]
-                        : selected.filter((p) => p !== o.path),
-                    )
-                  }
-                />
-                {o.path}
-              </label>
-            ))}
-          </div>
-          <p>
-            {objects.isFetching
-              ? t("Reading catalog…")
-              : selected.length + " " + t("selected")}
-          </p>
-        </section>
-        <Err e={q.error ?? objects.error ?? run.error} />
-        <button
-          className="btn primary"
-          disabled={!selected.length || run.isPending}
-        >
-          {t("Start intelligent discovery")} <ArrowRight size={16} />
-        </button>
+        )}
       </form>
     </>
   );
@@ -540,15 +626,33 @@ function Details() {
     conn = useConnections(),
     nav = useNavigate();
   const job = q.data?.find((x) => x.id === id);
-  const [dest, setDest] = useState(""),
-    [schema, setSchema] = useState(""),
+  const guidedState = useLocation().state;
+  const [engineering, engineer] = useState(!!guidedState?.advanced);
+  const [edge, setEdge] = useState("");
+  useEffect(() => {
+    setDest(undefined);
+    setSchema(undefined);
+    setAgg(false);
+    select("");
+    setEdge("");
+    engineer(!!guidedState?.advanced);
+  }, [id, guidedState]);
+  const [dest, setDest] = useState<string>(),
+    [schema, setSchema] = useState<string>(),
     [agg, setAgg] = useState(false),
     [focus, select] = useState("");
-  const target = dest || job?.targetConnectionId || "",
-    ns = schema || job?.targetSchema || "";
+  const target = dest ?? job?.targetConnectionId ?? "",
+    ns = schema ?? job?.targetSchema ?? "";
   const review = useQuery({
     queryKey: ["review", job?.modelId, target, ns, agg],
-    enabled: !!job?.modelId && !!target && !!ns && job.status === "Succeeded",
+    refetchOnWindowFocus: "always",
+    enabled:
+      !job?.publishing &&
+      !job?.scenarioId &&
+      !!job?.modelId &&
+      !!target &&
+      !!ns.trim() &&
+      job.status === "Succeeded",
     queryFn: () =>
       api<Review>(
         "/models/" +
@@ -560,12 +664,13 @@ function Details() {
   const modelPath = "/designer/models/" + job?.modelId;
   const policies = useQuery({
     queryKey: ["guided-policies", job?.modelId, review.data?.revision],
-    enabled: !!review.data && !job?.scenarioId,
+    refetchOnWindowFocus: "always",
+    enabled: !!review.data && !job?.scenarioId && job?.status === "Succeeded",
     queryFn: () => api<WarehouseContract>(modelPath),
   });
   async function reloadPolicies() {
-    await review.refetch({throwOnError:true});
-    await policies.refetch({throwOnError:true});
+    await review.refetch({ throwOnError: true });
+    await policies.refetch({ throwOnError: true });
   }
   const approve = useMutation({
     mutationFn: () =>
@@ -591,17 +696,39 @@ function Details() {
       row.relationships.flatMap((relationship) => {
         const target = bySource.get(relationship.targetSource);
         return target
-          ? [{ from: row.table, to: target, label: relationship.cardinality }]
+          ? [
+              {
+                from: row.table,
+                to: target,
+                label: relationship.cardinality,
+                members: relationship.members,
+                fromPath: row.source,
+                toPath: relationship.targetSource,
+              },
+            ]
           : [];
       }),
     );
+    const network = new dagre.graphlib.Graph();
+    rows.forEach((r) => network.setNode(r.table, {}));
+    links.forEach((l) => network.setEdge(l.from, l.to));
     return {
+      groups: dagre.graphlib.alg.components(network),
       items: rows.map((row) => ({
         id: row.table,
         title: row.table,
         kind: row.role,
+        detail: row.grain,
+        columns: row.columns.map(
+          (c) => (c.key ? "🔑 " : "") + c.target + " · " + c.type,
+        ),
       })),
-      links,
+      links: links.map((l, i) => ({
+        ...l,
+        id: String(i),
+        source: l.from,
+        target: l.to,
+      })),
     };
   }, [review.data?.loads]);
   if (!job)
@@ -614,13 +741,68 @@ function Details() {
     );
   const loads = review.data?.loads ?? [],
     item = loads.find((l) => l.table === focus) ?? loads[0];
-  const entity = policies.data?.model.entities.find(e => e.objectPath === item?.source);
+  const entity = policies.data?.model.entities.find(
+    (e) => e.objectPath === item?.source,
+  );
+  const reviewing =
+    !job.publishing &&
+    !job.scenarioId &&
+    job.status === "Succeeded" &&
+    !!job.modelId;
+  const model = policies.data?.model;
+  const proposals =
+    model?.relationships.filter(
+      (r) => policies.data?.statuses[r.status] === "Proposed",
+    ) ?? [];
+  const issues = [
+    ...new Set([
+      ...(model?.qualityConcerns || []),
+      ...(review.data?.qualityConcerns || []),
+    ]),
+  ];
+  const trimmed = loads.flatMap((l) => l.columns.filter((c) => c.trim)).length;
+  const refresh = [
+    ...new Set(loads.map((l) => l.loadMode + " / " + l.writeMode)),
+  ];
+  const relationship = graph.links.find((l) => l.id === edge);
+  const editor = "/models/" + job.modelId;
+  const relation =
+    relationship &&
+    model?.relationships.find((r) => {
+      const from = model.entities.find((e) => e.id === r.fromEntityId);
+      const to = model.entities.find((e) => e.id === r.toEntityId);
+      return (
+        from?.objectPath === relationship.fromPath &&
+        to?.objectPath === relationship.toPath &&
+        relationship.members.some(
+          (m) => m.source === r.fromColumn && m.target === r.toColumn,
+        )
+      );
+    });
+  const policyUrl = relation ? editor + "?relationship=" + relation.id : editor;
+  const publishing =
+    job.publishing || job.scenarioId || job.generatedPipelines?.length;
+
+  const refreshReview = () => {
+    if (reviewing) void reloadPolicies().catch(() => {});
+  };
+
   return (
     <>
+      <Stages step={publishing ? 4 : reviewing ? 3 : 2} />
       <Link to="/activity">← {t("Activity")}</Link>
       <div className="page-head">
         <h1>{job.modelName}</h1>
-        <Badge value={job.status} />
+        {reviewing ? (
+          <button
+            aria-pressed={engineering}
+            onClick={() => engineer(!engineering)}
+          >
+            {t(engineering ? "Guided mode" : "Advanced engineering")}
+          </button>
+        ) : (
+          <Badge value={job.status} />
+        )}
       </div>
       <Err
         e={
@@ -631,138 +813,333 @@ function Details() {
           (job.error ? new Error(job.error) : null)
         }
       />
-      <section className="panel">
-        <div className="toolbar">
-          <h2>{t("Execution")}</h2>
-          {["Running", "Queued"].includes(job.status) && (
-            <button onClick={() => cancel.mutate()} disabled={cancel.isPending}>
-              {t("Cancel job")}
-            </button>
+      {!reviewing && (
+        <section className="panel">
+          <div className="toolbar">
+            <h2>{t(publishing ? "Publish" : "Analyze")}</h2>
+            {["Running", "Queued"].includes(job.status) && (
+              <button
+                onClick={() => cancel.mutate()}
+                disabled={cancel.isPending}
+              >
+                {t("Cancel job")}
+              </button>
+            )}
+          </div>
+          <p>
+            {job.progress || job.status} · {date(job.submitted)}
+          </p>
+          {["Running", "Queued"].includes(job.status) && <progress />}
+          {job.scenarioId && job.status === "Succeeded" && (
+            <a href={"/api/warehouse/v1/publications/" + id}>
+              {t("Open validated manifest")}
+            </a>
           )}
-        </div>
-        <p>
-          {job.progress || job.status} · {date(job.submitted)}
-        </p>
-        {["Running", "Queued"].includes(job.status) && <progress />}
-        {job.scenarioId && job.status === "Succeeded" && (
-          <a href={"/api/warehouse/v1/publications/" + id}>
-            {t("Open validated manifest")}
-          </a>
-        )}
-        <div className="links">
-          {job.generatedPipelines?.map((p, i) => (
-            <Link to={"/pipeline/" + p} key={p}>
-              Pipeline {i + 1} <ArrowRight size={13} />
-            </Link>
-          ))}
-        </div>
-      </section>
-      {id && job.scenarioId && <WarehouseExecution jobId={id} running={["Running","Queued"].includes(job.status)}/>}
-      {job.scenarioId && job.status === "Succeeded" && id && (
-        <Versions id={id} />
+          {!!job.generatedPipelines?.length && (
+            <details>
+              <summary>
+                {t("Generated pipelines")} · {job.generatedPipelines.length}
+              </summary>
+              <div className="links">
+                {job.generatedPipelines?.map((p, i) => (
+                  <Link to={"/pipeline/" + p} key={p}>
+                    Pipeline {i + 1} <ArrowRight size={13} />
+                  </Link>
+                ))}
+              </div>
+            </details>
+          )}
+        </section>
       )}
-      {job.modelId && job.status === "Succeeded" && (
+      {id && job.scenarioId && (
+        <WarehouseExecution
+          jobId={id}
+          running={["Running", "Queued"].includes(job.status)}
+        />
+      )}
+      {job.scenarioId && job.status === "Succeeded" && id && (
+        <details>
+          <summary>{t("Warehouse versions")}</summary>
+          <Versions id={id} />
+        </details>
+      )}
+      {reviewing && (
         <>
-          <section className="panel grid">
-            <label>
-              {t("Destination")}
-              <select value={target} onChange={(e) => setDest(e.target.value)}>
-                <option value="">{t("Select destination")}</option>
-                {conn.data
-                  ?.filter((c) => c.canWrite)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              {t("Schema")}
-              <input value={ns} onChange={(e) => setSchema(e.target.value)} />
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={agg}
-                onChange={(e) => setAgg(e.target.checked)}
-              />
-              {t("Include aggregates")}
-            </label>
-          </section>
+          <details className="ux-options" open={engineering || !target || !ns}>
+            <summary>
+              {t("Destination")} ·{" "}
+              {conn.data?.find((c) => c.id === target)?.name} / {ns} ·{" "}
+              {t(agg ? "Include aggregates" : "No aggregate tables")}
+            </summary>
+            <section className="panel grid">
+              <label>
+                {t("Destination")}
+                <select
+                  value={target}
+                  onChange={(e) => setDest(e.target.value)}
+                >
+                  <option value="">{t("Select destination")}</option>
+                  {conn.data
+                    ?.filter((c) => c.canWrite)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                {t("Schema")}
+                <input value={ns} onChange={(e) => setSchema(e.target.value)} />
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={agg}
+                  onChange={(e) => setAgg(e.target.checked)}
+                />
+                {t("Include aggregates")}
+              </label>
+            </section>
+          </details>
+          {review.isLoading && <p role="status">{t("Preparing review…")}</p>}
           {review.data && (
             <section className="panel">
-              <div className="toolbar">
-                <h2>{t("Warehouse design")}</h2>
-                <a className="btn" href={"/models/"+job.modelId}>{t("Review relationships and policies")}</a>
-                <span>{review.data.style}</span>
+              <div className="ux-metrics">
+                {[
+                  [loads.length, t("Tables")],
+                  [graph.groups.length, t("Connected groups")],
+                  [graph.links.length, t("Relationships")],
+                  [policies.data ? issues.length : "…", t("Quality concerns")],
+                ].map(([v, k]) => (
+                  <div key={k}>
+                    <strong>{v}</strong> {k}
+                  </div>
+                ))}
               </div>
-              <Diagram
-                items={graph.items}
-                links={graph.links}
-                onSelect={select}
-              />
-              <Err e={policies.error} />
-              {policies.data && (
-                <details>
-                  <summary>{t("Data quality and cleansing")} · {policies.data.model.qualityConcerns.length}</summary>
-                  <ul>{policies.data.model.qualityConcerns.map((issue,i)=><li key={i}>{issue}</li>)}</ul>
-                  <WarehousePolicies key={policies.data.model.updatedAt} data={policies.data} path={modelPath} saved={reloadPolicies} />
-                </details>
-              )}
-              {item && (
-                <>
-                  <h2>{item.table}</h2>
-                  <label>{t("Review table")}
-                    <select value={item.table} onChange={e=>select(e.target.value)}>
-                      {loads.map(l=><option key={l.table} value={l.table}>{l.table}</option>)}
-                    </select>
-                  </label>
-                  {entity && policies.data && entity.columns.length > 0 && (
+              <div className="ux-recap">
+                <div>
+                  <b>{t("Warehouse design")}</b> {review.data.style}
+                </div>
+                <div>
+                  <b>{t("Refresh")}</b> {refresh.join(", ")}
+                </div>
+                <div>
+                  <b>{t("Cleansing")}</b>{" "}
+                  {trimmed
+                    ? t("Trim surrounding spaces") + " · " + trimmed
+                    : t("Preserve source text")}
+                </div>
+                <div>
+                  <b>{t("Aggregation")}</b>{" "}
+                  {t(agg ? "Include aggregates" : "No aggregate tables")}
+                </div>
+              </div>
+              {(issues.length > 0 || proposals.length > 0) && (
+                <div role="alert" className="notice ux-warn">
+                  {issues.slice(0, 3).map((s) => (
+                    <p key={s}>{s}</p>
+                  ))}
+                  {issues.length > 3 && (
                     <details>
-                      <summary>{t("Column and refresh policies")}</summary>
-                      <p>{entity.refreshReason}</p>
-                      <ColumnPolicies key={entity.id+policies.data.model.updatedAt} data={policies.data} path={modelPath} entity={entity} saved={reloadPolicies} />
+                      <summary>
+                        {t("All quality concerns")} ({issues.length})
+                      </summary>
+                      {issues.slice(3).map((s) => (
+                        <p key={s}>{s}</p>
+                      ))}
                     </details>
                   )}
-                  <p>
-                    {item.grain} · {item.loadMode} / {item.writeMode}
-                  </p>
-                  <p>
-                    {item.operationalAdvice?.preparation}{" "}
-                    {item.operationalAdvice?.aggregation}
-                  </p>
-                  <div className="scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>{t("Source")}</th>
-                          <th>{t("Destination")}</th>
-                          <th>{t("Type")}</th>
-                          <th>{t("Preparation")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {item.columns.map((c) => (
-                          <tr key={c.source}>
-                            <td>{c.source}</td>
-                            <td>{c.target}</td>
-                            <td>{c.type}</td>
-                            <td>{c.trim ? t("Trim surrounding spaces") : t("Preserve")}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
+                  {!!proposals.length && (
+                    <a target="_blank" rel="noopener" href={editor}>
+                      {t("Proposed relationships")} · {proposals.length} ↗
+                    </a>
+                  )}
+                </div>
               )}
-              <button
-                className="btn primary"
-                disabled={approve.isPending || review.isFetching || review.isError || policies.isFetching}
-                onClick={() => approve.mutate()}
+              <Err e={policies.error} />
+              {model && (
+                <details className="ux-reasons">
+                  <summary>{t("Why this design?")}</summary>
+                  <p>{model.aiStyleReasoning || model.styleReason}</p>
+                  {[
+                    ...new Set(
+                      loads
+                        .map((l) => l.operationalAdvice?.aggregation)
+                        .filter(Boolean),
+                    ),
+                  ].map((a) => (
+                    <p key={a}>{a}</p>
+                  ))}
+                </details>
+              )}
+              <div className="ux-actions">
+                <button
+                  className="btn primary"
+                  disabled={
+                    !loads.length ||
+                    !policies.data ||
+                    policies.isError ||
+                    approve.isPending ||
+                    review.isFetching ||
+                    review.isError ||
+                    policies.isFetching
+                  }
+                  onClick={() => approve.mutate()}
+                >
+                  {t("Approve and publish warehouse")}
+                </button>
+                <a target="_blank" rel="noopener" href={editor}>
+                  {t("Review relationships and policies")} ↗
+                </a>
+                {engineering && (
+                  <button onClick={refreshReview}>
+                    {t("Reload recommendations")}
+                  </button>
+                )}
+              </div>
+              <div
+                className={
+                  "ux-work" + (focus || engineering ? " ux-split" : "")
+                }
               >
-                {t("Approve and publish warehouse")}
-              </button>
+                <Canvas
+                  key={job.modelId}
+                  inspectorOpen={!!focus || engineering}
+                  cards={graph.items}
+                  links={graph.links}
+                  selected={focus}
+                  onSelect={(id) => {
+                    select(id);
+                    setEdge("");
+                  }}
+                  onEdge={(id) => {
+                    setEdge(id);
+                    select(graph.links.find((l) => l.id === id)?.from ?? "");
+                  }}
+                />
+                <aside hidden={!focus && !engineering}>
+                  {focus && (
+                    <button
+                      onClick={() => {
+                        select("");
+                        setEdge("");
+                        engineer(false);
+                      }}
+                    >
+                      {t("Close")}
+                    </button>
+                  )}
+                  {relationship && (
+                    <p>
+                      {relationship.from} → {relationship.to} ·{" "}
+                      {relationship.label}
+                      <br />
+                      {relationship.members
+                        .map((m) => m.source + " → " + m.target)
+                        .join(", ")}
+                      <br />{" "}
+                      <a href={policyUrl} target="_blank" rel="noopener">
+                        {t("Edit relationships")} ↗
+                      </a>
+                    </p>
+                  )}
+                  {engineering && (
+                    <details>
+                      <summary>{t("Connected groups")}</summary>
+                      {graph.groups.map((group) => (
+                        <p key={group[0]}>{group.join(" · ")}</p>
+                      ))}
+                    </details>
+                  )}
+                  {policies.data && (
+                    <details>
+                      <summary>
+                        {t("Data quality and cleansing")} ·{" "}
+                        {policies.data.model.qualityConcerns.length}
+                      </summary>
+                      <ul>
+                        {policies.data.model.qualityConcerns.map((issue, i) => (
+                          <li key={i}>{issue}</li>
+                        ))}
+                      </ul>
+                      <WarehousePolicies
+                        key={policies.data.model.updatedAt}
+                        data={policies.data}
+                        path={modelPath}
+                        saved={reloadPolicies}
+                      />
+                    </details>
+                  )}
+                  {item && (
+                    <>
+                      <h2>{item.table}</h2>
+                      <label>
+                        {t("Review table")}
+                        <select
+                          value={item.table}
+                          onChange={(e) => {
+                            select(e.target.value);
+                            setEdge("");
+                          }}
+                        >
+                          {loads.map((l) => (
+                            <option key={l.table} value={l.table}>
+                              {l.table}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {entity && policies.data && entity.columns.length > 0 && (
+                        <details>
+                          <summary>{t("Column and refresh policies")}</summary>
+                          <p>{entity.refreshReason}</p>
+                          <ColumnPolicies
+                            key={entity.id + policies.data.model.updatedAt}
+                            data={policies.data}
+                            path={modelPath}
+                            entity={entity}
+                            saved={reloadPolicies}
+                          />
+                        </details>
+                      )}
+                      <p>
+                        {item.grain} · {item.loadMode} / {item.writeMode}
+                      </p>
+                      <p>
+                        {item.operationalAdvice?.preparation}{" "}
+                        {item.operationalAdvice?.aggregation}
+                      </p>
+                      <div className="scroll">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>{t("Source")}</th>
+                              <th>{t("Destination")}</th>
+                              <th>{t("Type")}</th>
+                              <th>{t("Preparation")}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {item.columns.map((c) => (
+                              <tr key={c.source}>
+                                <td>{c.source}</td>
+                                <td>{c.target}</td>
+                                <td>{c.type}</td>
+                                <td>
+                                  {c.trim
+                                    ? t("Trim surrounding spaces")
+                                    : t("Preserve")}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </aside>
+              </div>
             </section>
           )}
         </>

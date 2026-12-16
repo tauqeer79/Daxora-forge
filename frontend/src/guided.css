@@ -1,0 +1,178 @@
+.ux-stages,
+.ux-metrics,
+.ux-pair,
+.ux-recap,
+.ux-work {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ux-stages {
+  grid-template-columns: repeat(5, 1fr);
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 18px;
+}
+.ux-stages li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 3px solid var(--line);
+  padding: 9px 2px;
+  font-weight: 600;
+}
+.ux-stages span {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.ux-stages [aria-current],
+.ux-stages .ux-done {
+  border-color: #16966d;
+}
+.ux-stages [aria-current] span,
+.ux-done span {
+  background: #087354;
+  color: white;
+}
+.ux-metrics {
+  grid-template-columns: repeat(4, 1fr);
+}
+.ux-metrics div {
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 9px;
+}
+.ux-metrics strong {
+  font-size: 21px;
+  margin-inline-end: 6px;
+}
+.ux-pair,
+.ux-recap {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ux-pair select,
+.ux-pair input,
+.ux-work select {
+  width: 100%;
+  max-width: 100%;
+}
+.ux-pair label,
+.ux-work label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ux-pair .ux-addbtn {
+  margin-top: 6px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+.ux-options,
+.ux-recap,
+.ux-actions,
+.ux-work details {
+  margin-block: 14px;
+}
+.ux-options summary,
+.ux-work summary,
+.workspace-content details summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 7px 0;
+}
+.ux-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.ux-work {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ux-work.ux-split {
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 34%);
+}
+.ux-work aside {
+  max-height: 63vh;
+  overflow: auto;
+  padding: 10px;
+  border-inline-start: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ux-warn {
+  border-inline-start: 4px solid #cc8217;
+  overflow-wrap: anywhere;
+}
+.ux-work .designer-canvas,
+.ux-work .designer-flow {
+  min-width: 0;
+}
+.ux-add [hidden],
+.workspace-content form[hidden],
+.ux-work aside[hidden] {
+  display: none !important;
+}
+@media (max-width: 850px) {
+  .ux-stages {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .ux-stages li {
+    flex-direction: column;
+    text-align: center;
+  }
+  .ux-pair,
+  .ux-recap,
+  .ux-work.ux-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ux-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ux-work aside {
+    max-height: none;
+  }
+}
+
+.workspace-content .objects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+  max-height: 33vh;
+  overflow: auto;
+  margin: 14px 0;
+}
+.workspace-content .objects label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.workspace-content .objects input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  accent-color: #087354;
+}
+.workspace-content .objects label:has(:checked) {
+  border-color: #159576;
+  background: rgba(18, 155, 111, 0.07);
+}
+.ux-reasons {
+  margin: 10px 0;
+}
+.ux-recap b {
+  margin-inline-end: 5px;
+}
+.ux-work .designer-canvas:not(:fullscreen) .designer-flow {
+  height: clamp(310px, 39vh, 530px);
+}

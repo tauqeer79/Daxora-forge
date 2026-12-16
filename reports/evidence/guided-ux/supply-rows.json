@@ -1,0 +1,51 @@
+{
+  "depots": {
+    "table": "\"warehouse\".\"Dim_Depots\"",
+    "rows": 2,
+    "columns": {
+      "depot_id": "Depot_ID",
+      "depot_name": "Depot_Name"
+    },
+    "missing": 0,
+    "extra": 0,
+    "matchedFacts": 4
+  },
+  "products": {
+    "table": "\"warehouse\".\"Dim_Products\"",
+    "rows": 2,
+    "columns": {
+      "product_id": "Product_ID",
+      "product_name": "Product_Name"
+    },
+    "missing": 0,
+    "extra": 0,
+    "matchedFacts": 4
+  },
+  "suppliers": {
+    "table": "\"warehouse\".\"Dim_Suppliers\"",
+    "rows": 2,
+    "columns": {
+      "supplier_id": "Supplier_ID",
+      "supplier_name": "Supplier_Name"
+    },
+    "missing": 0,
+    "extra": 0,
+    "matchedFacts": 4
+  },
+  "receipts": {
+    "table": "\"warehouse\".\"Fact_Receipts\"",
+    "rows": 4,
+    "columns": {
+      "receipt_id": "Receipt_ID",
+      "supplier_id": "Supplier_ID",
+      "depot_id": "Depot_ID",
+      "product_id": "Product_ID",
+      "received_on": "Received_On",
+      "quantity": "Quantity",
+      "cost_aed": "Cost_AED"
+    },
+    "missing": 0,
+    "extra": 0,
+    "total": "73.60"
+  }
+}

@@ -112,7 +112,7 @@ public static class WarehouseWorkflowEndpoints
         c.CanRead, c.CanWrite, c.CanEdit, c.LastTestSucceeded };
 
     private static object Status(ProfileJob job) => new { job.Id, job.ModelId, job.ModelName,
-        Status = job.Status.ToString(), job.Progress, job.Error, job.Submitted, job.GeneratedPipelines, job.ScenarioId, job.TargetConnectionId, job.TargetSchema };
+        Publishing = job.GenerationModelId.HasValue, Status = job.Status.ToString(), job.Progress, job.Error, job.Submitted, job.GeneratedPipelines, job.ScenarioId, job.TargetConnectionId, job.TargetSchema };
 }
 
 

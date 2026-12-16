@@ -62,7 +62,13 @@ function fresh(d: Descriptor): Draft {
     ),
   };
 }
-export function DataSources() {
+export function DataSources({
+  slot,
+  done,
+}: { slot?: 1 | 2; done?: (id?: string) => void } = {}) {
+  function create(d: Descriptor) {
+    return { ...fresh(d), ...(slot ? { role: slot } : {}) };
+  }
   const cache = useQueryClient();
   const list = useQuery({
     queryKey: ["connection-manager"],
@@ -86,14 +92,24 @@ export function DataSources() {
     notes: string[];
   }>();
   const [connectorFilter, searchConnectors] = useState("");
-  const openDraft = useRef(new URLSearchParams(location.search).get("new") === "1");
+  const openDraft = useRef(
+    !!slot || new URLSearchParams(location.search).get("new") === "1",
+  );
   useEffect(() => {
-    if (openDraft.current && list.data?.canCreate && list.data.connectors[0]) {
+    const first = list.data?.connectors.find((d) => !slot || d.roles & slot);
+    if (openDraft.current && list.data?.canCreate && first) {
       openDraft.current = false;
-      set(fresh(list.data.connectors[0]));
+      set(create(first));
     }
-  }, [list.data]);
-  const matches = list.data?.connectors.filter(x => x.displayName.toLowerCase().includes(connectorFilter.trim().toLowerCase())) ?? [];
+  }, [list.data, slot]);
+  const matches =
+    list.data?.connectors.filter(
+      (x) =>
+        (!slot || x.roles & slot) &&
+        x.displayName
+          .toLowerCase()
+          .includes(connectorFilter.trim().toLowerCase()),
+    ) ?? [];
   const d = list.data?.connectors.find((k) => k.key === draft?.connectorKey);
   const action = useMutation({
     mutationFn: (run: () => Promise<void>) => run(),
@@ -105,7 +121,7 @@ export function DataSources() {
     ]);
   };
   function close() {
-    searchConnectors('');
+    searchConnectors("");
     setProbe(undefined);
     set(null);
     secretSet("");
@@ -130,12 +146,20 @@ export function DataSources() {
         ...draft,
         newSecret: secret || null,
       });
+      if (done) {
+        await reload();
+        done(saved.id);
+        return;
+      }
       const back = new URLSearchParams(location.search).get("returnUrl");
       if (back) {
         const dest = new URL(back, location.origin);
         if (dest.origin === location.origin) {
           const slot = new URLSearchParams(location.search).get("slot");
-          dest.searchParams.set(slot === "target" ? "target" : "source", saved.id);
+          dest.searchParams.set(
+            slot === "target" ? "target" : "source",
+            saved.id,
+          );
           location.assign(dest);
           return;
         }
@@ -161,28 +185,36 @@ export function DataSources() {
   const err = list.error ?? action.error;
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>{uiText("Data Sources")}</h1>
-          <p className="muted">
-            {uiText("Connections to databases, files and APIs.")}
-          </p>
+      {slot && !list.isLoading && !draft && (
+        <p role="alert">
+          {uiText("No compatible connection available")}{" "}
+          <button onClick={() => done?.()}>{uiText("Cancel")}</button>
+        </p>
+      )}
+      {!slot && (
+        <div className="page-head">
+          <div>
+            <h1>{uiText("Data Sources")}</h1>
+            <p className="muted">
+              {uiText("Connections to databases, files and APIs.")}
+            </p>
+          </div>
+          {list.data?.canCreate && (
+            <button
+              className="btn primary"
+              onClick={() => {
+                const first = list.data.connectors[0];
+                if (first) {
+                  close();
+                  set(fresh(first));
+                }
+              }}
+            >
+              {uiText("+ Add connection")}
+            </button>
+          )}
         </div>
-        {list.data?.canCreate && (
-          <button
-            className="btn primary"
-            onClick={() => {
-              const first = list.data.connectors[0];
-              if (first) {
-                close();
-                set(fresh(first));
-              }
-            }}
-          >
-            {uiText("+ Add connection")}
-          </button>
-        )}
-      </div>
+      )}
       {err && (
         <div role="alert" className="notice bad">
           {err.message}
@@ -198,31 +230,49 @@ export function DataSources() {
         <form className="panel" onSubmit={save}>
           <div className="panel-head">
             <h2>{draft.id ? "Edit connection" : "Add connection"}</h2>
-            <button type="button" onClick={close}>
+            <button
+              type="button"
+              disabled={action.isPending}
+              onClick={() => (done ? done() : close())}
+            >
               {uiText("Cancel")}
             </button>
           </div>
           <div className="form-grid">
-            {!draft.id && <label>{uiText("Find connector")}
-              <input type="search" className="connector-search" value={connectorFilter} onChange={e=>searchConnectors(e.target.value)} />
-              {!matches.length && <span role="status">{uiText("No connector matches")}</span>}
-            </label>}
+            {!draft.id && (
+              <label>
+                {uiText("Find connector")}
+                <input
+                  type="search"
+                  className="connector-search"
+                  value={connectorFilter}
+                  onChange={(e) => searchConnectors(e.target.value)}
+                />
+                {!matches.length && (
+                  <span role="status">{uiText("No connector matches")}</span>
+                )}
+              </label>
+            )}
             <label>
               {uiText("Connector")}
               <select
                 aria-label={uiText("Connector")}
                 disabled={!!draft.id}
-                value={matches.some(x=>x.key===d.key) ? d.key : ""}
+                value={matches.some((x) => x.key === d.key) ? d.key : ""}
                 onChange={(e) => {
                   const x = list.data!.connectors.find(
                     (k) => k.key === e.target.value,
                   )!;
                   searchConnectors("");
-                  set(fresh(x));
+                  set(create(x));
                   secretSet("");
                 }}
               >
-                {!matches.some(x=>x.key===d.key) && <option value="" disabled>{uiText("Choose")}</option>}
+                {!matches.some((x) => x.key === d.key) && (
+                  <option value="" disabled>
+                    {uiText("Choose")}
+                  </option>
+                )}
                 {matches.map((x) => (
                   <option key={x.key} value={x.key}>
                     {x.displayName}
@@ -245,7 +295,7 @@ export function DataSources() {
                 onChange={(e) => set({ ...draft, description: e.target.value })}
               />
             </label>
-            <label>
+            <label hidden={!!slot}>
               {uiText("Role")}
               <select
                 value={draft.role}
@@ -418,218 +468,222 @@ export function DataSources() {
           </div>
         </form>
       )}
-      <section className="panel">
-        <div className="toolbar">
-          <input
-            aria-label={uiText("Search connections")}
-            type="search"
-            placeholder={uiText("Search connections")}
-            value={search}
-            onChange={(e) => filter(e.target.value)}
-          />
-        </div>
-        <div className="scroll">
-          <table className="data">
-            <thead>
-              <tr>
-                <th>{uiText("Name")}</th>
-                <th>{uiText("Connector")}</th>
-                <th>{uiText("Role")}</th>
-                <th>{uiText("Owner")}</th>
-                <th>{uiText("Status")}</th>
-                <th>{uiText("Actions")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data?.connections
-                .filter((c) =>
-                  (c.name + " " + c.connectorName)
-                    .toLowerCase()
-                    .includes(search.toLowerCase()),
-                )
-                .map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.name}</td>
-                    <td>{c.connectorName}</td>
-                    <td>{["", "Source", "Destination", "Both"][c.role]}</td>
-                    <td>{c.ownerName}</td>
-                    <td>
-                      {c.isDisabled
-                        ? "Disabled"
-                        : c.lastTestSucceeded == null
-                          ? "Untested"
-                          : c.lastTestSucceeded
-                            ? "Passed"
-                            : "Failed"}
-                    </td>
-                    <td>
-                      <button
-                        disabled={action.isPending}
-                        onClick={() =>
-                          action.mutate(async () => {
-                            await test("/connections/" + c.id + "/test");
-                            await reload();
-                          })
-                        }
-                      >
-                        {uiText("Test")}
-                      </button>
-                      {c.canEdit && (
-                        <button onClick={() => edit(c)}>
-                          {uiText("Edit")}
-                        </button>
-                      )}
-                      {list.data?.canCreate && (
-                        <button
-                          disabled={action.isPending}
-                          onClick={() =>
-                            action.mutate(async () => {
-                              await api(
-                                manager + "/" + c.id + "/clone",
-                                "POST",
-                              );
-                              await reload();
-                            })
-                          }
-                        >
-                          {uiText("Clone")}
-                        </button>
-                      )}
-                      {c.canEdit && (
-                        <button
-                          disabled={action.isPending}
-                          onClick={() =>
-                            action.mutate(async () => {
-                              await api(
-                                manager + "/" + c.id + "/activation",
-                                "POST",
-                                { disabled: !c.isDisabled },
-                              );
-                              await reload();
-                            })
-                          }
-                        >
-                          {c.isDisabled ? "Enable" : "Disable"}
-                        </button>
-                      )}
-                      {c.canEdit && (
-                        <button onClick={() => setDeleting(c)}>
-                          {uiText("Delete")}
-                        </button>
-                      )}
-                      {list.data?.canWriteTest &&
-                        !c.isDisabled &&
-                        (c.role & 2) !== 0 && (
-                          <button
-                            onClick={() => {
-                              setReport(undefined);
-                              setWriteTest(c);
-                            }}
-                          >
-                            {uiText("Write test")}
-                          </button>
-                        )}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      {deleting && (
-        <section className="notice">
-          <p>
-            {uiText("Delete connection")} {deleting.name}?
-          </p>
-          <button
-            disabled={action.isPending}
-            onClick={() =>
-              action.mutate(async () => {
-                await api(manager + "/" + deleting.id, "DELETE");
-                setDeleting(undefined);
-                await reload();
-              })
-            }
-          >
-            {uiText("Confirm delete")}
-          </button>
-          <button onClick={() => setDeleting(undefined)}>
-            {uiText("Cancel")}
-          </button>
-        </section>
-      )}
-      {writeTest && (
-        <section className="panel">
-          <h2>
-            {uiText("Write test")} · {writeTest.name}
-          </h2>
-          <p>
-            {uiText(
-              "Exercise destination load modes using temporary df_selftest tables.",
-            )}
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              action.mutate(async () =>
-                setReport(
-                  await api(
-                    manager + "/" + writeTest.id + "/write-test",
-                    "POST",
-                    {
-                      rows: Number(data.get("rows")),
-                      schema: data.get("schema"),
-                    },
-                  ),
-                ),
-              );
-            }}
-          >
-            <label>
-              {uiText("Rows")}
+      {!slot && (
+        <>
+          <section className="panel">
+            <div className="toolbar">
               <input
-                type="number"
-                required
-                min={1}
-                name="rows"
-                defaultValue={50000}
+                aria-label={uiText("Search connections")}
+                type="search"
+                placeholder={uiText("Search connections")}
+                value={search}
+                onChange={(e) => filter(e.target.value)}
               />
-            </label>
-            <label>
-              {uiText("Schema")}
-              <input name="schema" />
-            </label>
-            <button disabled={action.isPending}>
-              {uiText("Run write test")}
-            </button>
-            <button type="button" onClick={() => setWriteTest(undefined)}>
-              {uiText("Close")}
-            </button>
-          </form>
-          {report && (
-            <>
-              <table>
+            </div>
+            <div className="scroll">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>{uiText("Name")}</th>
+                    <th>{uiText("Connector")}</th>
+                    <th>{uiText("Role")}</th>
+                    <th>{uiText("Owner")}</th>
+                    <th>{uiText("Status")}</th>
+                    <th>{uiText("Actions")}</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {report.steps.map((step, i) => (
-                    <tr key={i}>
-                      <th>{step.name}</th>
-                      <td>
-                        {step.skipped
-                          ? uiText("Skipped")
-                          : step.ok
-                            ? uiText("Passed")
-                            : uiText("Failed")}
-                      </td>
-                      <td>{step.detail}</td>
-                    </tr>
-                  ))}
+                  {list.data?.connections
+                    .filter((c) =>
+                      (c.name + " " + c.connectorName)
+                        .toLowerCase()
+                        .includes(search.toLowerCase()),
+                    )
+                    .map((c) => (
+                      <tr key={c.id}>
+                        <td>{c.name}</td>
+                        <td>{c.connectorName}</td>
+                        <td>{["", "Source", "Destination", "Both"][c.role]}</td>
+                        <td>{c.ownerName}</td>
+                        <td>
+                          {c.isDisabled
+                            ? "Disabled"
+                            : c.lastTestSucceeded == null
+                              ? "Untested"
+                              : c.lastTestSucceeded
+                                ? "Passed"
+                                : "Failed"}
+                        </td>
+                        <td>
+                          <button
+                            disabled={action.isPending}
+                            onClick={() =>
+                              action.mutate(async () => {
+                                await test("/connections/" + c.id + "/test");
+                                await reload();
+                              })
+                            }
+                          >
+                            {uiText("Test")}
+                          </button>
+                          {c.canEdit && (
+                            <button onClick={() => edit(c)}>
+                              {uiText("Edit")}
+                            </button>
+                          )}
+                          {list.data?.canCreate && (
+                            <button
+                              disabled={action.isPending}
+                              onClick={() =>
+                                action.mutate(async () => {
+                                  await api(
+                                    manager + "/" + c.id + "/clone",
+                                    "POST",
+                                  );
+                                  await reload();
+                                })
+                              }
+                            >
+                              {uiText("Clone")}
+                            </button>
+                          )}
+                          {c.canEdit && (
+                            <button
+                              disabled={action.isPending}
+                              onClick={() =>
+                                action.mutate(async () => {
+                                  await api(
+                                    manager + "/" + c.id + "/activation",
+                                    "POST",
+                                    { disabled: !c.isDisabled },
+                                  );
+                                  await reload();
+                                })
+                              }
+                            >
+                              {c.isDisabled ? "Enable" : "Disable"}
+                            </button>
+                          )}
+                          {c.canEdit && (
+                            <button onClick={() => setDeleting(c)}>
+                              {uiText("Delete")}
+                            </button>
+                          )}
+                          {list.data?.canWriteTest &&
+                            !c.isDisabled &&
+                            (c.role & 2) !== 0 && (
+                              <button
+                                onClick={() => {
+                                  setReport(undefined);
+                                  setWriteTest(c);
+                                }}
+                              >
+                                {uiText("Write test")}
+                              </button>
+                            )}
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
-              <p>{report.tablesLeft.join(", ")}</p>
-            </>
+            </div>
+          </section>
+          {deleting && (
+            <section className="notice">
+              <p>
+                {uiText("Delete connection")} {deleting.name}?
+              </p>
+              <button
+                disabled={action.isPending}
+                onClick={() =>
+                  action.mutate(async () => {
+                    await api(manager + "/" + deleting.id, "DELETE");
+                    setDeleting(undefined);
+                    await reload();
+                  })
+                }
+              >
+                {uiText("Confirm delete")}
+              </button>
+              <button onClick={() => setDeleting(undefined)}>
+                {uiText("Cancel")}
+              </button>
+            </section>
           )}
-        </section>
+          {writeTest && (
+            <section className="panel">
+              <h2>
+                {uiText("Write test")} · {writeTest.name}
+              </h2>
+              <p>
+                {uiText(
+                  "Exercise destination load modes using temporary df_selftest tables.",
+                )}
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  action.mutate(async () =>
+                    setReport(
+                      await api(
+                        manager + "/" + writeTest.id + "/write-test",
+                        "POST",
+                        {
+                          rows: Number(data.get("rows")),
+                          schema: data.get("schema"),
+                        },
+                      ),
+                    ),
+                  );
+                }}
+              >
+                <label>
+                  {uiText("Rows")}
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    name="rows"
+                    defaultValue={50000}
+                  />
+                </label>
+                <label>
+                  {uiText("Schema")}
+                  <input name="schema" />
+                </label>
+                <button disabled={action.isPending}>
+                  {uiText("Run write test")}
+                </button>
+                <button type="button" onClick={() => setWriteTest(undefined)}>
+                  {uiText("Close")}
+                </button>
+              </form>
+              {report && (
+                <>
+                  <table>
+                    <tbody>
+                      {report.steps.map((step, i) => (
+                        <tr key={i}>
+                          <th>{step.name}</th>
+                          <td>
+                            {step.skipped
+                              ? uiText("Skipped")
+                              : step.ok
+                                ? uiText("Passed")
+                                : uiText("Failed")}
+                          </td>
+                          <td>{step.detail}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p>{report.tablesLeft.join(", ")}</p>
+                </>
+              )}
+            </section>
+          )}
+        </>
       )}
     </>
   );

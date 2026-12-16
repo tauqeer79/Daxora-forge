@@ -1,0 +1,204 @@
+{
+  "tables": [
+    {
+      "sourceObject": "public.depots",
+      "destinationTable": "Dim_Depots",
+      "destinationSchema": "warehouse",
+      "outputColumns": [
+        {
+          "name": "Depot_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.depot_id"
+          ],
+          "operations": [
+            "rename depot_id -> Depot_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Depot_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.depot_name"
+          ],
+          "operations": [
+            "rename depot_name -> Depot_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRejected": 0,
+      "rowsWritten": 2,
+      "reconciled": true,
+      "loadMode": "Full"
+    },
+    {
+      "sourceObject": "public.products",
+      "destinationTable": "Dim_Products",
+      "destinationSchema": "warehouse",
+      "outputColumns": [
+        {
+          "name": "Product_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.product_id"
+          ],
+          "operations": [
+            "rename product_id -> Product_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Product_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.product_name"
+          ],
+          "operations": [
+            "rename product_name -> Product_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRejected": 0,
+      "rowsWritten": 2,
+      "reconciled": true,
+      "loadMode": "Full"
+    },
+    {
+      "sourceObject": "public.suppliers",
+      "destinationTable": "Dim_Suppliers",
+      "destinationSchema": "warehouse",
+      "outputColumns": [
+        {
+          "name": "Supplier_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.supplier_id"
+          ],
+          "operations": [
+            "rename supplier_id -> Supplier_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Supplier_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.supplier_name"
+          ],
+          "operations": [
+            "rename supplier_name -> Supplier_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsRejected": 0,
+      "rowsWritten": 2,
+      "reconciled": true,
+      "loadMode": "Full"
+    },
+    {
+      "sourceObject": "public.receipts",
+      "destinationTable": "Fact_Receipts",
+      "destinationSchema": "warehouse",
+      "outputColumns": [
+        {
+          "name": "Receipt_ID",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.receipt_id"
+          ],
+          "operations": [
+            "rename receipt_id -> Receipt_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Supplier_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.supplier_id"
+          ],
+          "operations": [
+            "rename supplier_id -> Supplier_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Depot_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.depot_id"
+          ],
+          "operations": [
+            "rename depot_id -> Depot_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Product_ID",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.product_id"
+          ],
+          "operations": [
+            "rename product_id -> Product_ID",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Received_On",
+          "canonicalType": "Date",
+          "nullable": true,
+          "sources": [
+            "source.received_on"
+          ],
+          "operations": [
+            "rename received_on -> Received_On",
+            "convert date -> Date"
+          ]
+        },
+        {
+          "name": "Quantity",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.quantity"
+          ],
+          "operations": [
+            "rename quantity -> Quantity",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Cost_AED",
+          "canonicalType": "Decimal(14,2)",
+          "nullable": true,
+          "sources": [
+            "source.cost_aed"
+          ],
+          "operations": [
+            "rename cost_aed -> Cost_AED",
+            "convert numeric -> Decimal(14,2)"
+          ]
+        }
+      ],
+      "rowsRejected": 0,
+      "rowsWritten": 4,
+      "reconciled": true,
+      "loadMode": "Full"
+    }
+  ]
+}

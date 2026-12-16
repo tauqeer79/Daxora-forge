@@ -44,6 +44,7 @@ type Props = {
   onReset?: () => void;
   onDropStep?: (kind: number, node?: string) => void;
   storageKey?: string;
+  inspectorOpen?: boolean;
 };
 export function Canvas({
   cards,
@@ -56,6 +57,7 @@ export function Canvas({
   onMove,
   onReset,
   storageKey,
+  inspectorOpen,
   onDropStep,
 }: Props) {
   const [search, setSearch] = useState("");
@@ -171,6 +173,14 @@ export function Canvas({
       })),
     );
   }, [layout, cards, selected, setNodes, offsets]);
+  // Refit only when the guided inspector changes the available width.
+  useEffect(() => {
+    if (!client || inspectorOpen === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      void client.fitView({ padding: 0.13, maxZoom: 1.15 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [client, inspectorOpen]);
   const edges: Edge[] = links.map((e) => ({
     ...e,
     style: {
@@ -275,33 +285,36 @@ export function Canvas({
           }
         }}
       >
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onInit={setClient}
-          fitView
-          fitViewOptions={{ maxZoom: 1.15, padding: 0.13 }}
-          onNodesChange={onNodesChange}
-          onNodeClick={(_, n) => onSelect(n.id)}
-          onEdgeClick={(_, e) => onEdge?.(e.id)}
-          onConnect={onConnect}
-          nodesConnectable={!!onConnect}
-          onNodeDragStop={(_, n) => {
-            const previous = positions.current.get(n.id) ?? original(n.id);
-            positions.current.set(n.id, n.position);
-            persist();
-            onMove?.(
-              n.id,
-              n.position.x - previous.x,
-              n.position.y - previous.y,
-            );
-          }}
-          deleteKeyCode={null}
-        >
-          <Background />
-          <Controls />
-          <MiniMap pannable zoomable />
-        </ReactFlow>
+        {/* Mount with both endpoints present. An empty pipeline still needs its drop surface. */}
+        {(nodes.length > 0 || !cards.length) && (
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onInit={setClient}
+            fitView
+            fitViewOptions={{ maxZoom: 1.15, padding: 0.13 }}
+            onNodesChange={onNodesChange}
+            onNodeClick={(_, n) => onSelect(n.id)}
+            onEdgeClick={(_, e) => onEdge?.(e.id)}
+            onConnect={onConnect}
+            nodesConnectable={!!onConnect}
+            onNodeDragStop={(_, n) => {
+              const previous = positions.current.get(n.id) ?? original(n.id);
+              positions.current.set(n.id, n.position);
+              persist();
+              onMove?.(
+                n.id,
+                n.position.x - previous.x,
+                n.position.y - previous.y,
+              );
+            }}
+            deleteKeyCode={null}
+          >
+            <Background />
+            <Controls />
+            <MiniMap pannable zoomable />
+          </ReactFlow>
+        )}
       </div>
     </div>
   );

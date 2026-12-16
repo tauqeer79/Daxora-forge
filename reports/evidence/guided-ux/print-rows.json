@@ -1,0 +1,26 @@
+{
+  "studios": {
+    "table": "\"warehouse\".\"Dim_Studios\"",
+    "rows": 2,
+    "columns": {
+      "studio_id": "Studio_ID",
+      "studio_name": "Studio_Name"
+    },
+    "missing": 0,
+    "extra": 0,
+    "matchedFacts": 3
+  },
+  "invoices": {
+    "table": "\"warehouse\".\"Fact_Invoices\"",
+    "rows": 3,
+    "columns": {
+      "invoice_id": "Invoice_ID",
+      "studio_id": "Studio_ID",
+      "invoice_date": "Invoice_Date",
+      "amount_aed": "Amount_AED"
+    },
+    "missing": 0,
+    "extra": 0,
+    "total": "115.45"
+  }
+}

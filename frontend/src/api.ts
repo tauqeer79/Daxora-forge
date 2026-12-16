@@ -8,6 +8,7 @@ export type Connection = {
   canWrite: boolean;
 };
 export type Job = {
+  publishing?: boolean;
   id: string;
   modelId: string | null;
   modelName: string;
@@ -50,6 +51,7 @@ export type Review = {
   modelId: string;
   revision: string;
   style: string;
+  qualityConcerns?: string[];
   loads: Load[];
 };
 export async function api<T>(

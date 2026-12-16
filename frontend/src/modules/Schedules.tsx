@@ -31,7 +31,7 @@ type Schedule = Fields & {
   lastDue: string;
   next: string;
 };
-type Page = {
+export type Page = {
   zone: string;
   zones: string[];
   canManage: boolean;
@@ -49,7 +49,7 @@ const presets = {
   custom: "Custom (cron)",
 };
 type Preset = keyof typeof presets;
-function ScheduleForm({
+export function ScheduleForm({
   entry,
   page,
   close,

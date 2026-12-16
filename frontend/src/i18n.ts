@@ -2,6 +2,41 @@ import operationsArabic from "./modules/operations-ar.json";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 const ar: Record<string, string> = {
+  "Suggested refresh": "التحديث المقترح",
+  "Save edits before closing. Use a separate destination for test runs.":
+    "احفظ التعديلات قبل الإغلاق. استخدم وجهة منفصلة للتجارب.",
+  "A pipeline schedule does not publish a complete warehouse version.":
+    "جدولة مسار واحد لا تنشر إصداراً كاملاً للمستودع.",
+  "This schedules the deployed pipeline only. It does not publish a new warehouse version.":
+    "تخص الجدولة المسار المنشور فقط ولا تنشر إصداراً جديداً للمستودع.",
+  "Use the destination server and a read-only account. Select the published schema, not a staging schema.":
+    "استخدم خادم الوجهة وحساب قراءة فقط. اختر المخطط المنشور وليس مخطط التجهيز.",
+  "Discovering tables": "اكتشاف الجداول",
+  "Understanding relationships": "فهم العلاقات",
+  "Checking data quality": "فحص جودة البيانات",
+  "Designing the warehouse": "تصميم المستودع",
+  "Generating pipelines": "إنشاء مسارات البيانات",
+  "Loading data": "تحميل البيانات",
+  "Validating results": "التحقق من النتائج",
+  "Ready to use": "جاهز للاستخدام",
+  "Explore tables": "استعراض الجداول",
+  "Customize design": "تخصيص التصميم",
+  "Connect NxtBI": "الاتصال بـ NxtBI",
+  "Tables and pipelines": "الجداول ومسارات البيانات",
+  "Published tables": "الجداول المنشورة",
+  "Tables reconciled": "الجداول المطابقة",
+  "Table name and role": "اسم الجدول ودوره",
+  "Configure schedules": "إعداد الجدولة",
+  "Next pipeline refresh": "التحديث التالي لمسار البيانات",
+  "No visible schedule": "لا توجد جدولة ظاهرة",
+  "Last successful publication": "آخر نشر ناجح",
+  "Select only the tables you want to include. The source stays unchanged.":
+    "اختر الجداول المطلوبة فقط. لن يتغير المصدر.",
+  "Full reads all rows. Upsert updates matching keys and adds new rows.":
+    "القراءة الكاملة تشمل جميع الصفوف. يُحدّث الدمج المفاتيح المتطابقة ويضيف الصفوف الجديدة.",
+  "Summary tables group compatible measures. Review the grain before enabling them.":
+    "تجمع جداول الملخص المقاييس المتوافقة. راجع مستوى التفاصيل قبل تفعيلها.",
+
   "Build a warehouse or explore a sample project.":
     "أنشئ مستودع بيانات أو استكشف مشروعاً تجريبياً.",
   "Create data warehouse": "إنشاء مستودع بيانات",

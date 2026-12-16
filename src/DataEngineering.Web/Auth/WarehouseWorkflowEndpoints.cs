@@ -109,9 +109,14 @@ public static class WarehouseWorkflowEndpoints
     }
 
     private static object Connection(ConnectionView c) => new { c.Id, c.Name, c.ConnectorKey,
-        c.CanRead, c.CanWrite, c.CanEdit, c.LastTestSucceeded };
+        c.CanRead, c.CanWrite, c.CanEdit, c.LastTestSucceeded, Catalog = c.ConnectorKey == "postgresql" && c.Settings.TryGetValue("database", out var db) ? db : null };
 
     private static object Status(ProfileJob job) => new { job.Id, job.ModelId, job.ModelName,
+        Stage = job.GenerationModelId.HasValue
+            ? job.ActivationStarted ? "Validating results" : job.ScenarioId.HasValue ? "Loading data" : "Generating pipelines"
+            : (job.AnalysisModelId.HasValue || (job.AnalyzeAfterDiscovery && job.ModelId.HasValue)) ? "Designing the warehouse"
+            : job.ProfileIds.Count == job.Paths.Count ? "Understanding relationships"
+            : job.ProfileIds.Count > 0 ? "Checking data quality" : "Discovering tables",
         Publishing = job.GenerationModelId.HasValue, Status = job.Status.ToString(), job.Progress, job.Error, job.Submitted, job.GeneratedPipelines, job.ScenarioId, job.TargetConnectionId, job.TargetSchema };
 }
 

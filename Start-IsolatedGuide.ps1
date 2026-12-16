@@ -1,3 +1,4 @@
+param([ValidateRange(1024,65535)][int]$Port=55524)
 $ErrorActionPreference = "Stop"
 # A new, local-only instance. Never reuse an existing metadata directory or installation settings.
 $root = Join-Path ([IO.Path]::GetTempPath()) ("daxora-guide-" + [guid]::NewGuid().ToString("N"))
@@ -18,6 +19,6 @@ if ($LASTEXITCODE -ne 0) {throw "Publish failed. No application was started."}
 $settings = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
 if ($settings.DataEngineering.DataPath -ne $store -or $settings.DataEngineering.MetadataProvider -ne "Files" -or (Test-Path -LiteralPath $store)) {throw "Expected a new private file store."}
 Set-Location -LiteralPath $site
-Write-Host "New isolated preview at http://127.0.0.1:55524/setup"
+Write-Host "New isolated preview at http://127.0.0.1:$Port/setup"
 Write-Host "Temporary data directory: $store"
-dotnet DataEngineering.Web.dll --urls http://127.0.0.1:55524 --DataEngineering:DataPath $store --DataEngineering:MetadataProvider Files
+dotnet DataEngineering.Web.dll --urls "http://127.0.0.1:$Port" --DataEngineering:DataPath $store --DataEngineering:MetadataProvider Files

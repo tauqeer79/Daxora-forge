@@ -1,4 +1,4 @@
-import{c as j,u as m,d as u,j as e,t,B as b,a as h}from"./workspace.js";/**
+import{c as j,u as m,d as u,a as h,j as e,t,n as b}from"./workspace.js";/**
  * @license lucide-react v0.468.0 - ISC
  *
  * This source code is licensed under the ISC license.

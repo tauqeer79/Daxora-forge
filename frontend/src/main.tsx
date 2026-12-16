@@ -57,6 +57,7 @@ import { api, useJobs, useConnections, type Job, type Review } from "./api";
 
 import "./style.css";
 import "./guided.css";
+import { Definition, Hint, Ready } from "./GuidePanels";
 import dagre from "@dagrejs/dagre";
 function Stages({ step }: { step: number }) {
   return (
@@ -546,7 +547,10 @@ function Discover() {
         {ready && (
           <section className="panel">
             <div className="toolbar">
-              <h2>{t("Source tables")}</h2>
+              <h2>
+                {t("Source tables")}{" "}
+                <Hint text="Select only the tables you want to include. The source stays unchanged." />
+              </h2>
               <input
                 placeholder={t("Filter tables")}
                 aria-label={t("Filter tables")}
@@ -767,18 +771,19 @@ function Details() {
   const relationship = graph.links.find((l) => l.id === edge);
   const editor = "/models/" + job.modelId;
   const relation =
-    relationship &&
-    model?.relationships.find((r) => {
-      const from = model.entities.find((e) => e.id === r.fromEntityId);
-      const to = model.entities.find((e) => e.id === r.toEntityId);
-      return (
-        from?.objectPath === relationship.fromPath &&
-        to?.objectPath === relationship.toPath &&
-        relationship.members.some(
-          (m) => m.source === r.fromColumn && m.target === r.toColumn,
-        )
-      );
-    });
+    proposals.find((r) => r.id === edge) ??
+    (relationship &&
+      model?.relationships.find((r) => {
+        const from = model.entities.find((e) => e.id === r.fromEntityId);
+        const to = model.entities.find((e) => e.id === r.toEntityId);
+        return (
+          from?.objectPath === relationship.fromPath &&
+          to?.objectPath === relationship.toPath &&
+          relationship.members.some(
+            (m) => m.source === r.fromColumn && m.target === r.toColumn,
+          )
+        );
+      }));
   const policyUrl = relation ? editor + "?relationship=" + relation.id : editor;
   const publishing =
     job.publishing || job.scenarioId || job.generatedPipelines?.length;
@@ -813,10 +818,17 @@ function Details() {
           (job.error ? new Error(job.error) : null)
         }
       />
-      {!reviewing && (
+      {job.scenarioId && job.status === "Succeeded" && (
+        <Ready
+          key={job.id}
+          job={job}
+          connection={conn.data?.find((c) => c.id === job.targetConnectionId)}
+        />
+      )}
+      {!reviewing && !(job.scenarioId && job.status === "Succeeded") && (
         <section className="panel">
           <div className="toolbar">
-            <h2>{t(publishing ? "Publish" : "Analyze")}</h2>
+            <h2>{t(job.stage || (publishing ? "Publish" : "Analyze"))}</h2>
             {["Running", "Queued"].includes(job.status) && (
               <button
                 onClick={() => cancel.mutate()}
@@ -826,15 +838,8 @@ function Details() {
               </button>
             )}
           </div>
-          <p>
-            {job.progress || job.status} · {date(job.submitted)}
-          </p>
+          <p>{job.progress || t(job.status)}</p>
           {["Running", "Queued"].includes(job.status) && <progress />}
-          {job.scenarioId && job.status === "Succeeded" && (
-            <a href={"/api/warehouse/v1/publications/" + id}>
-              {t("Open validated manifest")}
-            </a>
-          )}
           {!!job.generatedPipelines?.length && (
             <details>
               <summary>
@@ -922,7 +927,11 @@ function Details() {
                   <b>{t("Warehouse design")}</b> {review.data.style}
                 </div>
                 <div>
-                  <b>{t("Refresh")}</b> {refresh.join(", ")}
+                  <b>
+                    {t("Refresh")}{" "}
+                    <Hint text="Full reads all rows. Upsert updates matching keys and adds new rows." />
+                  </b>{" "}
+                  {refresh.join(", ")}
                 </div>
                 <div>
                   <b>{t("Cleansing")}</b>{" "}
@@ -931,7 +940,10 @@ function Details() {
                     : t("Preserve source text")}
                 </div>
                 <div>
-                  <b>{t("Aggregation")}</b>{" "}
+                  <b>
+                    {t("Aggregation")}{" "}
+                    <Hint text="Summary tables group compatible measures. Review the grain before enabling them." />
+                  </b>{" "}
                   {t(agg ? "Include aggregates" : "No aggregate tables")}
                 </div>
               </div>
@@ -951,9 +963,41 @@ function Details() {
                     </details>
                   )}
                   {!!proposals.length && (
-                    <a target="_blank" rel="noopener" href={editor}>
-                      {t("Proposed relationships")} · {proposals.length} ↗
-                    </a>
+                    <details>
+                      <summary>
+                        {t("Proposed relationships")} · {proposals.length}
+                      </summary>
+                      {proposals.map((r) => {
+                        const source = model?.entities.find(
+                          (e) => e.id === r.fromEntityId,
+                        );
+                        const parent = model?.entities.find(
+                          (e) => e.id === r.toEntityId,
+                        );
+                        const row = loads.find(
+                          (l) => l.source === source?.objectPath,
+                        );
+                        return (
+                          row && (
+                            <button
+                              key={r.id}
+                              onClick={() => {
+                                setEdge(r.id);
+                                select(row.table);
+                                requestAnimationFrame(() =>
+                                  document
+                                    .querySelector(".ux-work aside")
+                                    ?.scrollIntoView({ block: "nearest" }),
+                                );
+                              }}
+                            >
+                              {source?.friendlyName}.{r.fromColumn} →{" "}
+                              {parent?.friendlyName}.{r.toColumn}
+                            </button>
+                          )
+                        );
+                      })}
+                    </details>
                   )}
                 </div>
               )}
@@ -962,6 +1006,12 @@ function Details() {
                 <details className="ux-reasons">
                   <summary>{t("Why this design?")}</summary>
                   <p>{model.aiStyleReasoning || model.styleReason}</p>
+                  {loads.map((l) => (
+                    <p key={l.table}>
+                      <b>{l.table}</b> {l.operationalAdvice?.refreshReason}{" "}
+                      {l.operationalAdvice?.preparation}
+                    </p>
+                  ))}
                   {[
                     ...new Set(
                       loads
@@ -1074,6 +1124,16 @@ function Details() {
                   {item && (
                     <>
                       <h2>{item.table}</h2>
+                      {entity && policies.data && (
+                        <Definition
+                          key={entity.id + policies.data.model.updatedAt + edge}
+                          entity={entity}
+                          data={policies.data}
+                          relation={relation}
+                          path={modelPath}
+                          done={reloadPolicies}
+                        />
+                      )}
                       <label>
                         {t("Review table")}
                         <select
@@ -1093,7 +1153,12 @@ function Details() {
                       {entity && policies.data && entity.columns.length > 0 && (
                         <details>
                           <summary>{t("Column and refresh policies")}</summary>
-                          <p>{entity.refreshReason}</p>
+                          {item.operationalAdvice?.refreshReason && (
+                            <p>
+                              <b>{t("Suggested refresh")}</b> ·{" "}
+                              {item.operationalAdvice.refreshReason}
+                            </p>
+                          )}
                           <ColumnPolicies
                             key={entity.id + policies.data.model.updatedAt}
                             data={policies.data}

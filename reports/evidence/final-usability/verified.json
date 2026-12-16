@@ -1,0 +1,298 @@
+{
+  "tables": [
+    {
+      "sourceObject": "public.inspection_notes",
+      "destinationTable": "Ref_InspectionNotes",
+      "destinationSchema": "ux9_verified",
+      "outputColumns": [
+        {
+          "name": "Note_Reference",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.note_ref"
+          ],
+          "operations": [
+            "rename note_ref -> Note_Reference",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Note_Body",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.note_body"
+          ],
+          "operations": [
+            "rename note_body -> Note_Body",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsWritten": 3,
+      "rowsRejected": 0,
+      "loadMode": "Full",
+      "reconciled": true
+    },
+    {
+      "sourceObject": "public.service_types",
+      "destinationTable": "Dim_ServiceTypes",
+      "destinationSchema": "ux9_verified",
+      "outputColumns": [
+        {
+          "name": "Task_Code",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.task_code"
+          ],
+          "operations": [
+            "rename task_code -> Task_Code",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Service_Type_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.task_name"
+          ],
+          "operations": [
+            "rename task_name -> Service_Type_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsWritten": 3,
+      "rowsRejected": 0,
+      "loadMode": "Full",
+      "reconciled": true
+    },
+    {
+      "sourceObject": "public.mechanics",
+      "destinationTable": "Dim_Technicians",
+      "destinationSchema": "ux9_verified",
+      "outputColumns": [
+        {
+          "name": "Worker_Key",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.worker_key"
+          ],
+          "operations": [
+            "rename worker_key -> Worker_Key",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Mechanic_Name",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.display_name"
+          ],
+          "operations": [
+            "rename display_name -> Mechanic_Name",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsWritten": 4,
+      "rowsRejected": 0,
+      "loadMode": "Full",
+      "reconciled": true
+    },
+    {
+      "sourceObject": "public.workshops",
+      "destinationTable": "Dim_Workshops",
+      "destinationSchema": "ux9_verified",
+      "outputColumns": [
+        {
+          "name": "Shop_Number",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.shop_no"
+          ],
+          "operations": [
+            "rename shop_no -> Shop_Number",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Branch_Label",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.branch_label"
+          ],
+          "operations": [
+            "rename branch_label -> Branch_Label",
+            "convert text -> String(max)"
+          ]
+        }
+      ],
+      "rowsWritten": 3,
+      "rowsRejected": 0,
+      "loadMode": "Full",
+      "reconciled": true
+    },
+    {
+      "sourceObject": "public.repair_charges",
+      "destinationTable": "Fact_RepairCharges",
+      "destinationSchema": "ux9_verified",
+      "outputColumns": [
+        {
+          "name": "Entry_Number",
+          "canonicalType": "Int32",
+          "nullable": false,
+          "sources": [
+            "source.entry_no"
+          ],
+          "operations": [
+            "rename entry_no -> Entry_Number",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Shop_Number",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.shop_no"
+          ],
+          "operations": [
+            "rename shop_no -> Shop_Number",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Performed_By_Worker_Key",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.performed_by"
+          ],
+          "operations": [
+            "rename performed_by -> Performed_By_Worker_Key",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Task_Code",
+          "canonicalType": "Int32",
+          "nullable": true,
+          "sources": [
+            "source.task_code"
+          ],
+          "operations": [
+            "rename task_code -> Task_Code",
+            "convert integer -> Int32"
+          ]
+        },
+        {
+          "name": "Charged_On_Date",
+          "canonicalType": "Date",
+          "nullable": true,
+          "sources": [
+            "source.charged_on"
+          ],
+          "operations": [
+            "rename charged_on -> Charged_On_Date",
+            "convert date -> Date"
+          ]
+        },
+        {
+          "name": "Charge_Amount_AED",
+          "canonicalType": "Decimal(14,2)",
+          "nullable": true,
+          "sources": [
+            "source.charge_aed"
+          ],
+          "operations": [
+            "rename charge_aed -> Charge_Amount_AED",
+            "convert numeric -> Decimal(14,2)"
+          ]
+        },
+        {
+          "name": "Labor_Minutes",
+          "canonicalType": "String(max)",
+          "nullable": true,
+          "sources": [
+            "source.labor_mins"
+          ],
+          "operations": [
+            "rename labor_mins -> Labor_Minutes",
+            "convert text -> String(max)"
+          ]
+        },
+        {
+          "name": "Change_Sequence",
+          "canonicalType": "Int64",
+          "nullable": true,
+          "sources": [
+            "source.change_seq"
+          ],
+          "operations": [
+            "rename change_seq -> Change_Sequence",
+            "convert bigint -> Int64"
+          ]
+        }
+      ],
+      "rowsWritten": 8,
+      "rowsRejected": 0,
+      "loadMode": "Full",
+      "reconciled": true
+    }
+  ],
+  "referenceChecks": [
+    {
+      "source": "ux9_verified.Fact_RepairCharges",
+      "target": "ux9_verified.Dim_Workshops",
+      "members": [
+        {
+          "source": "Shop_Number",
+          "target": "Shop_Number"
+        }
+      ],
+      "comparedRows": 8,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 3,
+      "matchedKeys": 3
+    },
+    {
+      "source": "ux9_verified.Fact_RepairCharges",
+      "target": "ux9_verified.Dim_ServiceTypes",
+      "members": [
+        {
+          "source": "Task_Code",
+          "target": "Task_Code"
+        }
+      ],
+      "comparedRows": 8,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 3,
+      "matchedKeys": 3
+    },
+    {
+      "source": "ux9_verified.Fact_RepairCharges",
+      "target": "ux9_verified.Dim_Technicians",
+      "members": [
+        {
+          "source": "Performed_By_Worker_Key",
+          "target": "Worker_Key"
+        }
+      ],
+      "comparedRows": 8,
+      "orphanRows": 0,
+      "nullRows": 0,
+      "distinctKeys": 4,
+      "matchedKeys": 4
+    }
+  ]
+}

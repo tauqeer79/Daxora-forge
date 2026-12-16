@@ -1031,7 +1031,7 @@ type EditEntity = {
   role: number;
   grain: string;
 };
-function EntityPanel({
+export function EntityPanel({
   entity: e,
   data,
   busy,

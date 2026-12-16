@@ -1,0 +1,12 @@
+inspection_notes 3 3 missing 0 extra 0
+mechanics 4 4 missing 0 extra 0
+service_types 3 3 missing 0 extra 0
+workshops 3 3 missing 0 extra 0
+repair_charges 8 8 missing 0 extra 0
+joined 8|8|442.00|365|8
+scratch 41|East Repair
+42|West Repair
+43|North Repair
+original padded 1
+month 2026-10-01|206.00
+2026-11-01|236.00

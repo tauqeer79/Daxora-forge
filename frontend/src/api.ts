@@ -4,11 +4,13 @@ export type Connection = {
   id: string;
   name: string;
   connectorKey: string;
+  catalog?: string;
   canRead: boolean;
   canWrite: boolean;
 };
 export type Job = {
   publishing?: boolean;
+  stage?: string;
   id: string;
   modelId: string | null;
   modelName: string;

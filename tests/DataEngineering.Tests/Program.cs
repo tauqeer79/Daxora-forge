@@ -3772,6 +3772,43 @@ Test("ask your data: AI only picks an approved query and its declared filters; n
     Assert.True(!(await ask.ListAsync()).Single().Approved, "editing clears approval");
 });
 
+Test("quick load: PostgreSQL preserves ordered composite keys and rejects lossy upserts", async () =>
+{
+    var port = Environment.GetEnvironmentVariable("PG_TEST_PORT");
+    if (port is null) { TestCoverage.Omit("        (skipped: PG_TEST_PORT not set)"); return; }
+    var schema = "quick_" + Guid.NewGuid().ToString("N")[..10];
+    Psql($"""
+        CREATE SCHEMA {schema};
+        CREATE TABLE {schema}.journal (line_no int, region text, fiscal int, amount numeric(10,2), PRIMARY KEY(region,fiscal,line_no));
+        INSERT INTO {schema}.journal VALUES (1,' E ',2026,19.25),(1,'E',2026,30.75),(1,'E',2025,4.00);
+        """);
+    try
+    {
+        using var h = await Harness.CreateAsync();
+        var ci = new ConnectionInput { Name = "PostgreSQL quick load", ConnectorKey = "postgresql", Role = ConnectionRole.Both, NewSecret = PgTestSecret() };
+        ci.Settings["host"] = "127.0.0.1"; ci.Settings["port"] = port; ci.Settings["database"] = "postgres";
+        ci.Settings["username"] = "postgres"; ci.Settings["ssl"] = "Disable";
+        var conn = await h.Connections.SaveAsync(ci);
+        var auto = h.Get<AutoLoadService>();
+        var request = new AutoLoadRequest(conn.Id, [$"{schema}.journal"], conn.Id, schema, "Stg_", AutoSchedule.None);
+        var plan = (await auto.PlanAsync(request)).Single();
+        Assert.True(plan.Definition is not null, plan.Problem);
+        var definition = plan.Definition!;
+        Assert.Equal("region,fiscal,line_no", string.Join(",", definition.Target.KeyColumns));
+        Assert.True(definition.Columns.Count(c=>c.IsKey)==3 && definition.Columns.Where(c=>c.IsKey).All(c=>!c.Nullable && !c.Trim && c.OnError==OnConversionError.FailRun), "Keys must be non-null and preserve spaces");
+        Assert.True(definition.QualityRules.Any(q=>q.Kind==QualityRuleKind.Unique && q.Columns.Count==3 && q.Severity==QualitySeverity.Fail), "Full tuple uniqueness required");
+        var built = (await auto.CreateAsync(request)).Single();
+        Assert.True(built.Ok && built.PipelineId.HasValue, built.Outcome);
+        var agent = await InProcessAgents.CreateAsync(h);
+        for (int pass=0;pass<2;pass++)
+        {
+            var run = await agent.RunAsync(built.PipelineId!.Value);
+            Assert.True(run.Run.Status==RunStatus.Succeeded, run.Run.Error);
+            Assert.Equal("3|54.00",Psql($"SELECT count(*),sum(amount)::numeric(10,2) FROM {schema}.\"{plan.TargetTable}\";")!.Trim());
+        }
+    }
+    finally { Psql($"DROP SCHEMA {schema} CASCADE;"); }
+});
 Test("quick load: key detection, table names, plan and one-click build with staggered schedules", async () =>
 {
     Assert.Equal("Stg_customers", AutoLoadService.TableName("files/customers.csv", "Stg_"));

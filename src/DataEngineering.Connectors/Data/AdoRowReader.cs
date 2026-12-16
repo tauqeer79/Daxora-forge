@@ -110,6 +110,12 @@ public sealed class AdoRowReader : IRowReader
 
     private static ColumnType PhysicalType(DbConnection connection, DbColumn column)
     {
+        // Npgsql exposes both timestamp forms as DateTime. Preserve the instant when the
+        // native column carries a zone, including in query projections.
+        if (connection is Npgsql.NpgsqlConnection && column.DataType == typeof(DateTime) &&
+            (string.Equals(column.DataTypeName, "timestamp with time zone", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(column.DataTypeName, "timestamptz", StringComparison.OrdinalIgnoreCase)))
+            return new(CanonicalType.DateTimeOffset);
         // These providers expose SQL DATE and TIMESTAMP using the same CLR DateTime type.
         // Oracle DATE stores time of day and continues through its native timestamp mapping.
         if (column.DataType == typeof(DateTime) && string.Equals(column.DataTypeName, "date", StringComparison.OrdinalIgnoreCase)

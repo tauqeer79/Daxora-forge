@@ -277,9 +277,35 @@ public sealed class AutoLoadService(PipelineAppService pipelines, IPipelineRepos
             {
                 if (existing.Contains(name)) { plans.Add(new(obj, name, table, null, null, LoadMode.Full, WriteMode.Replace, 0, [], [], "A pipeline with this name already exists.", null)); continue; }
                 var cols = (await pipelines.SuggestColumnsAsync(r.SourceConnectionId, obj, ct)).Select(s => s.Mapping).ToList();
-                var sample = await pipelines.PreviewAsync(r.SourceConnectionId, obj, ct);
-                var key = DetectKey(table, cols, sample.Rows, sample.Columns.Select(c => c.Name).ToList(), evidence);
-                if (key is not null) foreach (var c in cols) c.IsKey = string.Equals(c.TargetName, key, StringComparison.OrdinalIgnoreCase);
+                var declared = await pipelines.DeclaredPrimaryKeyAsync(r.SourceConnectionId, obj, ct);
+                var keys = new List<string>();
+                if (declared.Count > 0)
+                {
+                    foreach (var member in declared)
+                    {
+                        var mapping = cols.SingleOrDefault(c => c.Include && c.SourceName == member)
+                            ?? throw new ValidationException("A declared key column is missing from the source projection.");
+                        keys.Add(mapping.TargetName);
+                    }
+                    evidence.Add("Declared primary key in catalog order: " + string.Join(", ", keys));
+                }
+                else
+                {
+                    var sample = await pipelines.PreviewAsync(r.SourceConnectionId, obj, ct);
+                    var candidate = DetectKey(table, cols, sample.Rows, sample.Columns.Select(c => c.Name).ToList(), evidence);
+                    if (upsert && candidate is not null && sample.Rows.Count == 0)
+                        throw new ValidationException("No rows were available to verify the proposed key. Review the key before loading.");
+                    if (candidate is not null && sample.Rows.Count > 0) keys.Add(candidate);
+                }
+                var key = keys.Count > 0 ? string.Join(" + ", keys) : null;
+                foreach (var c in cols.Where(c => keys.Contains(c.TargetName)))
+                {
+                    c.IsKey = true;
+                    c.Trim = false;
+                    if (!upsert) continue;
+                    c.Nullable = false;
+                    c.OnError = OnConversionError.FailRun;
+                }
                 var wm = key is null || !upsert ? null
                     : cols.FirstOrDefault(c => c.Include && c.TargetType.Type is CanonicalType.DateTime or CanonicalType.DateTimeOffset or CanonicalType.Date && Modified.IsMatch(c.SourceName))?.TargetName;
                 var load = wm is null ? LoadMode.Full : LoadMode.Incremental;
@@ -289,14 +315,15 @@ public sealed class AutoLoadService(PipelineAppService pipelines, IPipelineRepos
                 var rules = new List<QualityRule>();
                 if (key is not null)
                 {
-                    rules.Add(new QualityRule { Name = $"{key} is required", Kind = QualityRuleKind.NotNull, Columns = [key], Severity = QualitySeverity.Reject });
-                    rules.Add(new QualityRule { Name = $"{key} is unique", Kind = QualityRuleKind.Unique, Columns = [key], Severity = QualitySeverity.Warn });
+                    foreach (var member in keys)
+                        rules.Add(new QualityRule { Name = $"{member} is required", Kind = QualityRuleKind.NotNull, Columns = [member], Severity = upsert ? QualitySeverity.Fail : QualitySeverity.Warn });
+                    rules.Add(new QualityRule { Name = $"{key} is unique", Kind = QualityRuleKind.Unique, Columns = keys, Severity = upsert ? QualitySeverity.Fail : QualitySeverity.Warn });
                 }
                 var d = new PipelineDefinition
                 {
                     Name = name, Description = $"Created by Quick load from {obj}.",
                     Source = new() { ConnectionId = r.SourceConnectionId, ObjectPath = obj }, Columns = cols,
-                    Target = new() { ConnectionId = r.TargetConnectionId, Schema = string.IsNullOrWhiteSpace(r.Schema) ? "dbo" : r.Schema.Trim(), Table = table, WriteMode = write, CreateIfMissing = true },
+                    Target = new() { ConnectionId = r.TargetConnectionId, Schema = string.IsNullOrWhiteSpace(r.Schema) ? "dbo" : r.Schema.Trim(), Table = table, WriteMode = write, CreateIfMissing = true, KeyColumns = keys.Count > 1 && upsert ? keys : [] },
                     LoadMode = load, WatermarkColumn = wm, QualityRules = rules,
                     FreshnessHours = r.Schedule switch { AutoSchedule.Nightly => 26, AutoSchedule.Hourly => 2, _ => null },
                 };

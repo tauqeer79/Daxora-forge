@@ -176,6 +176,17 @@ public sealed class PipelineAppService(
         }
     }
 
+    internal async Task<IReadOnlyList<string>> DeclaredPrimaryKeyAsync(Guid connectionId, string objectPath, CancellationToken ct)
+    {
+        await guard.RequireAsync(Permission.ManagePipelines, ct);
+        var (connection, source) = await OpenSourceAsync(connectionId, ct);
+        if (source is not IDeclaredSchemaSource catalog) return [];
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromMinutes(2));
+        var context = connections.BuildContext(connection, TimeSpan.FromMinutes(2));
+        return (await catalog.ReadDeclaredSchemaAsync(context, objectPath, timeout.Token))?.PrimaryColumns() ?? [];
+    }
+
     /// <summary>Column list with suggested names and types: native types for databases, inferred from a sample for files.</summary>
     public async Task<IReadOnlyList<ColumnSuggestion>> SuggestColumnsAsync(Guid connectionId, string objectPath, CancellationToken ct = default, string? query = null)
     {

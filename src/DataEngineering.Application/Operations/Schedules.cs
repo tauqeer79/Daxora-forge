@@ -119,7 +119,7 @@ public sealed class SchedulerStatus
 /// One pass over due schedules. A due schedule queues its pipeline's deployed version, or records why it skipped
 /// (disabled, nothing deployed, previous run still active). Missed times while the server was down fire once, not repeatedly.
 /// </summary>
-public sealed class ScheduleRunner(IScheduleRepository schedules, IPipelineRepository pipelines, ISettingsStore settings, RunAppService runs, SchedulerStatus status, IAuditLog auditLog)
+public sealed class ScheduleRunner(IScheduleRepository schedules, IPipelineRepository pipelines, ISettingsStore settings, RunAppService runs, SchedulerStatus status, IAuditLog auditLog, IRunRepository ledger)
 {
     public async Task<int> TickAsync(DateTimeOffset now, CancellationToken ct = default)
     {
@@ -151,12 +151,23 @@ public sealed class ScheduleRunner(IScheduleRepository schedules, IPipelineRepos
 
             var missed = 0;
             var cursor = s.NextRunAt.Value;
+            // Queue persistence and advancing the schedule are separate writes. Replaying a stale
+            // cursor must recover the existing delivery even if the worker already finished it.
+            var key = System.Text.Encoding.UTF8.GetBytes(FormattableString.Invariant($"schedule:{s.Id:N}:{cursor.UtcTicks}"));
+            var deliveryId = new Guid(System.Security.Cryptography.SHA256.HashData(key).AsSpan(0,16));
             while (cron.Next(cursor, zone) is { } n && n <= now && missed < 10_000) { missed++; cursor = n; }
 
             s.LastFiredAt = now;
             s.NextRunAt = cron.Next(now, zone);
             var p = await pipelines.GetAsync(s.PipelineId, ct);
-            if (p is null) { s.Enabled = false; s.NextRunAt = null; s.LastOutcome = "Disabled: the pipeline was deleted."; }
+            if (await ledger.GetAsync(deliveryId, ct) is { } previous)
+            {
+                if (previous.PipelineId != s.PipelineId || previous.Trigger != "Schedule")
+                    throw new InvalidOperationException("Schedule delivery identity conflict.");
+                s.LastRunId = previous.Id;
+                s.LastOutcome = $"Recovered existing scheduled run {previous.Id} ({previous.Status}).";
+            }
+            else if (p is null) { s.Enabled = false; s.NextRunAt = null; s.LastOutcome = "Disabled: the pipeline was deleted."; }
             else
             {
                 s.PipelineName = p.Name;
@@ -166,7 +177,7 @@ public sealed class ScheduleRunner(IScheduleRepository schedules, IPipelineRepos
                 {
                     try
                     {
-                        var run = await runs.QueueAsync(p, version.Value, "Schedule", "scheduler", ct);
+                        var run = await runs.QueueAsync(p, version.Value, "Schedule", "scheduler", ct, requestId: deliveryId);
                         s.LastRunId = run.Id;
                         s.LastOutcome = $"Queued version {version}" + (missed > 0 ? $" (caught up after {missed} missed time(s) while the server was down)" : "");
                         fired++;

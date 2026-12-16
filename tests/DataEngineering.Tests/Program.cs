@@ -1997,7 +1997,14 @@ Test("scheduler queues the deployed version, skips when nothing is deployed or a
     Assert.Equal(1, await runner.TickAsync(DateTimeOffset.UtcNow));
     Assert.True((await repo.GetAsync(s.Id))!.LastOutcome.Contains("missed"), "reports missed times");
 
-    await h.Get<RunAppService>().CancelAsync((await repo.GetAsync(s.Id))!.LastRunId!.Value);
+    var lastDelivery = (await repo.GetAsync(s.Id))!.LastRunId!.Value;
+    await h.Get<RunAppService>().CancelAsync(lastDelivery);
+    // Simulate a restart after queue persistence but before saving the updated schedule.
+    await repo.SaveAsync(x2);
+    Assert.Equal(0, await runner.TickAsync(DateTimeOffset.UtcNow));
+    Assert.Equal(lastDelivery, (await repo.GetAsync(s.Id))!.LastRunId!.Value);
+    Assert.Equal(2, (await h.Get<RunAppService>().ListAsync(p.Id)).Count);
+    Assert.Equal(RunStatus.Cancelled, (await h.Get<IRunRepository>().GetAsync(lastDelivery))!.Status);
     await svc.DeleteAsync(p.Id);
     Assert.Equal(0, (await repo.ListAsync()).Count);
 });
@@ -14011,7 +14018,17 @@ Test("Clocked multi-format runtime soak", async () =>
             var all=await reader.Get<IRunRepository>().ListAsync();
             var failed=all.FirstOrDefault(x=>x.Status is RunStatus.Failed or RunStatus.Cancelled);
             Assert.True(failed==null,$"Failed scheduled load: {failed?.PipelineName} {failed?.Error}");
-            Assert.True(all.Count<=expected.Count*cycle && DateTimeOffset.UtcNow<deadline,"Missing or duplicate delivery");
+            if (all.Count>expected.Count*cycle || DateTimeOffset.UtcNow>=deadline)
+            {
+                Console.WriteLine($"Mismatch at {DateTimeOffset.UtcNow:o} cycle={cycle} expected={expected.Count*cycle} observed={all.Count} deadline={deadline:o}");
+                foreach (var group in all.GroupBy(x=>x.PipelineId))
+                {
+                    Console.WriteLine($"{group.First().PipelineName} records={group.Count()}");
+                    foreach (var item in group.OrderByDescending(x=>x.QueuedAt).Take(3))
+                        Console.WriteLine($"  {item.QueuedAt:o} {item.Id} trigger={item.Trigger} attempt={item.Attempt} status={item.Status} agent={item.AgentId} written={item.RowsWritten} error={item.Error}");
+                }
+                throw new Exception("Missing or duplicate delivery");
+            }
             if(all.Count<expected.Count*cycle || all.Any(x=>x.Status!=RunStatus.Succeeded)) continue;
             foreach(var (id,check) in expected)
             {

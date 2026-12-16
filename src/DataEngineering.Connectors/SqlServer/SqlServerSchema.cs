@@ -56,7 +56,8 @@ public sealed partial class SqlServerConnector : ICompositeEvidenceSource, IWare
         cmd.CommandTimeout = (int)Math.Max(30, timeout.TotalSeconds);
         cmd.CommandText = """
             SELECT
-                (SELECT c.name AS Name, TYPE_NAME(c.user_type_id) AS Type, c.max_length AS MaxLength,
+                (SELECT c.name AS Name, TYPE_NAME(c.user_type_id) AS Type, CASE WHEN c.max_length > 0 AND TYPE_NAME(c.system_type_id) IN ('nchar','nvarchar')
+                             THEN c.max_length / 2 ELSE c.max_length END AS MaxLength,
                         c.precision AS Precision, c.scale AS Scale, c.is_nullable AS Nullable,
                         (SELECT CONVERT(nvarchar(4000),ep.value) FROM sys.extended_properties ep WHERE ep.class=1 AND ep.major_id=c.object_id AND ep.minor_id=c.column_id AND ep.name=N'MS_Description') AS Description
                  FROM sys.columns c WHERE c.object_id=o.object_id ORDER BY c.column_id FOR JSON PATH),

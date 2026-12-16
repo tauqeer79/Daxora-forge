@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><RootNamespace>DataEngineering.Connectors</RootNamespace><AssemblyName>DataEngineering.Connectors</AssemblyName></PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="DataEngineering.Tests" />
     <ProjectReference Include="..\DataEngineering.Domain\DataEngineering.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>

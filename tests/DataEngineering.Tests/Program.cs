@@ -445,13 +445,17 @@ Test("SQL Server catalog retains table and column business descriptions", async 
     {
         var target=new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs.ConnectionString) { InitialCatalog=name };
         await SqlExec(target.ConnectionString,"""
-            CREATE TABLE dbo.Ledger(ref int PRIMARY KEY, amount decimal(18,4));
+            CREATE TABLE dbo.Ledger(ref int PRIMARY KEY, amount decimal(18,4), title nvarchar(33), code nchar(6), memo nvarchar(max), rawbytes varbinary(15));
             EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=N'Approved ledger entries', @level0type=N'SCHEMA',@level0name=N'dbo',@level1type=N'TABLE',@level1name=N'Ledger';
             EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=N'Signed settlement amount', @level0type=N'SCHEMA',@level0name=N'dbo',@level1type=N'TABLE',@level1name=N'Ledger',@level2type=N'COLUMN',@level2name=N'amount';
             """);
         var context=new ConnectorContext(new Dictionary<string,string>{["host"]=host,["database"]=name,["auth"]="Windows Integrated",["trustServerCertificate"]="true"},null,TimeSpan.FromSeconds(20));
         var catalog=(await new DataEngineering.Connectors.SqlServer.SqlServerConnector().ReadDeclaredSchemaAsync(context,"dbo.Ledger",default))!;
         Assert.Equal("Approved ledger entries",catalog.Description);
+        Assert.True(catalog.Columns.Single(c=>c.Name=="title").MaxLength == 33 &&
+                    catalog.Columns.Single(c=>c.Name=="code").MaxLength == 6 &&
+                    catalog.Columns.Single(c=>c.Name=="memo").MaxLength == -1 &&
+                    catalog.Columns.Single(c=>c.Name=="rawbytes").MaxLength == 15, "Unicode widths use declared units, preserving MAX and byte counts");
         Assert.Equal("Signed settlement amount",catalog.Columns.Single(c=>c.Name=="amount").Description);
         Assert.Equal(ConstraintCatalogCoverage.VisibleCatalog,catalog.ConstraintCoverage);
     }
@@ -490,7 +494,12 @@ Test("ODBC driver reflection against isolated SQL Server", async () =>
     var ctx = new ConnectorContext(new Dictionary<string,string> {
         ["connection"]=$"Driver={{ODBC Driver 18 for SQL Server}};Server={host};Database=DaxoraMetadataFixture;Trusted_Connection=yes;Encrypt=no"
     },null,TimeSpan.FromSeconds(30));
-    var catalog=(await new DbSql.OdbcConnector().ReadDeclaredSchemaAsync(ctx,"dbo.Child",default))!;
+    // Exercise driver-only reflection separately from the production SQL Server native path below.
+    var catalog=(await DbSql.OdbcCatalog.ReadAsync(new System.Data.Odbc.OdbcConnection(ctx.Settings["connection"]),"dbo.Child",default))!;
+    Assert.Equal(ConstraintCatalogCoverage.Unavailable, catalog.ConstraintCoverage);
+    var native=(await new DbSql.OdbcConnector().ReadDeclaredSchemaAsync(ctx,"dbo.Child",default))!;
+    Assert.Equal(ConstraintCatalogCoverage.VisibleCatalog, native.ConstraintCoverage);
+    Assert.Equal("fk_pair", native.ForeignKeys.Single().Name);
     Assert.True(catalog.Columns.Single(c=>c.Name=="Tag") is { Nullable:true },"nullable driver column");
     Assert.True(catalog.Columns.Count>1,"reflected typed columns");
     Assert.True(catalog.Columns.All(c=>c.Type.Length>0),"physical types reported");
@@ -8743,9 +8752,16 @@ static async Task<object?> SqlScalar(string cs, string sql)
     cmd.CommandText = sql;
     return await cmd.ExecuteScalarAsync();
 }
+static string LocalTestServer()
+{
+    var instance = Environment.GetEnvironmentVariable("DAXORA_TEST_LOCALDB_INSTANCE") ?? "DaxoraLibraryReview";
+    if (!System.Text.RegularExpressions.Regex.IsMatch(instance, @"\A[A-Za-z0-9_-]{1,64}\z"))
+        throw new InvalidOperationException("Expected a named LocalDB test instance.");
+    return @"(localdb)\" + instance;
+}
 static bool CrossDatabaseLocalDb() => OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("DAXORA_CROSS_DATABASE_LOCALDB") == "1";
 static string? SqlServerLive(string database = "master") =>
-    CrossDatabaseLocalDb() ? new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource=@"(localdb)\DaxoraLibraryReview", InitialCatalog=database, IntegratedSecurity=true, TrustServerCertificate=true }.ConnectionString :
+    CrossDatabaseLocalDb() ? new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource=LocalTestServer(), InitialCatalog=database, IntegratedSecurity=true, TrustServerCertificate=true }.ConnectionString :
     Environment.GetEnvironmentVariable("SQLSERVER_TEST_PASSWORD") is { Length: > 0 } pw
         ? $"Data Source={Environment.GetEnvironmentVariable("SQLSERVER_TEST_HOST") ?? "localhost"},{Environment.GetEnvironmentVariable("SQLSERVER_TEST_PORT") ?? "1433"};Initial Catalog={database};User ID={Environment.GetEnvironmentVariable("SQLSERVER_TEST_USER") ?? "sa"};Password={pw};TrustServerCertificate=True;Encrypt=True"
         : null;
@@ -8757,7 +8773,7 @@ static ConnectionInput SqlServerInput(string name, string database)
     i.Settings["database"] = database; i.Settings["username"] = Environment.GetEnvironmentVariable("SQLSERVER_TEST_USER") ?? "sa"; i.Settings["trustServerCertificate"] = "true";
     if (CrossDatabaseLocalDb())
     {
-        i.Settings["host"]=@"(localdb)\DaxoraLibraryReview";
+        i.Settings["host"]=LocalTestServer();
         i.Settings["auth"]="Windows Integrated";
         i.Settings.Remove("port");
     }
@@ -10534,7 +10550,7 @@ Test("e2e workflow: REST API → incremental extraction → PostgreSQL (two runs
 Test("e2e workflow: multiple files → star schema → SQL Server warehouse (generated pipelines run; keys, orphans and totals checked)", async () =>
 {
     var local = Environment.GetEnvironmentVariable("DAXORA_PHASE2_LOCALDB") == "1";
-    string LocalConnection(string database) => new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource = @"(localdb)\DaxoraLibraryReview", InitialCatalog = database, IntegratedSecurity = true, TrustServerCertificate = true }.ConnectionString;
+    string LocalConnection(string database) => new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource = LocalTestServer(), InitialCatalog = database, IntegratedSecurity = true, TrustServerCertificate = true }.ConnectionString;
     if ((local ? LocalConnection("master") : SqlServerLive()) is not { } master) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
     var dbName = await NewSqlDb(master, "daxora_e6");
     var cs = local ? LocalConnection(dbName) : SqlServerLive(dbName)!;
@@ -10551,7 +10567,7 @@ Test("e2e workflow: multiple files → star schema → SQL Server warehouse (gen
         if (local)
         {
             destination.Settings.Remove("port");
-            destination.Settings["host"] = @"(localdb)\DaxoraLibraryReview";
+            destination.Settings["host"] = LocalTestServer();
             destination.Settings["auth"] = "Windows Integrated";
         }
         var wh = await h.Connections.SaveAsync(destination);

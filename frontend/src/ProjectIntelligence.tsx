@@ -58,6 +58,7 @@ type View = {
   plans: Plan[];
   recent: {
     id: string;
+    at: string; by: string; triggers: string[];
     pipelinesChecked: number;
     created: number;
     reopened: number;
@@ -71,6 +72,7 @@ export function ProjectIntelligence({ id }: { id: string }) {
     queryKey: ["project-intelligence", id],
     queryFn: () => api<View>(base),
   });
+  const [analyses, showAnalyses] = useState(new URLSearchParams(location.search).get("tab")==="analyses");
   const [showClosed, closed] = useState(
       () => new URLSearchParams(location.search).get("tab") === "closed",
     ),
@@ -162,16 +164,27 @@ export function ProjectIntelligence({ id }: { id: string }) {
             </p>
           </section>
           <div className="tabs">
-            <button onClick={() => closed(false)}>
-              {uiText("Open (")}
+            <button onClick={() => {showAnalyses(false); closed(false)}}>
+              {uiText("Needs attention") + " ("}
               {v.open.length})
             </button>
-            <button onClick={() => closed(true)}>
+            <button onClick={() => {showAnalyses(false); closed(true)}}>
               {uiText("Closed (")}
               {v.closed.length})
             </button>
+            <button aria-pressed={analyses} onClick={()=>showAnalyses(true)}>{uiText("Analyses")}</button>
           </div>
-          <div className="intel-cards">
+          {analyses && <section className="panel">
+            <h2>{uiText("Recent investigations")}</h2>
+            <div className="scroll"><table className="data">
+              <thead><tr>{["Date","User","Reason","Pipelines","New","Reopened","Updated","Resolved"].map(h=><th key={h}>{uiText(h)}</th>)}</tr></thead>
+              <tbody>{v.recent.map(r=><tr key={r.id}>
+                <td>{new Date(r.at).toLocaleString()}</td><td>{r.by}</td><td>{r.triggers.join(" · ")}</td>
+                <td>{r.pipelinesChecked}</td><td>{r.created}</td><td>{r.reopened}</td><td>{r.updated}</td><td>{r.resolved}</td>
+              </tr>)}</tbody>
+            </table></div>
+          </section>}
+          <div hidden={analyses} className="intel-cards">
             {(showClosed ? v.closed : v.open).map((f) => (
               <section key={f.id} className="panel intel-card">
                 <div className="panel-head">
@@ -198,7 +211,7 @@ export function ProjectIntelligence({ id }: { id: string }) {
                     setReason("");
                   }}
                 >
-                  {selected === f.id ? "Hide details" : "Review evidence"}
+                  {uiText(selected === f.id ? "Hide details" : "Review evidence")}
                 </button>
                 {selected === f.id && (
                   <>
@@ -447,17 +460,7 @@ export function ProjectIntelligence({ id }: { id: string }) {
               </section>
             ))}
           </div>
-          <details>
-            <summary>{uiText("Recent investigations")}</summary>
-            {v.recent.map((r) => (
-              <p key={r.id}>
-                {r.pipelinesChecked} {uiText("pipelines checked ·")} {r.created}{" "}
-                {uiText("new ·")} {r.reopened} {uiText("reopened ·")}{" "}
-                {r.updated} {uiText("updated ·")} {r.resolved}{" "}
-                {uiText("resolved")}
-              </p>
-            ))}
-          </details>
+
         </>
       )}
     </>

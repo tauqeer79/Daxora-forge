@@ -1,3 +1,5 @@
+import { WarehousePolicies, ColumnPolicies } from "./designers/WarehousePolicies";
+import type { Contract as WarehouseContract } from "./designers/WarehouseDesigner";
 import {WarehouseExecution} from "./WarehouseExecution";
 import { Discussion } from "./Discussion";
 import { matchAnalytics } from "./analytics/routes";
@@ -555,6 +557,16 @@ function Details() {
           new URLSearchParams({ target, schema: ns, aggregates: String(agg) }),
       ),
   });
+  const modelPath = "/designer/models/" + job?.modelId;
+  const policies = useQuery({
+    queryKey: ["guided-policies", job?.modelId, review.data?.revision],
+    enabled: !!review.data && !job?.scenarioId,
+    queryFn: () => api<WarehouseContract>(modelPath),
+  });
+  async function reloadPolicies() {
+    await review.refetch({throwOnError:true});
+    await policies.refetch({throwOnError:true});
+  }
   const approve = useMutation({
     mutationFn: () =>
       api<Job>("/models/" + job!.modelId + "/approval", "POST", {
@@ -602,6 +614,7 @@ function Details() {
     );
   const loads = review.data?.loads ?? [],
     item = loads.find((l) => l.table === focus) ?? loads[0];
+  const entity = policies.data?.model.entities.find(e => e.objectPath === item?.source);
   return (
     <>
       <Link to="/activity">← {t("Activity")}</Link>
@@ -689,9 +702,29 @@ function Details() {
                 links={graph.links}
                 onSelect={select}
               />
+              <Err e={policies.error} />
+              {policies.data && (
+                <details>
+                  <summary>{t("Data quality and cleansing")} · {policies.data.model.qualityConcerns.length}</summary>
+                  <ul>{policies.data.model.qualityConcerns.map((issue,i)=><li key={i}>{issue}</li>)}</ul>
+                  <WarehousePolicies key={policies.data.model.updatedAt} data={policies.data} path={modelPath} saved={reloadPolicies} />
+                </details>
+              )}
               {item && (
                 <>
                   <h2>{item.table}</h2>
+                  <label>{t("Review table")}
+                    <select value={item.table} onChange={e=>select(e.target.value)}>
+                      {loads.map(l=><option key={l.table} value={l.table}>{l.table}</option>)}
+                    </select>
+                  </label>
+                  {entity && policies.data && entity.columns.length > 0 && (
+                    <details>
+                      <summary>{t("Column and refresh policies")}</summary>
+                      <p>{entity.refreshReason}</p>
+                      <ColumnPolicies key={entity.id+policies.data.model.updatedAt} data={policies.data} path={modelPath} entity={entity} saved={reloadPolicies} />
+                    </details>
+                  )}
                   <p>
                     {item.grain} · {item.loadMode} / {item.writeMode}
                   </p>
@@ -706,6 +739,7 @@ function Details() {
                           <th>{t("Source")}</th>
                           <th>{t("Destination")}</th>
                           <th>{t("Type")}</th>
+                          <th>{t("Preparation")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -714,6 +748,7 @@ function Details() {
                             <td>{c.source}</td>
                             <td>{c.target}</td>
                             <td>{c.type}</td>
+                            <td>{c.trim ? t("Trim surrounding spaces") : t("Preserve")}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -723,7 +758,7 @@ function Details() {
               )}
               <button
                 className="btn primary"
-                disabled={approve.isPending || review.isFetching}
+                disabled={approve.isPending || review.isFetching || review.isError || policies.isFetching}
                 onClick={() => approve.mutate()}
               >
                 {t("Approve and publish warehouse")}

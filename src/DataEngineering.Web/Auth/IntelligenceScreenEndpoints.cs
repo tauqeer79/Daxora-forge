@@ -26,7 +26,7 @@ internal static class IntelligenceScreenEndpoints
                 plans=view.Plans.Select(p=>new {p.Id,p.FindingId,p.PipelineName,state=p.State.ToString(),p.Breaking,p.FromVersion,p.ToVersion,
                     changes=p.DesignChanges.Select(IntelText.P),steps=p.Steps.Select(s=>new {kind=s.Kind.ToString(),state=s.State.ToString(),notes=s.Notes.Select(IntelText.P)}),
                     measures=p.Measures.Select(m=>new {label=IntelText.P(m.Label),m.Before,m.Estimated,m.Actual})}),
-                recent=view.Recent.Select(r=>new {r.Id,r.PipelinesChecked,r.Created,r.Reopened,r.Updated,r.Resolved})
+                recent=view.Recent.Select(r=>new {r.Id,r.At,r.By,triggers=r.Triggers.Select(IntelText.P),r.PipelinesChecked,r.Created,r.Reopened,r.Updated,r.Resolved})
             });
         });
         group.MapGet("/findings/{findingId:guid}/flow",async(Guid id,Guid findingId,ProjectIntelligenceService service,CancellationToken ct)=>{

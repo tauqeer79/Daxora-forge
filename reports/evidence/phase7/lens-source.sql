@@ -1,0 +1,11 @@
+BEGIN;
+CREATE SCHEMA lensqa;
+CREATE TABLE lensqa.studios (studio_id int primary key, studio_name text not null);
+CREATE TABLE lensqa.lenses (lens_id int primary key, lens_name text not null);
+CREATE TABLE lensqa.clients (client_id int primary key, client_name text not null);
+CREATE TABLE lensqa.rentals (ticket_id int primary key, studio_ref int references lensqa.studios, lens_ref int references lensqa.lenses, client_ref int references lensqa.clients, hire_date date, price_aed numeric(14,2), revision bigint not null);
+INSERT INTO lensqa.studios VALUES (11,'Central'),(12,'North');
+INSERT INTO lensqa.lenses VALUES (21,'Prime'),(22,'Zoom'),(23,'Macro');
+INSERT INTO lensqa.clients VALUES (31,'Atlas'),(32,'Beacon'),(33,'Coral');
+INSERT INTO lensqa.rentals SELECT 100+i,11+i%2,21+i%3,31+(i/2)%3,date '2026-01-01'+i,case when i=6 then -5.25 else 20.50 end,i FROM generate_series(1,12)i;
+COMMIT;

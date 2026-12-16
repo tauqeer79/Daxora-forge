@@ -45,6 +45,10 @@ type Agent = {
   isRevoked: boolean;
   lastSeenAt?: string;
   canTrain: boolean;
+  slots?: number;
+  activeRuns?: number;
+  workingSetMiB?: number;
+  cpuPercent?: number;
   tokenHint: string;
 };
 type View = {
@@ -326,6 +330,13 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
                 </td>
                 <td>
                   {a.host} {a.os}
+                  {a.isOnline && a.slots != null && a.activeRuns != null && (
+                    <small title={t("At last heartbeat")}>
+                      {a.activeRuns} {t("running")} · {a.slots - a.activeRuns} {t("free slots")}
+                      {a.workingSetMiB != null && ` · ${a.workingSetMiB} MiB`}
+                      {a.cpuPercent != null && ` · CPU ${a.cpuPercent}%`}
+                    </small>
+                  )}
                 </td>
                 <td>{a.version}</td>
                 <td>

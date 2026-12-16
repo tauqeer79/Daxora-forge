@@ -28,6 +28,9 @@ public sealed class AgentWorker(ControlPlaneClient client, RunExecutor executor,
             o.Training && trainer is not null ? [AgentApi.TrainingCapability] : null);
         log.LogInformation("Runtime agent starting; control plane {Url}", o.ControlPlaneUrl);
 
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        var cpu = process.TotalProcessorTime;
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         var lastBeat = DateTimeOffset.MinValue;
         var backoff = TimeSpan.FromSeconds(o.PollSeconds);
         var running = new List<Task>();
@@ -40,7 +43,17 @@ public sealed class AgentWorker(ControlPlaneClient client, RunExecutor executor,
             {
                 if (DateTimeOffset.UtcNow - lastBeat > TimeSpan.FromSeconds(20))
                 {
-                    await client.HeartbeatAsync(hello, stoppingToken);
+                    process.Refresh();
+                    var current = process.TotalProcessorTime;
+                    var seconds = elapsed.Elapsed.TotalSeconds;
+                    elapsed.Restart();
+                    await client.HeartbeatAsync(hello with {
+                        Slots = o.MaxParallelRuns, ActiveRuns = running.Count,
+                        WorkingSetMiB = process.WorkingSet64 / 1048576,
+                        CpuPercent = seconds < 1 ? null : Math.Round(Math.Clamp(
+                            (current - cpu).TotalSeconds * 100 / seconds / Environment.ProcessorCount, 0, 100), 1)
+                    }, stoppingToken);
+                    cpu = current;
                     lastBeat = DateTimeOffset.UtcNow;
                 }
                 if (running.Count < o.MaxParallelRuns)

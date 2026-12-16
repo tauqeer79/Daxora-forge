@@ -335,6 +335,10 @@ public sealed class AgentGateway(
         agent.Version = Trunc(hello.Version, 32);
         agent.Host = Trunc(hello.Host, 128);
         agent.Os = Trunc(hello.Os, 128);
+        agent.Slots = hello.Slots is > 0 ? hello.Slots : null;
+        agent.ActiveRuns = hello.ActiveRuns is >= 0 && hello.ActiveRuns <= agent.Slots ? hello.ActiveRuns : null;
+        agent.WorkingSetMiB = hello.WorkingSetMiB is >= 0 ? hello.WorkingSetMiB : null;
+        agent.CpuPercent = hello.CpuPercent is >= 0 and <= 100 ? hello.CpuPercent : null;
         agent.CanTrain = hello.Capabilities?.Contains(AgentApi.TrainingCapability, StringComparer.OrdinalIgnoreCase) == true;
         await agents.SaveAsync(agent, ct);
         if (!wasOnline)

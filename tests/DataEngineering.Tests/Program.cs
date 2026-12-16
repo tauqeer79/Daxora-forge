@@ -13571,6 +13571,70 @@ Test("guided V2.1 scenario E/H: a warehouse of CSV files runs as one scenario; i
 
 static bool AnalyzeOk(PipelineAppService svc, PipelineDefinition d) => PipelineAppService.AnalyzeFlow(d).Ok;
 
+Test("Isolated release worker acceptance", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not { Length: > 0 } lab)
+    { TestCoverage.Omit("Requires fresh Web and Runtime publish folders in DAXORA_RELEASE_LAB"); return; }
+    foreach (var (workers, count) in new[] { (1,10), (2,10), (4,10), (2,25), (4,50), (4,100), (4,200) })
+    {
+        if (count > int.Parse(Environment.GetEnvironmentVariable("LAB_LIMIT") ?? "200")) { TestCoverage.Omit("Limited workload"); break; }
+        using var stack = LiveStack.Create();
+        stack.ReleaseLab = Path.GetFullPath(lab);
+        var tokens = new List<string>();
+        var work = new List<(Guid Id,string Secret)>();
+        using var h = await Harness.CreateAsync(dataPath:stack.Data);
+        var src = await CsvConnection(h,"Dispatch",("routes.csv","Code,Cost\nA,12\nB,33\n"));
+        var target = await h.Connections.SaveAsync(new ConnectionInput { Name="Results",ConnectorKey="csvexport",Role=ConnectionRole.Destination,Settings=new(){["folder"]="results"} });
+        var svc=h.Get<PipelineAppService>();
+        var columns=(await svc.SuggestColumnsAsync(src.Id,"routes.csv")).Select(c=>c.Mapping).ToList();
+        for(int i=0;i<count;i++)
+        {
+            var p=(await svc.SaveAsync(new PipelineDefinition {Name=$"Export {i}",Source=new(){ConnectionId=src.Id,ObjectPath="routes.csv"},
+                Columns=columns,Target=new(){ConnectionId=target.Id,Table=$"result{i}",WriteMode=WriteMode.Replace}})).Pipeline;
+            await h.Get<DeploymentAppService>().DeployAsync(p.Id,1,null);
+            work.Add((p.Id,(await h.Get<TriggerAppService>().CreateAsync(p.Id,"isolated")).Secret));
+        }
+        for(int i=0;i<workers;i++) tokens.Add((await h.Get<AgentAppService>().RegisterAsync($"worker{i}")).Token);
+        await stack.StartWebAsync();
+        var runs=new List<Guid>();
+        foreach(var p in work) runs.Add(await stack.FireAsync(p.Id,p.Secret));
+        if (count==25)
+        {
+            stack.KillWeb();
+            await stack.StartWebAsync();
+        }
+        Assert.Equal(count,runs.Distinct().Count());
+        var timer=Stopwatch.StartNew();
+        for(int i=0;i<workers;i++) stack.StartAgent(tokens[i],$"worker{i}",new(){["Agent__MaxParallelRuns"]="1"});
+        for(int i=0;i<count;i++)
+        {
+            var p=work[i];
+            await stack.WaitForAsync(p.Id,runs[i],p.Secret,TimeSpan.FromSeconds(90),"Succeeded","Failed","Cancelled");
+            var status=await stack.StatusAsync(p.Id,runs[i],p.Secret);
+            Assert.True(status.Status=="Succeeded" && status.Written==2,$"Run {i}: {status.Status} {status.Error}");
+        }
+        timer.Stop();
+        using var inspect = await Harness.CreateAsync(seedAdmin:false,dataPath:stack.Data);
+        var records=await inspect.Get<IRunRepository>().QueryAsync(new RunQuery{Take=500});
+        var agents=await inspect.Get<IAgentRepository>().ListAsync();
+        Assert.Equal(workers,agents.Count);
+        Assert.True(agents.All(a=>a.Slots==1 && a.WorkingSetMiB>0),"Expected process metrics for each registered runtime");
+        Assert.Equal(count,records.Count);
+        Assert.True(records.All(r=>runs.Contains(r.Id) && r.Attempt==1 && r.StartedAt!=null && r.EndedAt!=null),"Unexpected lease, retry or incomplete job");
+        Console.WriteLine($"QUEUE meanMs={records.Average(r=>(r.StartedAt!.Value-r.QueuedAt).TotalMilliseconds):F1} maxMs={records.Max(r=>(r.StartedAt!.Value-r.QueuedAt).TotalMilliseconds):F1} runMeanMs={records.Average(r=>r.Duration!.Value.TotalMilliseconds):F1}");
+        var files=Directory.GetFiles(stack.Data,"result*.csv",SearchOption.AllDirectories);
+        Assert.Equal(count,files.Length);
+        for(int i=0;i<count;i++)
+        {
+            var file=files.Single(f=>Path.GetFileName(f)==$"result{i}.csv");
+            Assert.True(File.ReadAllLines(file).Skip(1).SequenceEqual(new[]{"A,12","B,33"}),"Unexpected export: "+File.ReadAllText(file));
+        }
+        var counts=Enumerable.Range(0,workers).Select(i=>files.Count(f=>f.Contains($"agent-worker{i}"+Path.DirectorySeparatorChar))).ToArray();
+        Console.WriteLine($"LAB workers={workers} jobs={count} elapsedMs={timer.ElapsedMilliseconds} allocation={string.Join(",",counts)} cpuMs={stack.Agents.Sum(a=>a.TotalProcessorTime.TotalMilliseconds)} peakMiB={stack.Agents.Sum(a=>a.PeakWorkingSet64)/1048576}");
+        Assert.True(counts.All(n=>n>0),"Every agent must complete work");
+    }
+});
+
 int failed = 0, passed = 0, skipped = 0, partial = 0;
 // TEST_FILTER=text runs only the tests whose name contains it (quick iterations); the full run is the default.
 if (Environment.GetEnvironmentVariable("TEST_FILTER") is { Length: > 0 } only) tests.RemoveAll(t => !t.Name.Contains(only, StringComparison.OrdinalIgnoreCase));
@@ -14438,6 +14502,7 @@ static class InProcessAgents
 
 sealed class LiveStack : IDisposable
 {
+    public string? ReleaseLab { get; set; }
     public required string Data { get; init; }
     public required int Port { get; init; }
     public string BaseUrl => $"http://127.0.0.1:{Port}";
@@ -14478,6 +14543,28 @@ sealed class LiveStack : IDisposable
     private Process Start(string dll, string workDir, string tag, Dictionary<string, string> env, params string[] args)
     {
         var psi = new ProcessStartInfo("dotnet") { WorkingDirectory = workDir, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        if (ReleaseLab != null)
+        {
+            var root=Path.GetFullPath(Data);
+            if (Path.GetDirectoryName(root) != Path.TrimEndingDirectorySeparator(Path.GetTempPath()) ||
+                !Path.GetFileName(root).StartsWith("df-live-") || HttpsPort != null || !Directory.Exists(root))
+                throw new InvalidOperationException("Expected private loopback lab");
+            foreach(var key in psi.Environment.Keys.ToList())
+                if (!new[]{"SystemRoot","PATH","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","ProgramData","DOTNET_ROOT","COMPUTERNAME"}.Contains(key,StringComparer.OrdinalIgnoreCase))
+                    psi.Environment.Remove(key);
+            var web = tag=="web";
+            psi.WorkingDirectory=Path.Combine(ReleaseLab,web?"Web":"Runtime");
+            dll=Path.Combine(psi.WorkingDirectory,Path.GetFileName(dll));
+            env["BI_NEXTGEN_CONFIG"]=Path.Combine(root,"local.json");
+            env["DataEngineering__MetadataProvider"]="Files";
+            env["DataEngineering__DataPath"]=root;
+            env["ConnectionStrings__Metadata"]="";
+            env["DataEngineering__BuiltInAgent__Enabled"]="false";
+            env["ASPNETCORE_ENVIRONMENT"]="Production";
+            if(web) File.WriteAllText(env["BI_NEXTGEN_CONFIG"],System.Text.Json.JsonSerializer.Serialize(new { DataEngineering=new { DataPath=root,MetadataProvider="Files" }}));
+            else if(env["Agent__ControlPlaneUrl"]!=BaseUrl || !env["Agent__OutputRoot"].StartsWith(root+Path.DirectorySeparatorChar))
+                throw new InvalidOperationException("Agent outside lab");
+        }
         psi.ArgumentList.Add(dll);
         foreach (var a in args) psi.ArgumentList.Add(a);
         foreach (var (k, v) in env) psi.Environment[k] = v;

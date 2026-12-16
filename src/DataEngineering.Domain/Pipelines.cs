@@ -347,6 +347,10 @@ public sealed class RuntimeAgent
 
     /// <summary>The agent said it can train models (Data IQ AutoML and retraining run there instead of on the web server).</summary>
     public bool CanTrain { get; set; }
+    public int? Slots { get; set; }
+    public int? ActiveRuns { get; set; }
+    public long? WorkingSetMiB { get; set; }
+    public double? CpuPercent { get; set; }
 
     public static readonly TimeSpan OnlineWindow = TimeSpan.FromSeconds(60);
     public bool IsOnline => !IsRevoked && LastSeenAt is { } s && DateTimeOffset.UtcNow - s < OnlineWindow;

@@ -22,7 +22,7 @@ internal static partial class OperationsScreenEndpoints
                 PackageAvailable = availability.Ok, PackageReason = availability.Reason, StorageProvider = storage.Provider,
                 Targets = Enum.GetValues<AgentTarget>().Select(v => new { Name = v.ToString(), OutputRoot = AgentPackageService.DefaultOutputRoot(v, "agent") }),
                 Agents = (await agents.ListAsync(ct)).Select(a => new { a.Id, a.Name, a.CreatedBy, a.CreatedAt, a.Version, a.Host, a.Os,
-                    a.IsOnline, a.IsRevoked, a.Pool, a.CanTrain, a.LastSeenAt, a.TokenHint }), Web = await web.ListAsync(ct) };
+                    a.IsOnline, a.IsRevoked, a.Pool, a.CanTrain, a.ActiveRuns, a.Slots, a.WorkingSetMiB, a.CpuPercent, a.LastSeenAt, a.TokenHint }), Web = await web.ListAsync(ct) };
         });
         ops.MapPut("/runtime", async (RuntimeSettings input, SettingsAppService settings, CancellationToken ct) =>
         {

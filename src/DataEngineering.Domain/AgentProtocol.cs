@@ -4,7 +4,7 @@ namespace DataEngineering.Domain.Agents;
 // the control plane never connects to the agent, so agents work behind firewalls.
 
 /// <param name="Capabilities">Extra work the agent takes on, e.g. <see cref="AgentApi.TrainingCapability"/>.</param>
-public sealed record AgentHello(string Name, string Version, string Host, string Os, IReadOnlyList<string>? Capabilities = null);
+public sealed record AgentHello(string Name, string Version, string Host, string Os, IReadOnlyList<string>? Capabilities = null, int? Slots = null, int? ActiveRuns = null, long? WorkingSetMiB = null, double? CpuPercent = null);
 
 /// <summary>Everything the agent needs to open one connection. Secret is present only inside a run lease.</summary>
 /// <summary>LLM endpoint for AI enrich steps; sent only when the package contains one (key travels over the agent's HTTPS lease like connection secrets).</summary>

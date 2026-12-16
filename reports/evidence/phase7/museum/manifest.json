@@ -1,0 +1,396 @@
+{
+    "tables": [
+        {
+            "runId": "91724ffd-f1b5-0188-ed93-1ce565a2527e",
+            "loadMode": "Full",
+            "rowsRead": 3,
+            "semantics": {
+                "role": "Dimension",
+                "grain": "One gallery per gallery_id",
+                "modelId": "238cd5d5-91ed-464d-9410-748168d363ea",
+                "catalogNote": null,
+                "description": "Gallery reference data with names.",
+                "factPattern": null,
+                "businessName": "Gallery",
+                "orphanPolicy": 0,
+                "relationships": [
+                ],
+                "sourceColumns": [
+                    {
+                        "role": "Identifier",
+                        "dateRole": null,
+                        "sourceName": "gallery_id",
+                        "aggregation": "CountDistinct",
+                        "description": "Gallery Id is a Int32 identifier from exhibitqa.gallery.gallery_id.",
+                        "businessName": "Gallery ID",
+                        "calendarJoin": null,
+                        "calendarTable": null,
+                        "textPreparation": null,
+                        "currencyCodeHint": null,
+                        "descriptionSource": "Profile",
+                        "measurementContext": null,
+                        "observedPaddedRows": 0,
+                        "aggregationContextSources": [
+                        ]
+                    },
+                    {
+                        "role": "Attribute",
+                        "dateRole": null,
+                        "sourceName": "gallery_name",
+                        "aggregation": "None",
+                        "description": "Gallery Name is a String(max) text from exhibitqa.gallery.gallery_name.",
+                        "businessName": "Gallery Name",
+                        "calendarJoin": null,
+                        "calendarTable": null,
+                        "textPreparation": "Trim outer whitespace",
+                        "currencyCodeHint": null,
+                        "descriptionSource": "Profile",
+                        "measurementContext": null,
+                        "observedPaddedRows": 1,
+                        "aggregationContextSources": [
+                        ]
+                    }
+                ],
+                "profileFindings": [
+                    {
+                        "kind": "Outer whitespace",
+                        "count": 1,
+                        "countUnit": "rows",
+                        "profiledRows": 3,
+                        "sourceColumns": [
+                            "gallery_name"
+                        ],
+                        "completeProfile": true,
+                        "recommendedAction": "Preserve identifiers; approved text preparation may trim descriptive attributes."
+                    }
+                ],
+                "declaredSourceKey": [
+                    "gallery_id"
+                ],
+                "descriptionSource": "Approved AI suggestion",
+                "operationalAdvice": {
+                    "refresh": "FullRead",
+                    "aggregation": "Count of galleries is valid; no measures to aggregate.",
+                    "preparation": "Trim outer whitespace from gallery_name as recommended by quality evidence; preserve gallery_id.",
+                    "refreshReason": "No unambiguous change marker was measured; full read is safe for small table."
+                },
+                "factPatternEvidence": null,
+                "sourceConstraintCoverage": 1
+            },
+            "watermark": null,
+            "pipelineId": "9d2243c8-ed3f-4fcc-b68d-d3443bebb72b",
+            "reconciled": true,
+            "completedAt": "2026-12-16T13:59:27.3041675+00:00",
+            "rowsWritten": 3,
+            "qualityScore": null,
+            "rowsRejected": 0,
+            "sourceObject": "exhibitqa.gallery",
+            "outputColumns": [
+                {
+                    "name": "Gallery_ID",
+                    "sources": [
+                        "source.gallery_id"
+                    ],
+                    "nullable": false,
+                    "operations": [
+                        "rename gallery_id -> Gallery_ID",
+                        "convert integer -> Int32"
+                    ],
+                    "canonicalType": "Int32"
+                },
+                {
+                    "name": "Gallery_Name",
+                    "sources": [
+                        "source.gallery_name"
+                    ],
+                    "nullable": true,
+                    "operations": [
+                        "rename gallery_name -> Gallery_Name",
+                        "convert text -> String(max)",
+                        "trim"
+                    ],
+                    "canonicalType": "String(max)"
+                }
+            ],
+            "packageSha256": "b8671b4e029b6f2c5160af90d698f2880fc1578ec11ece8985d9cca743bb8e83",
+            "qualityChecks": [
+            ],
+            "contractVersion": 1,
+            "pipelineVersion": 1,
+            "quarantinedRows": 0,
+            "watermarkColumn": null,
+            "destinationTable": "Dim_Gallery",
+            "executionSeconds": 0.2883332,
+            "agentPeakMemoryMb": 253,
+            "destinationSchema": "exhibitqa_analytics",
+            "destinationCatalog": {
+                "columns": [
+                    {
+                        "name": "Gallery_ID",
+                        "type": "integer",
+                        "scale": 0,
+                        "nullable": false,
+                        "maxLength": -1,
+                        "precision": 32,
+                        "description": null
+                    },
+                    {
+                        "name": "Gallery_Name",
+                        "type": "text",
+                        "scale": 0,
+                        "nullable": true,
+                        "maxLength": -1,
+                        "precision": 0,
+                        "description": null
+                    }
+                ],
+                "indexes": [
+                ],
+                "description": null,
+                "foreignKeys": [
+                ],
+                "constraintCoverage": 1
+            }
+        },
+        {
+            "runId": "eae72bb4-40e4-f06d-159a-ff237a78a4dd",
+            "loadMode": "Full",
+            "rowsRead": 4,
+            "semantics": {
+                "role": "Fact",
+                "grain": "One admission per ticket_id",
+                "modelId": "238cd5d5-91ed-464d-9410-748168d363ea",
+                "catalogNote": null,
+                "description": "Admission ticket sales with amount in AED and gallery reference.",
+                "factPattern": null,
+                "businessName": "Admission Ticket",
+                "orphanPolicy": 0,
+                "relationships": [
+                    {
+                        "members": [
+                            {
+                                "source": "gallery_id",
+                                "target": "gallery_id"
+                            }
+                        ],
+                        "nullRows": 0,
+                        "recursive": false,
+                        "orphanRows": 0,
+                        "cardinality": "ManyToOne",
+                        "comparedRows": 4,
+                        "targetSource": "exhibitqa.gallery",
+                        "matchedDistinct": 3,
+                        "publishedTarget": "exhibitqa_analytics.Dim_Gallery",
+                        "comparedDistinct": 3,
+                        "completeEvidence": true,
+                        "destinationMembers": [
+                            {
+                                "source": "Gallery_ID",
+                                "target": "Gallery_ID"
+                            }
+                        ],
+                        "publishedTargetKey": "Gallery_ID",
+                        "publishedForeignKey": "Gallery_ID",
+                        "destinationConstraintName": null,
+                        "destinationConstraintState": "Validated logical relationship"
+                    }
+                ],
+                "sourceColumns": [
+                    {
+                        "role": "Identifier",
+                        "dateRole": null,
+                        "sourceName": "ticket_id",
+                        "aggregation": "CountDistinct",
+                        "description": "Ticket Id is a Int32 identifier from exhibitqa.admission.ticket_id.",
+                        "businessName": "Ticket ID",
+                        "calendarJoin": null,
+                        "calendarTable": null,
+                        "textPreparation": null,
+                        "currencyCodeHint": null,
+                        "descriptionSource": "Profile",
+                        "measurementContext": null,
+                        "observedPaddedRows": 0,
+                        "aggregationContextSources": [
+                        ]
+                    },
+                    {
+                        "role": "ForeignKey",
+                        "dateRole": null,
+                        "sourceName": "gallery_id",
+                        "aggregation": "None",
+                        "description": "Gallery Id is a candidate reference on Admission. Use the approved relationship for its target and cardinality.",
+                        "businessName": "Gallery ID",
+                        "calendarJoin": null,
+                        "calendarTable": null,
+                        "textPreparation": null,
+                        "currencyCodeHint": null,
+                        "descriptionSource": "Profile",
+                        "measurementContext": null,
+                        "observedPaddedRows": 0,
+                        "aggregationContextSources": [
+                        ]
+                    },
+                    {
+                        "role": "Measure",
+                        "dateRole": null,
+                        "sourceName": "amount_aed",
+                        "aggregation": "Sum",
+                        "description": "Amount Aed is a numeric measure at the grain of Admission.",
+                        "businessName": "Amount (AED)",
+                        "calendarJoin": null,
+                        "calendarTable": null,
+                        "textPreparation": null,
+                        "currencyCodeHint": "AED",
+                        "descriptionSource": "Profile",
+                        "measurementContext": null,
+                        "observedPaddedRows": 0,
+                        "aggregationContextSources": [
+                        ]
+                    }
+                ],
+                "profileFindings": [
+                ],
+                "declaredSourceKey": [
+                    "ticket_id"
+                ],
+                "descriptionSource": "Approved AI suggestion",
+                "operationalAdvice": {
+                    "refresh": "FullRead",
+                    "aggregation": "Sum amount_aed across all rows is valid as all amounts are in AED and no date/currency variation.",
+                    "preparation": "No special preparation needed; preserve ticket_id as primary key.",
+                    "refreshReason": "No unambiguous change marker was measured; full read is safe for small table."
+                },
+                "factPatternEvidence": null,
+                "sourceConstraintCoverage": 1
+            },
+            "watermark": null,
+            "pipelineId": "c152c992-c1f0-4625-b284-801ee7dbc48a",
+            "reconciled": true,
+            "completedAt": "2026-12-16T13:59:27.4172958+00:00",
+            "rowsWritten": 4,
+            "qualityScore": 100,
+            "rowsRejected": 0,
+            "sourceObject": "exhibitqa.admission",
+            "outputColumns": [
+                {
+                    "name": "Ticket_ID",
+                    "sources": [
+                        "source.ticket_id"
+                    ],
+                    "nullable": false,
+                    "operations": [
+                        "rename ticket_id -> Ticket_ID",
+                        "convert integer -> Int32"
+                    ],
+                    "canonicalType": "Int32"
+                },
+                {
+                    "name": "Gallery_ID",
+                    "sources": [
+                        "source.gallery_id"
+                    ],
+                    "nullable": true,
+                    "operations": [
+                        "rename gallery_id -> Gallery_ID",
+                        "convert integer -> Int32"
+                    ],
+                    "canonicalType": "Int32"
+                },
+                {
+                    "name": "Amount_AED",
+                    "sources": [
+                        "source.amount_aed"
+                    ],
+                    "nullable": true,
+                    "operations": [
+                        "rename amount_aed -> Amount_AED",
+                        "convert numeric -> Decimal(12,2)"
+                    ],
+                    "canonicalType": "Decimal(12,2)"
+                }
+            ],
+            "packageSha256": "0adfad59e7903a5d15a00072286e93818379dba243108b60d641134ffac241a4",
+            "qualityChecks": [
+                {
+                    "kind": "ReferenceExists",
+                    "name": "Reference to Gallery",
+                    "failed": 0,
+                    "passed": true,
+                    "checked": 4,
+                    "severity": "Warn"
+                }
+            ],
+            "contractVersion": 1,
+            "pipelineVersion": 1,
+            "quarantinedRows": 0,
+            "watermarkColumn": null,
+            "destinationTable": "Fact_AdmissionTicket",
+            "executionSeconds": 0.0970737,
+            "agentPeakMemoryMb": 254,
+            "destinationSchema": "exhibitqa_analytics",
+            "destinationCatalog": {
+                "columns": [
+                    {
+                        "name": "Ticket_ID",
+                        "type": "integer",
+                        "scale": 0,
+                        "nullable": false,
+                        "maxLength": -1,
+                        "precision": 32,
+                        "description": null
+                    },
+                    {
+                        "name": "Gallery_ID",
+                        "type": "integer",
+                        "scale": 0,
+                        "nullable": true,
+                        "maxLength": -1,
+                        "precision": 32,
+                        "description": null
+                    },
+                    {
+                        "name": "Amount_AED",
+                        "type": "numeric(12,2)",
+                        "scale": 2,
+                        "nullable": true,
+                        "maxLength": -1,
+                        "precision": 12,
+                        "description": null
+                    }
+                ],
+                "indexes": [
+                ],
+                "description": null,
+                "foreignKeys": [
+                ],
+                "constraintCoverage": 1
+            }
+        }
+    ],
+    "modelId": "238cd5d5-91ed-464d-9410-748168d363ea",
+    "executionId": "c02b3588-3169-4d6a-a4d5-53c837841ea9",
+    "requestedAt": "2026-12-16T13:59:25.0350221+00:00",
+    "validatedAt": "2026-12-16T13:59:30.7115388+00:00",
+    "publicationId": "c02b3588-3169-4d6a-a4d5-53c837841ea9",
+    "releaseSchema": "dx_release_c02b358831694d6aa4d553c837841ea9",
+    "contractVersion": 1,
+    "referenceChecks": [
+        {
+            "source": "exhibitqa_analytics.Fact_AdmissionTicket",
+            "target": "exhibitqa_analytics.Dim_Gallery",
+            "members": [
+                {
+                    "source": "Gallery_ID",
+                    "target": "Gallery_ID"
+                }
+            ],
+            "nullRows": 0,
+            "orphanRows": 0,
+            "matchedKeys": 3,
+            "comparedRows": 4,
+            "distinctKeys": 3
+        }
+    ],
+    "sharedSnapshotSchema": null,
+    "previousPublicationId": null
+}

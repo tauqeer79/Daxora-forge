@@ -1,0 +1,10 @@
+{
+  "anonymousAdmin": 401,
+  "adminRead": 200,
+  "missingCsrf": 400,
+  "viewerAdmin": 403,
+  "adminPrivateProject": 200,
+  "viewerPrivateProject": 404,
+  "viewerDebug": 403,
+  "viewerAdminPasswordAbsent": true
+}

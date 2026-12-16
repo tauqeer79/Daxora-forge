@@ -1,0 +1,604 @@
+[
+  {
+    "route": "/",
+    "previous": "API integration implemented",
+    "current": "API integration implemented",
+    "phase7": null,
+    "priorEvidence": "browser/standalone-modules.json"
+  },
+  {
+    "route": "/access-denied",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "browser/access-denied-parity.json; browser/account-governance.json"
+  },
+  {
+    "route": "/account",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/account-governance.json"
+  },
+  {
+    "route": "/admin/ai-usage",
+    "previous": "API integration implemented",
+    "current": "API integration implemented",
+    "phase7": null,
+    "priorEvidence": "browser/standalone-modules.json"
+  },
+  {
+    "route": "/admin/audit",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Filtered persisted actions and exported matching CSV in Chromium. schedule-crud-audit.json"
+  },
+  {
+    "route": "/admin/backup",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Downloaded actual backup from isolated QA via React, checked ZIP integrity, recovered metadata in a fresh directory, and matched its digest. Native upgrade/rollback and restore regression passed independently. backup-download-browser.json"
+  },
+  {
+    "route": "/admin/change-streams",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Authenticated PostgreSQL 18.6 logical slot inventory. Verified that an active pipeline protects its slot, retaining an orphan leaves it in pg_replication_slots, and confirming removal only drops the orphan. pg-slot-browser.json"
+  },
+  {
+    "route": "/admin/compliance",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Downloaded populated personal-data CSV with downstream mapping and used authenticated subject lookup. PostgreSQL independently confirmed two case-insensitive matches from three synthetic records. compliance-browser.json"
+  },
+  {
+    "route": "/admin/connections",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Authenticated UI transferred an isolated database connection to a Data Engineer, disabled and re-enabled it, restored original owner, and verified persisted state. connection-owner-browser.json"
+  },
+  {
+    "route": "/admin/email",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "An authenticated administrator configured SMTP, sent a message through the React page, and confirmed receipt with the exact recipient, sender and subject at the isolated local relay. Original settings restored. smtp-delivery.json"
+  },
+  {
+    "route": "/admin/lineage",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "A real React test action sent an OpenLineage 2.0.2 COMPLETE event to a local collector with the configured namespace, one input and one output. Authenticated JSONL download contained 150 valid events including that job. Restored settings. lineage-delivery.json"
+  },
+  {
+    "route": "/admin/llm",
+    "previous": "API integration implemented",
+    "current": "API integration implemented",
+    "phase7": null,
+    "priorEvidence": "browser/standalone-modules.json"
+  },
+  {
+    "route": "/admin/organization",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Branding change survived reload; created, persisted and removed holiday override. organization-runtime.json Issued, rotated and revoked actual BI credentials against the protected catalog. diagnostics-bi.json"
+  },
+  {
+    "route": "/admin/plugins",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Installed the repository sample, disabled, enabled and uninstalled it in isolated metadata. execution-lineage-plugins.json"
+  },
+  {
+    "route": "/admin/runtime",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Saved and restored runtime defaults, registered an agent, changed its pool and revoked it. organization-runtime.json"
+  },
+  {
+    "route": "/admin/users",
+    "previous": "React rendering implemented",
+    "current": "User operations verified",
+    "phase7": "Viewer created. Password reset. SCIM lifecycle and role restrictions tested.",
+    "priorEvidence": ""
+  },
+  {
+    "route": "/admin/validation",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "All 7, 30 and 90 day selections compared to independently read local run and pipeline metadata. 149 finished, 108 succeeded and 41 failed for this fixture. validation-periods.json"
+  },
+  {
+    "route": "/aggregations",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json', 'reports/evidence/overnight/designers/catalog-parity-browser.json']"
+  },
+  {
+    "route": "/ask",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "ask-verification.json and ask-answer.png; managed the approved query, executed GovAI Qwen, reconciled two groups and rendered the returned chart."
+  },
+  {
+    "route": "/attention",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Reproduced a missing first approval in QA. A separate Operator saw the new pipeline, used Review, approved version 1 before any runs, and the board cleared immediately. Native scope tests cover private questions and replication slots. attention-before-first-run.json"
+  },
+  {
+    "route": "/backfills",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Authenticated creation, concurrent daily range, browser close, cancellation, retry, independent QA host restart and completed detail. SQL Server reconciled 4 groups, 5 transactions and 56.45. backfill-reconcile.json and backfill-worker-restart.json"
+  },
+  {
+    "route": "/backfills/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Authenticated creation, concurrent daily range, browser close, cancellation, retry, independent QA host restart and completed detail. SQL Server reconciled 4 groups, 5 transactions and 56.45. backfill-reconcile.json and backfill-worker-restart.json"
+  },
+  {
+    "route": "/catalog",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/engineering-screen-browser.json']"
+  },
+  {
+    "route": "/catalog/item",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/engineering-screen-browser.json']"
+  },
+  {
+    "route": "/charts",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "crud.json; created and deleted saved charts, navigated to the native editor, and confirmed removal after reload."
+  },
+  {
+    "route": "/charts/edit",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Saved a chart from SQL data and pinned it to a dashboard.",
+    "priorEvidence": "crud.json, chart-editor.png and chart-editor-table.png; independently reconciled grouped PostgreSQL charges and rendered ECharts."
+  },
+  {
+    "route": "/cost",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Read queue and activity metrics for a selected date window. scenario-deployment-quality.json"
+  },
+  {
+    "route": "/dashboards",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Created and reopened a dashboard.",
+    "priorEvidence": "browser/account-governance.json"
+  },
+  {
+    "route": "/dashboards/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Edited title and description, pinned chart and verified reload.",
+    "priorEvidence": "crud.json and dashboard-view.png; pinned a chart, changed its size, renamed, filtered, saved, reloaded and previewed a digest."
+  },
+  {
+    "route": "/data-iq",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "data-iq.json, data-iq-explore.png and data-iq-segments.png; tested 64-row statistics, series, anomalies, segmentation, seeded sampling and download."
+  },
+  {
+    "route": "/data-products",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Published a live-view data product.",
+    "priorEvidence": "Created an active eight-column pipeline contract, saved owner, consumers and freshness policy, published data product versions 1 and 2, reconciled the live read to four groups, five transactions and 56.45, then retired and deleted the product. product-contract-browser.json A published PostgreSQL pipeline verified Viewer masking of every synthetic email, preservation of all business keys and rejected governance changes. product-mask-browser.json"
+  },
+  {
+    "route": "/data-quality",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Opened persisted pipeline quality history. scenario-deployment-quality.json"
+  },
+  {
+    "route": "/data-sources",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Two PostgreSQL connections created, tested, saved and reopened.",
+    "priorEvidence": "browser/connection-verification.png; browser/orchard-publication.json"
+  },
+  {
+    "route": "/deployments",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Exported development release to independent QA, mapped both connection IDs, verified pending approval, HTTP 400 for self-approval, and successful second-operator deployment. qa-release.json"
+  },
+  {
+    "route": "/diagnostics",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Ran actual environment checks from React and downloaded report. Encryption, 2 SQL connections, local LLM and scheduler healthy. diagnostics-bi.json"
+  },
+  {
+    "route": "/discovery",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/engineering-screen-browser.json']"
+  },
+  {
+    "route": "/experiments",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "experiment-registry.json, automl-background.json, experiments-trained.png and experiments-background.png; trained, registered and scored a model, then completed AutoML after closing the originating browser page."
+  },
+  {
+    "route": "/feature-store",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Write-only destination rejected with a reason.",
+    "priorEvidence": "feature-store.json, feature-store.png, feature-training.png; registered a live pipeline output and generated an editable versioned training pipeline."
+  },
+  {
+    "route": "/flow",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/engineering-screen-browser.json', 'reports/evidence/overnight/designers/project-flow.png']"
+  },
+  {
+    "route": "/freshness",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Used Set target to open the React designer on #load-policy, saved a two-hour target, selected reconciliation and report limits, ran from freshness, checked three rows reconciled and the board went Fresh. Received and opened the actual XLSX attachment with two permitted rows. freshness-load-policy.json"
+  },
+  {
+    "route": "/guide",
+    "previous": "API integration implemented",
+    "current": "API integration implemented",
+    "phase7": null,
+    "priorEvidence": "browser/standalone-modules.json"
+  },
+  {
+    "route": "/impact",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Analyzed stored source dependencies and impact depth. execution-lineage-plugins.json"
+  },
+  {
+    "route": "/inbox",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/inbox-discussion.json"
+  },
+  {
+    "route": "/knowledge",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/inbox-discussion.json"
+  },
+  {
+    "route": "/knowledge/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/inbox-discussion.json"
+  },
+  {
+    "route": "/library",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/engineering-screen-browser.json', 'reports/evidence/overnight/designers/designer-library-templates.json', 'reports/evidence/overnight/designers/designer-readonly-parity.json']"
+  },
+  {
+    "route": "/lineage",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Located compiled admission-column mappings. execution-lineage-plugins.json"
+  },
+  {
+    "route": "/login",
+    "previous": "React rendering implemented",
+    "current": "User operations verified",
+    "phase7": "Admin and viewer logins. Invalid password refused.",
+    "priorEvidence": ""
+  },
+  {
+    "route": "/models",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json', 'reports/evidence/overnight/designers/designer-job-cancellation.json', 'reports/evidence/overnight/designers/designer-model-refresh.json']"
+  },
+  {
+    "route": "/models/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Rejected and accepted relationship, saved roles and grain, republished.",
+    "priorEvidence": "['reports/evidence/overnight/designers/warehouse-policy-browser.json', 'reports/evidence/overnight/designers/published-warehouse-reconciliation.json', 'reports/evidence/overnight/designers/designer-configuration-browser.json', 'reports/evidence/overnight/designers/designer-browser.json', 'reports/evidence/overnight/designers/designer-visual-comparison.json', 'reports/evidence/overnight/designers/designer-draft-generation.json', 'reports/evidence/overnight/designers/designer-manual-relation.json']"
+  },
+  {
+    "route": "/models/new",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json', 'reports/evidence/overnight/designers/designer-cross-provider-model.json', 'reports/evidence/overnight/designers/designer-job-cancellation.json']"
+  },
+  {
+    "route": "/monitor",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "All five authenticated KPI links matched the original Blazor route definitions. Checked five numeric results against the live API, traversed every target, and verified the independent React destinations and refresh control. monitor-browser.json"
+  },
+  {
+    "route": "/monitoring",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Filtered real operational metrics by pipeline and run count. execution-lineage-plugins.json"
+  },
+  {
+    "route": "/notebooks",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/notebook-query.json"
+  },
+  {
+    "route": "/notebooks/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/notebook-query.json; browser/notebook-query.png"
+  },
+  {
+    "route": "/notifications",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Changed delivery and notification-kind filters. governance-browser.json A limited user saw shared, permitted and resolvable legacy notifications while private and site-wide notifications were excluded. full-shell-parity.json"
+  },
+  {
+    "route": "/overview",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/overview-dashboard.png; browser/navigation-search.json"
+  },
+  {
+    "route": "/pipelines",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json', 'reports/evidence/overnight/designers/designer-pipeline-catalog-parity.json', 'reports/evidence/overnight/designers/designer-api-authentication.json']"
+  },
+  {
+    "route": "/pipelines/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Edited Limit, debugged unsaved steps, previewed, deployed and ran v2.",
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-configuration-browser.json', 'reports/evidence/overnight/designers/designer-browser.json', 'reports/evidence/overnight/designers/pipeline-version-browser.json', 'reports/evidence/overnight/designers/designer-visual-comparison.json', 'reports/evidence/overnight/designers/designer-diagnostics-browser.json', 'reports/evidence/overnight/designers/pipeline-arabic-mobile.png', 'reports/evidence/overnight/designers/pipeline-designer-theme.png', 'reports/evidence/overnight/designers/designer-runtime-browser.json', 'reports/evidence/overnight/designers/designer-quality-fields.json', 'reports/evidence/overnight/operations/contract-version-evidence.json']"
+  },
+  {
+    "route": "/pipelines/new",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Mapped CSV source and destination. Verified real file output.",
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json']"
+  },
+  {
+    "route": "/predictions",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "forecast.json, experiment-registry.json and registry-operations.json; forecast six periods, scored 64 rows, explained a prediction, added scoring to a pipeline, saved retraining policy and issued and revoked a local serving key."
+  },
+  {
+    "route": "/prepare/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/engineering-screen-browser.json']"
+  },
+  {
+    "route": "/pricing",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/pricing-billing.json; browser/pricing.png"
+  },
+  {
+    "route": "/profiling",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json', 'reports/evidence/overnight/designers/designer-job-cancellation.json']"
+  },
+  {
+    "route": "/profiling/{Id:guid}",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json', 'reports/evidence/overnight/designers/designer-profile-forms-groups.json', 'reports/evidence/overnight/designers/designer-profile-mask-comparison.json']"
+  },
+  {
+    "route": "/projects",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Quick creation and project navigation.",
+    "priorEvidence": "browser/project-create.json"
+  },
+  {
+    "route": "/projects/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "New connection persisted inside project. Nonmember received HTTP 404.",
+    "priorEvidence": "browser/project-create.json; browser/project-workspace.png"
+  },
+  {
+    "route": "/projects/{Id:guid}/git",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/project-git-local.json"
+  },
+  {
+    "route": "/projects/{Id:guid}/intelligence",
+    "previous": "API integration implemented",
+    "current": "User operations verified",
+    "phase7": "English and Arabic details, preview, approval and history.",
+    "priorEvidence": "browser/project-create.json"
+  },
+  {
+    "route": "/projects/new",
+    "previous": "API integration implemented",
+    "current": "User operations verified",
+    "phase7": "Created a project and opened it. Membership denial tested with a viewer.",
+    "priorEvidence": "browser/standalone-modules.json"
+  },
+  {
+    "route": "/prompts",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/prompt-editor.json"
+  },
+  {
+    "route": "/prompts/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "browser/prompt-editor.json; browser/prompt-editor.png"
+  },
+  {
+    "route": "/quick-load",
+    "previous": "API integration implemented",
+    "current": "User operations verified",
+    "phase7": "Filtered source, planned copy, built pipeline, ran three rows and checked SQL.",
+    "priorEvidence": "browser/standalone-modules.json"
+  },
+  {
+    "route": "/relationships",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json', 'reports/evidence/overnight/designers/designer-browser.json', 'reports/evidence/overnight/designers/designer-relationship-catalog.json']"
+  },
+  {
+    "route": "/rolling-aggregates",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Discovered real SQL Server columns, created clinic/day aggregate and generated deployed pipeline. rolling-browser-evidence.json"
+  },
+  {
+    "route": "/rolling-aggregates/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Manual background refresh loaded four aggregate rows; repeat, insert, correction and delete matched independent SQL. rolling-reconciliation.json"
+  },
+  {
+    "route": "/run-forms",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/engineering-screen-browser.json', 'reports/evidence/overnight/designers/designer-profile-forms-groups.json', 'reports/evidence/overnight/designers/designer-readonly-parity.json']"
+  },
+  {
+    "route": "/runs",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Verified execution history with row counts.",
+    "priorEvidence": "Opened real run history; filtered by pipeline and checked background confirmation adds one row. schedule-crud-audit.json, copilot-approval.json The full React UI paged 118 permitted runs as 100/18, excluded seven unrelated project rows and matched 39 exact search/status results. full-shell-parity.json"
+  },
+  {
+    "route": "/runs/{Id:guid}",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Reopened the Quick Load run in a separate browser session.",
+    "priorEvidence": "Inspected terminal run metrics, measured stages, row counts, reconciliation and logs. execution-lineage-plugins.json"
+  },
+  {
+    "route": "/scenarios",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Created two-step conditional scenario, reordered steps, persisted edits and deleted. scenario-deployment-quality.json"
+  },
+  {
+    "route": "/schedules",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Created and disabled a schedule in the day-one browser journey.",
+    "priorEvidence": "Invalid cron refused; created, edited, enabled, disabled and deleted a schedule. schedule-crud-audit.json"
+  },
+  {
+    "route": "/schema-drift",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": null,
+    "priorEvidence": "Included reviewed history and refreshed the drift view. execution-lineage-plugins.json"
+  },
+  {
+    "route": "/setup",
+    "previous": "React rendering implemented",
+    "current": "User operations verified",
+    "phase7": "First administrator created in isolation. Narrow-screen overflow remains.",
+    "priorEvidence": ""
+  },
+  {
+    "route": "/step-groups",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/engineering-screen-browser.json', 'reports/evidence/overnight/designers/pipeline-version-browser.json', 'reports/evidence/overnight/designers/designer-profile-forms-groups.json', 'reports/evidence/overnight/designers/designer-readonly-parity.json', 'reports/evidence/overnight/designers/designer-pager-comparison.json']"
+  },
+  {
+    "route": "/transformations",
+    "previous": "Full functional parity verified",
+    "current": "Full functional parity verified",
+    "phase7": null,
+    "priorEvidence": "['reports/evidence/overnight/designers/designer-catalog-browser.json', 'reports/evidence/overnight/designers/catalog-parity-browser.json']"
+  },
+  {
+    "route": "/workspace",
+    "previous": "User operations verified",
+    "current": "User operations verified",
+    "phase7": "Discovery, recommendations, approval, publication, refresh and restore.",
+    "priorEvidence": "browser/orchard-publication.json; browser/orchard-reconciliation.json; browser/desktop-workspace.png"
+  }
+]

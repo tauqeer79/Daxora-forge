@@ -1,0 +1,230 @@
+{
+  "seconds": 11.156,
+  "baseline": 12.53,
+  "tables": [
+    {
+      "source": "multi_area.adjuster",
+      "destination": "Dim_Adjuster",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.asset",
+      "destination": "Dim_Asset",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.booking_channel",
+      "destination": "Dim_BookingChannel",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.campus",
+      "destination": "Dim_Campus",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.carrier",
+      "destination": "Dim_Carrier",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.commodity",
+      "destination": "Dim_Commodity",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.course",
+      "destination": "Dim_Course",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.department",
+      "destination": "Dim_Department",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.depot",
+      "destination": "Dim_Depot",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.employee",
+      "destination": "Dim_Employee",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.grade",
+      "destination": "Dim_Grade",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.hotel",
+      "destination": "Dim_Hotel",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.network",
+      "destination": "Dim_Network",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.peril",
+      "destination": "Dim_Peril",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.policy",
+      "destination": "Dim_Policy",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.room_class",
+      "destination": "Dim_RoomClass",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.route",
+      "destination": "Dim_Route",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.student",
+      "destination": "Dim_Student",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.subscriber",
+      "destination": "Dim_Subscriber",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.supplier",
+      "destination": "Dim_Supplier",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.tariff",
+      "destination": "Dim_Tariff",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.technician",
+      "destination": "Dim_Technician",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.warehouse",
+      "destination": "Dim_Warehouse",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.workshop",
+      "destination": "Dim_Workshop",
+      "sourceRows": 3,
+      "targetRows": 3,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.charge",
+      "destination": "Fact_Charge",
+      "sourceRows": 5,
+      "targetRows": 5,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.claim",
+      "destination": "Fact_Claim",
+      "sourceRows": 5,
+      "targetRows": 5,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.earning",
+      "destination": "Fact_Earning",
+      "sourceRows": 5,
+      "targetRows": 5,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.purchase",
+      "destination": "Fact_Purchase",
+      "sourceRows": 5,
+      "targetRows": 5,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.service",
+      "destination": "Fact_Service",
+      "sourceRows": 5,
+      "targetRows": 5,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.shipment",
+      "destination": "Fact_Shipment",
+      "sourceRows": 5,
+      "targetRows": 5,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.stay",
+      "destination": "Fact_Stay",
+      "sourceRows": 5,
+      "targetRows": 5,
+      "differences": 0
+    },
+    {
+      "source": "multi_area.tuition",
+      "destination": "Fact_Tuition",
+      "sourceRows": 5,
+      "targetRows": 5,
+      "differences": 0
+    }
+  ]
+}

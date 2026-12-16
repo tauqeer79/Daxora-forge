@@ -14110,7 +14110,7 @@ Test("Isolated release worker acceptance", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not { Length: > 0 } lab)
     { TestCoverage.Omit("Requires fresh Web and Runtime publish folders in DAXORA_RELEASE_LAB"); return; }
-    foreach (var (workers, count) in new[] { (1,10), (2,10), (4,10), (2,25), (4,50), (4,100), (4,200) })
+    foreach (var (workers, count) in new[] { (1,1), (1,10), (2,10), (4,10), (2,25), (4,25), (4,50), (4,100), (4,200) })
     {
         if (count > int.Parse(Environment.GetEnvironmentVariable("LAB_LIMIT") ?? "200")) { TestCoverage.Omit("Limited workload"); break; }
         using var stack = LiveStack.Create();

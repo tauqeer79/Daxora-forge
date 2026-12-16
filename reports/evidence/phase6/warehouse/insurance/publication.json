@@ -1,0 +1,1894 @@
+{
+  "domain": "insurance",
+  "source": "src_cd62db14cba4",
+  "destination": "dw_cd62db14cba4",
+  "SourceTables": 2,
+  "SourceRows": 15,
+  "DeclaredRelationships": 1,
+  "RelationshipAccuracy": {
+    "Correct": 1,
+    "Incorrect": 0,
+    "Missing": 0,
+    "Ambiguous": 0
+  },
+  "Proposals": 1,
+  "PolicyChecks": [
+    {
+      "Policy": "Defer",
+      "Status": "Succeeded",
+      "RowsWritten": 12,
+      "RowsRejected": 0,
+      "Violations": 1,
+      "ActualTotal": 135.50
+    },
+    {
+      "Policy": "Quarantine",
+      "Status": "Succeeded",
+      "RowsWritten": 11,
+      "RowsRejected": 1,
+      "Violations": 1,
+      "ActualTotal": 127.50
+    },
+    {
+      "Policy": "Strict",
+      "Status": "Failed",
+      "RowsWritten": 0,
+      "RowsRejected": 0,
+      "Violations": 1,
+      "ActualTotal": 127.50
+    },
+    {
+      "Policy": "UnknownMember",
+      "Rows": 12,
+      "FinancialTotal": 135.50,
+      "UnmatchedAfterJoin": 0,
+      "UnknownBefore": 2,
+      "UnknownAfterLateDimension": 1,
+      "Destination": "dw_cd62db14cba4_members",
+      "Manifest": {
+        "ContractVersion": 1,
+        "RunId": "ed493708-bdfd-41a8-b8b5-8819be948317",
+        "PipelineId": "2a8cf941-8d9f-4aa4-a0cf-c421b5ca298e",
+        "PipelineVersion": 1,
+        "PackageSha256": "ba06cb3d5cfc0e10e9b92edf07840378eb4c1d2e0ebe5e5a18a8f0425459f636",
+        "CompletedAt": "2026-12-16T05:42:26.1850288+00:00",
+        "SourceObject": "src_cd62db14cba4.settlement",
+        "DestinationSchema": "dw_cd62db14cba4_members",
+        "DestinationTable": "Fact_Settlement",
+        "Semantics": {
+          "ModelId": "58f519e1-e6b5-48bf-90ad-35fb5914eca5",
+          "BusinessName": "Settlement",
+          "Description": "Settlement. Recommended role: Fact. Profiled grain: one row per event_id.",
+          "Role": "Fact",
+          "Grain": "one row per event_id",
+          "SourceColumns": [
+            {
+              "SourceName": "event_id",
+              "BusinessName": "Event Id",
+              "Description": "Event Id is a Int32 identifier from src_cd62db14cba4.settlement.event_id.",
+              "Role": "Identifier",
+              "Aggregation": "CountDistinct",
+              "DescriptionSource": "Profile",
+              "TextPreparation": null,
+              "ObservedPaddedRows": 0,
+              "CalendarTable": null,
+              "CalendarJoin": null,
+              "MeasurementContext": null,
+              "CurrencyCodeHint": null,
+              "AggregationContextSources": [],
+              "DateRole": null
+            },
+            {
+              "SourceName": "amount",
+              "BusinessName": "Amount",
+              "Description": "Signed transaction amount",
+              "Role": "Measure",
+              "Aggregation": "Sum",
+              "DescriptionSource": "Catalog",
+              "TextPreparation": null,
+              "ObservedPaddedRows": 0,
+              "CalendarTable": null,
+              "CalendarJoin": null,
+              "MeasurementContext": null,
+              "CurrencyCodeHint": null,
+              "AggregationContextSources": [],
+              "DateRole": null
+            },
+            {
+              "SourceName": "revision",
+              "BusinessName": "Revision",
+              "Description": "Revision is a Int32 identifier from src_cd62db14cba4.settlement.revision.",
+              "Role": "Identifier",
+              "Aggregation": "CountDistinct",
+              "DescriptionSource": "Profile",
+              "TextPreparation": null,
+              "ObservedPaddedRows": 0,
+              "CalendarTable": null,
+              "CalendarJoin": null,
+              "MeasurementContext": null,
+              "CurrencyCodeHint": null,
+              "AggregationContextSources": [],
+              "DateRole": null
+            },
+            {
+              "SourceName": "posted_on",
+              "BusinessName": "Posted On",
+              "Description": "Posted On is a Date temporal attribute of Settlement.",
+              "Role": "Date",
+              "Aggregation": "None",
+              "DescriptionSource": "Profile",
+              "TextPreparation": null,
+              "ObservedPaddedRows": 0,
+              "CalendarTable": null,
+              "CalendarJoin": null,
+              "MeasurementContext": null,
+              "CurrencyCodeHint": null,
+              "AggregationContextSources": [],
+              "DateRole": "CalendarDate"
+            },
+            {
+              "SourceName": "policy_ref",
+              "BusinessName": "Policy Ref",
+              "Description": "Policy Ref is a candidate reference on Settlement. Use the approved relationship for its target and cardinality.",
+              "Role": "ForeignKey",
+              "Aggregation": "None",
+              "DescriptionSource": "Profile",
+              "TextPreparation": null,
+              "ObservedPaddedRows": 0,
+              "CalendarTable": null,
+              "CalendarJoin": null,
+              "MeasurementContext": null,
+              "CurrencyCodeHint": null,
+              "AggregationContextSources": [],
+              "DateRole": null
+            }
+          ],
+          "DescriptionSource": "Profile",
+          "OperationalAdvice": null,
+          "ProfileFindings": [],
+          "FactPattern": null,
+          "FactPatternEvidence": null,
+          "SourceConstraintCoverage": 1,
+          "CatalogNote": null,
+          "DeclaredSourceKey": [
+            "event_id"
+          ],
+          "Relationships": [
+            {
+              "TargetSource": "src_cd62db14cba4.policy",
+              "Members": [
+                {
+                  "Source": "policy_ref",
+                  "Target": "id"
+                }
+              ],
+              "Cardinality": "ManyToOne",
+              "ComparedDistinct": 5,
+              "MatchedDistinct": 5,
+              "CompleteEvidence": true,
+              "Recursive": false,
+              "DestinationMembers": [
+                {
+                  "Source": "Policy_Member_Key",
+                  "Target": "Warehouse_Member_Key"
+                }
+              ],
+              "DestinationConstraintState": "NoVisibleDeclaration",
+              "DestinationConstraintName": null,
+              "ComparedRows": 10,
+              "NullRows": 0,
+              "OrphanRows": 0,
+              "PublishedTarget": "dw_cd62db14cba4_members.Dim_Policy",
+              "PublishedForeignKey": "Policy_Member_Key",
+              "PublishedTargetKey": "Warehouse_Member_Key"
+            }
+          ],
+          "OrphanPolicy": 3
+        },
+        "OutputColumns": [
+          {
+            "Name": "Event_Id",
+            "CanonicalType": "Int32",
+            "Nullable": false,
+            "Sources": [
+              "source.event_id"
+            ],
+            "Operations": [
+              "rename event_id -\u003E Event_Id",
+              "convert integer -\u003E Int32"
+            ]
+          },
+          {
+            "Name": "Amount",
+            "CanonicalType": "Decimal(16,2)",
+            "Nullable": true,
+            "Sources": [
+              "source.amount"
+            ],
+            "Operations": [
+              "rename amount -\u003E Amount",
+              "convert numeric -\u003E Decimal(16,2)"
+            ]
+          },
+          {
+            "Name": "Revision",
+            "CanonicalType": "Int32",
+            "Nullable": true,
+            "Sources": [
+              "source.revision"
+            ],
+            "Operations": [
+              "rename revision -\u003E Revision",
+              "convert integer -\u003E Int32"
+            ]
+          },
+          {
+            "Name": "Posted_On",
+            "CanonicalType": "Date",
+            "Nullable": true,
+            "Sources": [
+              "source.posted_on"
+            ],
+            "Operations": [
+              "rename posted_on -\u003E Posted_On",
+              "convert date -\u003E Date"
+            ]
+          },
+          {
+            "Name": "Policy_Ref",
+            "CanonicalType": "Int32",
+            "Nullable": true,
+            "Sources": [
+              "source.policy_ref"
+            ],
+            "Operations": [
+              "rename policy_ref -\u003E Policy_Ref",
+              "convert integer -\u003E Int32"
+            ]
+          },
+          {
+            "Name": "Policy_Member_Key",
+            "CanonicalType": "String(64)",
+            "Nullable": false,
+            "Sources": [
+              "insurance.dw_cd62db14cba4_members.Dim_Policy.Warehouse_Member_Key"
+            ],
+            "Operations": [
+              "left lookup on Policy_Ref=Id",
+              "NULL -\u003E \u0027UNKNOWN\u0027"
+            ]
+          }
+        ],
+        "RowsRead": 12,
+        "RowsWritten": 12,
+        "RowsRejected": 0,
+        "QualityScore": 100,
+        "Reconciled": true,
+        "QuarantinedRows": 0,
+        "ExecutionSeconds": 0.1241898,
+        "AgentPeakMemoryMb": 119,
+        "QualityChecks": [
+          {
+            "Name": "Reference to Policy",
+            "Kind": "ReferenceExists",
+            "Severity": "Warn",
+            "Checked": 11,
+            "Failed": 0,
+            "Passed": true
+          }
+        ],
+        "DestinationCatalog": {
+          "Columns": [
+            {
+              "Name": "Event_Id",
+              "Type": "integer",
+              "MaxLength": -1,
+              "Precision": 32,
+              "Scale": 0,
+              "Nullable": false,
+              "Description": null
+            },
+            {
+              "Name": "Amount",
+              "Type": "numeric(16,2)",
+              "MaxLength": -1,
+              "Precision": 16,
+              "Scale": 2,
+              "Nullable": true,
+              "Description": null
+            },
+            {
+              "Name": "Revision",
+              "Type": "integer",
+              "MaxLength": -1,
+              "Precision": 32,
+              "Scale": 0,
+              "Nullable": true,
+              "Description": null
+            },
+            {
+              "Name": "Posted_On",
+              "Type": "date",
+              "MaxLength": -1,
+              "Precision": 0,
+              "Scale": 0,
+              "Nullable": true,
+              "Description": null
+            },
+            {
+              "Name": "Policy_Ref",
+              "Type": "integer",
+              "MaxLength": -1,
+              "Precision": 32,
+              "Scale": 0,
+              "Nullable": true,
+              "Description": null
+            },
+            {
+              "Name": "Policy_Member_Key",
+              "Type": "character varying(64)",
+              "MaxLength": 64,
+              "Precision": 0,
+              "Scale": 0,
+              "Nullable": false,
+              "Description": null
+            }
+          ],
+          "Indexes": [],
+          "ForeignKeys": [],
+          "Description": null,
+          "ConstraintCoverage": 1
+        },
+        "LoadMode": "Full",
+        "Watermark": null,
+        "WatermarkColumn": null
+      }
+    }
+  ],
+  "MeasuredRelationships": [
+    {
+      "Source": "src_cd62db14cba4.settlement",
+      "FromColumn": "policy_ref",
+      "Target": "src_cd62db14cba4.policy",
+      "ToColumn": "id",
+      "Evidence": {
+        "DeclaredConstraint": "settlement_policy_ref_fkey",
+        "TypeCompatible": true,
+        "TypeNote": "Database-verified foreign key",
+        "ComparedRows": 10,
+        "OrphanRows": 0,
+        "NullRows": 0,
+        "FromDistinct": 5,
+        "Matched": 5,
+        "Coverage": 1,
+        "Orphans": 0,
+        "ToUnique": true,
+        "FromUnique": false,
+        "AmbiguousIdentity": false,
+        "FromNullPct": 0,
+        "NameScore": 0,
+        "Cardinality": 0,
+        "Exact": true,
+        "ComputedAt": "2026-12-16T05:42:21.6865177+00:00",
+        "Sufficient": true,
+        "Summary": "100.0% of 5 distinct values found (0 orphans); target unique; ManyToOne; nulls 0.0%; types compatible"
+      },
+      "Status": "Accepted"
+    }
+  ],
+  "RecommendedStyle": "Star",
+  "ExpectedInitial": 110.00,
+  "ExpectedFinal": 127.50,
+  "ActualFinal": 127.50,
+  "DurationMs": 4811,
+  "ProcessPeakBytes": 125968384,
+  "Manifests": [
+    {
+      "ContractVersion": 1,
+      "RunId": "b68ccaa0-e86d-4ebe-a3b4-ec7a693b311d",
+      "PipelineId": "88659330-b4d2-4b88-91ab-21b0f5aba491",
+      "PipelineVersion": 1,
+      "PackageSha256": "9cfa09fc699936452f08c16d66b5eb1856369daf88842d4015448963235fcdbe",
+      "CompletedAt": "2026-12-16T05:42:22.1668381+00:00",
+      "SourceObject": "src_cd62db14cba4.policy",
+      "DestinationSchema": "dw_cd62db14cba4",
+      "DestinationTable": "Dim_Policy",
+      "Semantics": {
+        "ModelId": "58f519e1-e6b5-48bf-90ad-35fb5914eca5",
+        "BusinessName": "Policy",
+        "Description": "Policy. Recommended role: Dimension. Profiled grain: one row per id.",
+        "Role": "Dimension",
+        "Grain": "one row per id",
+        "SourceColumns": [
+          {
+            "SourceName": "id",
+            "BusinessName": "Id",
+            "Description": "Id is a Int32 identifier from src_cd62db14cba4.policy.id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "label",
+            "BusinessName": "Label",
+            "Description": "Label is a String(max) identifier from src_cd62db14cba4.policy.label.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.id"
+          ],
+          "Operations": [
+            "rename id -\u003E Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Label",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.label"
+          ],
+          "Operations": [
+            "rename label -\u003E Label",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 5,
+      "RowsWritten": 5,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.111364,
+      "AgentPeakMemoryMb": 115,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Label",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [
+          {
+            "Name": "Dim_Policy_pkey",
+            "Primary": true,
+            "Unique": true,
+            "UniqueConstraint": false,
+            "Disabled": false,
+            "Filter": null,
+            "Columns": [
+              {
+                "Name": "Id",
+                "Ordinal": 1,
+                "Included": false
+              }
+            ]
+          }
+        ],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "900ca333-e1f3-42a3-9b60-5aa8c5d44df3",
+      "PipelineId": "74258fae-6ff1-4e30-a13b-cb523c18e598",
+      "PipelineVersion": 1,
+      "PackageSha256": "512d08131f5d5ea8ec002557869198378e48b18131738217e3f3e980d4f2f888",
+      "CompletedAt": "2026-12-16T05:42:22.3131879+00:00",
+      "SourceObject": "src_cd62db14cba4.settlement",
+      "DestinationSchema": "dw_cd62db14cba4",
+      "DestinationTable": "Fact_Settlement",
+      "Semantics": {
+        "ModelId": "58f519e1-e6b5-48bf-90ad-35fb5914eca5",
+        "BusinessName": "Settlement",
+        "Description": "Settlement. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_cd62db14cba4.settlement.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_cd62db14cba4.settlement.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Settlement.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "policy_ref",
+            "BusinessName": "Policy Ref",
+            "Description": "Policy Ref is a candidate reference on Settlement. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_cd62db14cba4.policy",
+            "Members": [
+              {
+                "Source": "policy_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Policy_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_cd62db14cba4.Dim_Policy",
+            "PublishedForeignKey": "Policy_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E Date"
+          ]
+        },
+        {
+          "Name": "Policy_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.policy_ref"
+          ],
+          "Operations": [
+            "rename policy_ref -\u003E Policy_Ref",
+            "convert integer -\u003E Int32"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 10,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.1130412,
+      "AgentPeakMemoryMb": 115,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Policy",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 10,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Policy_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "0ef219de-506d-4641-8a19-017f553f0663",
+      "PipelineId": "76730934-d7d4-4e8f-91d5-ec169558da41",
+      "PipelineVersion": 1,
+      "PackageSha256": "9bdf3383ce0886f99c435ae9b529e10b51b2c9004311585291b74ea80cc988a5",
+      "CompletedAt": "2026-12-16T05:42:22.5696073+00:00",
+      "SourceObject": "src_cd62db14cba4.settlement",
+      "DestinationSchema": "dw_cd62db14cba4",
+      "DestinationTable": "Agg_SettlementMonthly",
+      "Semantics": {
+        "ModelId": "58f519e1-e6b5-48bf-90ad-35fb5914eca5",
+        "BusinessName": "Settlement",
+        "Description": "Settlement. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Aggregate",
+        "Grain": "one row per Policy_Ref \u002B Month",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_cd62db14cba4.settlement.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_cd62db14cba4.settlement.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Settlement.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "policy_ref",
+            "BusinessName": "Policy Ref",
+            "Description": "Policy Ref is a candidate reference on Settlement. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_cd62db14cba4.policy",
+            "Members": [
+              {
+                "Source": "policy_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Policy_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_cd62db14cba4.Dim_Policy",
+            "PublishedForeignKey": "Policy_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Policy_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.policy_ref"
+          ],
+          "Operations": [
+            "rename policy_ref -\u003E Policy_Ref",
+            "convert integer -\u003E Int32",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Month",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "derive Month = DATE_TRUNC(\u0027month\u0027, [Posted_On])",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "SUM(Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 5,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.2269053,
+      "AgentPeakMemoryMb": 115,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Policy",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 5,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Policy_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Month",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "74733f82-9a2e-4a87-b697-a9902ec01efe",
+      "PipelineId": "375e1934-8f3a-4e64-a1fe-575ad5d79dcd",
+      "PipelineVersion": 1,
+      "PackageSha256": "fe135fc18ac0e34d66c29ffa52bae31b22d7ee1009b34ea8638fde9c85c65f5f",
+      "CompletedAt": "2026-12-16T05:42:22.9169337+00:00",
+      "SourceObject": "src_cd62db14cba4.settlement",
+      "DestinationSchema": "dw_cd62db14cba4",
+      "DestinationTable": "Fact_Settlement",
+      "Semantics": {
+        "ModelId": "58f519e1-e6b5-48bf-90ad-35fb5914eca5",
+        "BusinessName": "Settlement",
+        "Description": "Settlement. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_cd62db14cba4.settlement.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_cd62db14cba4.settlement.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Settlement.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "policy_ref",
+            "BusinessName": "Policy Ref",
+            "Description": "Policy Ref is a candidate reference on Settlement. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_cd62db14cba4.policy",
+            "Members": [
+              {
+                "Source": "policy_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Policy_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_cd62db14cba4.Dim_Policy",
+            "PublishedForeignKey": "Policy_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E Date"
+          ]
+        },
+        {
+          "Name": "Policy_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.policy_ref"
+          ],
+          "Operations": [
+            "rename policy_ref -\u003E Policy_Ref",
+            "convert integer -\u003E Int32"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 10,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.1356181,
+      "AgentPeakMemoryMb": 102,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Policy",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 10,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Policy_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "10",
+      "WatermarkColumn": "Revision"
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "ad978a2b-b251-40f6-86b0-a48f4e6a8025",
+      "PipelineId": "375e1934-8f3a-4e64-a1fe-575ad5d79dcd",
+      "PipelineVersion": 1,
+      "PackageSha256": "fe135fc18ac0e34d66c29ffa52bae31b22d7ee1009b34ea8638fde9c85c65f5f",
+      "CompletedAt": "2026-12-16T05:42:23.0873477+00:00",
+      "SourceObject": "src_cd62db14cba4.settlement",
+      "DestinationSchema": "dw_cd62db14cba4",
+      "DestinationTable": "Fact_Settlement",
+      "Semantics": {
+        "ModelId": "58f519e1-e6b5-48bf-90ad-35fb5914eca5",
+        "BusinessName": "Settlement",
+        "Description": "Settlement. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_cd62db14cba4.settlement.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_cd62db14cba4.settlement.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Settlement.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "policy_ref",
+            "BusinessName": "Policy Ref",
+            "Description": "Policy Ref is a candidate reference on Settlement. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_cd62db14cba4.policy",
+            "Members": [
+              {
+                "Source": "policy_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Policy_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_cd62db14cba4.Dim_Policy",
+            "PublishedForeignKey": "Policy_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E Date"
+          ]
+        },
+        {
+          "Name": "Policy_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.policy_ref"
+          ],
+          "Operations": [
+            "rename policy_ref -\u003E Policy_Ref",
+            "convert integer -\u003E Int32"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.1333037,
+      "AgentPeakMemoryMb": 103,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Policy",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 1,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Policy_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "12",
+      "WatermarkColumn": "Revision"
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "ca789033-1528-4365-8f51-be5031479da5",
+      "PipelineId": "375e1934-8f3a-4e64-a1fe-575ad5d79dcd",
+      "PipelineVersion": 1,
+      "PackageSha256": "fe135fc18ac0e34d66c29ffa52bae31b22d7ee1009b34ea8638fde9c85c65f5f",
+      "CompletedAt": "2026-12-16T05:42:23.2484753+00:00",
+      "SourceObject": "src_cd62db14cba4.settlement",
+      "DestinationSchema": "dw_cd62db14cba4",
+      "DestinationTable": "Fact_Settlement",
+      "Semantics": {
+        "ModelId": "58f519e1-e6b5-48bf-90ad-35fb5914eca5",
+        "BusinessName": "Settlement",
+        "Description": "Settlement. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_cd62db14cba4.settlement.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_cd62db14cba4.settlement.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Settlement.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "policy_ref",
+            "BusinessName": "Policy Ref",
+            "Description": "Policy Ref is a candidate reference on Settlement. Use the approved relationship for its target and cardinality.",
+            "Role": "ForeignKey",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [
+          {
+            "TargetSource": "src_cd62db14cba4.policy",
+            "Members": [
+              {
+                "Source": "policy_ref",
+                "Target": "id"
+              }
+            ],
+            "Cardinality": "ManyToOne",
+            "ComparedDistinct": 5,
+            "MatchedDistinct": 5,
+            "CompleteEvidence": true,
+            "Recursive": false,
+            "DestinationMembers": [
+              {
+                "Source": "Policy_Ref",
+                "Target": "Id"
+              }
+            ],
+            "DestinationConstraintState": "NoVisibleDeclaration",
+            "DestinationConstraintName": null,
+            "ComparedRows": 10,
+            "NullRows": 0,
+            "OrphanRows": 0,
+            "PublishedTarget": "dw_cd62db14cba4.Dim_Policy",
+            "PublishedForeignKey": "Policy_Ref",
+            "PublishedTargetKey": "Id"
+          }
+        ],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E Date"
+          ]
+        },
+        {
+          "Name": "Policy_Ref",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.policy_ref"
+          ],
+          "Operations": [
+            "rename policy_ref -\u003E Policy_Ref",
+            "convert integer -\u003E Int32"
+          ]
+        }
+      ],
+      "RowsRead": 0,
+      "RowsWritten": 0,
+      "RowsRejected": 0,
+      "QualityScore": 100,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.1298809,
+      "AgentPeakMemoryMb": 105,
+      "QualityChecks": [
+        {
+          "Name": "Reference to Policy",
+          "Kind": "ReferenceExists",
+          "Severity": "Warn",
+          "Checked": 0,
+          "Failed": 0,
+          "Passed": true
+        }
+      ],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Policy_Ref",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "12",
+      "WatermarkColumn": "Revision"
+    }
+  ]
+}

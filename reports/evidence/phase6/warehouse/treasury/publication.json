@@ -1,0 +1,1208 @@
+{
+  "domain": "treasury",
+  "source": "src_e1a17fc9b495",
+  "destination": "dw_e1a17fc9b495",
+  "SourceTables": 1,
+  "SourceRows": 10,
+  "DeclaredRelationships": 0,
+  "RelationshipAccuracy": {
+    "Correct": 0,
+    "Incorrect": 0,
+    "Missing": 0,
+    "Ambiguous": 0
+  },
+  "Proposals": 0,
+  "PolicyChecks": [],
+  "MeasuredRelationships": [],
+  "RecommendedStyle": "Star",
+  "ExpectedInitial": 110.00,
+  "ExpectedFinal": 127.50,
+  "ActualFinal": 127.50,
+  "DurationMs": 4085,
+  "ProcessPeakBytes": 111534080,
+  "Manifests": [
+    {
+      "ContractVersion": 1,
+      "RunId": "8ddd3ac9-6741-4a77-92d4-f7d22359783d",
+      "PipelineId": "7c100d9a-4e03-4e5d-b920-22d03a9f313d",
+      "PipelineVersion": 1,
+      "PackageSha256": "3ff0a52f672697f23b76a8b3d80a65ca63c846bb221a76c0ad33b08bc390b381",
+      "CompletedAt": "2026-12-16T05:42:18.9981225+00:00",
+      "SourceObject": "src_e1a17fc9b495.posting",
+      "DestinationSchema": "dw_e1a17fc9b495",
+      "DestinationTable": "Fact_Posting",
+      "Semantics": {
+        "ModelId": "126d12dd-3cc5-45e6-9095-877f17227464",
+        "BusinessName": "Posting",
+        "Description": "Posting. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_e1a17fc9b495.posting.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [
+              "currency_code"
+            ],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_e1a17fc9b495.posting.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Posting.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "currency_code",
+            "BusinessName": "Currency Code",
+            "Description": "Currency Code qualifies measures on Posting. Group measures by this Currency unless an approved conversion is available.",
+            "Role": "Code",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": "Currency",
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E Date"
+          ]
+        },
+        {
+          "Name": "Currency_Code",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.currency_code"
+          ],
+          "Operations": [
+            "rename currency_code -\u003E Currency_Code",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 10,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.4613313,
+      "AgentPeakMemoryMb": 99,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Currency_Code",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "4622d29b-9b24-4a0f-a8f6-6331fedccca5",
+      "PipelineId": "f9e50f1a-fc00-459d-a787-f93591202c8c",
+      "PipelineVersion": 1,
+      "PackageSha256": "4a8569640bc79553e5b93ebb0b59f2368cc07afb68064eeee3887145dc79942a",
+      "CompletedAt": "2026-12-16T05:42:19.233849+00:00",
+      "SourceObject": "src_e1a17fc9b495.posting",
+      "DestinationSchema": "dw_e1a17fc9b495",
+      "DestinationTable": "Agg_PostingMonthly",
+      "Semantics": {
+        "ModelId": "126d12dd-3cc5-45e6-9095-877f17227464",
+        "BusinessName": "Posting",
+        "Description": "Posting. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Aggregate",
+        "Grain": "one row per Currency_Code \u002B Month",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_e1a17fc9b495.posting.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [
+              "currency_code"
+            ],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_e1a17fc9b495.posting.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Posting.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "currency_code",
+            "BusinessName": "Currency Code",
+            "Description": "Currency Code qualifies measures on Posting. Group measures by this Currency unless an approved conversion is available.",
+            "Role": "Code",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": "Currency",
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Currency_Code",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.currency_code"
+          ],
+          "Operations": [
+            "rename currency_code -\u003E Currency_Code",
+            "convert text -\u003E String(max)",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Month",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "derive Month = DATE_TRUNC(\u0027month\u0027, [Posted_On])",
+            "group by"
+          ]
+        },
+        {
+          "Name": "Sum_Amount",
+          "CanonicalType": "Decimal(38,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)",
+            "SUM(Amount)"
+          ]
+        },
+        {
+          "Name": "Row_Count",
+          "CanonicalType": "Int64",
+          "Nullable": false,
+          "Sources": [],
+          "Operations": [
+            "COUNT(*)"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.1131306,
+      "AgentPeakMemoryMb": 104,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Currency_Code",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Month",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Sum_Amount",
+            "Type": "numeric(38,2)",
+            "MaxLength": -1,
+            "Precision": 38,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Row_Count",
+            "Type": "bigint",
+            "MaxLength": -1,
+            "Precision": 64,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Full",
+      "Watermark": null,
+      "WatermarkColumn": null
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "7eecdd78-24c7-4360-8879-e355815663a5",
+      "PipelineId": "f9158c97-b5ca-4c64-8116-5cd33d4fdfd8",
+      "PipelineVersion": 1,
+      "PackageSha256": "40c5e3e7bc51614f94866e56f5e2a94f94f2e664c593ed3544159795fe4f0cec",
+      "CompletedAt": "2026-12-16T05:42:19.4764078+00:00",
+      "SourceObject": "src_e1a17fc9b495.posting",
+      "DestinationSchema": "dw_e1a17fc9b495",
+      "DestinationTable": "Fact_Posting",
+      "Semantics": {
+        "ModelId": "126d12dd-3cc5-45e6-9095-877f17227464",
+        "BusinessName": "Posting",
+        "Description": "Posting. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_e1a17fc9b495.posting.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [
+              "currency_code"
+            ],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_e1a17fc9b495.posting.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Posting.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "currency_code",
+            "BusinessName": "Currency Code",
+            "Description": "Currency Code qualifies measures on Posting. Group measures by this Currency unless an approved conversion is available.",
+            "Role": "Code",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": "Currency",
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E Date"
+          ]
+        },
+        {
+          "Name": "Currency_Code",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.currency_code"
+          ],
+          "Operations": [
+            "rename currency_code -\u003E Currency_Code",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 10,
+      "RowsWritten": 10,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.1057108,
+      "AgentPeakMemoryMb": 104,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Currency_Code",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "10",
+      "WatermarkColumn": "Revision"
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "18d6ff9b-11e6-4fef-8627-3b324b9e387c",
+      "PipelineId": "f9158c97-b5ca-4c64-8116-5cd33d4fdfd8",
+      "PipelineVersion": 1,
+      "PackageSha256": "40c5e3e7bc51614f94866e56f5e2a94f94f2e664c593ed3544159795fe4f0cec",
+      "CompletedAt": "2026-12-16T05:42:19.7260464+00:00",
+      "SourceObject": "src_e1a17fc9b495.posting",
+      "DestinationSchema": "dw_e1a17fc9b495",
+      "DestinationTable": "Fact_Posting",
+      "Semantics": {
+        "ModelId": "126d12dd-3cc5-45e6-9095-877f17227464",
+        "BusinessName": "Posting",
+        "Description": "Posting. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_e1a17fc9b495.posting.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [
+              "currency_code"
+            ],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_e1a17fc9b495.posting.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Posting.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "currency_code",
+            "BusinessName": "Currency Code",
+            "Description": "Currency Code qualifies measures on Posting. Group measures by this Currency unless an approved conversion is available.",
+            "Role": "Code",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": "Currency",
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E Date"
+          ]
+        },
+        {
+          "Name": "Currency_Code",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.currency_code"
+          ],
+          "Operations": [
+            "rename currency_code -\u003E Currency_Code",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 2,
+      "RowsWritten": 2,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.1834421,
+      "AgentPeakMemoryMb": 105,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Currency_Code",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "12",
+      "WatermarkColumn": "Revision"
+    },
+    {
+      "ContractVersion": 1,
+      "RunId": "7e17d013-39f2-4352-90e2-0eb173d1103b",
+      "PipelineId": "f9158c97-b5ca-4c64-8116-5cd33d4fdfd8",
+      "PipelineVersion": 1,
+      "PackageSha256": "40c5e3e7bc51614f94866e56f5e2a94f94f2e664c593ed3544159795fe4f0cec",
+      "CompletedAt": "2026-12-16T05:42:19.8662851+00:00",
+      "SourceObject": "src_e1a17fc9b495.posting",
+      "DestinationSchema": "dw_e1a17fc9b495",
+      "DestinationTable": "Fact_Posting",
+      "Semantics": {
+        "ModelId": "126d12dd-3cc5-45e6-9095-877f17227464",
+        "BusinessName": "Posting",
+        "Description": "Posting. Recommended role: Fact. Profiled grain: one row per event_id.",
+        "Role": "Fact",
+        "Grain": "one row per event_id",
+        "SourceColumns": [
+          {
+            "SourceName": "event_id",
+            "BusinessName": "Event Id",
+            "Description": "Event Id is a Int32 identifier from src_e1a17fc9b495.posting.event_id.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "amount",
+            "BusinessName": "Amount",
+            "Description": "Signed transaction amount",
+            "Role": "Measure",
+            "Aggregation": "Sum",
+            "DescriptionSource": "Catalog",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [
+              "currency_code"
+            ],
+            "DateRole": null
+          },
+          {
+            "SourceName": "revision",
+            "BusinessName": "Revision",
+            "Description": "Revision is a Int32 identifier from src_e1a17fc9b495.posting.revision.",
+            "Role": "Identifier",
+            "Aggregation": "CountDistinct",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          },
+          {
+            "SourceName": "posted_on",
+            "BusinessName": "Posted On",
+            "Description": "Posted On is a Date temporal attribute of Posting.",
+            "Role": "Date",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": null,
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": null,
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": "CalendarDate"
+          },
+          {
+            "SourceName": "currency_code",
+            "BusinessName": "Currency Code",
+            "Description": "Currency Code qualifies measures on Posting. Group measures by this Currency unless an approved conversion is available.",
+            "Role": "Code",
+            "Aggregation": "None",
+            "DescriptionSource": "Profile",
+            "TextPreparation": "Preserve text",
+            "ObservedPaddedRows": 0,
+            "CalendarTable": null,
+            "CalendarJoin": null,
+            "MeasurementContext": "Currency",
+            "CurrencyCodeHint": null,
+            "AggregationContextSources": [],
+            "DateRole": null
+          }
+        ],
+        "DescriptionSource": "Profile",
+        "OperationalAdvice": null,
+        "ProfileFindings": [],
+        "FactPattern": null,
+        "FactPatternEvidence": null,
+        "SourceConstraintCoverage": 1,
+        "CatalogNote": null,
+        "DeclaredSourceKey": [
+          "event_id"
+        ],
+        "Relationships": [],
+        "OrphanPolicy": 0
+      },
+      "OutputColumns": [
+        {
+          "Name": "Event_Id",
+          "CanonicalType": "Int32",
+          "Nullable": false,
+          "Sources": [
+            "source.event_id"
+          ],
+          "Operations": [
+            "rename event_id -\u003E Event_Id",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Amount",
+          "CanonicalType": "Decimal(16,2)",
+          "Nullable": true,
+          "Sources": [
+            "source.amount"
+          ],
+          "Operations": [
+            "rename amount -\u003E Amount",
+            "convert numeric -\u003E Decimal(16,2)"
+          ]
+        },
+        {
+          "Name": "Revision",
+          "CanonicalType": "Int32",
+          "Nullable": true,
+          "Sources": [
+            "source.revision"
+          ],
+          "Operations": [
+            "rename revision -\u003E Revision",
+            "convert integer -\u003E Int32"
+          ]
+        },
+        {
+          "Name": "Posted_On",
+          "CanonicalType": "Date",
+          "Nullable": true,
+          "Sources": [
+            "source.posted_on"
+          ],
+          "Operations": [
+            "rename posted_on -\u003E Posted_On",
+            "convert date -\u003E Date"
+          ]
+        },
+        {
+          "Name": "Currency_Code",
+          "CanonicalType": "String(max)",
+          "Nullable": true,
+          "Sources": [
+            "source.currency_code"
+          ],
+          "Operations": [
+            "rename currency_code -\u003E Currency_Code",
+            "convert text -\u003E String(max)"
+          ]
+        }
+      ],
+      "RowsRead": 0,
+      "RowsWritten": 0,
+      "RowsRejected": 0,
+      "QualityScore": null,
+      "Reconciled": true,
+      "QuarantinedRows": 0,
+      "ExecutionSeconds": 0.1043277,
+      "AgentPeakMemoryMb": 105,
+      "QualityChecks": [],
+      "DestinationCatalog": {
+        "Columns": [
+          {
+            "Name": "Event_Id",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": false,
+            "Description": null
+          },
+          {
+            "Name": "Amount",
+            "Type": "numeric(16,2)",
+            "MaxLength": -1,
+            "Precision": 16,
+            "Scale": 2,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Revision",
+            "Type": "integer",
+            "MaxLength": -1,
+            "Precision": 32,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Posted_On",
+            "Type": "date",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          },
+          {
+            "Name": "Currency_Code",
+            "Type": "text",
+            "MaxLength": -1,
+            "Precision": 0,
+            "Scale": 0,
+            "Nullable": true,
+            "Description": null
+          }
+        ],
+        "Indexes": [],
+        "ForeignKeys": [],
+        "Description": null,
+        "ConstraintCoverage": 1
+      },
+      "LoadMode": "Incremental",
+      "Watermark": "12",
+      "WatermarkColumn": "Revision"
+    }
+  ]
+}

@@ -115,12 +115,24 @@ public static class DesignerEndpoints
             Results.Ok(await planner.PlanAsync(await pipelines.GetAsync(id,ct),ct)));
         api.MapGet("/designer/pipelines/{id:guid}/debug", async (Guid id, PipelineAppService pipelines, PipelineDebugger debugger, SensitiveDataService masking, CancellationToken ct) =>
         {
-            var result = await debugger.TraceAsync(await pipelines.GetAsync(id,ct),200,ct);
+            return await Trace(await pipelines.GetAsync(id,ct), debugger, masking, ct);
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/debug", async (Guid id, List<StepDefinition> steps, PipelineAppService pipelines, PipelineDebugger debugger, SensitiveDataService masking, CancellationToken ct) =>
+        {
+            var design = await pipelines.GetAsync(id,ct);
+            if (!await pipelines.CanEditAsync(id,ct)) return Results.Forbid();
+            // Keep the server-authorized source, project, column selection and destination.
+            design.Steps = steps;
+            return await Trace(design, debugger, masking, ct);
+        });
+        static async Task<IResult> Trace(PipelineDefinition design, PipelineDebugger debugger, SensitiveDataService masking, CancellationToken ct)
+        {
+            var result = await debugger.TraceAsync(design,200,ct);
             var reveal = await masking.CanSeeAsync(ct);
             return Results.Ok(new {result.SourceRowsRead,result.SampleRows,result.SourceFailed,result.FirstProblem,result.BranchesNotTraced,
                 failure=reveal?result.Failure:null,
                 steps=result.Steps.Select(s=>new {s.Index,s.Name,status=s.Status.ToString(),reason=reveal?s.Reason:null,s.In,s.Out,s.Rejected,s.Added,s.Removed,s.Changed})});
-        });
+        }
         api.MapGet("/designer/pipelines/{id:guid}/history", async (Guid id, PipelineAppService pipelines, IRunRepository runs, CancellationToken ct) =>
         {
             await pipelines.GetAsync(id, ct);

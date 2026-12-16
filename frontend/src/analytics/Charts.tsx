@@ -136,6 +136,12 @@ function Editor({
     [refresh, bump] = useState(0);
   const suggest = useRef(!saved);
   const [notice, notify] = useState("");
+  useEffect(() => {
+    if (saved && sessionStorage.getItem("daxora.chart.saved") === original.id) {
+      sessionStorage.removeItem("daxora.chart.saved");
+      notify(t("Chart saved."));
+    }
+  }, [saved, original.id]);
   const connections = useConnections();
   const objects = useQuery({
     queryKey: ["objects", chart.connectionId],
@@ -199,7 +205,10 @@ function Editor({
   const save = useMutation({
     mutationFn: () => api<Chart>(base, "POST", chart),
     onSuccess: (c) => {
-      if (!saved) location.assign("/charts/edit?id=" + c.id);
+      if (!saved) {
+        sessionStorage.setItem("daxora.chart.saved", c.id);
+        location.assign("/charts/edit?id=" + c.id);
+      }
       else {
         set(c);
         notify(t("Chart saved."));

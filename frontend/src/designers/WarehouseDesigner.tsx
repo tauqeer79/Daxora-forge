@@ -706,7 +706,7 @@ function Warehouse({
       )}
       {entity && (
         <EntityPanel
-          key={entity.id + model.updatedAt}
+          key={"definition:" + entity.id + model.updatedAt}
           entity={entity}
           data={data}
           busy={busy}
@@ -724,7 +724,7 @@ function Warehouse({
       )}
       {data.canEdit && entity && (
         <ColumnPolicies
-          key={entity.id + model.updatedAt}
+          key={"policies:" + entity.id + model.updatedAt}
           data={data}
           path={path}
           entity={entity}

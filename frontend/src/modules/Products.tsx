@@ -207,7 +207,7 @@ function ProductForm({
       .map((x) => x.trim())
       .filter(Boolean);
   return (
-    <form
+    <form id="product-editor"
       className="panel"
       onSubmit={(e) => {
         e.preventDefault();
@@ -298,7 +298,7 @@ function ProductDetail({
   });
   const p = query.data;
   return (
-    <section className="panel">
+    <section id="product-detail" className="panel">
       <ErrorNotice error={query.error ?? op.error ?? live.error} />
       {query.isPending ? (
         <Loading />
@@ -385,7 +385,8 @@ function ProductDetail({
               </tbody>
             </table>
             {live.data && (
-              <section>
+              <section id="live-view">
+                <p>{t("Live preview only, nothing was copied or written")}</p>
                 <h3>
                   {t("Live view")} · {live.data.pipeline} v{live.data.version}
                 </h3>

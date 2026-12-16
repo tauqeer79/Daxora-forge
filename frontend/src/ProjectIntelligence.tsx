@@ -165,7 +165,7 @@ export function ProjectIntelligence({ id }: { id: string }) {
           </section>
           <div className="tabs">
             <button onClick={() => {showAnalyses(false); closed(false)}}>
-              {uiText("Needs attention") + " ("}
+              {uiText("Needs a look") + " ("}
               {v.open.length})
             </button>
             <button onClick={() => {showAnalyses(false); closed(true)}}>

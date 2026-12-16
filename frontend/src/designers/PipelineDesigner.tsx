@@ -251,6 +251,7 @@ export function Editor({
         id: newId,
         kind: kindToAdd,
         name: chosen.name,
+        ...(chosen.name === "Limit" ? { limit: 1000 } : {}),
         enabled: true,
       });
     });
@@ -911,7 +912,7 @@ export function Editor({
         editable={editable}
         doc={doc}
       />
-      {!creating && <Diagnostics path={path} disabled={savedOnly} />}
+      {!creating && <Diagnostics path={path} disabled={savedOnly} steps={design.steps} canDebug={editable && !busy && !lane && design.steps.length > 0} />}
       <section className="panel">
         <h2>{t("Deployment and execution")}</h2>
         {design.inputs.map((input) => (
@@ -927,7 +928,7 @@ export function Editor({
         ))}
         <div className="toolbar">
           <button
-            disabled={savedOnly || !doc.canDeploy}
+            disabled={savedOnly || !doc.canDeploy || design.deployedVersion === design.currentVersion}
             onClick={() =>
               action(async () => {
                 const result = await api<{
@@ -944,7 +945,7 @@ export function Editor({
               })
             }
           >
-            {t("Request deployment")}{" "}
+            {design.deployedVersion === design.currentVersion ? t("Current version deployed") : t("Request deployment")}{" "}
           </button>
           <button
             disabled={savedOnly || !doc.canRun}

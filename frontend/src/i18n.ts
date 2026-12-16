@@ -13,6 +13,7 @@ const ar: Record<string, string> = {
   WORKSPACE: "مساحة العمل",
   "Project Intelligence": "\u0630\u0643\u0627\u0621 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
   "Analyze project": "\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0645\u0634\u0631\u0648\u0639",
+  "Needs a look": "يحتاج إلى نظرة",
   "Needs attention": "\u064a\u062d\u062a\u0627\u062c \u0625\u0644\u0649 \u0646\u0638\u0631\u0629",
   "Review evidence": "\u0639\u0631\u0636 \u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644",
   "Evidence": "\u0627\u0644\u0623\u062f\u0644\u0629",

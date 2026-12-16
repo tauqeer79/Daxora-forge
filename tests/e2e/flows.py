@@ -152,8 +152,8 @@ with sync_playwright() as p:
         pg.wait_for_selector('#advisor :text("Nothing to suggest")', timeout=30000)
 
         step('the step debugger traces an unsaved new step on the sample')
-        pg.locator('.add-step select').select_option('Limit')
-        pg.click('.add-step button:has-text("+ Add")'); pg.wait_for_timeout(800)
+        pg.get_by_label('Transformation toolbox').select_option(label='Limit')
+        pg.get_by_role('button',name='Add transformation',exact=True).click(); pg.wait_for_timeout(800)
         pg.click('#debug-steps'); pg.wait_for_selector('#debug-trace', timeout=30000)
         trace = pg.inner_text('#debug-trace')
         check('No problem found on the sample' in trace and '3 source row(s) read' in trace and 'Limit' in trace, f'debugger trace unexpected: {trace[:400]}')
@@ -177,18 +177,18 @@ with sync_playwright() as p:
         pg.click('#product-detail button:has-text("Live view")'); pg.wait_for_selector('#live-view', timeout=30000)
         live = pg.inner_text('#live-view')
         check('nothing was copied or written' in live and 'Patrol' in live, f'live view unexpected: {live[:400]}')
-        put(pg.locator('#product-detail input[placeholder="What this version offers (for the consumers)"]'), 'First release')
+        put(pg.locator('#product-detail input[placeholder="What this version offers"]'), 'First release')
         pg.click('#product-detail button:has-text("Publish version 1")'); pg.wait_for_timeout(1500)
         check('Published' in pg.inner_text('#product-detail'), 'product not published: ' + pg.inner_text('#product-detail')[:300])
 
         step('the feature store refuses an output it cannot read back, and says why')
-        go(pg, '/feature-store'); pg.click('button:has-text("Register a feature set")'); pg.wait_for_selector('#feature-set-editor')
-        put(pg.locator('#feature-set-editor label:has-text("Name") input'), 'Car prices')
-        sel = pg.locator('#feature-set-editor select').first
+        go(pg, '/feature-store'); pg.click('button:has-text("Register a feature set")'); pg.wait_for_selector('main section:has(> h2:text-is("Register a feature set"))')
+        put(pg.locator('main section:has(> h2:text-is("Register a feature set")) label:has-text("Name") input'), 'Car prices')
+        sel = pg.locator('main section:has(> h2:text-is("Register a feature set")) select').first
         sel.select_option(label=[t for t in sel.locator('option').all_text_contents() if t.startswith('Cars flow')][0]); pg.wait_for_timeout(1500)
-        pg.check('#feature-set-editor .col-checks >> nth=0 >> label.check:has-text("Make") input')
-        pg.check('#feature-set-editor .col-checks >> nth=1 >> label.check:has-text("Price") input')
-        pg.click('#feature-set-editor button:has-text("Save")'); pg.wait_for_timeout(1500)
+        pg.check('fieldset:has(legend:text-is("Entity keys")) label.check:has-text("Make") input')
+        pg.check('fieldset:has(legend:text-is("Features")) label.check:has-text("Price") input')
+        pg.click('main section:has(> h2:text-is("Register a feature set")) button:has-text("Save")'); pg.wait_for_timeout(1500)
         check('cannot be read' in pg.inner_text('main'), 'expected the refusal for a write-only destination: ' + pg.inner_text('main')[:300])
 
         step('the recommendations panel lists measured advice on Needs attention')
@@ -210,10 +210,10 @@ with sync_playwright() as p:
         osel = pg.locator('select:has(option:has-text("cars.csv"))').first
         if osel.count(): osel.select_option(label=[t for t in osel.locator('option').all_text_contents() if 'cars.csv' in t][0]); pg.wait_for_timeout(2000)
         pg.click('button:has-text("Save chart")'); pg.wait_for_timeout(2500)
-        check(pg.locator('.notice:visible:has-text("Chart saved")').count() == 1, 'chart not saved: ' + ' '.join(pg.locator('.notice:visible').all_inner_texts()))
+        check(pg.locator('[role=status]:visible:has-text("Chart saved")').count() == 1, 'chart not saved: ' + ' '.join(pg.locator('.notice:visible').all_inner_texts()))
         check(pg.locator('main canvas, main svg').count() > 0, 'no chart drawn')
-        pg.locator('select:has(option:has-text("New dashboard"))').select_option(label='New dashboard…')
-        pg.click('main button:text-is("Add")'); pg.wait_for_timeout(2500)
+        pg.locator('select:has(option:has-text("New dashboard"))').select_option(label='New dashboard')
+        pg.click('main button:text-is("Add to dashboard")'); pg.wait_for_timeout(2500)
         go(pg, '/dashboards'); pg.wait_for_timeout(1000)
         check('Sum of Price by Make' in pg.inner_text('main') or pg.locator('main a[href^="/dashboards/"]').count() > 0, 'no dashboard created')
 

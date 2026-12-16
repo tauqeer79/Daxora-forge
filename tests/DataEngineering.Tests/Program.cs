@@ -2228,6 +2228,23 @@ static Frame Synthetic(int n, int seed)
     return Frame.FromRows(["id", "x1", "x2", "region", "y", "buy", "day"], rows);
 }
 
+Test("Descriptive labels require value evidence and preserve unique keys and references", () =>
+{
+    var schema = new DeclaredSchema([], [new("pk", true, true, true, false, null, [new("id", 1, false)])], []);
+    var label = new ColumnProfile { Name = "gallery_name", Type = new ColumnType(CanonicalType.String),
+        Flags = ColumnFlags.PrimaryKeyCandidate | ColumnFlags.Identifier, TopValues = [new("East Hall",1), new("North Wing",1)] };
+    bool Descriptive() => DataEngineering.Modeling.ModelAdvisor.HasDescriptiveTextEvidence(label, schema);
+    Assert.Equal(true, Descriptive());
+    schema.ForeignKeys.Add(new("ref", "gallery", false, false, [new(label.Name,"name")]));
+    Assert.Equal(false, Descriptive());
+    schema.ForeignKeys.Clear();
+    schema.Indexes.Add(new("uq", false, true, true, false, null, [new(label.Name,1,false)]));
+    Assert.Equal(false, Descriptive());
+    schema.Indexes.RemoveAt(1);
+    label.TopValues.Clear();
+    Assert.Equal(false, Descriptive());
+    return Task.CompletedTask;
+});
 Test("Currency hints use locale ISO codes and abstain for rates, counts and missing data", async () =>
 {
     static ColumnProfile Numeric(string n) => new() { Name = n, NonNull = 4, Type = new ColumnType(CanonicalType.Decimal) };

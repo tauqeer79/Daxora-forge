@@ -28,6 +28,7 @@ type Plan = {
   }[];
 };
 type Debug = {
+  firstProblem: number | null;
   sourceRowsRead: number;
   sourceFailed: boolean;
   branchesNotTraced: boolean;
@@ -47,10 +48,12 @@ type Debug = {
 };
 export function Diagnostics({
   path,
-  disabled,
+  disabled, steps, canDebug,
 }: {
   path: string;
   disabled: boolean;
+  steps: import("./pipelineGraph").Design["steps"];
+  canDebug: boolean;
 }) {
   const [advice, setAdvice] = useState<Advice[]>();
   const a = useAction(),
@@ -83,12 +86,13 @@ export function Diagnostics({
           {t("Estimate execution plan")}
         </button>
         <button
-          disabled={disabled || a.busy}
+          id="debug-steps"
+          disabled={!canDebug || a.busy}
           onClick={() =>
-            a.run(async () => trace(await api<Debug>(path + "/debug")))
+            a.run(async () => { trace(undefined); trace(await api<Debug>(path + "/debug", "POST", steps)); })
           }
         >
-          {t("Trace saved steps")}
+          {t("Debug current steps on saved source")}
         </button>
       </div>
       {a.busy && <p role="status">{t("Reading source evidence…")}</p>}
@@ -159,11 +163,13 @@ export function Diagnostics({
         </>
       )}
       {debug && (
-        <>
+        <div id="debug-trace">
           <h3>{t("Step trace")}</h3>
           <p>
-            {debug.sourceRowsRead} {t("source rows read")}
+            {debug.sourceRowsRead} {t("source row(s) read")}
           </p>
+          {!debug.sourceFailed && debug.firstProblem == null && debug.steps.every(s => ["Passed", "Disabled"].includes(s.status)) &&
+            <p>{t("No problem found on the sample")}</p>}
           {debug.sourceFailed && (
             <p role="alert">{debug.failure ?? t("Source read failed.")}</p>
           )}
@@ -208,7 +214,7 @@ export function Diagnostics({
               </tbody>
             </table>
           </div>
-        </>
+        </div>
       )}
     </section>
   );

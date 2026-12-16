@@ -18,6 +18,7 @@ public static class DesignerEndpoints
     public sealed record OtherObject(Guid ConnectionId,string Path);
     public sealed record StepPrompt(PipelineDefinition Design,int Index,string Instruction);
     public sealed record DeploymentRequest(int Version, string? Note);
+    public sealed record DebugDraft(DateTimeOffset Revision, List<StepDefinition> Steps);
     public sealed record SavePipeline(DateTimeOffset Revision, PipelineDefinition Design);
     public sealed record SaveEntity(DateTimeOffset Revision, string Name, string Description, EntityRole Role, string Grain);
     public sealed record JoinEdit(DateTimeOffset Revision, Guid Source, string SourceColumn, Guid Target, string TargetColumn);
@@ -117,19 +118,21 @@ public static class DesignerEndpoints
         {
             return await Trace(await pipelines.GetAsync(id,ct), debugger, masking, ct);
         });
-        api.MapPost("/designer/pipelines/{id:guid}/debug", async (Guid id, List<StepDefinition> steps, PipelineAppService pipelines, PipelineDebugger debugger, SensitiveDataService masking, CancellationToken ct) =>
+        api.MapPost("/designer/pipelines/{id:guid}/debug", async (Guid id, DebugDraft draft, PipelineAppService pipelines, PipelineDebugger debugger, SensitiveDataService masking, CancellationToken ct) =>
         {
             var design = await pipelines.GetAsync(id,ct);
             if (!await pipelines.CanEditAsync(id,ct)) return Results.Forbid();
             // Keep the server-authorized source, project, column selection and destination.
-            design.Steps = steps;
+            if (design.UpdatedAt != draft.Revision) return Results.Conflict("Reload the pipeline before debugging newer changes.");
+            if (draft.Steps is not { Count: > 0 }) return Results.BadRequest("Add a step to debug.");
+            design.Steps = draft.Steps;
             return await Trace(design, debugger, masking, ct);
         });
         static async Task<IResult> Trace(PipelineDefinition design, PipelineDebugger debugger, SensitiveDataService masking, CancellationToken ct)
         {
             var result = await debugger.TraceAsync(design,200,ct);
             var reveal = await masking.CanSeeAsync(ct);
-            return Results.Ok(new {result.SourceRowsRead,result.SampleRows,result.SourceFailed,result.FirstProblem,result.BranchesNotTraced,
+            return Results.Ok(new {result.SourceRowsRead,result.SampleRows,result.SourceFailed,result.FirstProblem,result.BranchesNotTraced,failed=result.Failure is not null,
                 failure=reveal?result.Failure:null,
                 steps=result.Steps.Select(s=>new {s.Index,s.Name,status=s.Status.ToString(),reason=reveal?s.Reason:null,s.In,s.Out,s.Rejected,s.Added,s.Removed,s.Changed})});
         }
@@ -207,7 +210,8 @@ public static class DesignerEndpoints
         api.MapGet("/designer/models/{id:guid}", async (Guid id, HttpContext http, ModelAppService models, CancellationToken ct) =>
         {
             var model = await models.GetAsync(id, ct);
-            return Results.Ok(new { model,
+            var recommendation = ModelAppService.RecommendCurrentStyle(model);
+            return Results.Ok(new { model, currentRecommendation = new { style = recommendation.Style.ToString(), reason = recommendation.Reason },
                 canEdit = http.User.Can(Permission.ManagePipelines) && (http.User.UserId() == model.OwnerId || http.User.Can(Permission.ManageAllConnections)),
                 styles = Enum.GetNames<ModelStyle>(), orphans = Enum.GetNames<WarehouseOrphanPolicy>(), textPolicies = Enum.GetNames<WarehouseTextPolicy>(), refreshModes = Enum.GetNames<WarehouseRefresh>(), aggregations = Enum.GetNames<AggregationKind>(), semantics = Enum.GetNames<ColumnSemantic>(), roles = Enum.GetNames<EntityRole>(), statuses = Enum.GetNames<RelationshipStatus>(), cardinalities = Enum.GetNames<Cardinality>(),
                 composites = model.CompositeCandidates.Select(c => new { id = c.DecisionId, c.Source, c.Target, c.Columns, c.OrphanRows, c.Status, c.ComparedRows, c.DistinctTuples, c.MatchedTuples, c.ReviewBasis, c.CanAccept }) });

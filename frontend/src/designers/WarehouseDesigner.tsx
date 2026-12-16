@@ -73,6 +73,7 @@ type Composite = {
   canAccept: boolean;
 };
 export type Contract = {
+  currentRecommendation?: { style: string; reason: string };
   styles: string[];
   orphans: string[];
   textPolicies: string[];

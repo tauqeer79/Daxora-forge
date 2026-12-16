@@ -1246,10 +1246,13 @@ public sealed class ModelAppService(
                 other.FromColumn == r.FromColumn && other.ToEntityId != r.ToEntityId))).ToList();
     }
 
+    public static (ModelStyle Style, string Reason) RecommendCurrentStyle(DataModel model) =>
+        ModelAdvisor.SuggestStyle(model.Entities, StructuralRelationships(model));
+
     public async Task<DataModel> RecomputeStyleAsync(Guid modelId, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
     {
         var (_, model) = await LoadForEditAsync(modelId, ct);
-        (model.Style, model.StyleReason) = ModelAdvisor.SuggestStyle(model.Entities, StructuralRelationships(model));
+        (model.Style, model.StyleReason) = RecommendCurrentStyle(model);
         model.UpdatedAt = DateTimeOffset.UtcNow;
         await SaveReviewedRevisionAsync(model, expectedRevision, ct);
         return model;

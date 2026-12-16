@@ -31,6 +31,7 @@ type Debug = {
   firstProblem: number | null;
   sourceRowsRead: number;
   sourceFailed: boolean;
+  failed: boolean;
   branchesNotTraced: boolean;
   failure: string | null;
   steps: {
@@ -48,17 +49,19 @@ type Debug = {
 };
 export function Diagnostics({
   path,
-  disabled, steps, canDebug,
+  disabled, steps, canDebug, revision,
 }: {
   path: string;
   disabled: boolean;
   steps: import("./pipelineGraph").Design["steps"];
   canDebug: boolean;
+  revision: string;
 }) {
   const [advice, setAdvice] = useState<Advice[]>();
   const a = useAction(),
     [plan, show] = useState<Plan>(),
-    [debug, trace] = useState<Debug>();
+    [sample, trace] = useState<{ steps: typeof steps; result: Debug }>();
+  const debug = sample?.steps === steps ? sample.result : undefined;
   return (
     <section className="panel">
       <details id="advisor">
@@ -89,7 +92,7 @@ export function Diagnostics({
           id="debug-steps"
           disabled={!canDebug || a.busy}
           onClick={() =>
-            a.run(async () => { trace(undefined); trace(await api<Debug>(path + "/debug", "POST", steps)); })
+            a.run(async () => { trace(undefined); trace({ steps, result: await api<Debug>(path + "/debug", "POST", { revision, steps }) }); })
           }
         >
           {t("Debug current steps on saved source")}
@@ -168,7 +171,7 @@ export function Diagnostics({
           <p>
             {debug.sourceRowsRead} {t("source row(s) read")}
           </p>
-          {!debug.sourceFailed && debug.firstProblem == null && debug.steps.every(s => ["Passed", "Disabled"].includes(s.status)) &&
+          {!debug.failed && !debug.sourceFailed && debug.firstProblem == null && debug.steps.every(s => ["Passed", "Disabled"].includes(s.status)) &&
             <p>{t("No problem found on the sample")}</p>}
           {debug.sourceFailed && (
             <p role="alert">{debug.failure ?? t("Source read failed.")}</p>

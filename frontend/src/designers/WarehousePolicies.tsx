@@ -53,7 +53,11 @@ export function WarehousePolicies({ data, path, saved }: Props) {
       <h2>
         <Boxes size={18} /> {t("Model style")}
       </h2>
-      <p>{model.styleReason}</p>
+      {data.currentRecommendation && <p>
+        <strong>{t("Based on current roles")} · {data.currentRecommendation.style}</strong>
+        {" · "}{data.currentRecommendation.reason}
+      </p>}
+
       <fieldset disabled={!data.canEdit}>
         <div className="designer-fields">
           <Option

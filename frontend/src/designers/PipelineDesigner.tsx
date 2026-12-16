@@ -912,7 +912,7 @@ export function Editor({
         editable={editable}
         doc={doc}
       />
-      {!creating && <Diagnostics path={path} disabled={savedOnly} steps={design.steps} canDebug={editable && !busy && !lane && design.steps.length > 0} />}
+      {!creating && <Diagnostics path={path} disabled={savedOnly} steps={design.steps} revision={base.updatedAt} canDebug={editable && !busy && !lane && design.steps.length > 0} />}
       <section className="panel">
         <h2>{t("Deployment and execution")}</h2>
         {design.inputs.map((input) => (
@@ -937,6 +937,11 @@ export function Editor({
                 }>(path + "/deploy", "POST", {
                   version: design.currentVersion,
                 });
+                if (result.deployed) {
+                  const updated = { ...design, deployedVersion: design.currentVersion };
+                  set(updated);
+                  baseline(updated);
+                }
                 notify(
                   result.deployed
                     ? "Version deployed."

@@ -45,7 +45,9 @@ internal static class Json
     {
         var tmp = path + ".tmp";
         await File.WriteAllTextAsync(tmp, content, ct);
-        File.Move(tmp, path, overwrite: true);
+        // ReplaceFile preserves the target ACL and supports readers sharing DELETE on Windows.
+        if (OperatingSystem.IsWindows() && File.Exists(path)) File.Replace(tmp, path, null);
+        else File.Move(tmp, path, overwrite: true);
     }
 }
 
@@ -83,9 +85,15 @@ public sealed class JsonCollection<T> where T : class
     private async Task<Dictionary<Guid, Entry>> LoadAsync(CancellationToken ct)
     {
         if (_items is not null) return _items;
-        var list = File.Exists(_path)
-            ? JsonSerializer.Deserialize<List<T>>(await File.ReadAllTextAsync(_path, ct), Json.Options) ?? []
-            : [];
+        List<T> list = [];
+        if (File.Exists(_path))
+        {
+            // Readers hold the old snapshot. Allow the writer to atomically replace the path on Windows.
+            await using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read,
+                FileShare.Read | FileShare.Delete, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            using var reader = new StreamReader(stream);
+            list = JsonSerializer.Deserialize<List<T>>(await reader.ReadToEndAsync(ct), Json.Options) ?? [];
+        }
         _items = list.ToDictionary(_key, x => new Entry(x));
         return _items;
     }
@@ -207,6 +215,12 @@ public sealed class JsonCollection<T> where T : class
             await FlushAsync(items, ct);
             return Copy(picked);
         }
+        catch
+        {
+            // A mutation callback may throw after editing a cached record.
+            _items = null;
+            throw;
+        }
         finally { _gate.Release(); }
     }
 
@@ -232,8 +246,20 @@ public sealed class JsonCollection<T> where T : class
     }
 
     // Compact on disk: a 5,000-run history is a third of the indented size and writes in a fraction of the time.
-    private Task FlushAsync(Dictionary<Guid, Entry> items, CancellationToken ct) =>
-        Json.WriteAtomicAsync(_path, JsonSerializer.Serialize(items.Values.Select(e => e.Item).ToList(), Compact), ct);
+    private async Task FlushAsync(Dictionary<Guid, Entry> items, CancellationToken ct)
+    {
+        try
+        {
+            await Json.WriteAtomicAsync(_path, JsonSerializer.Serialize(items.Values.Select(e => e.Item).ToList(), Compact), ct);
+        }
+        catch
+        {
+            // The caller holds _gate. Discard in-memory changes that never reached the file,
+            // otherwise a later unrelated write could persist an unacknowledged worker lease.
+            _items = null;
+            throw;
+        }
+    }
 }
 
 public sealed class JsonConnectionRepository(MetadataOptions options) : IConnectionRepository

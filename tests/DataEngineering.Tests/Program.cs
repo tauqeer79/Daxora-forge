@@ -13945,6 +13945,31 @@ Test("Private cross-source dispatch joins Excel registry to PostgreSQL receipts"
     }
 });
 
+Test("File lease persistence failure leaves work queued and retryable", async () =>
+{
+    using var stack = LiveStack.Create();
+    var options = new MetadataOptions { DataPath=stack.Data };
+    var repo = new JsonRunRepository(options);
+    var run = new RunRecord { Id=Guid.NewGuid(), PipelineId=Guid.NewGuid(), Status=RunStatus.Queued };
+    await repo.SaveAsync(run);
+    var path = Path.Combine(options.MetadataPath, "runs.json");
+    Directory.CreateDirectory(path + ".tmp");
+    try
+    {
+        await repo.ClaimNextAsync(Guid.NewGuid(),"lost",TimeSpan.FromMinutes(1));
+        throw new Exception("A lease was returned without durable persistence.");
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    finally { Directory.Delete(path + ".tmp"); }
+    Assert.Equal(RunStatus.Queued,(await new JsonRunRepository(options).GetAsync(run.Id))!.Status);
+    Assert.Equal(RunStatus.Queued,(await repo.GetAsync(run.Id))!.Status);
+    using var reader = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+    var winner = await repo.ClaimNextAsync(Guid.NewGuid(),"recovered",TimeSpan.FromMinutes(1));
+    Assert.Equal(run.Id, winner!.Id);
+    Assert.True(await repo.ClaimNextAsync(Guid.NewGuid(),"duplicate",TimeSpan.FromMinutes(1)) is null,"only one worker acquires the lease");
+    Assert.Equal(winner.AgentId, (await new JsonRunRepository(options).GetAsync(run.Id))!.AgentId);
+});
+
 Test("Clocked multi-format runtime soak", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not { Length: > 0 } lab ||

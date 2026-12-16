@@ -77,14 +77,19 @@ internal sealed class CsvFileWriter(string path, TargetTableSpec spec) : ITableW
     private StreamWriter? _out;
     private string _writingTo = "";
     private bool _completed;
+    private FileStream? _writerLease;
 
-    public Task<IReadOnlyList<string>> PrepareAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<string>> PrepareAsync(CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var notes = new List<string>();
         var header = string.Join(",", spec.Columns.Select(c => Escape(c.Name)));
         if (spec.WriteMode == WriteMode.Upsert)
             throw new InvalidOperationException("CSV export folders do not support Upsert. Use Append or Replace.");
+        ct.ThrowIfCancellationRequested();
+        // Keep a stable lock inode. Removing it would allow a competing writer on Unix.
+        _writerLease = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        _writingTo = path + ".writing";
         if (spec.WriteMode == WriteMode.Append && File.Exists(path))
         {
             using (var r = new StreamReader(path))
@@ -93,21 +98,25 @@ internal sealed class CsvFileWriter(string path, TargetTableSpec spec) : ITableW
                 if (existing != header)
                     throw new InvalidOperationException($"{Path.GetFileName(path)} has different columns ({existing}). Use Replace or Recreate.");
             }
-            _writingTo = path;
-            _appendStart = new FileInfo(path).Length;
-            _out = new StreamWriter(path, append: true, new UTF8Encoding(false));
+            await using (var prior = File.OpenRead(path))
+            await using (var stage = File.Create(_writingTo))
+            {
+                await prior.CopyToAsync(stage, ct);
+                prior.Position = prior.Length - 1;
+                if (prior.ReadByte() is not (10 or 13)) stage.WriteByte(10);
+            }
+            _out = new StreamWriter(_writingTo, append: true, new UTF8Encoding(false));
             notes.Add($"Appending to {path}.");
         }
         else
         {
             if (!File.Exists(path) && !spec.CreateIfMissing && spec.WriteMode == WriteMode.Append)
                 throw new InvalidOperationException($"{path} does not exist and 'create if missing' is off.");
-            _writingTo = path + ".writing";
             _out = new StreamWriter(_writingTo, append: false, new UTF8Encoding(false)) { NewLine = "\n" };
             _out.WriteLine(header);
             notes.Add($"Writing {path} (replaced on success).");
         }
-        return Task.FromResult<IReadOnlyList<string>>(notes);
+        return notes;
     }
 
     public async Task WriteBatchAsync(IReadOnlyList<object?[]> rows, CancellationToken ct)
@@ -127,7 +136,7 @@ internal sealed class CsvFileWriter(string path, TargetTableSpec spec) : ITableW
     }
 
     private long _written;
-    private long _appendStart = -1;
+
 
     public async Task<WriteSummary> CompleteAsync(CancellationToken ct)
     {
@@ -135,7 +144,8 @@ internal sealed class CsvFileWriter(string path, TargetTableSpec spec) : ITableW
         await LoadFaults.AtAsync(LoadFaults.BeforeCommit);
         await _out.DisposeAsync();
         _out = null;
-        if (_writingTo != path) File.Move(_writingTo, path, overwrite: true);
+        ct.ThrowIfCancellationRequested();
+        File.Move(_writingTo, path, overwrite: true);
         _completed = true;
         await LoadFaults.AtAsync(LoadFaults.AfterCommit);
         return new WriteSummary(_written, 0);
@@ -143,13 +153,12 @@ internal sealed class CsvFileWriter(string path, TargetTableSpec spec) : ITableW
 
     public async ValueTask DisposeAsync()
     {
-        if (_out is not null) await _out.DisposeAsync();
-        if (!_completed && _writingTo.EndsWith(".writing") && File.Exists(_writingTo)) File.Delete(_writingTo);
-        if (!_completed && _appendStart >= 0 && File.Exists(path))
+        try
         {
-            await using var f = new FileStream(path, FileMode.Open, FileAccess.Write);
-            f.SetLength(_appendStart); // roll back rows appended by the failed run
+            if (_out is not null) await _out.DisposeAsync();
+            if (!_completed && _writerLease is not null && _writingTo.EndsWith(".writing")) File.Delete(_writingTo);
         }
+        finally { _writerLease?.Dispose(); _writerLease = null; }
     }
 
     private static string Format(object? v, ColumnType t) => v switch

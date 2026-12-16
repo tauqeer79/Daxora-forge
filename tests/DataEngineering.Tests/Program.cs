@@ -13588,6 +13588,130 @@ Test("guided V2.1 scenario E/H: a warehouse of CSV files runs as one scenario; i
 
 static bool AnalyzeOk(PipelineAppService svc, PipelineDefinition d) => PipelineAppService.AnalyzeFlow(d).Ok;
 
+Test("Clocked multi-format runtime soak", async () =>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not { Length: > 0 } lab ||
+        !int.TryParse(Environment.GetEnvironmentVariable("LAB_WINDOWS"),out var windows) || windows is <1 or >100)
+    { TestCoverage.Omit("Requires isolated release lab and explicit number of five-minute windows"); return; }
+    using var stack=LiveStack.Create();
+    stack.ReleaseLab=Path.GetFullPath(lab);
+    using var h=await Harness.CreateAsync(dataPath:stack.Data);
+    var destination=await h.Connections.SaveAsync(new ConnectionInput {Name="Depot exports",ConnectorKey="csvexport",Role=ConnectionRole.Destination,Settings=new(){["folder"]="review"}});
+    var svc=h.Get<PipelineAppService>();
+    var expected=new Dictionary<Guid,(string Table,string[] Rows)>();
+    async Task Source(string kind,string file,byte[] bytes,params (string Object,string Table,string[] Rows)[] sets)
+    {
+        var stored=await h.Connections.UploadAsync(kind,new MemoryStream(bytes),file);
+        var conn=await h.Connections.SaveAsync(new ConnectionInput{Name=file,ConnectorKey=kind,Role=ConnectionRole.Source,
+            Settings=new(){["file"]=stored.Token,["originalName"]=file,["headerRow"]="3"}});
+        var check=await h.Connections.TestAsync(conn.Id);
+        Assert.True(check.Success,check.Message);
+        var found=await h.Connections.DiscoverAsync(conn.Id);
+        Assert.Equal(sets.Length,found.Objects.Count);
+        foreach(var (obj,table,rows) in sets)
+        {
+            var profile=await h.Get<ProfilingAppService>().ProfileAsync(conn.Id,[obj],null);
+            Assert.Equal(1,profile.Count);
+            var cols=(await svc.SuggestColumnsAsync(conn.Id,obj)).Select(x=>x.Mapping).ToList();
+            var p=(await svc.SaveAsync(new PipelineDefinition{Name=table,Source=new(){ConnectionId=conn.Id,ObjectPath=obj},
+                Columns=cols,Target=new(){ConnectionId=destination.Id,Table=table,WriteMode=WriteMode.Replace}})).Pipeline;
+            await h.Get<DeploymentAppService>().DeployAsync(p.Id,1,null);
+            var schedule=await h.Get<ScheduleAppService>().SaveAsync(new(null,p.Id,"*/5 * * * *","Asia/Dubai",true,""));
+            if(windows==1) {schedule.NextRunAt=DateTimeOffset.UtcNow.AddSeconds(-10);await h.Get<IScheduleRepository>().SaveAsync(schedule);}
+            expected.Add(p.Id,(table,rows));
+            Console.WriteLine($"Prepared {kind} {table} with {cols.Count} fields");
+        }
+    }
+    using var xlsx=new MemoryStream();
+    using(var book=new ClosedXML.Excel.XLWorkbook())
+    {
+        foreach(var sheet in new[]{"Depots","Loads"})
+        {
+            var ws=book.AddWorksheet(sheet);
+            ws.Range("A1:B1").Merge().Value="Dispatch";
+            ws.Cell("A3").Value="Depot";ws.Cell("B3").Value=sheet=="Depots"?"Name":"Cases";
+            ws.Cell("A4").Value="A";ws.Cell("A6").Value="B";
+            if(sheet=="Depots"){ws.Cell("B4").Value="North";ws.Cell("B6").Value="South";}
+            else {ws.Cell("B4").Value=21;ws.Cell("B6").Value=18;}
+        }
+        book.SaveAs(xlsx);
+    }
+    await Source("excel","depots.xlsx",xlsx.ToArray(),("Depots","Depots",["A,North","B,South"]),("Loads","Loads",["A,21","B,18"]));
+    await Source("csv","rates.csv",Encoding.UTF8.GetBytes("Depot,Rate\nA,5\nB,8\n"),("rates.csv","Rates",["A,5","B,8"]));
+    await Source("json","route.json",Encoding.UTF8.GetBytes("""[{"Depot":"A","Route":"East"},{"Depot":"B","Route":"West"}]"""),("route.json","Routes",["A,East","B,West"]));
+    using var parquet=new MemoryStream();
+    await Parquet.Serialization.ParquetSerializer.SerializeAsync(new[]{new LabPallet{Depot="A",Units=7},new LabPallet{Depot="B",Units=6}},parquet);
+    await Source("parquet","stock.parquet",parquet.ToArray(),("stock.parquet","Stock",["A,7","B,6"]));
+    var identities=new[]{(await h.Get<AgentAppService>().RegisterAsync("clock-a")).Token,(await h.Get<AgentAppService>().RegisterAsync("clock-b")).Token};
+    await stack.StartWebAsync();
+    var output=Path.Combine(stack.Data,"exports");
+    Process Agent(int i)=>stack.StartAgent(identities[i],i==0?"clock-a":"clock-b",new(){["Agent__OutputRoot"]=output,["Agent__MaxParallelRuns"]="1",["Agent__PollSeconds"]="3"});
+    var agents=new[]{Agent(0),Agent(1)};
+    var started=DateTimeOffset.UtcNow;
+    for(int cycle=1;cycle<=windows;cycle++)
+    {
+        var deadline=DateTimeOffset.UtcNow.AddMinutes(6);
+        while(true)
+        {
+            await Task.Delay(3000);
+            Assert.True(agents.All(a=>!a.HasExited) && stack.Web is {HasExited:false},"Unexpected service exit");
+            using var reader=await Harness.CreateAsync(seedAdmin:false,dataPath:stack.Data);
+            var all=await reader.Get<IRunRepository>().ListAsync();
+            var failed=all.FirstOrDefault(x=>x.Status is RunStatus.Failed or RunStatus.Cancelled);
+            Assert.True(failed==null,$"Failed scheduled load: {failed?.PipelineName} {failed?.Error}");
+            Assert.True(all.Count<=expected.Count*cycle && DateTimeOffset.UtcNow<deadline,"Missing or duplicate delivery");
+            if(all.Count<expected.Count*cycle || all.Any(x=>x.Status!=RunStatus.Succeeded)) continue;
+            foreach(var (id,check) in expected)
+            {
+                Assert.Equal(cycle,all.Count(x=>x.PipelineId==id && x.Trigger=="Schedule" && x.Attempt==1 && x.RowsWritten==check.Rows.Length));
+                var file=Path.Combine(output,"review",check.Table+".csv");
+                var rows=File.ReadAllLines(file).Skip(1).ToList();
+                Assert.True(rows.SequenceEqual(check.Rows),check.Table+" values: "+string.Join(";",rows));
+            }
+            Console.WriteLine($"WINDOW {cycle}/{windows} {DateTimeOffset.UtcNow:o} runs={all.Count} agents={all.Select(x=>x.AgentId).Distinct().Count()} rssMiB={agents.Sum(a=>{a.Refresh();return a.WorkingSet64;})/1048576} elapsed={DateTimeOffset.UtcNow-started}");
+            break;
+        }
+        if(cycle<windows && cycle%12==0)
+        {
+            int slot=cycle/12%2;
+            agents[slot].Kill(true);agents[slot].WaitForExit(5000);agents[slot]=Agent(slot);
+            Console.WriteLine("Replaced idle process "+slot);
+        }
+        if(cycle<windows && cycle%24==0)
+        {
+            stack.KillWeb();await stack.StartWebAsync();Console.WriteLine("Restarted isolated control plane");
+        }
+    }
+});
+
+Test("CSV destination rejects a competing writer and preserves committed bytes on cancellation", async () =>
+{
+    using var stack=LiveStack.Create();
+    var ctx=new ConnectorContext(new Dictionary<string,string>{{"folder","out"},{CsvExportConnector.OutputRootSetting,stack.Data}},null,TimeSpan.FromSeconds(10));
+    var target=new CsvExportConnector();
+    var spec=new TargetTableSpec("","audit",[new("code",ColumnType.Text(),true)],WriteMode.Append,true,1000,60,null,null);
+    var file=Path.Combine(stack.Data,"out","audit.csv");
+    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+    await File.WriteAllTextAsync(file,"code\n001");
+    await using(var writer=await target.OpenWriterAsync(ctx,spec,default))
+    {
+        await writer.PrepareAsync(default);
+        await writer.WriteBatchAsync([new object?[]{"002"}],default);
+        await using(var other=await target.OpenWriterAsync(ctx,spec with {WriteMode=WriteMode.Replace},default))
+            await Assert.Throws<IOException>(()=>other.PrepareAsync(default));
+        Assert.Equal("code\n001",await File.ReadAllTextAsync(file));
+        await Assert.Throws<OperationCanceledException>(()=>writer.CompleteAsync(new CancellationToken(true)));
+    }
+    Assert.Equal("code\n001",await File.ReadAllTextAsync(file));
+    await using(var writer=await target.OpenWriterAsync(ctx,spec,default))
+    {
+        await writer.PrepareAsync(default);
+        await writer.WriteBatchAsync([new object?[]{"003"}],default);
+        await writer.CompleteAsync(default);
+    }
+    Assert.True(File.ReadAllLines(file).SequenceEqual(new[]{"code","001","003"}),"Published CSV differs");
+});
+
 Test("Independent scheduler process hands off durable work to runtime after restart", async () =>
 {
     if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not { Length: > 0 } lab)
@@ -14568,6 +14692,8 @@ static class InProcessAgents
         return new InProcessAgent(h.Services, reg.Token);
     }
 }
+
+public sealed class LabPallet { public string Depot {get;set;}=""; public int Units {get;set;} }
 
 sealed class LiveStack : IDisposable
 {

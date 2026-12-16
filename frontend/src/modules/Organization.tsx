@@ -381,6 +381,7 @@ function OrganizationForm({
           <h3>{t("Welcome back")}</h3>
           <p>{o.loginMessage}</p>
           <small>{o.supportText}</small>
+          <a className="btn ghost" href="/login" target="_blank" rel="noopener noreferrer">{t("Open the sign-in page")}</a>
         </aside>
       </div>
     </>

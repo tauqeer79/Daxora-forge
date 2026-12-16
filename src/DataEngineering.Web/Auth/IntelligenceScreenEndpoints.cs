@@ -9,10 +9,11 @@ internal static class IntelligenceScreenEndpoints
 {
     internal sealed record Review(string Action, string? Reason, bool AcceptBreaking);
     static object FindingView(Finding f) => new {
-        f.Id, f.PipelineId, f.PipelineName, kind=f.Kind.ToString(), status=f.Status.ToString(), severity=f.Severity.ToString(),
+        f.Id, f.PipelineId, f.PipelineName, kind=f.Kind.ToString(), category=f.Category.ToString(), status=f.Status.ToString(), severity=f.Severity.ToString(),
         confidence=f.Confidence.ToString(), certainty=f.Certainty.ToString(), title=IntelText.P(f.Title), discovery=IntelText.P(f.Discovery),
         reason=IntelText.P(f.ConfidenceReason), impact=f.Impact.Select(IntelText.P), recommendation=IntelText.P(f.Recommendation),
-        expected=IntelText.P(f.ExpectedOutcome), actionable=f.Action!=null,
+        expected=IntelText.P(f.ExpectedOutcome), actionable=f.Action!=null, f.Signature, f.EvidenceHash,
+        history=f.History.Select(h=>new {h.At,h.By,from=h.From?.ToString(),to=h.To.ToString(),note=IntelText.Tr(h.Note)}),
         evidence=f.Evidence.Select(e=> new {label=IntelText.P(e.Label),value=IntelText.Value(e.Value),e.Link,e.At})
     };
     public static void MapIntelligenceScreens(this RouteGroupBuilder api)
@@ -27,6 +28,12 @@ internal static class IntelligenceScreenEndpoints
                     measures=p.Measures.Select(m=>new {label=IntelText.P(m.Label),m.Before,m.Estimated,m.Actual})}),
                 recent=view.Recent.Select(r=>new {r.Id,r.PipelinesChecked,r.Created,r.Reopened,r.Updated,r.Resolved})
             });
+        });
+        group.MapGet("/findings/{findingId:guid}/flow",async(Guid id,Guid findingId,ProjectIntelligenceService service,CancellationToken ct)=>{
+            var view=await service.OverviewAsync(id,ct);
+            var finding=view.Open.Concat(view.Closed).FirstOrDefault(f=>f.Id==findingId);
+            if(finding?.PipelineId is not Guid pipelineId) return Results.NotFound();
+            return Results.Ok(await service.FlowAsync(pipelineId,ct));
         });
         group.MapPost("/analyze",async(Guid id,ProjectIntelligenceService service,CancellationToken ct)=>{
             var r=await service.AnalyzeAsync(id,ct);return Results.Ok(new {r.PipelinesChecked,r.Created,r.Resolved});

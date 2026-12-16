@@ -33,7 +33,7 @@ internal static partial class OperationsScreenEndpoints
         {
             var v = await service.GetAsync(id, ct);
             return new { v.Definition, v.LocalNow, v.NextRefresh,
-                Grains = v.Grains.Select(g => new { g.Grain, g.Table, g.OpenPeriod, g.OpenFrom, g.NextFrom, g.NextTo, g.FinalThroughLabel,
+                Grains = v.Grains.Select(g => new { g.Grain, g.Table, g.OpenPeriod, g.OpenFrom, g.NextFrom, g.NextTo, g.FinalThroughLabel, g.ReadQuery,
                     g.State, PipelineId = g.Pipeline?.Id, DeployedVersion = g.Pipeline?.DeployedVersion,
                     RunStatus = g.LastRun?.Status.ToString() }) };
         });

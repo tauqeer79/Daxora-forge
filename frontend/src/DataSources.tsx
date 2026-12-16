@@ -195,6 +195,7 @@ export function DataSources() {
             <label>
               {uiText("Connector")}
               <select
+                aria-label={uiText("Connector")}
                 disabled={!!draft.id}
                 value={d.key}
                 onChange={(e) => {

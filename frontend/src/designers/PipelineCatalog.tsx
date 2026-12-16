@@ -439,6 +439,7 @@ export function NewPipeline() {
   const [document, prepare] = useState<Document>(),
     [original, reset] = useState<Document>(),
     [note, explain] = useState("");
+  const fileDestination = connections.data?.find(c => c.id === target)?.connectorKey === "csvexport";
   async function draft(useAI: boolean) {
     await a.run(async () => {
       const path = picked[0]?.path;
@@ -559,12 +560,12 @@ export function NewPipeline() {
                 ))}
             </select>
           </label>
-          <label>
+          {!fileDestination && <label>
             {t("Destination schema")}
-            <input value={schema} onChange={(e) => sch(e.target.value)} />
-          </label>
+            <input required value={schema} onChange={(e) => sch(e.target.value)} />
+          </label>}
           <label>
-            {t("Destination table")}
+            {t(fileDestination ? "File name (without .csv)" : "Destination table")}
             <input
               required
               value={table}

@@ -106,9 +106,15 @@ internal static class DesignCatalogEndpoints
             if (string.IsNullOrWhiteSpace(input.Name) || string.IsNullOrWhiteSpace(input.Table)) return Results.BadRequest("Name the pipeline and destination table.");
             var target = await connections.GetAsync(input.Destination,ct);
             if(!target.CanWrite || target.IsDisabled) return Results.BadRequest("Choose an available destination.");
+            var schema = input.Schema?.Trim();
+            if (string.IsNullOrEmpty(schema))
+            {
+                if (target.ConnectorKey != "csvexport") return Results.BadRequest("Choose a destination schema.");
+                schema = new PipelineTarget().Schema;
+            }
             var columns = await pipelines.SuggestColumnsAsync(input.Connection,input.ObjectPath,ct);
             var design = new PipelineDefinition { Name=input.Name.Trim(), Source=new(){ConnectionId=input.Connection,ObjectPath=input.ObjectPath},
-                Target=new(){ConnectionId=input.Destination,Schema=input.Schema.Trim(),Table=input.Table.Trim()},Columns=columns.Select(c=>c.Mapping).ToList() };
+                Target=new(){ConnectionId=input.Destination,Schema=schema,Table=input.Table.Trim()},Columns=columns.Select(c=>c.Mapping).ToList() };
             return Results.Ok(DesignerEndpoints.Document(design,true));
         });
         api.MapPost("/designer/pipelines/draft", async (Draft input, PipelineAssistant assistant, PipelineAppService pipelines,

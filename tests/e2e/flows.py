@@ -26,8 +26,7 @@ def go(pg, path):
     """Opens a page and waits until it is interactive (the server-rendered page is shown before the live connection is up)."""
     pg.goto(B + path)
     pg.wait_for_load_state('networkidle')
-    pg.wait_for_function("() => window.Blazor !== undefined")
-    pg.wait_for_timeout(700)
+    pg.locator('#root main').wait_for(state='visible')
 
 def choose(select, text):
     """Picks the option whose text contains `text` (Blazor selects are bound on change)."""
@@ -40,14 +39,13 @@ def put(locator, value):
     locator.fill(value); locator.press('Tab')
 
 def sign_in(pg, user, password):
-    pg.goto(B + '/login'); pg.fill('input[name=userName]', user); pg.fill('#pw', password); pg.click('.ax-submit')
+    pg.goto(B + '/login'); pg.fill('input[name=userName]', user); pg.fill('input[name=password]', password); pg.click('.ax-submit')
     pg.wait_for_load_state('networkidle')
 
 def new_connection(pg, kind, fill):
-    go(pg, '/data-sources'); pg.wait_for_selector('button:has-text("New connection")')
-    pg.click('button:has-text("New connection") >> nth=0')
-    pg.click(f'button:has-text("{kind}")')
-    pg.wait_for_selector('button:has-text("Save connection")')
+    go(pg, '/data-sources')
+    pg.get_by_role('button', name='+ Add connection', exact=True).click()
+    pg.get_by_label('Connector', exact=True).select_option(label=kind)
     fill(pg)
     pg.click('button:has-text("Save connection")')
     pg.wait_for_selector('.notice:has-text("saved")', timeout=15000)
@@ -66,7 +64,7 @@ def run_status(pg, url, timeout=90):
     end = time.time() + timeout
     while time.time() < end:
         pg.goto(url); pg.wait_for_load_state('networkidle'); pg.wait_for_timeout(1000)
-        pill = pg.locator('.pill').all_inner_texts()
+        pill = pg.locator('.kpi').filter(has=pg.get_by_text('Status', exact=True)).locator('b').all_inner_texts()
         for s in ('Succeeded', 'Failed', 'Cancelled'):
             if s in pill: return s
         time.sleep(1)
@@ -87,32 +85,40 @@ with sync_playwright() as p:
 
         step('sign out and sign in again')
         pg.click('button:has-text("Sign out"), a:has-text("Sign out")'); pg.wait_for_url('**/login**', timeout=15000)
-        pg.fill('input[name=userName]', 'flow'); pg.fill('#pw', 'Fl0w-Test-Pass!'); pg.click('.ax-submit'); pg.wait_for_url(HOME, timeout=15000)
+        pg.fill('input[name=userName]', 'flow'); pg.fill('input[name=password]', 'Fl0w-Test-Pass!'); pg.click('.ax-submit'); pg.wait_for_url(HOME, timeout=15000)
 
         step('add a CSV source by uploading a file')
-        new_connection(pg, 'Delimited text files', lambda pg: (pg.fill('input[placeholder="e.g. Finance warehouse"]', 'Cars'),
+        new_connection(pg, 'CSV', lambda pg: (pg.get_by_label('Name', exact=True).fill('Cars'),
                                                                   pg.set_input_files('input[type=file]', CSV), pg.wait_for_timeout(1500)))
 
         step('add a file export destination')
-        new_connection(pg, 'File export folder', lambda pg: (pg.fill('input[placeholder="e.g. Finance warehouse"]', 'Exports'),
+        new_connection(pg, 'File export folder (CSV or Excel)', lambda pg: (pg.get_by_label('Name', exact=True).fill('Exports'),
                                                                 pg.fill('input[placeholder="curated_exports"]', 'flow_out')))
 
         step('build a pipeline: source, object, destination, file name')
-        go(pg, '/pipelines/new'); pg.wait_for_selector('input[placeholder="e.g. UAE used cars to warehouse"]')
-        pg.fill('input[placeholder="e.g. UAE used cars to warehouse"]', 'Cars flow')
-        src = pg.locator('select:has(option:has-text("(CSV)"))')
-        src.select_option(label=[t for t in src.locator('option').all_text_contents() if '(CSV)' in t][0]); pg.wait_for_timeout(800)
-        pg.click('button:has-text("Discover")')
-        objects = pg.locator('label:has-text("Table, view, sheet or file") select'); objects.wait_for(timeout=15000)
-        objects.select_option(index=1); pg.wait_for_timeout(2500)
-        if pg.locator('button:has-text("Load columns")').count(): pg.click('button:has-text("Load columns")'); pg.wait_for_timeout(2500)
-        check(pg.locator('main :text("Price")').count() > 0, 'the source columns were not listed')
-        dst = pg.locator('select:has(option:has-text("Exports"))')
-        dst.select_option(label=[t for t in dst.locator('option').all_text_contents() if 'Exports' in t][0]); pg.wait_for_timeout(800)
-        name = pg.locator('label:has-text("File name (without .csv)") input'); name.fill('cars_out'); name.press('Tab')
-
+        go(pg, '/pipelines/new')
+        pg.get_by_label('Pipeline name', exact=True).fill('Cars flow')
+        pg.get_by_label('Source connection').select_option(label='Cars')
+        pg.get_by_role('radio', name=re.compile('cars', re.I)).check()
+        pg.get_by_label('Destination connection').select_option(label='Exports')
+        pg.get_by_label('File name (without .csv)', exact=True).fill('cars_out')
+        pg.get_by_role('button', name='Map source columns').click()
+        pg.get_by_role('option', name='Price', exact=True, include_hidden=True).first.wait_for(state='attached')
         step('save and run: the built-in agent loads the file')
-        pg.click('button:has-text("Save and run")'); pg.wait_for_url('**/runs/**', timeout=20000)
+        with pg.expect_response(lambda r: r.request.method == 'POST' and r.url.endswith('/designer/pipelines')) as saved:
+            pg.get_by_role('button', name='Save pipeline', exact=True).click()
+        response = saved.value
+        if not response.ok:
+            raise AssertionError('Pipeline creation failed: ' + str(response.status) + ' ' + response.text()[:500])
+        pg.wait_for_url(re.compile(r'.*/pipelines/[a-fA-F0-9-]{36}$'))
+        # Saving auto-deploys in Development. Execute the deployed version below.
+        with pg.expect_response(lambda r: r.request.method == 'POST' and r.url.endswith('/execute')) as execution:
+            pg.get_by_role('button', name='Run deployed version').click()
+        result = execution.value
+        check(result.ok, 'Run submission failed: ' + str(result.status))
+        run_id = result.json()['id']
+        pg.locator(f'a[href="/runs/{run_id}"]').click()
+        pg.wait_for_url('**/runs/' + run_id)
         run_url = pg.url
         status = run_status(pg, run_url)
         check(status == 'Succeeded', f'run ended as {status}')
@@ -132,11 +138,12 @@ with sync_playwright() as p:
         step('the designer estimates the plan before a run, with the last run measured')
         go(pg, '/pipelines'); pg.wait_for_timeout(1500)
         pg.click('main a:has-text("Cars flow") >> nth=0'); pg.wait_for_load_state('networkidle')
-        pg.click('#plan-estimate > summary'); pg.click('#plan-estimate button:has-text("Estimate the plan")')
-        pg.wait_for_selector('.plan-estimate table.plan', timeout=30000)
-        est = pg.inner_text('.plan-estimate')
+        diagnostics = pg.locator('section').filter(has=pg.get_by_role('heading', name='Execution plan and diagnostics')).last
+        diagnostics.get_by_role('button', name='Estimate execution plan').click()
+        diagnostics.locator('.plan-estimate tbody tr').first.wait_for()
+        est = diagnostics.inner_text()
         check('Stream through the agent' in est and 'recommended' in est and 'do not expose statistics' in est, f'estimate incomplete: {est[:600]}')
-        last_rows = pg.locator('.plan-estimate table.plan tbody tr').first.locator('td').nth(6).inner_text()
+        last_rows = pg.locator('.plan-estimate table.data tbody tr').first.locator('td').nth(6).inner_text()
         check(last_rows.strip() == '3', f'last measured read should be 3 rows, got {last_rows!r}')
         pg.screenshot(path=os.path.join(SHOTS, 'designer-plan.png'), full_page=True)
 
@@ -313,7 +320,7 @@ with sync_playwright() as p:
         # A separate context that lets the test inject the checker past the app's Content Security Policy.
         ctx = browser.new_context(bypass_csp=True, reduced_motion='reduce', viewport={'width': 1440, 'height': 900})   # final state, not mid-animation
         ap = ctx.new_page()
-        ap.goto(B + '/login'); ap.fill('input[name=userName]', 'flow'); ap.fill('#pw', 'Fl0w-Test-Pass!'); ap.click('.ax-submit'); ap.wait_for_url(HOME, timeout=15000)
+        ap.goto(B + '/login'); ap.fill('input[name=userName]', 'flow'); ap.fill('input[name=password]', 'Fl0w-Test-Pass!'); ap.click('.ax-submit'); ap.wait_for_url(HOME, timeout=15000)
         problems = []
         public_pages = ['/', '/login']
         for lang, theme in (('en', 'light'), ('ar', 'light'), ('en', 'dark')):

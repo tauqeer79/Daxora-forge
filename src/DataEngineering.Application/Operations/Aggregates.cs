@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using DataEngineering.Domain;
+using DataEngineering.Connectors.Sql;
+using DataEngineering.Connectors.SqlServer;
 
 namespace DataEngineering.Application.Operations;
 
 public sealed record AggGrainView(AggGrain Grain, AggGrainState State, string Table, PipelineDefinition? Pipeline, RunRecord? LastRun, string OpenPeriod, DateTime OpenFrom,
-    DateTime NextFrom, DateTime NextTo, string FinalThroughLabel);
+    DateTime NextFrom, DateTime NextTo, string FinalThroughLabel, string? ReadQuery = null);
 
 public sealed record AggregateView(AggregateDefinition Definition, IReadOnlyList<AggGrainView> Grains, DateTime LocalNow, DateTimeOffset? NextRefresh);
 
@@ -42,17 +44,46 @@ public sealed class AggregateLayerService(IAggregateRepository repo, IPipelineRe
     {
         var now = AggPeriods.LocalNow(a.TimeZone, utcNow);
         var grains = new List<AggGrainView>();
+        var target = await connections.GetAsync(a.TargetConnectionId, ct);
         foreach (var st in a.State.OrderBy(s => s.Grain))
         {
             var (from, to, open) = AggPeriods.Range(st.Grain, a.WeekStart, now, st.FinalThrough, a.LatePeriods);
             var last = st.LastRunId is { } rid ? await runs.GetAsync(rid, ct) : null;
             grains.Add(new(st.Grain, st, TableName(a, st.Grain), await pipelinesRepo.GetAsync(st.PipelineId, ct), last, AggPeriods.Label(st.Grain, open), open, from, to,
-                st.FinalThrough is { } f ? $"final up to {AggPeriods.Label(st.Grain, AggPeriods.Next(st.Grain, f, -1))}" : "not built yet"));
+                st.FinalThrough is { } f ? $"final up to {AggPeriods.Label(st.Grain, AggPeriods.Next(st.Grain, f, -1))}" : "not built yet", ReadQuery(a, st.Grain, open, target?.ConnectorKey)));
         }
         var lastQueued = a.State.Select(s => s.LastQueuedAt).Where(x => x is not null).DefaultIfEmpty(null).Min();
         return new(a, grains, now, a.Enabled ? (lastQueued ?? utcNow).AddMinutes(a.RefreshMinutes) : null);
     }
 
+    private static string? ReadQuery(AggregateDefinition a, AggGrain grain, DateTime open, string? provider)
+    {
+        Func<string, string>? quote = provider switch
+        {
+            "sqlserver" => SqlServerTypes.Quote,
+            "postgresql" => PostgresDialect.Instance.Quote,
+            "mysql" => MySqlDialect.Instance.Quote,
+            "oracle" => OracleDialect.Instance.Quote,
+            _ => null
+        };
+        if (quote is null) return null;
+        var schema = string.IsNullOrWhiteSpace(a.TargetSchema) ? "dbo" : a.TargetSchema.Trim();
+        string DateLiteral(DateTime day) => provider == "sqlserver"
+            ? $"CONVERT(date, '{day.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}', 112)"
+            : $"DATE '{day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'";
+        var from = DateLiteral(AggPeriods.Next(grain, open, -29));
+        var to = DateLiteral(AggPeriods.Next(grain, open));
+        try
+        {
+            var period = quote(PeriodColumn);
+            return $"SELECT * FROM {quote(schema)}.{quote(TableName(a, grain))}\nWHERE {period} >= {from} AND {period} < {to}\nORDER BY {period};";
+        }
+        catch (ArgumentException)
+        {
+            // A legacy target may contain a name its current provider cannot quote.
+            return null;
+        }
+    }
     public static string TableName(AggregateDefinition a, AggGrain g) => $"{a.TablePrefix}_{AggPeriods.TableSuffix(g)}";
 
     /// <summary>What decides the numbers: when it changes, the summary tables are rebuilt from scratch.</summary>

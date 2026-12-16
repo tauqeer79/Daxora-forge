@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { t } from "../i18n";
 import { useAction } from "./CatalogShared";
+type Advice = { id: string; title: string; evidence: string; impact: string; change: string };
 type Plan = {
   stages: {
     name: string;
@@ -10,13 +11,17 @@ type Plan = {
     rowsOut: number | null;
     basis: string;
     heldBytes: number | null;
+    lastRunRows: number | null;
+    lastRunSeconds: number | null;
   }[];
+  facts: string[];
   warnings: string[];
   recommendations: string[];
   strategies: {
     title: string;
     available: boolean;
     current: boolean;
+    recommended: boolean;
     benefit: string;
     cost: string;
     blockers: string[];
@@ -47,11 +52,26 @@ export function Diagnostics({
   path: string;
   disabled: boolean;
 }) {
+  const [advice, setAdvice] = useState<Advice[]>();
   const a = useAction(),
     [plan, show] = useState<Plan>(),
     [debug, trace] = useState<Debug>();
   return (
     <section className="panel">
+      <details id="advisor">
+        <summary>{t("Pipeline advisor")}</summary>
+        <button disabled={disabled || a.busy} onClick={() => a.run(async () => {
+          setAdvice(undefined);
+          setAdvice(await api<Advice[]>(path + "/advice"));
+        })}>{t("Check this pipeline")}</button>
+        {!disabled && advice?.length === 0 && <p>{t("Nothing to suggest")}</p>}
+        {!disabled && advice?.map(item => <article key={item.id}>
+          <h3>{item.title}</h3>
+          <p>{item.evidence}</p>
+          <p>{item.impact}</p>
+          <p>{item.change}</p>
+        </article>)}
+      </details>
       <h2>{t("Execution plan and diagnostics")}</h2>
       <div className="toolbar">
         <button
@@ -76,7 +96,7 @@ export function Diagnostics({
       {plan && (
         <>
           <h3>{t("Estimated stages")}</h3>
-          <div className="designer-table">
+          <div className="designer-table plan-estimate">
             <table className="data">
               <thead>
                 <tr>
@@ -87,6 +107,8 @@ export function Diagnostics({
                     "Rows out",
                     "Memory (bytes)",
                     "Basis",
+                    "Last run rows",
+                    "Last run seconds",
                   ].map((v) => (
                     <th key={v}>{t(v)}</th>
                   ))}
@@ -101,20 +123,22 @@ export function Diagnostics({
                     <td>{s.rowsOut ?? "—"}</td>
                     <td>{s.heldBytes ?? "—"}</td>
                     <td>{s.basis}</td>
+                    <td>{s.lastRunRows ?? "—"}</td>
+                    <td>{s.lastRunSeconds ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <ul>
-            {[...plan.warnings, ...plan.recommendations].map((v, i) => (
+            {[...plan.facts, ...plan.warnings, ...plan.recommendations].map((v, i) => (
               <li key={i}>{v}</li>
             ))}
           </ul>
           {plan.strategies.map((s) => (
             <details key={s.title}>
               <summary>
-                {s.title} ·{" "}
+                {s.title} {s.recommended && t("(recommended)")} ·{" "}
                 {t(
                   s.current
                     ? "Current"

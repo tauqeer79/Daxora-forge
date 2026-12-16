@@ -153,15 +153,26 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
       N(t("Agent registered."));
     });
   }
-  const runtimeFields: [keyof Runtime, string][] = [
-    ["defaultBatchSize", "Batch size (rows)"],
-    ["maxConcurrency", "Max pipelines running at once (all agents)"],
-    ["commandTimeoutSeconds", "Command timeout (seconds)"],
-    ["maxRetries", "Retries per failed step"],
-    ["retryDelaySeconds", "Retry delay (seconds)"],
-    ["runHistoryRetentionDays", "Run history retention (days)"],
-    ["auditRetentionDays", "Audit retention (days)"],
-  ];
+  const runtimeGroups: { title: string; fields: [keyof Runtime, string][] }[] =
+    [
+      {
+        title: "Execution defaults",
+        fields: [
+          ["defaultBatchSize", "Batch size (rows)"],
+          ["maxConcurrency", "Max pipelines running at once (all agents)"],
+          ["commandTimeoutSeconds", "Command timeout (seconds)"],
+          ["maxRetries", "Retries per failed step"],
+          ["retryDelaySeconds", "Retry delay (seconds)"],
+        ],
+      },
+      {
+        title: "Retention",
+        fields: [
+          ["runHistoryRetentionDays", "Run history retention (days)"],
+          ["auditRetentionDays", "Audit retention (days)"],
+        ],
+      },
+    ];
   return (
     <>
       <ErrorNotice error={error} />
@@ -414,20 +425,24 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
             void save("runtime", r, "Runtime settings saved.");
           }}
         >
-          <h2>{t("Execution defaults")}</h2>
-          <div className="form-grid">
-            {runtimeFields.map(([k, label]) => (
-              <label key={k}>
-                {t(label)}
-                <input
-                  required
-                  type="number"
-                  value={r[k]}
-                  onChange={(e) => R({ ...r, [k]: Number(e.target.value) })}
-                />
-              </label>
-            ))}
-          </div>
+          {runtimeGroups.map((group) => (
+            <section key={group.title}>
+              <h2>{t(group.title)}</h2>
+              <div className="form-grid">
+                {group.fields.map(([k, label]) => (
+                  <label key={k}>
+                    {t(label)}
+                    <input
+                      required
+                      type="number"
+                      value={r[k]}
+                      onChange={(e) => R({ ...r, [k]: Number(e.target.value) })}
+                    />
+                  </label>
+                ))}
+              </div>
+            </section>
+          ))}
           <button className="btn primary" disabled={busy}>
             {t("Save runtime settings")}
           </button>
@@ -439,7 +454,7 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
             void save("runtime/python", payload(), "Python settings saved.");
           }}
         >
-          <h2>{t("Python steps")}</h2>
+          <h2>{t("Python steps and notebooks")}</h2>
           <label className="check">
             <input
               type="checkbox"
@@ -519,7 +534,7 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
           void save("runtime/environment", env, "Environment saved.");
         }}
       >
-        <h2>{t("Application environment")}</h2>
+        <h2>{t("Environment")}</h2>
         <div className="form-grid">
           <label>
             {t("Environment")}

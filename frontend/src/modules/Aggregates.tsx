@@ -52,6 +52,7 @@ type Grain = {
   grain: number;
   table: string;
   openPeriod: string;
+  readQuery?: string;
   nextFrom: string;
   nextTo: string;
   finalThroughLabel: string;
@@ -165,10 +166,18 @@ export function AggregatesScreen({ id }: { id?: string }) {
                     isNew={false}
                   />
                   <section className="panel">
-                    <h2>{t("Refresh state")}</h2>
+                    <h2>{t("Status")}</h2>
                     <p>
-                      {t("Local time")} · {detail.data.localNow} ·{" "}
-                      {t("Next refresh")} · {detail.data.nextRefresh ?? "—"}
+                      {t("Local time")} ·{" "}
+                      {new Date(detail.data.localNow).toLocaleString(
+                        document.documentElement.lang,
+                      )}{" "}
+                      · {t("Next refresh")} ·{" "}
+                      {detail.data.nextRefresh
+                        ? new Date(detail.data.nextRefresh).toLocaleString(
+                            document.documentElement.lang,
+                          )
+                        : t("Automatic refresh is off")}
                     </p>
                     <table className="grid">
                       <thead>
@@ -215,6 +224,47 @@ export function AggregatesScreen({ id }: { id?: string }) {
                         ))}
                       </tbody>
                     </table>
+                  </section>
+                  <section className="panel">
+                    <h2>{t("For front-end developers")}</h2>
+                    <p>
+                      {t("One row per period")}
+                      {detail.data.definition.groupBy.length
+                        ? " · " + detail.data.definition.groupBy.join(", ")
+                        : ""}
+                      .
+                    </p>
+                    <p>
+                      <code>
+                        {[
+                          "PeriodStart",
+                          "PeriodEnd",
+                          "Grain",
+                          ...detail.data.definition.groupBy,
+                          ...detail.data.definition.measures.map((m) => m.name),
+                          "Status",
+                          "RefreshedAt",
+                        ].join(", ")}
+                      </code>
+                    </p>
+                    <p className="small muted">
+                      {t(
+                        "Period end is exclusive. Open periods are still receiving data. Final periods are closed.",
+                      )}{" "}
+                      {t("Refresh time zone")} ·{" "}
+                      {detail.data.definition.timeZone}
+                    </p>
+                    {detail.data.grains
+                      .filter((g) => g.readQuery)
+                      .map((g) => (
+                        <div key={g.grain}>
+                          <small>
+                            {nameOf(cat.data!.grains, g.grain)} ·{" "}
+                            {t("Last 30 periods, including the open period")}
+                          </small>
+                          <pre className="code small">{g.readQuery}</pre>
+                        </div>
+                      ))}
                   </section>
                 </>
               )

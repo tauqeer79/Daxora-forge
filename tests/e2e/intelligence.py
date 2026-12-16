@@ -22,8 +22,7 @@ def check(ok, what):
 def go(pg, path):
     pg.goto(B + path)
     pg.wait_for_load_state('networkidle')
-    pg.wait_for_function("() => window.Blazor !== undefined")
-    pg.wait_for_timeout(800)
+    pg.locator('#root main').wait_for(state='visible')
 
 def shot(pg, name):
     pg.screenshot(path=os.path.join(SHOTS, name), full_page=True)
@@ -33,7 +32,7 @@ def run_status(pg, url, timeout=120):
     end = time.time() + timeout
     while time.time() < end:
         pg.goto(url); pg.wait_for_load_state('networkidle'); pg.wait_for_timeout(1000)
-        pill = pg.locator('.pill').all_inner_texts()
+        pill = pg.locator('.kpi').filter(has=pg.get_by_text('Status', exact=True)).locator('b').all_inner_texts()
         for s in ('Succeeded', 'Failed', 'Cancelled'):
             if s in pill: return s
         time.sleep(1)
@@ -41,7 +40,12 @@ def run_status(pg, url, timeout=120):
 
 def run_now(pg, pipeline_id):
     go(pg, f'/pipelines/{pipeline_id}')
-    pg.click('button:has-text("Run now") >> nth=0')
+    with pg.expect_response(lambda r: r.request.method == 'POST' and r.url.endswith('/execute')) as execution:
+        pg.get_by_role('button', name='Run deployed version').click()
+    response = execution.value
+    check(response.ok, 'Run submission failed: ' + str(response.status))
+    run_id = response.json()['id']
+    pg.locator(f'a[href="/runs/{run_id}"]').click()
     pg.wait_for_url('**/runs/**', timeout=20000)
     return run_status(pg, pg.url.split('?')[0])
 
@@ -63,7 +67,7 @@ with sync_playwright() as p:
     axe = open(os.path.join(here, 'vendor', 'axe.min.js'), encoding='utf-8').read()
     try:
         step('sign in')
-        pg.goto(B + '/login'); pg.fill('input[name=userName]', 'admin'); pg.fill('#pw', 'Adm1n-Password'); pg.click('.ax-submit')
+        pg.goto(B + '/login'); pg.fill('input[name=userName]', 'admin'); pg.fill('input[name=password]', 'Adm1n-Password'); pg.click('.ax-submit')
         pg.wait_for_load_state('networkidle'); pg.wait_for_timeout(1000)
         check('/login' not in pg.url, 'sign-in failed: ' + pg.url)
 
@@ -81,7 +85,7 @@ with sync_playwright() as p:
         # The scheduler may already have run its first daily check when the app started; either way the failures are not in it yet
         # or are found by the next pass. The button analyses now.
         before = pg.inner_text('.intel-summary')
-        check('has not been analysed yet' in before or 'Daily check' in pg.inner_text('body') or 'by Project Intelligence' in before, 'summary: ' + before)
+        check('has not been analysed yet' in before or 'Daily check' in pg.inner_text('body') or ('confirmed problem(s)' in before and 'possible issue(s)' in before and 'improvement(s)' in before), 'summary: ' + before)
         shot(pg, 'intel-0-before-analysis.png')
 
         step('analyze: findings appear as prioritised cards with a summary sentence')
@@ -99,7 +103,7 @@ with sync_playwright() as p:
 
         step('details: evidence, impact, recommendation, outcome, confidence, the pipeline drawn, history; advanced details folded')
         c = card(pg, 'Priced listings keeps failing')
-        c.locator('button:has-text("Details")').click(); pg.wait_for_timeout(1500)
+        c.locator('button:has-text("Review evidence")').click(); pg.wait_for_timeout(1500)
         d = c.inner_text()
         for part in ('Evidence', 'Failed runs in a row', 'Business impact', 'Recommended solution', 'Quarantine rows failing', 'Expected outcome', 'Confidence', 'Dealer listings', 'Curated exports', 'History'):
             check(part in d, f'"{part}" missing in the details')
@@ -109,7 +113,7 @@ with sync_playwright() as p:
         axe_check(pg, axe, 'English, details open')
 
         step('preview the typed change: a plan on a copy; the pipeline is unchanged')
-        c.locator('button:has-text("Preview the change")').click(); pg.wait_for_timeout(2000)
+        c.locator('button:has-text("Preview improvement")').click(); pg.wait_for_timeout(2000)
         c = card(pg, 'Priced listings keeps failing')
         plan = c.locator('.intel-plan').inner_text()
         check('Previewed' in plan and 'Built on a copy of version 1' in plan, 'plan: ' + plan[:400])
@@ -128,7 +132,7 @@ with sync_playwright() as p:
         check('Version 2' in pg.inner_text('main') or 'v2' in pg.inner_text('main'), 'the run is not version 2')
         go(pg, INTEL)
         c = card(pg, 'Priced listings keeps failing')
-        c.locator('button:has-text("Details")').click(); pg.wait_for_timeout(1500)
+        c.locator('button:has-text("Review evidence")').click(); pg.wait_for_timeout(1500)
         plan = c.locator('.intel-plan').inner_text()
         check('Verified' in plan and 'Succeeded' in plan, 'not verified: ' + plan[:800])
         shot(pg, 'intel-4-verified.png')

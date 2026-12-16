@@ -105,6 +105,12 @@ public static class DesignerEndpoints
             var answer=await pipelines.InDatabaseAsync(draft,ct);
             return Results.Ok(new {supported=answer.Plan is not null,answer.Reasons});
         });
+        api.MapGet("/designer/pipelines/{id:guid}/advice", async (Guid id, PipelineAppService pipelines, PipelineAdvisor advisor, CancellationToken ct) =>
+        {
+            await pipelines.GetAsync(id, ct);
+            var suggestions = await advisor.AdviseAsync(id, ct);
+            return Results.Ok(suggestions.Select(item => new { item.Id, item.Title, item.Evidence, item.Impact, item.Change }));
+        });
         api.MapGet("/designer/pipelines/{id:guid}/plan", async (Guid id, PipelineAppService pipelines, ExecutionPlanner planner, CancellationToken ct) =>
             Results.Ok(await planner.PlanAsync(await pipelines.GetAsync(id,ct),ct)));
         api.MapGet("/designer/pipelines/{id:guid}/debug", async (Guid id, PipelineAppService pipelines, PipelineDebugger debugger, SensitiveDataService masking, CancellationToken ct) =>

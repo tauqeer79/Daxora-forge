@@ -990,7 +990,7 @@ export function Editor({
                 <li key={r.id}>
                   {t("v")}
                   {r.version} · {r.status} · {r.rowsWritten} {t("rows ·")}{" "}
-                  {new Date(r.queuedAt).toLocaleString()}
+                  <a href={`/runs/${r.id}`}>{new Date(r.queuedAt).toLocaleString()}</a>
                 </li>
               ))}
             </ul>

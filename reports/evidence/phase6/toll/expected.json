@@ -1,0 +1,25 @@
+{
+  "roles": {
+    "toll_passages": "Fact",
+    "toll_plazas": "Dimension",
+    "toll_fleets": "Dimension"
+  },
+  "edges": [
+    [
+      "toll_passages",
+      "toll_plazas",
+      "gate_ref",
+      "station_tag"
+    ],
+    [
+      "toll_passages",
+      "toll_fleets",
+      "operator_ref",
+      "fleet_token"
+    ]
+  ],
+  "grain": "passage_no",
+  "measure": "fee_aed",
+  "total": "1815.00",
+  "rows": 120
+}

@@ -1,0 +1,62 @@
+{
+  "publication": "b74d6aba-902e-4f74-8070-5796f272e191",
+  "result": "120|120|1815.00",
+  "relationships": [
+    {
+      "targetSource": "public.toll_plazas",
+      "members": [
+        {
+          "source": "gate_ref",
+          "target": "station_tag"
+        }
+      ],
+      "cardinality": "ManyToOne",
+      "comparedDistinct": 8,
+      "matchedDistinct": 8,
+      "completeEvidence": true,
+      "recursive": false,
+      "destinationMembers": [
+        {
+          "source": "Gate_Reference",
+          "target": "Station_Tag"
+        }
+      ],
+      "destinationConstraintState": "Validated logical relationship",
+      "destinationConstraintName": null,
+      "comparedRows": null,
+      "nullRows": null,
+      "orphanRows": null,
+      "publishedTarget": "toll_reviewed.Dim_TollPlazas",
+      "publishedForeignKey": "Gate_Reference",
+      "publishedTargetKey": "Station_Tag"
+    },
+    {
+      "targetSource": "public.toll_fleets",
+      "members": [
+        {
+          "source": "operator_ref",
+          "target": "fleet_token"
+        }
+      ],
+      "cardinality": "ManyToOne",
+      "comparedDistinct": 15,
+      "matchedDistinct": 15,
+      "completeEvidence": true,
+      "recursive": false,
+      "destinationMembers": [
+        {
+          "source": "Operator_Reference",
+          "target": "Fleet_Token"
+        }
+      ],
+      "destinationConstraintState": "Validated logical relationship",
+      "destinationConstraintName": null,
+      "comparedRows": null,
+      "nullRows": null,
+      "orphanRows": null,
+      "publishedTarget": "toll_reviewed.Dim_TollFleets",
+      "publishedForeignKey": "Operator_Reference",
+      "publishedTargetKey": "Fleet_Token"
+    }
+  ]
+}

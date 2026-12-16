@@ -1,0 +1,30 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "roles": {
+    "toll_passages": "Fact",
+    "toll_plazas": "Dimension",
+    "toll_fleets": "Dimension"
+  },
+  "edges": [
+    [
+      "toll_passages",
+      "toll_plazas",
+      "gate_ref",
+      "station_tag"
+    ],
+    [
+      "toll_passages",
+      "toll_fleets",
+      "operator_ref",
+      "fleet_token"
+    ]
+  ],
+  "precision": 1,
+  "recall": 1,
+  "grain": "one row per passage_no",
+  "destination": "120|120|1815.00",
+  "query": "SELECT count(*),count(distinct \"Passage_Number\"),sum(\"Fee_AED\") FROM \"toll_acceptance\".\"Fact_TollPassages\"",
+  "publication": "0c34377b-3f49-4140-ad9d-351283b6fc2e",
+  "publishedTables": 3,
+  "publishedRelationships": 0
+}

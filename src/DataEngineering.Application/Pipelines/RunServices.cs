@@ -247,20 +247,29 @@ public sealed class AgentAppService(IAgentRepository agents, AccessGuard guard, 
     {
         var user = await guard.RequireAsync(Permission.ManageAgents, ct);
         var a = await agents.GetAsync(id, ct) ?? throw new NotFoundException("The agent no longer exists.");
-        a.IsRevoked = true;
-        await agents.SaveAsync(a, ct);
+        await agents.UpdateAsync(id, current => current.IsRevoked = true, ct);
         await audit.WriteAsync(user.UserName, "agent.revoke", a.Name, ct: ct);
     }
 
     /// <summary>Assigns the agent to a runtime pool (e.g. qa, production). Blank: the agent takes only unpooled runs.</summary>
+    public async Task DrainAsync(Guid id, bool paused, CancellationToken ct = default)
+    {
+        var user = await guard.RequireAsync(Permission.ManageAgents, ct);
+        var agent = await agents.UpdateAsync(id, a =>
+        {
+            if (a.IsRevoked) throw new ValidationException("A revoked agent cannot be resumed.");
+            a.Draining = paused;
+        }, ct) ?? throw new NotFoundException("Unknown agent.");
+        await audit.WriteAsync(user.UserName, paused ? "agent.drain" : "agent.resume", agent.Name, ct: ct);
+    }
+
     public async Task SetPoolAsync(Guid id, string pool, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ManageAgents, ct);
         var a = await agents.GetAsync(id, ct) ?? throw new NotFoundException("The agent no longer exists.");
         var p = Text.Clean(pool).ToLowerInvariant();
         if (p.Length > 40 || p.Any(ch => !(char.IsLetterOrDigit(ch) || ch is '-' or '_'))) throw new ValidationException("A pool name uses letters, digits, - and _ (at most 40).");
-        a.Pool = p;
-        await agents.SaveAsync(a, ct);
+        await agents.UpdateAsync(id, current => current.Pool = p, ct);
         await audit.WriteAsync(user.UserName, "agent.pool", a.Name, p.Length == 0 ? "no pool" : p, ct: ct);
     }
 }
@@ -331,16 +340,21 @@ public sealed class AgentGateway(
     public async Task HeartbeatAsync(RuntimeAgent agent, AgentHello hello, CancellationToken ct = default)
     {
         var wasOnline = agent.IsOnline;
-        agent.LastSeenAt = DateTimeOffset.UtcNow;
-        agent.Version = Trunc(hello.Version, 32);
-        agent.Host = Trunc(hello.Host, 128);
-        agent.Os = Trunc(hello.Os, 128);
-        agent.Slots = hello.Slots is > 0 ? hello.Slots : null;
-        agent.ActiveRuns = hello.ActiveRuns is >= 0 && hello.ActiveRuns <= agent.Slots ? hello.ActiveRuns : null;
-        agent.WorkingSetMiB = hello.WorkingSetMiB is >= 0 ? hello.WorkingSetMiB : null;
-        agent.CpuPercent = hello.CpuPercent is >= 0 and <= 100 ? hello.CpuPercent : null;
-        agent.CanTrain = hello.Capabilities?.Contains(AgentApi.TrainingCapability, StringComparer.OrdinalIgnoreCase) == true;
-        await agents.SaveAsync(agent, ct);
+        var saved = await agents.UpdateAsync(agent.Id, current =>
+        {
+            if (current.IsRevoked || current.TokenHash != agent.TokenHash) return;
+            current.LastSeenAt = DateTimeOffset.UtcNow;
+            current.Version = Trunc(hello.Version, 32);
+            current.Host = Trunc(hello.Host, 128);
+            current.Os = Trunc(hello.Os, 128);
+            current.Slots = hello.Slots is > 0 ? hello.Slots : null;
+            current.ActiveRuns = hello.ActiveRuns is >= 0 && hello.ActiveRuns <= current.Slots ? hello.ActiveRuns : null;
+            current.WorkingSetMiB = hello.WorkingSetMiB is >= 0 ? hello.WorkingSetMiB : null;
+            current.CpuPercent = hello.CpuPercent is >= 0 and <= 100 ? hello.CpuPercent : null;
+            current.CanTrain = hello.Capabilities?.Contains(AgentApi.TrainingCapability, StringComparer.OrdinalIgnoreCase) == true;
+        }, ct);
+        if (saved == null || saved.IsRevoked || saved.TokenHash != agent.TokenHash) return;
+        agent = saved;
         if (!wasOnline)
             await Audit(agent, "agent.online", agent.Name, $"{agent.Host} · {agent.Os} · v{agent.Version}", true, ct);
     }
@@ -348,8 +362,12 @@ public sealed class AgentGateway(
     /// <param name="have">Package hashes the agent already holds: the package bytes are not sent again (stream cycles lease every few seconds).</param>
     public async Task<RunLease?> LeaseAsync(RuntimeAgent agent, CancellationToken ct = default, IReadOnlySet<string>? have = null)
     {
-        agent.LastSeenAt = DateTimeOffset.UtcNow;
-        await agents.SaveAsync(agent, ct);
+        var current = await agents.UpdateAsync(agent.Id, a =>
+        {
+            if (!a.IsRevoked && a.TokenHash == agent.TokenHash) a.LastSeenAt = DateTimeOffset.UtcNow;
+        }, ct);
+        if (current == null || current.IsRevoked || current.Draining || current.TokenHash != agent.TokenHash) return null;
+        agent = current;
         var run = await runs.ClaimNextAsync(agent.Id, agent.Name, LeaseDuration, ct, agent.Pool, (await settings.GetAsync(ct)).Runtime.MaxConcurrency);
         if (run is null) return null;
 
@@ -432,8 +450,10 @@ public sealed class AgentGateway(
         run.LeaseExpiresAt = DateTimeOffset.UtcNow + LeaseDuration;
         await runs.SaveAsync(run, ct);
         if (p.Log.Count > 0) await logs.AppendAsync(runId, p.Log.Take(200), ct);
-        agent.LastSeenAt = DateTimeOffset.UtcNow;
-        await agents.SaveAsync(agent, ct);
+        await agents.UpdateAsync(agent.Id, a =>
+        {
+            if (!a.IsRevoked && a.TokenHash == agent.TokenHash) a.LastSeenAt = DateTimeOffset.UtcNow;
+        }, ct);
         return new(run.CancelRequested, false);
     }
 

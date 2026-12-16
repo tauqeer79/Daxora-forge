@@ -1285,6 +1285,34 @@ Test("saving compiles a version only when the design changes", async () =>
     await Assert.Throws<AccessDeniedException>(() => svc.SaveAsync(r3.Pipeline));
 });
 
+Test("Runtime drain and revocation survive stale worker updates", async () =>
+{
+    using var h=await Harness.CreateAsync();
+    var admin=await h.As(AppRole.Administrator);
+    var (src,dst)=await CsvToExport(h);
+    var svc=h.Get<PipelineAppService>();
+    var p=(await svc.SaveAsync(new PipelineDefinition{Name="Gate",Source=new(){ConnectionId=src.Id,ObjectPath="cars.csv"},
+        Columns=(await svc.SuggestColumnsAsync(src.Id,"cars.csv")).Select(c=>c.Mapping).ToList(),
+        Target=new(){ConnectionId=dst.Id,Table="cars"}})).Pipeline;
+    var agents=h.Get<AgentAppService>();
+    var reg=await agents.RegisterAsync("drain");
+    var gw=h.Get<AgentGateway>();
+    var stale=(await gw.AuthenticateAsync(reg.Token))!;
+    var runs=h.Get<RunAppService>();
+    var queued=await runs.RunNowAsync(p.Id);
+    await h.As(AppRole.DataEngineer);
+    await Assert.Throws<AccessDeniedException>(()=>agents.DrainAsync(stale.Id,true));
+    h.Accessor.UserId=admin.Id;
+    await agents.DrainAsync(stale.Id,true);
+    await gw.HeartbeatAsync(stale,new("drain","1","private","test",null,2,1,64,5));
+    Assert.True(await gw.LeaseAsync(stale)==null,"A drained worker must not claim queued jobs");
+    await agents.DrainAsync(stale.Id,false);
+    var lease=await gw.LeaseAsync(stale);
+    Assert.True(lease?.RunId==queued.Run.Id,"Resume claims the original queued job");
+    await agents.RevokeAsync(stale.Id);
+    await gw.HeartbeatAsync(stale,new("drain","2","private","test"));
+    Assert.True(await gw.AuthenticateAsync(reg.Token)==null,"Stale heartbeat must not restore revoked access");
+});
 Test("run queue, agent lease with secrets, file access and completion", async () =>
 {
     using var h = await Harness.CreateAsync();
@@ -13587,6 +13615,107 @@ Test("guided V2.1 scenario E/H: a warehouse of CSV files runs as one scenario; i
 });
 
 static bool AnalyzeOk(PipelineAppService svc, PipelineDefinition d) => PipelineAppService.AnalyzeFlow(d).Ok;
+
+Test("Private composite warehouse delta preserves grain and exact timestamp boundaries", async () =>
+{
+    if(Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir)
+    {TestCoverage.Omit("Requires explicit private PostgreSQL lab");return;}
+    Assert.Equal(dir.Replace('\\','/').ToLowerInvariant(),Psql("SHOW data_directory;")!.Trim().ToLowerInvariant());
+    foreach(bool timed in new[]{true,false})
+    {
+        var source="lab_"+Guid.NewGuid().ToString("N");
+        var prior=Guid.NewGuid();var next=Guid.NewGuid();
+        var before="dx_release_"+prior.ToString("N");var stage="dx_stage_"+next.ToString("N");
+        string V(int n)=>timed?$"timestamp '2026-12-15 11:30:00.00000{n}'":n.ToString();
+        var high=timed?"2026-12-15T11:30:00.0000030":"3";
+        Psql($"""
+            CREATE SCHEMA {source};CREATE SCHEMA {before};
+            CREATE TABLE {source}.issues(site int, batch int, line bigint, charge numeric(14,2), revision {(timed?"timestamp":"bigint")} NOT NULL, PRIMARY KEY(site,batch,line));
+            INSERT INTO {source}.issues VALUES(1,1,1,10,{V(1)}),(1,1,2,11.01,{V(2)}),(1,2,1,12,{V(3)});
+            CREATE TABLE {before}.issues AS SELECT * FROM {source}.issues;
+            DELETE FROM {source}.issues WHERE batch=2;
+            UPDATE {source}.issues SET charge=15.49, revision={V(4)} WHERE line=2;
+            INSERT INTO {source}.issues VALUES(2,1,1,22.08,{V(5)});
+            """);
+        using var h=await Harness.CreateAsync();
+        var pg=await h.Connections.SaveAsync(PgInput("Private"));
+        var svc=h.Get<PipelineAppService>();
+        var columns=(await svc.SuggestColumnsAsync(pg.Id,source+".issues")).Select(c=>c.Mapping).ToList();
+        foreach(var c in columns) { c.IsKey=c.SourceName is "site" or "batch" or "line"; if(c.IsKey) c.Nullable=false; }
+        var design=new PipelineDefinition { Name="Inventory change",Source=new(){ConnectionId=pg.Id,ObjectPath=source+".issues"},Columns=columns,
+            Target=new(){ConnectionId=pg.Id,Schema=stage,Table="issues",WriteMode=WriteMode.Upsert},LoadMode=LoadMode.Incremental,WatermarkColumn="revision" };
+        var engine=new DbSql.PostgresConnector();
+        var ctx=new ConnectorContext(PgInput("private").Settings,PgTestSecret(),TimeSpan.FromSeconds(30));
+        Assert.True(await engine.CheckDeltaAsync(ctx,ctx,design,next,prior,high,default)==3,"Expected inventory of three rows");
+        var p=(await svc.SaveAsync(design)).Pipeline;
+        await h.Get<IWatermarkRepository>().SaveAsync(new PipelineWatermark{PipelineId=p.Id,Column="revision",Type=timed?CanonicalType.DateTime:CanonicalType.Int64,Value=high,RunId=prior});
+        var agent=await InProcessAgents.CreateAsync(h);
+        foreach(int expected in new[]{2,0})
+        {
+            var run=await agent.RunAsync(p.Id);
+            Assert.True(run.Run.Status==RunStatus.Succeeded,RunLog(run));
+            Assert.Equal((long)expected,run.Run.RowsRead);
+            Assert.True(await engine.CheckDeltaAsync(ctx,ctx,design,next,null,null,default)==3,"Inventory mismatch");
+            Assert.Equal("3|47.57|3",Psql($"select count(*),sum(charge),count(distinct (site,batch,line)) from {stage}.issues;")!.Trim());
+            Assert.Equal("3|33.01",Psql($"select count(*),sum(charge) from {before}.issues;")!.Trim());
+            Console.WriteLine($"Timestamp={timed} read={run.Run.RowsRead} mark={run.Run.WatermarkTo} total=47.57");
+        }
+        Psql($"INSERT INTO {source}.issues VALUES (3,1,1,10,{V(2)});");
+        await Assert.Throws<InvalidOperationException>(()=>engine.CheckDeltaAsync(ctx,ctx,design,next,null,null,default));
+        var late=Guid.NewGuid();
+        design.Target.Schema="dx_stage_"+late.ToString("N");
+        Assert.True(await engine.CheckDeltaAsync(ctx,ctx,design,late,prior,high,default)==null,"Late key must force full read");
+    }
+});
+
+Test("Private cross-source dispatch joins Excel registry to PostgreSQL receipts", async () =>
+{
+    if(Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not {Length:>0} lab ||
+       Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir)
+    {TestCoverage.Omit("Requires explicit private PostgreSQL and runtime lab");return;}
+    Assert.Equal(dir.Replace('\\','/').ToLowerInvariant(),Psql("SHOW data_directory;")!.Trim().ToLowerInvariant());
+    var sch="registry_"+Guid.NewGuid().ToString("N");
+    using var stack=LiveStack.Create();
+    stack.ReleaseLab=lab;
+    using var h=await Harness.CreateAsync(dataPath:stack.Data);
+    Psql($"CREATE SCHEMA {sch}; CREATE TABLE {sch}.receipts(ticket int primary key,bay text not null,charge numeric(14,2) not null); INSERT INTO {sch}.receipts VALUES(17,'AC',12.17),(18,'BC',20.64),(19,'AC',12.17),(20,'ZZ',-1.01);");
+    using var ms=new MemoryStream();
+    using(var x=new ClosedXML.Excel.XLWorkbook())
+    {
+        var sheet=x.AddWorksheet("Registry");
+        sheet.Cell("A1").Value="Code";sheet.Cell("B1").Value="District";
+        sheet.Cell("A2").Value="AC";sheet.Cell("B2").Value="West";
+        sheet.Cell("A3").Value="BC";sheet.Cell("B3").Value="East";
+        x.SaveAs(ms);
+    }
+    ms.Position=0;
+    var file=await h.Connections.UploadAsync("excel",ms,"registry.xlsx");
+    var xl=await h.Connections.SaveAsync(new ConnectionInput{Name="Registry",ConnectorKey="excel",Role=ConnectionRole.Source,
+        Settings=new(){["file"]=file.Token,["originalName"]="registry.xlsx"}});
+    var pg=await h.Connections.SaveAsync(PgInput("Private payments"));
+    var svc=h.Get<PipelineAppService>();
+    var other=new OtherSource{ConnectionId=xl.Id,ObjectPath="Registry",Columns=[new("Code",ColumnType.Text()),new("District",ColumnType.Text())]};
+    var cols=(await svc.SuggestColumnsAsync(pg.Id,sch+".receipts")).Select(c=>c.Mapping).ToList();
+    var p=(await svc.SaveAsync(new PipelineDefinition{Name="Receipt by district",Source=new(){ConnectionId=pg.Id,ObjectPath=sch+".receipts"},
+        Columns=cols,Steps=[new(){Name="Registry",Kind=StepKind.Lookup,Other=other,JoinType=JoinType.Left,Keys=[new("bay","Code")],BringColumns=[new("District",ColumnType.Text())]}],
+        Target=new(){ConnectionId=pg.Id,Schema=sch,Table="district_receipts",WriteMode=WriteMode.Replace}})).Pipeline;
+    await h.Get<DeploymentAppService>().DeployAsync(p.Id,1,null);
+    var secret=(await h.Get<TriggerAppService>().CreateAsync(p.Id,"cross")).Secret;
+    var token=(await h.Get<AgentAppService>().RegisterAsync("cross")).Token;
+    await stack.StartWebAsync();
+    stack.StartAgent(token,"cross");
+    for(int i=0;i<2;i++)
+    {
+        var id=await stack.FireAsync(p.Id,secret);
+        await stack.WaitForAsync(p.Id,id,secret,TimeSpan.FromSeconds(60),"Succeeded","Failed");
+        var result=await stack.StatusAsync(p.Id,id,secret);
+        Assert.True(result.Status=="Succeeded" && result.Written==4,result.Error??result.Status);
+        var sql=$"""SELECT ticket,bay,charge,"District" FROM {sch}.district_receipts ORDER BY ticket; SELECT count(*),count(distinct ticket),sum(charge),count("District") FROM {sch}.district_receipts;""";
+        var report=Psql(sql)!.Trim();
+        Assert.Equal("17|AC|12.17|West\n18|BC|20.64|East\n19|AC|12.17|West\n20|ZZ|-1.01|\n4|4|43.97|3",report);
+        Console.WriteLine($"Cross-source {sch}: {id} reconciled {report}");
+    }
+});
 
 Test("Clocked multi-format runtime soak", async () =>
 {

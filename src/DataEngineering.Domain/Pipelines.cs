@@ -347,6 +347,7 @@ public sealed class RuntimeAgent
 
     /// <summary>The agent said it can train models (Data IQ AutoML and retraining run there instead of on the web server).</summary>
     public bool CanTrain { get; set; }
+    public bool Draining { get; set; }
     public int? Slots { get; set; }
     public int? ActiveRuns { get; set; }
     public long? WorkingSetMiB { get; set; }

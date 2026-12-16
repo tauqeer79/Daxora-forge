@@ -101,7 +101,7 @@ public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool 
 public interface IWarehouseDelta
 {
     Task<long?> CheckDeltaAsync(ConnectorContext source, ConnectorContext destination, PipelineDefinition design,
-        Guid job, Guid? baseline, long? after, CancellationToken ct);
+        Guid job, Guid? baseline, string? after, CancellationToken ct);
 }
 
 public interface IAtomicWarehousePublisher

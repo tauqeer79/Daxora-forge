@@ -192,14 +192,19 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         return publication;
     }
 
-    private async Task<long?> DeltaAsync(ProfileJob job, PipelineDefinition d, Guid? previous, long? high, CancellationToken ct)
+    private async Task<long?> DeltaAsync(ProfileJob job, PipelineDefinition d, Guid? previous, string? high, CancellationToken ct)
     {
         if(job.StagingSchema is null || d.LoadMode!=LoadMode.Incremental || d.Target.WriteMode!=WriteMode.Upsert ||
-           d.Steps.Any(s=>s.Enabled) || d.Columns.Count(c=>c.Include && c.IsKey)!=1 || d.WatermarkColumn is null) return null;
-        var key=d.Columns.Single(c=>c.Include && c.IsKey);
+           d.Steps.Any(s=>s.Enabled) || !d.Columns.Any(c=>c.Include && c.IsKey) || d.WatermarkColumn is null) return null;
+        var keys=d.Columns.Where(c=>c.Include && c.IsKey).ToArray();
         var marker=d.Columns.Single(c=>c.Include && c.TargetName==d.WatermarkColumn);
-        if(key==marker || key.TargetType.Type is not (CanonicalType.Int32 or CanonicalType.Int64) ||
-            marker.TargetType.Type is not (CanonicalType.Int32 or CanonicalType.Int64)) return null;
+        if(keys.Contains(marker) || keys.Any(k=>k.TargetType.Type is not (CanonicalType.Int32 or CanonicalType.Int64)) ||
+            marker.TargetType.Type is not (CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.DateTime)) return null;
+        if(high!=null)
+        {
+            try { _ = DataEngineering.Transformations.Watermarks.Parse(high,marker.TargetType.Type); }
+            catch(Exception ex) when(ex is FormatException or OverflowException) { return null; }
+        }
         var view=await connections.GetAsync(d.Source.ConnectionId,ct);
         if(!view.CanRead || !(await connections.GetAsync(job.TargetConnectionId,ct)).CanWrite)
             throw new ValidationException("Refresh access unavailable.");
@@ -409,8 +414,8 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                             var d=plan.Design;
                             var prior=previous.Publication.Tables.SingleOrDefault(t=>t.DestinationTable==d.Target.Table &&
                                 t.SourceObject==d.Source.ObjectPath && t.WatermarkColumn==d.WatermarkColumn);
-                            if(prior?.Watermark is string mark && long.TryParse(mark,out var high) &&
-                               await DeltaAsync(job,d,previousId,high,work.Token)!=null)
+                            if(prior?.Watermark is string mark &&
+                               await DeltaAsync(job,d,previousId,mark,work.Token)!=null)
                                 starts[d.Id]=mark;
                         }
                     }

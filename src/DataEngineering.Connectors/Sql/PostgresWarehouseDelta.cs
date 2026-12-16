@@ -9,9 +9,10 @@ public sealed partial class PostgresConnector : IWarehouseDelta
     // Only the key and change sequence cross the wire during the inventory scan.
     // Deletions are omitted from a NEW stage. Prior releases are never modified.
     public async Task<long?> CheckDeltaAsync(ConnectorContext source, ConnectorContext destination,
-        PipelineDefinition design, Guid job, Guid? baseline, long? after, CancellationToken ct)
+        PipelineDefinition design, Guid job, Guid? baseline, string? after, CancellationToken ct)
     {
-        var key = design.Columns.Single(c => c.Include && c.IsKey);
+        var keys = design.Columns.Where(c => c.Include && c.IsKey).ToArray();
+        if (keys.Length == 0) return null;
         var marker = design.Columns.Single(c => c.Include && c.TargetName == design.WatermarkColumn);
         var (schema, name) = ConnectorExtensions.SplitObjectPath(design.Source.ObjectPath);
         string Q(string value) => Dialect.Quote(value);
@@ -26,40 +27,54 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         await using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandTimeout = (int)Math.Max(1,destination.Timeout.TotalSeconds);
-        cmd.CommandText = "CREATE TEMP TABLE dx_keys(k bigint primary key, v bigint not null) ON COMMIT DROP";
+        var timestamp = marker.TargetType.Type == CanonicalType.DateTime;
+        var markerSql = timestamp ? "timestamp" : "bigint";
+        var names = Enumerable.Range(0,keys.Length).Select(i => $"k{i}").ToArray();
+        var fields = string.Join(",",names);
+        var definitions = string.Join(",",names.Select(n => n+" bigint not null"));
+        cmd.CommandText = $"CREATE TEMP TABLE dx_keys({definitions}, v {markerSql} not null, PRIMARY KEY ({fields})) ON COMMIT DROP";
         await cmd.ExecuteNonQueryAsync(ct);
         await using var read = input.CreateCommand();
         read.CommandTimeout = (int)Math.Max(1,source.Timeout.TotalSeconds);
-        read.CommandText = $"SELECT {Q(key.SourceName)}, {Q(marker.SourceName)} FROM {Dialect.Table(schema,name)}";
+        read.CommandText = $"SELECT {string.Join(",",keys.Select(k=>Q(k.SourceName)))}, {Q(marker.SourceName)} FROM {Dialect.Table(schema,name)}";
         long count = 0;
         await using (var reader = await read.ExecuteReaderAsync(ct))
-        await using (var copy = await db.BeginBinaryImportAsync("COPY dx_keys(k,v) FROM STDIN (FORMAT BINARY)",ct))
+        await using (var copy = await db.BeginBinaryImportAsync($"COPY dx_keys({fields},v) FROM STDIN (FORMAT BINARY)",ct))
         {
+            // Readers returning floating point, strings or zoned timestamps must not be coerced into a different grain.
+            if (Enumerable.Range(0,keys.Length).Any(i=>reader.GetDataTypeName(i) is not ("smallint" or "integer" or "bigint")) ||
+                (timestamp ? reader.GetDataTypeName(keys.Length)!="timestamp without time zone" :
+                reader.GetDataTypeName(keys.Length) is not ("smallint" or "integer" or "bigint"))) return null;
             while (await reader.ReadAsync(ct))
             {
-                if (reader.IsDBNull(0) || reader.IsDBNull(1)) throw new InvalidOperationException("Incremental keys and change markers must be populated.");
                 await copy.StartRowAsync(ct);
-                await copy.WriteAsync(Convert.ToInt64(reader.GetValue(0)),NpgsqlTypes.NpgsqlDbType.Bigint,ct);
-                await copy.WriteAsync(Convert.ToInt64(reader.GetValue(1)),NpgsqlTypes.NpgsqlDbType.Bigint,ct);
+                for(var i=0;i<=keys.Length;i++)
+                {
+                    if(reader.IsDBNull(i)) throw new InvalidOperationException("Incremental keys and change markers must be populated.");
+                    if(i==keys.Length && timestamp)
+                        await copy.WriteAsync(reader.GetDateTime(i), NpgsqlTypes.NpgsqlDbType.Timestamp,ct);
+                    else await copy.WriteAsync(Convert.ToInt64(reader.GetValue(i)),NpgsqlTypes.NpgsqlDbType.Bigint,ct);
+                }
                 count++;
             }
             await copy.CompleteAsync(ct);
         }
-        var k = Q(key.TargetName);
+        var k = string.Join(",",keys.Select(x=>Q(x.TargetName)));
+        var join = string.Join(" AND ",keys.Select((x,i)=>$"p.{Q(x.TargetName)}=s.{names[i]}"));
         var v = Q(marker.TargetName);
-        if (baseline is Guid previous && after is long high)
+        if (baseline is Guid previous && after is string high)
         {
             var prior = Dialect.Table("dx_release_"+previous.ToString("N"),design.Target.Table);
-            cmd.CommandText = $"SELECT EXISTS(SELECT 1 FROM dx_keys s LEFT JOIN {prior} p ON p.{k}=s.k WHERE s.v<=@high AND p.{v} IS DISTINCT FROM s.v)";
+            cmd.CommandText = $"SELECT EXISTS(SELECT 1 FROM dx_keys s LEFT JOIN {prior} p ON {join} WHERE s.v<=CAST(@high AS {markerSql}) AND p.{v} IS DISTINCT FROM s.v)";
             cmd.Parameters.AddWithValue("high",high);
             if ((bool)(await cmd.ExecuteScalarAsync(ct))!) return null; // retroactive marker: full read
             cmd.Parameters.Clear();
-            cmd.CommandText = $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT p.* FROM {prior} p JOIN dx_keys s ON p.{k}=s.k; ALTER TABLE {output} ADD PRIMARY KEY ({k})";
+            cmd.CommandText = $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT p.* FROM {prior} p JOIN dx_keys s ON {join}; ALTER TABLE {output} ADD PRIMARY KEY ({k})";
             await cmd.ExecuteNonQueryAsync(ct);
         }
         else
         {
-            cmd.CommandText = $"SELECT EXISTS(SELECT 1 FROM dx_keys s FULL JOIN {output} p ON p.{k}=s.k WHERE s.k IS NULL OR p.{k} IS NULL OR s.v IS DISTINCT FROM p.{v}) OR (SELECT count(*) FROM {output})<>@n";
+            cmd.CommandText = $"SELECT EXISTS(SELECT 1 FROM dx_keys s FULL JOIN {output} p ON {join} WHERE s.k0 IS NULL OR p.{Q(keys[0].TargetName)} IS NULL OR s.v IS DISTINCT FROM p.{v}) OR (SELECT count(*) FROM {output})<>@n";
             cmd.Parameters.AddWithValue("n",count);
             if ((bool)(await cmd.ExecuteScalarAsync(ct))!) throw new InvalidOperationException("Staging keys or change markers differ from the source. Publication withheld.");
         }

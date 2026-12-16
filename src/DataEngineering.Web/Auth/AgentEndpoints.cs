@@ -68,6 +68,7 @@ public static class AgentEndpoints
         {
             var agent = await Authenticate(ctx, gw, ct);
             if (agent is null) return Results.Unauthorized();
+            if (agent.Draining) return Results.NoContent();
             var lease = await training.LeaseAsync(agent, ct);
             ctx.Response.Headers.CacheControl = "no-store";
             return lease is null ? Results.NoContent() : Results.Text(JsonSerializer.Serialize(lease, TrainingApi.Json), "application/json");

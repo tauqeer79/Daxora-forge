@@ -45,6 +45,7 @@ type Agent = {
   isRevoked: boolean;
   lastSeenAt?: string;
   canTrain: boolean;
+  draining: boolean;
   slots?: number;
   activeRuns?: number;
   workingSetMiB?: number;
@@ -62,8 +63,13 @@ type View = {
   storageProvider: string;
   targets: { name: string; outputRoot: string }[];
   agents: Agent[];
-  queue?: { queued: number; running: number; succeeded: number; failed: number;
-    jobs: { id: string; pipelineName: string; agentName: string }[] };
+  queue?: {
+    queued: number;
+    running: number;
+    succeeded: number;
+    failed: number;
+    jobs: { id: string; pipelineName: string; agentName: string }[];
+  };
   web: {
     id: string;
     machine: string;
@@ -201,11 +207,25 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
         </div>
         {view.queue && (
           <div aria-live="polite">
-            <p><strong>{t("Visible runs")}</strong> · {view.queue.queued} {t("queued")} · {view.queue.running} {t("running")} · {view.queue.succeeded} {t("succeeded")} · {view.queue.failed} {t("failed")}</p>
-            {view.queue.jobs.length > 0 && <details>
-              <summary>{t("Running pipelines")} ({view.queue.jobs.length} / {view.queue.running})</summary>
-              {view.queue.jobs.map(job => <p key={job.id}>{job.pipelineName} · {job.agentName}</p>)}
-            </details>}
+            <p>
+              <strong>{t("Visible runs")}</strong> · {view.queue.queued}{" "}
+              {t("queued")} · {view.queue.running} {t("running")} ·{" "}
+              {view.queue.succeeded} {t("succeeded")} · {view.queue.failed}{" "}
+              {t("failed")}
+            </p>
+            {view.queue.jobs.length > 0 && (
+              <details>
+                <summary>
+                  {t("Running pipelines")} ({view.queue.jobs.length} /{" "}
+                  {view.queue.running})
+                </summary>
+                {view.queue.jobs.map((job) => (
+                  <p key={job.id}>
+                    {job.pipelineName} · {job.agentName}
+                  </p>
+                ))}
+              </details>
+            )}
           </div>
         )}
         {adding && (
@@ -337,13 +357,15 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
                           : "Offline"
                     }
                   />
+                  {a.draining && !a.isRevoked && <small>{t("Draining")}</small>}
                   {a.canTrain && <small>{t("Machine learning")}</small>}
                 </td>
                 <td>
                   {a.host} {a.os}
                   {a.isOnline && a.slots != null && a.activeRuns != null && (
                     <small title={t("At last heartbeat")}>
-                      {a.activeRuns} {t("running")} · {a.slots - a.activeRuns} {t("free slots")}
+                      {a.activeRuns} {t("running")} · {a.slots - a.activeRuns}{" "}
+                      {t("free slots")}
                       {a.workingSetMiB != null && ` · ${a.workingSetMiB} MiB`}
                       {a.cpuPercent != null && ` · CPU ${a.cpuPercent}%`}
                     </small>
@@ -382,6 +404,25 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
                   )}
                 </td>
                 <td>
+                  {!a.isRevoked && (
+                    <button
+                      className="btn small"
+                      disabled={busy}
+                      title={t("Pause new leases and let current jobs finish.")}
+                      onClick={() =>
+                        act(async () => {
+                          await ops(
+                            "runtime/agents/" + a.id + "/drain",
+                            "PUT",
+                            { paused: !a.draining },
+                          );
+                          reload();
+                        })
+                      }
+                    >
+                      {t(a.draining ? "Resume" : "Drain")}
+                    </button>
+                  )}
                   {!a.isRevoked && (
                     <button
                       className="btn danger small"

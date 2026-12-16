@@ -196,6 +196,7 @@ public interface IAgentRepository
     Task<IReadOnlyList<RuntimeAgent>> ListAsync(CancellationToken ct = default);
     Task<RuntimeAgent?> GetAsync(Guid id, CancellationToken ct = default);
     Task SaveAsync(RuntimeAgent agent, CancellationToken ct = default);
+    Task<RuntimeAgent?> UpdateAsync(Guid id, Action<RuntimeAgent> patch, CancellationToken ct = default);
 }
 
 public interface IWatermarkRepository

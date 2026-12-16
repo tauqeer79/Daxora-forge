@@ -217,6 +217,13 @@ public sealed class JsonAgentRepository(MetadataOptions options) : IAgentReposit
     public Task<IReadOnlyList<RuntimeAgent>> ListAsync(CancellationToken ct = default) => _store.ListAsync(ct);
     public Task<RuntimeAgent?> GetAsync(Guid id, CancellationToken ct = default) => _store.GetAsync(id, ct);
     public Task SaveAsync(RuntimeAgent agent, CancellationToken ct = default) => _store.UpsertAsync(agent, ct);
+    public Task<RuntimeAgent?> UpdateAsync(Guid id, Action<RuntimeAgent> patch, CancellationToken ct = default) =>
+        _store.MutateAsync(items =>
+        {
+            var current = items.FirstOrDefault(a => a.Id == id);
+            if (current != null) patch(current);
+            return current;
+        }, ct);
 }
 
 public sealed class JsonWatermarkRepository(MetadataOptions options) : IWatermarkRepository

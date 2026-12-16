@@ -9,6 +9,7 @@ namespace DataEngineering.Web.Auth;
 internal static partial class OperationsScreenEndpoints
 {
     internal sealed record AgentInput(string Name, string Pool, string? Target, string? ControlUrl, string? OutputRoot);
+    internal sealed record AgentDrainInput(bool Paused);
     internal sealed record AgentPoolInput(string Pool);
 
     private static void MapRuntimeScreens(RouteGroupBuilder ops)
@@ -32,7 +33,7 @@ internal static partial class OperationsScreenEndpoints
                 PackageAvailable = availability.Ok, PackageReason = availability.Reason, StorageProvider = storage.Provider,
                 Targets = Enum.GetValues<AgentTarget>().Select(v => new { Name = v.ToString(), OutputRoot = AgentPackageService.DefaultOutputRoot(v, "agent") }),
                 Agents = (await agents.ListAsync(ct)).Select(a => new { a.Id, a.Name, a.CreatedBy, a.CreatedAt, a.Version, a.Host, a.Os,
-                    a.IsOnline, a.IsRevoked, a.Pool, a.CanTrain, a.ActiveRuns, a.Slots, a.WorkingSetMiB, a.CpuPercent, a.LastSeenAt, a.TokenHint }), Web = await web.ListAsync(ct) };
+                    a.IsOnline, a.IsRevoked, a.Pool, a.CanTrain, a.Draining, a.ActiveRuns, a.Slots, a.WorkingSetMiB, a.CpuPercent, a.LastSeenAt, a.TokenHint }), Web = await web.ListAsync(ct) };
         });
         ops.MapPut("/runtime", async (RuntimeSettings input, SettingsAppService settings, CancellationToken ct) =>
         {
@@ -54,6 +55,11 @@ internal static partial class OperationsScreenEndpoints
         ops.MapPut("/runtime/agents/{id:guid}/pool", async (Guid id, AgentPoolInput input, AgentAppService service, CancellationToken ct) =>
         {
             await service.SetPoolAsync(id, input.Pool, ct);
+            return Results.NoContent();
+        });
+        ops.MapPut("/runtime/agents/{id:guid}/drain", async (Guid id, AgentDrainInput input, AgentAppService service, CancellationToken ct) =>
+        {
+            await service.DrainAsync(id, input.Paused, ct);
             return Results.NoContent();
         });
         ops.MapDelete("/runtime/agents/{id:guid}", async (Guid id, AgentAppService service, CancellationToken ct) =>

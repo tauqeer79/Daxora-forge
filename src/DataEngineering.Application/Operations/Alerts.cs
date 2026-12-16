@@ -266,13 +266,13 @@ public sealed class RunAlerts(ISettingsStore settings, SettingsAppService settin
                 if (a.IsRevoked || a.LastSeenAt is null) continue;
                 if (a.IsOnline)
                 {
-                    if (a.OfflineAlertedAt is not null) { a.OfflineAlertedAt = null; await agents.SaveAsync(a, ct); }
+                    if (a.OfflineAlertedAt is not null) { a.OfflineAlertedAt = null; await agents.UpdateAsync(a.Id, current => current.OfflineAlertedAt = a.OfflineAlertedAt, ct); }
                     continue;
                 }
                 // Grace period beyond the online window, so a restart does not page anyone.
                 if (DateTimeOffset.UtcNow - a.LastSeenAt.Value < TimeSpan.FromMinutes(3) || a.OfflineAlertedAt is not null) continue;
                 a.OfflineAlertedAt = DateTimeOffset.UtcNow;
-                await agents.SaveAsync(a, ct);
+                await agents.UpdateAsync(a.Id, current => current.OfflineAlertedAt = a.OfflineAlertedAt, ct);
                 if (!s.Smtp.IsConfigured || !s.Smtp.NotifyOnRuntimeOffline) continue;
                 var to = Text.SplitList(s.Smtp.Recipients);
                 if (to.Count == 0) continue;

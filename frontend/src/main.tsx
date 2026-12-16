@@ -696,7 +696,11 @@ function Details() {
   });
   const graph = useMemo(() => {
     const rows = review.data?.loads ?? [];
-    const bySource = new Map(rows.map((row) => [row.source, row.table]));
+    const bySource = new Map(
+      rows
+        .filter((row) => row.role !== "Aggregate")
+        .map((row) => [row.source, row.table]),
+    );
     const links = rows.flatMap((row) =>
       row.relationships.flatMap((relationship) => {
         const target = bySource.get(relationship.targetSource);

@@ -131,6 +131,9 @@ type Manifest = {
     loadMode: string;
     qualityScore: number | null;
     watermarkColumn?: string;
+    startedAfter?: string;
+    watermark?: string;
+    deltaWrites?: number;
     outputColumns: {
       name: string;
       canonicalType: string;
@@ -201,6 +204,20 @@ export function Ready({
   return (
     <section className="panel guide-ready">
       <WarehouseClock key={job.id} job={job} />
+      {rows
+        .filter((r) => r.deltaWrites != null)
+        .map((r) => (
+          <p
+            key={r.pipelineId}
+            title={t(
+              "The full key and revision list is checked separately for deletions.",
+            )}
+          >
+            <strong>{r.destinationTable}</strong> · {t("Changed rows loaded")}{" "}
+            {r.deltaWrites} · {t("Published rows")} {r.rowsWritten} ·{" "}
+            {t("Watermark")} {r.startedAfter} → {r.watermark}
+          </p>
+        ))}
       <h2>
         <CheckCircle2 size={21} /> {t("Ready to use")}
       </h2>
@@ -311,7 +328,8 @@ export function Ready({
         {rows.map((r) => (
           <details key={r.pipelineId}>
             <summary>
-              {r.destinationTable} · {r.rowsWritten} {t("Rows written")}
+              {r.destinationTable} · {r.rowsWritten} {t("Published rows")} ·{" "}
+              {t(r.reconciled ? "Reconciled" : "Check required")}
             </summary>
             <div className="ux-actions">
               <button onClick={() => edit(r.pipelineId)}>

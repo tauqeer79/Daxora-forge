@@ -132,6 +132,7 @@ export function Editor({
   const [busy, working] = useState(false),
     [message, notify] = useState(""),
     [problem, fail] = useState("");
+  const [toolSearch,setToolSearch]=useState("");
   const [preview, showPreview] = useState<Preview>(),
     [history, showHistory] = useState<History>();
   const [values, params] = useState<Record<string, string>>({});
@@ -359,49 +360,21 @@ export function Editor({
         doc={doc}
         editable={editable}
       />
-      <Canvas
-        storageKey={
-          creating ? undefined : "daxora.designer.layout.pipeline." + design.id
-        }
-        {...graph}
-        selected={selected}
-        onSelect={selectNode}
-        onDropStep={
-          editable ? (type, node) => add(type, node ?? selected) : undefined
-        }
-        onConnect={
-          editable
-            ? (c) => {
-                if (!c.source || !c.target) return;
-                const from = locate(design, c.source),
-                  to = locate(design, c.target);
-                if (
-                  !from ||
-                  !to ||
-                  from.lane?.id !== to.lane?.id ||
-                  c.source === c.target
-                ) {
-                  fail(
-                    "Connect two transformations in the same branch to reorder them.",
-                  );
-                  return;
-                }
-                edit((d) => {
-                  const dst = locate(d, c.target!)!,
-                    src = locate(d, c.source!)!;
-                  const [item] = dst.steps.splice(dst.index, 1);
-                  src.steps.splice(
-                    src.steps.findIndex((s) => s.id === c.source) + 1,
-                    0,
-                    item,
-                  );
-                });
-              }
-            : undefined
-        }
-      />
+      <div className={doc.canEdit?"pipeline-studio":"pipeline-studio readonly"}>
       {doc.canEdit && (
-        <div className="toolbar">
+        <div className="pipeline-tools">
+          <label>
+            {t("Find a transformation")}
+            <input type="search" value={toolSearch} onChange={e=>setToolSearch(e.target.value)} />
+          </label>
+          <div className="pipeline-tool-list">
+            {doc.kinds.filter(k=>k.name.toLocaleLowerCase().includes(toolSearch.trim().toLocaleLowerCase())).map(k=>
+              <button key={k.value} disabled={!editable} draggable={editable}
+                onDragStart={e=>e.dataTransfer.setData("application/x-daxora-step",String(k.value))}
+                onClick={()=>{choose(k.value);add(k.value);}}>
+                {k.name}
+              </button>)}
+          </div>
           <label>
             {t("Transformation toolbox")}{" "}
             <select
@@ -457,92 +430,48 @@ export function Editor({
           </button>{" "}
         </div>
       )}
-      {!creating && doc.canEdit && (
-        <section className="panel">
-          <h2>{t("Build with AI")}</h2>
-          <label>
-            {t("Describe a transformation")}{" "}
-            <textarea
-              aria-label={t("Describe a transformation")}
-              value={instruction}
-              onChange={(e) => instruct(e.target.value)}
-            />
-          </label>
-          <button
-            disabled={!editable || !!lane || !instruction.trim()}
-            onClick={() =>
-              action(async () => {
-                notify(await draftSteps(instruction));
-              })
-            }
-          >
-            {t("Draft steps for review")}{" "}
-          </button>
-          {draft && (
-            <div role="status">
-              <p>{draft.explanation}</p>
-              <ul>
-                {draft.steps.map((s, i) => (
-                  <li key={i}>
-                    {s.name} · {doc.kinds.find((k) => k.value === s.kind)?.name}
-                  </li>
-                ))}
-              </ul>
-              {!!draft.problems.length && (
-                <ul>
-                  {draft.problems.map((s, i) => (
-                    <li key={i}>{s}</li>
-                  ))}
-                </ul>
-              )}
-              <button
-                disabled={
-                  !editable ||
-                  draft.origin !== design ||
-                  !draft.steps.length ||
-                  !!draft.problems.length
+      <Canvas
+        storageKey={
+          creating ? undefined : "daxora.designer.layout.pipeline." + design.id
+        }
+        {...graph}
+        selected={selected}
+        onSelect={selectNode}
+        onDropStep={
+          editable ? (type, node) => add(type, node ?? selected) : undefined
+        }
+        onConnect={
+          editable
+            ? (c) => {
+                if (!c.source || !c.target) return;
+                const from = locate(design, c.source),
+                  to = locate(design, c.target);
+                if (
+                  !from ||
+                  !to ||
+                  from.lane?.id !== to.lane?.id ||
+                  c.source === c.target
+                ) {
+                  fail(
+                    "Connect two transformations in the same branch to reorder them.",
+                  );
+                  return;
                 }
-                onClick={() => {
-                  edit((d) => {
-                    d.steps.splice(draft.position, 0, ...draft.steps);
-                  });
-                  propose(undefined);
-                }}
-              >
-                {t("Apply reviewed steps")}{" "}
-              </button>
-              <button onClick={() => propose(undefined)}>
-                {t("Discard suggestion")}{" "}
-              </button>
-              {draft.origin !== design && (
-                <p>
-                  {t(
-                    "The pipeline changed. Request a new draft against the current design.",
-                  )}{" "}
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-      )}
-      {editable && !creating && (
-        <StepGroupsTool
-          key={lane?.id ?? "main"}
-          pipelineId={design.id}
-          revision={base.updatedAt}
-          branchId={lane?.id}
-          steps={lane?.steps ?? design.steps}
-          dirty={dirty}
-          append={(copies) =>
-            edit((d) => {
-              (
-                d.branches.find((b) => b.id === lane?.id)?.steps ?? d.steps
-              ).push(...copies);
-            })
-          }
-        />
-      )}
-      <section className="panel">
+                edit((d) => {
+                  const dst = locate(d, c.target!)!,
+                    src = locate(d, c.source!)!;
+                  const [item] = dst.steps.splice(dst.index, 1);
+                  src.steps.splice(
+                    src.steps.findIndex((s) => s.id === c.source) + 1,
+                    0,
+                    item,
+                  );
+                });
+              }
+            : undefined
+        }
+      />
+      <section className="panel pipeline-inspector">
         <h2>
           {graph.cards.find((c) => c.id === selected)?.title ?? "Configuration"}
         </h2>
@@ -836,6 +765,10 @@ export function Editor({
             </label>
           </div>
         )}
+      </section>
+      </div>
+      <details className="panel pipeline-preview">
+        <summary>{t("Data preview")}</summary>
         <button
           disabled={savedOnly}
           onClick={() =>
@@ -880,7 +813,93 @@ export function Editor({
             </div>
           </>
         )}
-      </section>
+      </details>
+      {!creating && doc.canEdit && (
+        <section className="panel">
+          <h2>{t("Build with AI")}</h2>
+          <label>
+            {t("Describe a transformation")}{" "}
+            <textarea
+              aria-label={t("Describe a transformation")}
+              value={instruction}
+              onChange={(e) => instruct(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={!editable || !!lane || !instruction.trim()}
+            onClick={() =>
+              action(async () => {
+                notify(await draftSteps(instruction));
+              })
+            }
+          >
+            {t("Draft steps for review")}{" "}
+          </button>
+          {draft && (
+            <div role="status">
+              <p>{draft.explanation}</p>
+              <ul>
+                {draft.steps.map((s, i) => (
+                  <li key={i}>
+                    {s.name} · {doc.kinds.find((k) => k.value === s.kind)?.name}
+                  </li>
+                ))}
+              </ul>
+              {!!draft.problems.length && (
+                <ul>
+                  {draft.problems.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              )}
+              <button
+                disabled={
+                  !editable ||
+                  draft.origin !== design ||
+                  !draft.steps.length ||
+                  !!draft.problems.length
+                }
+                onClick={() => {
+                  edit((d) => {
+                    d.steps.splice(draft.position, 0, ...draft.steps);
+                  });
+                  propose(undefined);
+                }}
+              >
+                {t("Apply reviewed steps")}{" "}
+              </button>
+              <button onClick={() => propose(undefined)}>
+                {t("Discard suggestion")}{" "}
+              </button>
+              {draft.origin !== design && (
+                <p>
+                  {t(
+                    "The pipeline changed. Request a new draft against the current design.",
+                  )}{" "}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {editable && !creating && (
+        <StepGroupsTool
+          key={lane?.id ?? "main"}
+          pipelineId={design.id}
+          revision={base.updatedAt}
+          branchId={lane?.id}
+          steps={lane?.steps ?? design.steps}
+          dirty={dirty}
+          append={(copies) =>
+            edit((d) => {
+              (
+                d.branches.find((b) => b.id === lane?.id)?.steps ?? d.steps
+              ).push(...copies);
+            })
+          }
+        />
+      )}
+
       {!creating && (
         <RuntimeOptions {...{ design, doc, edit, editable, path, dirty }} />
       )}

@@ -98,6 +98,12 @@ public sealed record CatalogObject(
 public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool Truncated, string? Note = null);
 
 
+public interface IWarehouseDelta
+{
+    Task<long?> CheckDeltaAsync(ConnectorContext source, ConnectorContext destination, PipelineDefinition design,
+        Guid job, Guid? baseline, long? after, CancellationToken ct);
+}
+
 public interface IAtomicWarehousePublisher
 {
     Task<PublishedWarehouse> ActivateAsync(ConnectorContext context, string schema, PublishedWarehouse publication, CancellationToken ct);

@@ -1,4 +1,5 @@
 import { useState, lazy, Suspense, useRef, useEffect } from "react";
+import { WarehouseClock } from "./Automation";
 import type { Page as SchedulePage } from "./modules/Schedules";
 const ScheduleForm = lazy(() =>
   import("./modules/Schedules").then((x) => ({ default: x.ScheduleForm })),
@@ -130,7 +131,11 @@ type Manifest = {
     loadMode: string;
     qualityScore: number | null;
     watermarkColumn?: string;
-    outputColumns: { name: string; canonicalType: string }[];
+    outputColumns: {
+      name: string;
+      canonicalType: string;
+      operations?: string[];
+    }[];
   }[];
 };
 function Tools({ id, close }: { id: string; close: () => void }) {
@@ -195,6 +200,7 @@ export function Ready({
   const schemas = [...new Set(rows.map((r) => r.destinationSchema))].join(", ");
   return (
     <section className="panel guide-ready">
+      <WarehouseClock key={job.id} job={job} />
       <h2>
         <CheckCircle2 size={21} /> {t("Ready to use")}
       </h2>
@@ -340,7 +346,7 @@ export function Ready({
             </p>
             {r.outputColumns.map((c) => (
               <div key={c.name}>
-                {c.name} · {c.canonicalType}
+                {c.name} · {c.canonicalType} · {c.operations?.join(" / ")}
               </div>
             ))}
           </details>

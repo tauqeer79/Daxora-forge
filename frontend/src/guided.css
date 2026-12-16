@@ -294,3 +294,24 @@
 .guide-ready .ux-metrics strong {
   margin-inline-end: 9px;
 }
+.prep {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.prep label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 9px 0;
+  flex-wrap: wrap;
+}
+.prep input[type="checkbox"] {
+  width: auto;
+  accent-color: #087354;
+}
+.prep small {
+  margin-inline-start: auto;
+  color: var(--muted);
+}

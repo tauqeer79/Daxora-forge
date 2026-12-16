@@ -58,6 +58,7 @@ import { api, useJobs, useConnections, type Job, type Review } from "./api";
 import "./style.css";
 import "./guided.css";
 import { Definition, Hint, Ready } from "./GuidePanels";
+import { Preparation } from "./Automation";
 import dagre from "@dagrejs/dagre";
 function Stages({ step }: { step: number }) {
   return (
@@ -897,16 +898,16 @@ function Details() {
                 {t("Schema")}
                 <input value={ns} onChange={(e) => setSchema(e.target.value)} />
               </label>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={agg}
-                  onChange={(e) => setAgg(e.target.checked)}
-                />
-                {t("Include aggregates")}
-              </label>
             </section>
           </details>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={agg}
+              onChange={(e) => setAgg(e.target.checked)}
+            />
+            {t("Include recommended summaries")}
+          </label>
           {review.isLoading && <p role="status">{t("Preparing review…")}</p>}
           {review.data && (
             <section className="panel">
@@ -1002,6 +1003,19 @@ function Details() {
                 </div>
               )}
               <Err e={policies.error} />
+              {model && policies.data?.canEdit && (
+                <Preparation
+                  key={review.data.revision}
+                  review={review.data}
+                  path={modelPath}
+                  target={target}
+                  schema={ns}
+                  done={reloadPolicies}
+                  labels={Object.fromEntries(
+                    model.entities.map((e) => [e.id, e.friendlyName]),
+                  )}
+                />
+              )}
               {model && (
                 <details className="ux-reasons">
                   <summary>{t("Why this design?")}</summary>

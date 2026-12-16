@@ -152,7 +152,11 @@ public sealed record DecisionResult(bool Accepted, string Message);
 public sealed record ObjectRef(Guid ConnectionId, string ConnectionName, string Path);
 
 /// <summary>One pipeline a model would generate, before it is saved: the entity it loads, the design, and whether it is that entity's aggregate.</summary>
-public sealed record GeneratedDesign(ModelEntity Entity, PipelineDefinition Design, bool Aggregate);
+public sealed record PreparationChoice(Guid EntityId,string Source,string Action,long Affected,long Checked,bool Approved,bool Safe);
+public sealed record GeneratedDesign(ModelEntity Entity, PipelineDefinition Design, bool Aggregate)
+{
+    public List<PreparationChoice> Choices {get;init;}=[];
+}
 
 public sealed record WarehouseMappingReview(string Source, string Target, string Type, bool Key, bool Trim);
 public sealed record WarehouseLoadReview(string Source, string Schema, string Table, string Role, string Grain,
@@ -163,7 +167,10 @@ public sealed record WarehouseLoadReview(string Source, string Schema, string Ta
     public WarehouseOperationalAdvice? OperationalAdvice { get; init; }
 }
 public sealed record WarehouseWorkflowReview(int ContractVersion, Guid ModelId, DateTimeOffset Revision, string? Model,
-    string Style, IReadOnlyList<WarehouseLoadReview> Loads, IReadOnlyList<string> Dependencies, IReadOnlyList<string> QualityConcerns);
+    string Style, IReadOnlyList<WarehouseLoadReview> Loads, IReadOnlyList<string> Dependencies, IReadOnlyList<string> QualityConcerns)
+{
+    public List<PreparationChoice> Choices {get;init;}=[];
+}
 
 public sealed class ModelAppService(
     IModelRepository models,
@@ -305,6 +312,7 @@ public sealed class ModelAppService(
             var suggestions = await pipelinesSvc.SuggestColumnsAsync(e.ConnectionId, e.ObjectPath, ct);
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var columns = new List<ColumnMapping>();
+            var choices = new List<PreparationChoice>();
             var profile = await profiles.GetAsync(e.ProfileId, ct);
             var primaryColumns = profile?.DeclaredSchema?.PrimaryColumns() ?? [];
             var protectedKeys = (profile?.DeclaredSchema?.Indexes ?? []).Where(index=>index.Primary || index.Unique)
@@ -341,6 +349,39 @@ public sealed class ModelAppService(
                         m.Trim = !identity && model.TextPolicy == WarehouseTextPolicy.TrimDescriptiveText &&
                             mc?.Semantic is ColumnSemantic.Attribute or ColumnSemantic.Text && mc.MeasurementContext is null &&
                             profile?.Columns.Any(c=>c.Name==m.SourceName && c.PaddedTextRows>0)==true;
+                }
+                if(mc is not null && m.Include)
+                {
+                    var observed=profile?.Columns.FirstOrDefault(c=>c.Name==m.SourceName);
+                    var protectedField=m.IsKey || protectedKeys.Contains(m.SourceName) ||
+                        mc.Semantic is ColumnSemantic.Identifier or ColumnSemantic.ForeignKey or ColumnSemantic.Code ||
+                        e.WatermarkSource==m.SourceName;
+                    string? option=null;
+                    if(!protectedField && profile?.IsComplete==true && observed is {NonNull:>0,BlankTextRows:0} &&
+                        observed.Type.Type==CanonicalType.String && m.TargetType.Type==CanonicalType.String)
+                    {
+                        if(observed.IntegerTextRows==observed.NonNull && !observed.Is(ColumnFlags.Identifier) &&
+                            mc.Semantic is ColumnSemantic.Measure or ColumnSemantic.Attribute or ColumnSemantic.Text) option="Int64";
+                        else if(observed.IsoDateTextRows==observed.NonNull && mc.Semantic is ColumnSemantic.Date or ColumnSemantic.Attribute or ColumnSemantic.Text) option="Date";
+                        else if(observed.PaddedTextRows>0 && mc.Semantic is ColumnSemantic.Attribute or ColumnSemantic.Text &&
+                            mc.MeasurementContext is null && (!observed.Is(ColumnFlags.Identifier) || ModelAdvisor.HasDescriptiveTextEvidence(observed,profile.DeclaredSchema))) option="Trim";
+                    }
+                    if(option!=null)
+                    {
+                        choices.Add(new(e.Id,m.SourceName,option,option=="Trim"?observed!.PaddedTextRows:observed!.NonNull,
+                            profile!.RowsScanned,mc.ApprovedPreparation==option,option=="Trim"));
+                    }
+                    if(mc.ApprovedPreparation!=null)
+                    {
+                        if(option!=mc.ApprovedPreparation) throw new ValidationException($"Review changed preparation evidence for {e.ObjectPath}.{m.SourceName}.");
+                        m.Trim=option=="Trim";
+                        if(!m.Trim)
+                        {
+                            m.TargetType=new ColumnType(option=="Date"?CanonicalType.Date:CanonicalType.Int64);
+                            m.Format=option=="Date"?"yyyy-MM-dd":null;
+                            m.OnError=OnConversionError.FailRun;
+                        }
+                    }
                 }
                 if (m.IsKey || primaryColumns.Contains(m.SourceName)) m.Nullable = false;
                 columns.Add(m);
@@ -468,7 +509,7 @@ public sealed class ModelAppService(
                             r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
                             r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true) { Recursive = r.FromEntityId == r.ToEntityId, ComparedRows=r.Evidence?.ComparedRows, NullRows=r.Evidence?.NullRows, OrphanRows=r.Evidence?.OrphanRows }).ToList()
                 };
-            results.Add(new(e, def, false));
+            results.Add(new(e, def, false){Choices=choices});
 
             if (includeAggregates && e.Role == EntityRole.Fact)
             {
@@ -482,6 +523,10 @@ public sealed class ModelAppService(
                     .Where(f => included.Any(c => c.SourceName == f)).Distinct().Select(NameOf).ToList();
                 var date = e.Columns.FirstOrDefault(c => c.Include && c.Semantic == ColumnSemantic.Date && included.Any(i => i.SourceName == c.SourceName));
                 var measures = e.Columns.Where(c => c.Include && c.Semantic == ColumnSemantic.Measure && c.Aggregation != AggregationKind.None && included.Any(i => i.SourceName == c.SourceName)).ToList();
+                measures.RemoveAll(m => m.Aggregation==AggregationKind.Sum &&
+                    (profile?.Columns.FirstOrDefault(c=>c.Name==m.SourceName) is not {} source ||
+                     ModelAdvisor.DefaultAggregation(source,ColumnSemantic.Measure)!=AggregationKind.Sum ||
+                     !included.Any(c=>c.SourceName==m.SourceName && c.TargetType.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double)));
                 if (measures.Count == 0 && fks.Count == 0) continue;
                 var steps = new List<StepDefinition>();
                 var contexts = e.Columns.Where(c => c.MeasurementContext is not null).ToList();
@@ -883,6 +928,7 @@ public sealed class ModelAppService(
                 c.Semantic = sc.Semantic;
                 c.Aggregation = sc.Aggregation;
                 c.Include = sc.Include;
+                c.ApprovedPreparation=sc.ApprovedPreparation;
                 if (c.Description != Text.Clean(sc.Description)) c.DescriptionSource = "User";
                 c.Description = Text.Clean(sc.Description);
             }
@@ -1160,6 +1206,11 @@ public sealed class ModelAppService(
             foreach (var c in e.Columns)
             {
                 var evidence = profileColumns?.GetValueOrDefault(c.SourceName);
+                if(!c.SemanticReviewed && c.Semantic==ColumnSemantic.Identifier && c.AiSemantic==ColumnSemantic.Attribute &&
+                    c.AiConfidence>=minConfidence && evidence!=null && !foreign.Contains(c.SourceName) &&
+                    ModelAdvisor.HasDescriptiveTextEvidence(evidence,profile?.DeclaredSchema) &&
+                    !model.Relationships.Any(r=>(r.FromEntityId==e.Id && r.FromColumn==c.SourceName)||(r.ToEntityId==e.Id && r.ToColumn==c.SourceName)))
+                { c.Semantic=ColumnSemantic.Attribute; c.Aggregation=AggregationKind.None; n++; }
                 var declaredIdentity = primary.Contains(c.SourceName) && !foreign.Contains(c.SourceName);
                 if (declaredIdentity && !c.SemanticReviewed && c.Semantic != ColumnSemantic.Identifier)
                 { c.Semantic = ColumnSemantic.Identifier; n++; }
@@ -1202,6 +1253,20 @@ public sealed class ModelAppService(
         return n;
     }
 
+    public async Task SavePreparationAsync(Guid id, DateTimeOffset revision, Guid target, string schema,
+        IReadOnlyList<PreparationChoice> selected, CancellationToken ct)
+    {
+        var review=await ReviewWarehouseAsync(id,target,schema,false,ct);
+        var model=await GetAsync(id,ct);
+        if(review.Revision!=revision || model.UpdatedAt!=revision) throw new ValidationException("Review the current model before applying changes.");
+        if(selected.Any(s=>!review.Choices.Any(c=>c.EntityId==s.EntityId && c.Source==s.Source && c.Action==s.Action)))
+            throw new ValidationException("This preparation is not supported by full-column evidence.");
+        foreach(var e in model.Entities)
+            foreach(var c in e.Columns)
+                c.ApprovedPreparation=selected.FirstOrDefault(s=>s.EntityId==e.Id && s.Source==c.SourceName)?.Action;
+        await SaveDesignAsync(model,ct,revision);
+    }
+
     public async Task<WarehouseWorkflowReview> ReviewWarehouseAsync(Guid id, Guid target, string schema,
         bool aggregates, CancellationToken ct = default)
     {
@@ -1222,7 +1287,7 @@ public sealed class ModelAppService(
                 design.Steps.Where(s => s.Enabled).Select(s => s.Name).ToList(),
                 design.QualityRules.Select(r => r.Name).ToList(), semantics?.ProfileFindings ?? [],
                 semantics?.Relationships ?? []) { OperationalAdvice = semantics?.OperationalAdvice };
-        }).ToList(), notes, model.QualityConcerns);
+        }).ToList(), notes, model.QualityConcerns){Choices=plans.SelectMany(p=>p.Choices).ToList()};
     }
 
     private static string ProfileDescription(ColumnProfile column, ColumnSemantic role, string? context, ModelEntity entity)

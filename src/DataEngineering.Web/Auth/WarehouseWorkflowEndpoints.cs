@@ -99,6 +99,8 @@ public static class WarehouseWorkflowEndpoints
             Results.Accepted(value: Status(await jobs.SubmitAnalysisAsync(id, input.ShareSamples, ct))));
         api.MapPost("/models/{id:guid}/approval", async (Guid id, Approval input, ProfileJobs jobs, CancellationToken ct) =>
             Results.Accepted(value: Status(await jobs.ApproveWarehouseAsync(id, input.Revision, input.Target, input.Schema ?? "", input.Aggregates, ct))));
+        api.MapPut("/publications/{id:guid}/schedule", async (Guid id, WarehouseClock input, ProfileJobs jobs, CancellationToken ct) =>
+            Results.Ok(Status(await jobs.ScheduleAsync(id,input.Cron,ct))));
         api.MapPost("/publications/{id:guid}/refresh", async (Guid id, ProfileJobs jobs, CancellationToken ct) =>
             Results.Accepted(value: Status(await jobs.RefreshPublishedAsync(id, ct))));
         api.MapPost("/jobs/{id:guid}/cancel", async (Guid id, ProfileJobs jobs, CancellationToken ct) =>
@@ -111,7 +113,8 @@ public static class WarehouseWorkflowEndpoints
     private static object Connection(ConnectionView c) => new { c.Id, c.Name, c.ConnectorKey,
         c.CanRead, c.CanWrite, c.CanEdit, c.LastTestSucceeded, Catalog = c.ConnectorKey == "postgresql" && c.Settings.TryGetValue("database", out var db) ? db : null };
 
-    private static object Status(ProfileJob job) => new { job.Id, job.ModelId, job.ModelName,
+    public sealed record WarehouseClock(string? Cron);
+    private static object Status(ProfileJob job) => new { job.RefreshCron, job.RefreshDue, job.ScheduledFor, job.PreviousPublicationId, job.Id, job.ModelId, job.ModelName,
         Stage = job.GenerationModelId.HasValue
             ? job.ActivationStarted ? "Validating results" : job.ScenarioId.HasValue ? "Loading data" : "Generating pipelines"
             : (job.AnalysisModelId.HasValue || (job.AnalyzeAfterDiscovery && job.ModelId.HasValue)) ? "Designing the warehouse"

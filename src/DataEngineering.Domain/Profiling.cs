@@ -33,6 +33,9 @@ public sealed class ColumnProfile
     public bool DistinctCapped { get; set; }
     public bool Unique { get; set; }
     public int ObservedDecimalScale { get; set; }
+    public long IntegerTextRows { get; set; }
+    public long IsoDateTextRows { get; set; }
+    public long BlankTextRows { get; set; }
     public long PaddedTextRows { get; set; }
     public long CategoryCaseVariantRows { get; set; }
     public long Unconvertible { get; set; }
@@ -164,6 +167,7 @@ public sealed class RelationshipEvidence
 
 public sealed class ModelColumn
 {
+    public string? ApprovedPreparation { get; set; }
     public bool NameReviewed { get; set; }
     public bool SemanticReviewed { get; set; }
     public bool AggregationReviewed { get; set; }

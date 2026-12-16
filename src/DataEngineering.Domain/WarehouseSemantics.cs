@@ -54,6 +54,8 @@ public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId,
     WarehouseDatasetSemantics Semantics, IReadOnlyList<PublishedWarehouseColumn> OutputColumns, long RowsRead, long RowsWritten,
     long RowsRejected, double? QualityScore, bool? Reconciled)
 {
+    public long? DeltaWrites { get; init; }
+    public string? StartedAfter { get; init; }
     public long QuarantinedRows { get; init; }
     public double? ExecutionSeconds { get; init; }
     public long? AgentPeakMemoryMb { get; init; }

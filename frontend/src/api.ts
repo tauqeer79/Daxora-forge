@@ -9,6 +9,10 @@ export type Connection = {
   canWrite: boolean;
 };
 export type Job = {
+  refreshCron?: string;
+  refreshDue?: string;
+  scheduledFor?: string;
+  previousPublicationId?: string;
   publishing?: boolean;
   stage?: string;
   id: string;
@@ -50,6 +54,15 @@ export type Load = {
   };
 };
 export type Review = {
+  choices?: {
+    entityId: string;
+    source: string;
+    action: string;
+    affected: number;
+    checked: number;
+    safe: boolean;
+    approved: boolean;
+  }[];
   modelId: string;
   revision: string;
   style: string;

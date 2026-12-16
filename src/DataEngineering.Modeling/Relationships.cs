@@ -302,7 +302,7 @@ public static class ModelAdvisor
             schema.Indexes.Any(i=>i.Unique && i.Columns.Any(k=>k.Name==column.Name && !k.Included))) return false;
         var words = FriendlyName(column.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries);
         // Unique labels in a small sample are still key candidates, but not necessarily identifiers.
-        if (words.LastOrDefault()?.Equals("Name", StringComparison.OrdinalIgnoreCase) == true)
+        if (words.LastOrDefault()?.Equals("Name", StringComparison.OrdinalIgnoreCase) == true || words.LastOrDefault()?.Equals("Label", StringComparison.OrdinalIgnoreCase) == true)
         {
             if (column.Is(ColumnFlags.Sensitive) || schema.PrimaryColumns().Contains(column.Name) ||
                 schema.ForeignKeys.Any(f => f.Columns.Any(k => k.Source == column.Name))) return false;

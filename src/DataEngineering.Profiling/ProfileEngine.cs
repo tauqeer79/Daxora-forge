@@ -157,6 +157,7 @@ public static class ProfileEngine
         private bool _topCapped;
         private object? _min, _max;
         private readonly NumericProfileStatistics _statistics = new();
+        private long _integerText, _isoDateText, _blankText;
         private long _n => _statistics.Count;
         private int? _minLen, _maxLen;
         private readonly List<double> _reservoir = [];
@@ -173,6 +174,13 @@ public static class ProfileEngine
 
         public void Add(object? raw)
         {
+            if (raw is string literal && _type.Type == CanonicalType.String)
+            {
+                if (string.IsNullOrWhiteSpace(literal)) _blankText++;
+                else if (literal.Length <= 20 && long.TryParse(literal,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var integer)
+                    && integer.ToString(CultureInfo.InvariantCulture) == literal) _integerText++;
+                else if (literal.Length == 10 && DateOnly.TryParseExact(literal,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out _)) _isoDateText++;
+            }
             if (raw is string { Length: > 0 } original && (char.IsWhiteSpace(original[0]) || char.IsWhiteSpace(original[^1]))) _padded++;
             if (raw is null or DBNull || raw is string { Length: 0 } || raw is string s0 && s0.Trim().Length == 0) { _nulls++; return; }
             _nonNull++;
@@ -241,6 +249,7 @@ public static class ProfileEngine
                 DistinctCapped = _capped,
                 Unconvertible = _bad,
                 ObservedDecimalScale = _decimalScale,
+                IntegerTextRows = _integerText, IsoDateTextRows = _isoDateText, BlankTextRows = _blankText,
                 PaddedTextRows = _padded,
                 MinLength = _minLen,
                 MaxLength = _maxLen,

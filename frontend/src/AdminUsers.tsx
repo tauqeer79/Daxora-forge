@@ -323,7 +323,7 @@ export function AdminUsers() {
           </table>
         </div>
       </section>
-      <section className="panel">
+      <section id="sso" className="panel">
         <h2>{uiText("Single sign-on")}</h2>
         <p>
           {uiText("OIDC")} {id.oidc ? "enabled" : "off"} {uiText("· SAML")}{" "}
@@ -399,6 +399,7 @@ export function AdminUsers() {
         >
           {uiText("Save mappings")}
         </button>
+        {save.isSuccess && save.variables.path === "/mappings" && <p role="status" className="notice">{uiText("Group mappings saved")}</p>}
         <h3>{uiText("Automatic provisioning (SCIM 2.0)")}</h3>
         <code>{location.origin + id.path}</code>
         {id.hasToken && (
@@ -408,7 +409,7 @@ export function AdminUsers() {
         )}
         {token && (
           <p className="callout-warn">
-            {uiText("Copy the token now; it is shown once.")} <code>{token}</code>
+            {uiText("Copy the token now; it is shown once.")} <code className="token-once">{token}</code>
           </p>
         )}
         <div className="toolbar">

@@ -1,4 +1,9 @@
 {
+  "Save and run": "حفظ وتشغيل",
+  "Map source columns and validate the design before saving. Check the deployed version before running. If deployment needs approval, request it first.": "عيّن أعمدة المصدر وتحقق من التصميم قبل الحفظ. تأكد من الإصدار المنشور قبل التشغيل. إذا كان النشر يتطلب موافقة، فاطلبها أولاً.",
+  "Current version deployed": "الإصدار الحالي منشور",
+  "Debug current steps on saved source": "اختبار الخطوات الحالية على المصدر المحفوظ",
+  "No problem found on the sample": "لم تُكتشف مشكلة في العينة",
   "A table, view or dataset": "جدول أو عرض أو مجموعة بيانات",
   "Accept": "قبول",
   "Actions": "الإجراءات",

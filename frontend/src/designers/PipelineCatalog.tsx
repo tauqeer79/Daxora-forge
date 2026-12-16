@@ -518,6 +518,10 @@ export function NewPipeline() {
         name="New pipeline"
         text="Choose a source, map its columns, and review the destination before saving."
       />
+      <details className="panel">
+        <summary>{t("Save and run")}</summary>
+        <p>{t("Map source columns and validate the design before saving. Check the deployed version before running. If deployment needs approval, request it first.")}</p>
+      </details>
       <QueryState error={a.error ?? connections.error} />
       <section className="panel">
         <h2>{t("Source")}</h2>

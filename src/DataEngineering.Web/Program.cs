@@ -23,6 +23,18 @@ var sharedConfig = Environment.GetEnvironmentVariable("BI_NEXTGEN_CONFIG")
 var install = DataEngineering.Web.InstallSettings.Ensure(builder.Environment.ContentRootPath, sharedConfig, builder.Configuration);
 builder.Configuration.AddJsonFile(sharedConfig, optional: true, reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables();
+// A machine-wide installation must never silently replace an explicitly requested test store.
+// Check before constructing the scheduler, agent, or any metadata writer.
+using (var requested = new ConfigurationManager())
+{
+    requested.AddCommandLine(args);
+    foreach (var key in new[] { "DataEngineering:DataPath", "DataEngineering:MetadataProvider", "ConnectionStrings:Metadata" })
+    {
+        if (requested[key] is not { } value) continue;
+        if (!string.Equals(value, builder.Configuration[key], StringComparison.Ordinal))
+            throw new InvalidOperationException($"The requested {key} conflicts with installation settings. Set BI_NEXTGEN_CONFIG to an isolated settings file before starting.");
+    }
+}
 DataEngineering.Logging.StructuredLogging.AddStructuredLogging(builder.Logging, builder.Configuration, builder.Environment.ContentRootPath, "web");
 
 var dataPath = builder.Configuration["DataEngineering:DataPath"] ?? "App_Data";
@@ -216,7 +228,7 @@ app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
     ctx.Response.Headers["X-Frame-Options"] = "DENY";
-    // No inline or third-party script; styles allow inline attributes (Blazor renders style="…"); the circuit uses same-origin WebSockets.
+    // No inline or third-party script; styles allow inline attributes (Blazor renders style="ï¿½"); the circuit uses same-origin WebSockets.
     ctx.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
     ctx.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
@@ -231,7 +243,7 @@ app.UseStaticFiles();
     var cultures = DataEngineering.Domain.UiLanguages.All.Where(l => l.Available).Select(l => l.CultureName).ToArray();
     var loc = new Microsoft.AspNetCore.Builder.RequestLocalizationOptions().SetDefaultCulture(cultures[0]).AddSupportedCultures(cultures).AddSupportedUICultures(cultures);
     loc.RequestCultureProviders.Insert(0, new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider { CookieName = DataEngineering.Web.Localization.UiText.CookieName });
-    // No personal choice yet: the organisation's default language (Admin › Organisation).
+    // No personal choice yet: the organisation's default language (Admin ï¿½ Organisation).
     loc.RequestCultureProviders.Insert(1, new Microsoft.AspNetCore.Localization.CustomRequestCultureProvider(async ctx =>
     {
         try
@@ -251,12 +263,12 @@ app.UseReactApplication();
 
 app.MapAuthEndpoints();
 app.MapPublicScreens();
-// One-click agent installer: a single-use link created on Admin › Runtime Settings for the administrator who created it.
+// One-click agent installer: a single-use link created on Admin ï¿½ Runtime Settings for the administrator who created it.
 app.MapGet("/admin/agent-package/{id}", async (string id, HttpContext ctx, DataEngineering.Web.Auth.AgentPackageService packages, DataEngineering.Application.AuditWriter audit) =>
 {
     var user = ctx.User.Identity?.Name ?? "";
     var ticket = await packages.TakeAsync(id, user);
-    if (ticket is null) return Results.NotFound("This download link was already used or has expired (15 minutes). Create the agent again in Admin › Runtime Settings.");
+    if (ticket is null) return Results.NotFound("This download link was already used or has expired (15 minutes). Create the agent again in Admin ï¿½ Runtime Settings.");
     var path = await packages.BuildAsync(ticket, ctx.RequestAborted);
     await audit.WriteAsync(user, "agent.package", ticket.AgentName, $"installer downloaded for {ticket.ControlPlaneUrl}", ct: ctx.RequestAborted);
     var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.DeleteOnClose | FileOptions.Asynchronous);

@@ -1,5 +1,5 @@
 import { t as uiText } from "./i18n";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 type Field = {
@@ -85,6 +85,15 @@ export function DataSources() {
     suggested: Record<string, string>;
     notes: string[];
   }>();
+  const [connectorFilter, searchConnectors] = useState("");
+  const openDraft = useRef(new URLSearchParams(location.search).get("new") === "1");
+  useEffect(() => {
+    if (openDraft.current && list.data?.canCreate && list.data.connectors[0]) {
+      openDraft.current = false;
+      set(fresh(list.data.connectors[0]));
+    }
+  }, [list.data]);
+  const matches = list.data?.connectors.filter(x => x.displayName.toLowerCase().includes(connectorFilter.trim().toLowerCase())) ?? [];
   const d = list.data?.connectors.find((k) => k.key === draft?.connectorKey);
   const action = useMutation({
     mutationFn: (run: () => Promise<void>) => run(),
@@ -96,6 +105,7 @@ export function DataSources() {
     ]);
   };
   function close() {
+    searchConnectors('');
     setProbe(undefined);
     set(null);
     secretSet("");
@@ -193,21 +203,27 @@ export function DataSources() {
             </button>
           </div>
           <div className="form-grid">
+            {!draft.id && <label>{uiText("Find connector")}
+              <input type="search" className="connector-search" value={connectorFilter} onChange={e=>searchConnectors(e.target.value)} />
+              {!matches.length && <span role="status">{uiText("No connector matches")}</span>}
+            </label>}
             <label>
               {uiText("Connector")}
               <select
                 aria-label={uiText("Connector")}
                 disabled={!!draft.id}
-                value={d.key}
+                value={matches.some(x=>x.key===d.key) ? d.key : ""}
                 onChange={(e) => {
                   const x = list.data!.connectors.find(
                     (k) => k.key === e.target.value,
                   )!;
+                  searchConnectors("");
                   set(fresh(x));
                   secretSet("");
                 }}
               >
-                {list.data?.connectors.map((x) => (
+                {!matches.some(x=>x.key===d.key) && <option value="" disabled>{uiText("Choose")}</option>}
+                {matches.map((x) => (
                   <option key={x.key} value={x.key}>
                     {x.displayName}
                   </option>

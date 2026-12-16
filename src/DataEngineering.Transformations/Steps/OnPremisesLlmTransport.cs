@@ -21,6 +21,10 @@ public static class OnPremisesLlmTransport
         {
             if (!IsAuthorized(request.RequestUri))
                 throw new InvalidOperationException("AI requests require the authorized HTTPS GovAI endpoint.");
+            var bearer = request.Headers.Authorization;
+            if (bearer?.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase) != true ||
+                string.IsNullOrWhiteSpace(bearer.Parameter))
+                throw new InvalidOperationException("GovAI credentials are missing. Configure the enterprise API key before analysis. No data was sent.");
             return base.SendAsync(request, cancellationToken);
         }
     }

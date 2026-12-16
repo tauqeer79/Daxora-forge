@@ -963,6 +963,57 @@ Test("CSV upload, save, test and discovery work end to end", async () =>
     await Assert.Throws<ValidationException>(() => h.Connections.UploadAsync("csv", new MemoryStream([1]), "evil.exe"));
 });
 
+Test("Excel per-sheet headers preserve typed rows and reject spreadsheet errors",async () =>
+{
+    using var stack=LiveStack.Create();
+    var path=Path.Combine(stack.Data,"sample.xlsx");
+    using(var book=new ClosedXML.Excel.XLWorkbook())
+    {
+        var master=book.AddWorksheet("Companies");
+        master.Cell("A1").Value="Company";master.Cell("A2").Value=" 0004 ";
+        var sheet=book.AddWorksheet("Receipts");
+        sheet.Range("A1:C1").Merge().Value="Signed receipts";
+        sheet.Cell("A4").Value="Company";sheet.Cell("B4").Value="Posted";sheet.Cell("C4").Value="Amount";
+        sheet.Cell("A5").Value=" 0004 ";sheet.Cell("B5").Value=new DateTime(2026,12,1);sheet.Cell("C5").FormulaA1="12+3";
+        sheet.Range("A4:C5").CreateTable();
+        var errors=book.AddWorksheet("Broken");
+        errors.Cell("A1").Value="Amount";errors.Cell("A2").Value=ClosedXML.Excel.XLError.DivisionByZero;
+        book.SaveAs(path,new ClosedXML.Excel.SaveOptions{EvaluateFormulasBeforeSaving=true});
+    }
+    var ctx=new ConnectorContext(new Dictionary<string,string>{{FileSettings.ResolvedPath,path},{"headerRow","0"}},null,TimeSpan.FromSeconds(20));
+    var excel=new ExcelConnector();
+    var discovered=await excel.DiscoverAsync(ctx,default);
+    Assert.True(discovered.Objects.Count==3 && discovered.Objects.All(x=>x.RowCount==1),"Different sheet offsets");
+    async Task<object?[]> Read(string name)
+    {
+        await using var reader=await excel.OpenReaderAsync(ctx,name,new(),default);
+        var list=new List<object?[]>();
+        await foreach(var row in reader.ReadAsync(default)) list.Add(row);
+        return list.Single();
+    }
+    Assert.Equal(" 0004 ",(await Read("Companies"))[0]?.ToString());
+    var r=await Read("Receipts");
+    Assert.True(r[0]?.ToString()==" 0004 " && r[1] is DateTime dt && dt.Day==1 && Convert.ToDecimal(r[2])==15m,"Unexpected typed values");
+    await Assert.Throws<InvalidDataException>(()=>Read("Broken"));
+});
+Test("CSV Windows codepage, significant whitespace and malformed bytes",async ()=>
+{
+    using var stack=LiveStack.Create();
+    var path=Path.Combine(stack.Data,"prices.csv");
+    var connector=new CsvConnector();
+    async Task<object?[]> Read(string encoding)
+    {
+        var ctx=new ConnectorContext(new Dictionary<string,string>{{FileSettings.ResolvedPath,path},{"encoding",encoding},{"delimiter","Semicolon"}},null,TimeSpan.FromSeconds(20));
+        await using var reader=await connector.OpenReaderAsync(ctx,"prices.csv",new(),default);
+        await foreach(var row in reader.ReadAsync(default))return row;
+        throw new Exception("No record");
+    }
+    File.WriteAllBytes(path,[..Encoding.ASCII.GetBytes("Code;Cost\n 001 ;12,31 "),0x80]);
+    var row=await Read("Windows-1252");
+    Assert.True(row[0]?.ToString()==" 001 " && row[1]?.ToString()=="12,31 €","CP1252 currency and identity");
+    await Assert.Throws<DecoderFallbackException>(()=>Read("UTF-8"));
+});
+
 Test("CSV reader rejects malformed input without exposing values or losing quoted empty rows", async () =>
 {
     foreach(var text in new[]{"a,b,secret", "\"secret", "x\"secret", "\"x\"secret"})
@@ -5918,6 +5969,11 @@ Test("GenAI: personal-data redaction, provider wire formats, prompt protocol, ch
     Assert.True(OnPremisesLlmTransport.IsAuthorized(new Uri("https://llmapi.govai.ae/chat/completions")), "GovAI endpoint accepted");
     using (var localOnly = OnPremisesLlmTransport.Create(TimeSpan.FromSeconds(2)))
     {
+        var missing = await Assert.Throws<InvalidOperationException>(async () =>
+        {
+            using var response = await localOnly.PostAsync("https://llmapi.govai.ae/chat/completions",new StringContent("{}"));
+        });
+        Assert.True(missing.Message.Contains("No data was sent"),"Missing credentials must fail locally.");
         foreach (var address in new[] { "https://example.invalid/v1", "http://llmapi.govai.ae/", "https://llmapi.govai.ae.example.invalid/", "https://llmapi.govai.ae:444/", "https://user@llmapi.govai.ae/" })
             await Assert.Throws<InvalidOperationException>(async () => { using var refused = await localOnly.GetAsync(address); });
     }
@@ -13615,6 +13671,117 @@ Test("guided V2.1 scenario E/H: a warehouse of CSV files runs as one scenario; i
 });
 
 static bool AnalyzeOk(PipelineAppService svc, PipelineDefinition d) => PipelineAppService.AnalyzeFlow(d).Ok;
+
+Test("Private supply receipts with approved GovAI warehouse analysis",async ()=>
+{
+    if (Environment.GetEnvironmentVariable("CARE_ACCEPTANCE")!="1" || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir ||
+        Environment.GetEnvironmentVariable("ReportStudio__Ai__Endpoint")!="https://llmapi.govai.ae/chat/completions" ||
+        Environment.GetEnvironmentVariable("ReportStudio__Ai__ApiKey") is not {Length:>0} key || Environment.GetEnvironmentVariable("CARE_PASSWORD") is not {Length:>0} password)
+    {TestCoverage.Omit("Requires the private supplies fixture and authorized local GovAI configuration");return;}
+    Assert.Equal(dir.Replace('\\','/').ToLowerInvariant(),Psql("SHOW data_directory;")!.Trim().ToLowerInvariant());
+    var old=Harness.RealLlm;
+    Harness.RealLlm=true;
+    try
+    {
+        using var h=await Harness.CreateAsync();
+        var admin=h.Get<DataEngineering.Application.Platform.SettingsAppService>();
+        var profile=await admin.SaveLlmProfileAsync(new LlmProfile{Name="Warehouse",Endpoint="https://llmapi.govai.ae/chat/completions",Model="deepseek-v4.1-flash",TimeoutSeconds=150},key,false);
+        await admin.SetWarehouseProfileAsync(profile.Id);
+        async Task<ConnectionView> Connect(string db,ConnectionRole role)
+        {
+            var input=PgInput(db,role);input.Settings["username"]="care_etl";input.Settings["database"]=db;input.NewSecret=password;
+            var conn=await h.Connections.SaveAsync(input);
+            Assert.True((await h.Connections.TestAsync(conn.Id)).Success,"Connection test");
+            return conn;
+        }
+        var src=await Connect("care_supplies",ConnectionRole.Source);
+        var dst=await Connect("care_analytics",ConnectionRole.Destination);
+        var truth=new[]{"public.clinics","public.suppliers"};
+        var objects=new[]{"public.deliveries","public.clinics","public.suppliers","public.alerts"}.Select(t=>new ObjectRef(src.Id,src.Name,t)).ToList();
+        var service=h.Get<ModelAppService>();
+        var model=await service.CreateAsync("Supply receipts","Report signed costs of deliveries to clinics in AED.",objects,null,true);
+        var timer=Stopwatch.StartNew();
+        var ai=await service.AnalyzeWithAiAsync(model.Id,includeSampleValues:false);
+        Console.WriteLine($"GovAI deepseek-v4.1-flash returned {ai.Tables.Count} tables in {timer.ElapsedMilliseconds} ms");
+        Assert.True(ai.Tables.Count>0,"Expected a live recommendation");
+        await service.ApplyAiSuggestionsAsync(model.Id,0.9,approveDeclared:true);
+        model=await service.GetAsync(model.Id);
+        foreach(var entity in model.Entities) Console.WriteLine($"ROLE {entity.ObjectPath} {entity.Role} {entity.Grain}");
+        var edges=model.Relationships.Where(r=>model.Entities.Single(e=>e.Id==r.FromEntityId).ObjectPath=="public.deliveries").ToArray();
+        foreach(var edge in edges)
+        {
+            var parent=model.Entities.Single(e=>e.Id==edge.ToEntityId).ObjectPath;
+            Console.WriteLine($"EDGE deliveries to {parent}");
+            if(truth.Contains(parent)) await service.DecideAsync(model.Id,edge.Id,true,null);
+        }
+        model=await service.GetAsync(model.Id);
+        model.TextPolicy=WarehouseTextPolicy.TrimDescriptiveText;
+        await service.SaveDesignAsync(model);
+        var schema="care_"+Guid.NewGuid().ToString("N")[..10];
+        var plans=await service.GeneratePipelinesAsync(model.Id,dst.Id,schema,true);
+        using var agent=await InProcessAgents.CreateAsync(h);
+        foreach(var plan in plans)
+        {
+            Assert.True(!plan.Pipeline.Steps.SelectMany(s=>s.Aggregates).Any(a=>a.Function==AggregateFunction.Sum && a.Column?.Contains("vat",StringComparison.OrdinalIgnoreCase)==true),"Percentage must not be summed");
+            var result=await agent.RunAsync(plan.Pipeline.Id);
+            Assert.True(result.Run.Status==RunStatus.Succeeded,result.Run.Error);
+            var receipt=await h.Get<RunAppService>().WarehouseManifestAsync(result.Run.Id);
+            Console.WriteLine($"CARE {schema} {plan.Pipeline.Target.Table} rows={result.Run.RowsWritten} rejected={result.Run.RowsRejected} reconciled={receipt.Reconciled}");
+            Assert.True(receipt.Reconciled==true && result.Run.RowsRejected==0,"Failed reconciliation");
+        }
+    }
+    finally {Harness.RealLlm=old;}
+});
+
+Test("Private worker crash on either side of PostgreSQL commit", async () =>
+{
+    if(Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not {Length:>0} lab ||
+        Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir)
+    {TestCoverage.Omit("Requires private runtime and PostgreSQL");return;}
+    Assert.Equal(dir.Replace('\\','/').ToLowerInvariant(),Psql("SHOW data_directory;")!.Trim().ToLowerInvariant());
+    foreach(var point in new[]{"before-commit","after-commit"})
+    {
+        using var temp=LiveStack.Create();
+        using var stack=new LiveStack{Data=temp.Data,Port=temp.Port,LeaseSeconds=20,ReleaseLab=lab};
+        using var h=await Harness.CreateAsync(dataPath:stack.Data);
+        var settings=h.Get<ISettingsStore>();
+        var conf=await settings.GetAsync();conf.Runtime.MaxRetries=1;conf.Runtime.RetryDelaySeconds=1;await settings.SaveAsync(conf);
+        var sch="crash_"+Guid.NewGuid().ToString("N");
+        Psql($"CREATE SCHEMA {sch}; CREATE TABLE {sch}.ship(id int PRIMARY KEY, amount numeric(12,2) NOT NULL); INSERT INTO {sch}.ship VALUES(1,10.34),(2,10.34),(3,-2.50); CREATE TABLE {sch}.outbox(id int,amount numeric(12,2));");
+        var pg=await h.Connections.SaveAsync(PgInput("Integrity"));
+        var svc=h.Get<PipelineAppService>();
+        var p=(await svc.SaveAsync(new PipelineDefinition {Name="Retry receipts",Source=new(){ConnectionId=pg.Id,ObjectPath=sch+".ship"},
+            Columns=(await svc.SuggestColumnsAsync(pg.Id,sch+".ship")).Select(c=>c.Mapping).ToList(),
+            Target=new(){ConnectionId=pg.Id,Schema=sch,Table="outbox",WriteMode=WriteMode.Append},LoadMode=LoadMode.Incremental,WatermarkColumn="id"})).Pipeline;
+        await h.Get<DeploymentAppService>().DeployAsync(p.Id,1,null);
+        var trigger=(await h.Get<TriggerAppService>().CreateAsync(p.Id,"delivery")).Secret;
+        var first=(await h.Get<AgentAppService>().RegisterAsync("interrupted")).Token;
+        var spare=(await h.Get<AgentAppService>().RegisterAsync("replacement")).Token;
+        await stack.StartWebAsync();
+        var run=await stack.FireAsync(p.Id,trigger);
+        var agent=stack.StartAgent(first,"interrupted",new(){["DAXORA_TEST_FAULT"]=point+":exit"});
+        Assert.True(agent.WaitForExit(45000) && stack.Saw("DAXORA_TEST_FAULT: exit at "+point),"Expected deliberate worker interruption at "+point);
+        var recovery=Stopwatch.StartNew();
+        string Check()=>Psql($"SELECT count(*),count(distinct id),sum(amount) FROM {sch}.outbox;")!.Trim();
+        var persisted=Check();
+        Assert.Equal(point=="before-commit"?"0|0|":"3|3|18.18",persisted);
+        using(var reader=await Harness.CreateAsync(seedAdmin:false,dataPath:stack.Data))
+            Assert.True(await reader.Get<IWatermarkRepository>().GetAsync(p.Id)==null,"Premature watermark");
+        stack.StartAgent(spare,"replacement");
+        var timeout=DateTime.UtcNow.AddSeconds(95);
+        RunRecord? retry=null;
+        while(DateTime.UtcNow<timeout && retry is not {IsFinished:true})
+        {
+            await Task.Delay(1000);
+            retry=(await stack.RunsAsync(p.Id)).SingleOrDefault(x=>x.RetryOfRunId==run);
+        }
+        Assert.True(retry?.Status==RunStatus.Succeeded,retry?.Error??"Missing successful retry");
+        Assert.Equal("3|3|18.18",Check());
+        using var inspect=await Harness.CreateAsync(seedAdmin:false,dataPath:stack.Data);
+        Assert.Equal("3",(await inspect.Get<IWatermarkRepository>().GetAsync(p.Id))?.Value);
+        Console.WriteLine($"CRASH {point} persisted={persisted} recoveryMs={recovery.ElapsedMilliseconds} retry={retry!.Id} watermark=3 result={Check()}");
+    }
+});
 
 Test("Private composite warehouse delta preserves grain and exact timestamp boundaries", async () =>
 {

@@ -32,7 +32,8 @@ public sealed class ExcelConnector : IConnector, ISourceConnector
         ConnectorCapabilities.ConnectionTest | ConnectorCapabilities.SchemaDiscovery | ConnectorCapabilities.Read,
         [
             new(FileSettings.StoredFile, "Workbook", FieldKind.UploadedFile, Required: true),
-            new("headerRow", "Header row", FieldKind.Number, Default: "1"),
+            new("headerRow", "Header row", FieldKind.Number, Default: "1",
+                Help: "Use 0 for each sheet's first populated row. A single declared Excel table can supply its header row."),
         ],
         [".xlsx", ".xlsm"],
         "Excel 2007+ workbooks (.xlsx, .xlsm). Each worksheet is one object.");
@@ -51,10 +52,10 @@ public sealed class ExcelConnector : IConnector, ISourceConnector
     public Task<DiscoveryResult> DiscoverAsync(ConnectorContext context, CancellationToken ct)
     {
         var path = FileSettings.RequirePath(context);
-        var header = Math.Max(1, context.GetInt("headerRow") ?? 1);
+        var header = Math.Max(0, context.GetInt("headerRow") ?? 1);
         // Fast path: sheet names and sizes straight from the file's index, without loading every cell (seconds for a large workbook).
-        if (XlsxIndex.TryRead(path) is { } quick)
-            return Task.FromResult(new DiscoveryResult(quick.Select(q => new CatalogObject(q.Name, q.Name, "Worksheet", null, q.Rows is { } r ? Math.Max(0, r - header + 1 - 1) : null, q.Cols)).ToList(), false,
+        if (header > 0 && XlsxIndex.TryRead(path) is { } quick)
+            return Task.FromResult(new DiscoveryResult(quick.Select(q => new CatalogObject(q.Name, q.Name, "Worksheet", null, q.Rows is { } r ? Math.Max(0, r - Math.Max(0L, header - q.StartRow + 1)) : null, q.Cols)).ToList(), false,
                 $"Row counts exclude the header row ({header})."));
         using var wb = new XLWorkbook(path);
         var list = new List<CatalogObject>();
@@ -62,24 +63,36 @@ public sealed class ExcelConnector : IConnector, ISourceConnector
         {
             ct.ThrowIfCancellationRequested();
             var used = ws.RangeUsed();
-            long? rows = used is null ? 0 : Math.Max(0, used.RowCount() - header);
+            long? rows = used is null ? 0 : Math.Max(0, used.LastRow().RowNumber() -
+                Math.Max(used.FirstRow().RowNumber() - 1, Header(ws, header)));
             int? cols = used?.ColumnCount() ?? 0;
             list.Add(new(ws.Name, ws.Name, "Worksheet", null, rows, cols));
         }
-        return Task.FromResult(new DiscoveryResult(list, false, $"Row counts exclude the header row ({header})."));
+        return Task.FromResult(new DiscoveryResult(list, false, "Estimated worksheet rows exclude headers and may include blank lines."));
+    }
+
+    private static int Header(IXLWorksheet ws, int row)
+    {
+        if (row > 0) return row;
+        var tables = ws.Tables.Where(t=>t.ShowHeaderRow).Take(2).ToList();
+        if (tables.Count == 1 && ws.LastRowUsed()?.RowNumber() == tables[0].RangeAddress.LastAddress.RowNumber &&
+            !tables[0].ShowTotalsRow && ws.FirstColumnUsed()?.ColumnNumber()==tables[0].RangeAddress.FirstAddress.ColumnNumber &&
+            ws.LastColumnUsed()?.ColumnNumber()==tables[0].RangeAddress.LastAddress.ColumnNumber)
+            return tables[0].RangeAddress.FirstAddress.RowNumber;
+        return ws.FirstRowUsed()?.RowNumber() ?? 1;
     }
 
     public Task<IRowReader> OpenReaderAsync(ConnectorContext context, string objectPath, ReadOptions options, CancellationToken ct)
     {
         var maxRows = options.MaxRows;
         var path = FileSettings.RequirePath(context);
-        var header = Math.Max(1, context.GetInt("headerRow") ?? 1);
+        var header = Math.Max(0, context.GetInt("headerRow") ?? 1);
         var wb = new XLWorkbook(path);
         try
         {
             var ws = wb.Worksheets.FirstOrDefault(w => w.Name == objectPath)
                      ?? throw new ArgumentException($"Worksheet '{objectPath}' was not found in the workbook.");
-            return Task.FromResult<IRowReader>(new ExcelRowReader(wb, ws, header, maxRows));
+            return Task.FromResult<IRowReader>(new ExcelRowReader(wb, ws, Header(ws,header), maxRows));
         }
         catch
         {
@@ -145,7 +158,7 @@ internal sealed class ExcelRowReader : IRowReader
         XLDataType.Boolean => cell.GetBoolean(),
         XLDataType.DateTime => cell.GetDateTime(),
         XLDataType.TimeSpan => cell.GetTimeSpan().ToString(),
-        XLDataType.Error => null,
+        XLDataType.Error => throw new InvalidDataException($"Excel cell {cell.Address} contains an error. Correct it before importing."),
         _ => cell.GetString()
     };
 
@@ -202,8 +215,8 @@ public sealed class CsvConnector : IConnector, ISourceConnector
 
     private static Encoding CodePagesOrLatin1(int codePage)
     {
-        try { return Encoding.GetEncoding(codePage); }
-        catch { return Encoding.Latin1; }
+        return CodePagesEncodingProvider.Instance.GetEncoding(codePage)
+            ?? throw new InvalidOperationException("The configured code page is unavailable.");
     }
 
     public static CsvRecordReader Open(ConnectorContext c)
@@ -300,7 +313,7 @@ internal sealed class CsvRowReader(CsvRecordReader csv, List<string> names, List
 /// <summary>Reads an .xlsx file's sheet list and each sheet's used range (the &lt;dimension&gt; at the top of the sheet) without parsing cells.</summary>
 internal static class XlsxIndex
 {
-    public sealed record Sheet(string Name, long? Rows, int? Cols);
+    public sealed record Sheet(string Name, long? Rows, int? Cols, long StartRow);
 
     public static List<Sheet>? TryRead(string path)
     {
@@ -320,9 +333,9 @@ internal static class XlsxIndex
                 var entryName = target.StartsWith('/') ? target.TrimStart('/') : "xl/" + target;
                 var entry = zip.GetEntry(entryName);
                 if (entry is null) return null;
-                var (rows, cols) = Dimension(entry);
+                var (rows, cols, start) = Dimension(entry);
                 if (rows is null) return null;   // no dimension recorded: fall back to the full reader
-                result.Add(new(name, rows, cols));
+                result.Add(new(name, rows, cols, start));
             }
             return result;
         }
@@ -330,25 +343,25 @@ internal static class XlsxIndex
     }
 
     /// <summary>Rows and columns of the used range from &lt;dimension ref="A1:V162995"/&gt;, read from the first elements only.</summary>
-    private static (long? Rows, int? Cols) Dimension(System.IO.Compression.ZipArchiveEntry entry)
+    private static (long? Rows, int? Cols, long StartRow) Dimension(System.IO.Compression.ZipArchiveEntry entry)
     {
         using var st = entry.Open();
         using var xr = System.Xml.XmlReader.Create(st, new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit });
         while (xr.Read())
         {
             if (xr.NodeType != System.Xml.XmlNodeType.Element) continue;
-            if (xr.LocalName == "sheetData") return (null, null);
+            if (xr.LocalName == "sheetData") return (null, null, 1);
             if (xr.LocalName != "dimension") continue;
             var refv = xr.GetAttribute("ref") ?? "";
             var parts = refv.Split(':');
             var end = parts[^1];
             var m = System.Text.RegularExpressions.Regex.Match(end, "^([A-Z]+)([0-9]+)$");
-            if (!m.Success) return (null, null);
+            if (!m.Success) return (null, null, 1);
             var col = m.Groups[1].Value.Aggregate(0, (a, ch) => a * 26 + (ch - 'A' + 1));
             var startRow = parts.Length > 1 && System.Text.RegularExpressions.Regex.Match(parts[0], "[0-9]+$") is { Success: true } sm ? long.Parse(sm.Value) : 1;
             var startCol = parts.Length > 1 && System.Text.RegularExpressions.Regex.Match(parts[0], "^[A-Z]+") is { Success: true } sc ? sc.Value.Aggregate(0, (a, ch) => a * 26 + (ch - 'A' + 1)) : 1;
-            return (long.Parse(m.Groups[2].Value) - startRow + 1, col - startCol + 1);
+            return (long.Parse(m.Groups[2].Value) - startRow + 1, col - startCol + 1, startRow);
         }
-        return (null, null);
+        return (null, null, 1);
     }
 }

@@ -811,7 +811,11 @@ public sealed class ModelAppService(
             {
                 var declaredIdentity = p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true &&
                     !p.DeclaredSchema.ForeignKeys.Any(k => !k.Disabled && !k.Untrusted && k.Columns.Any(m => m.Source == c.Name));
-                var sem = declaredIdentity ? ColumnSemantic.Identifier : fks.Contains(c.Name) ? ColumnSemantic.ForeignKey
+                // Membership in a composite grain does not erase a physical date's analytical role.
+                // The declared key still protects the value from cleansing and remains the write key.
+                var temporalGrain = declaredIdentity && p.DeclaredSchema!.PrimaryColumns().Count > 1 &&
+                    c.Type.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset;
+                var sem = temporalGrain ? ColumnSemantic.Date : declaredIdentity ? ColumnSemantic.Identifier : fks.Contains(c.Name) ? ColumnSemantic.ForeignKey
                     : c.Is(ColumnFlags.Date) ? ColumnSemantic.Date
                     : p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true ? ColumnSemantic.Identifier
                     : ModelAdvisor.HasDescriptiveTextEvidence(c,p.DeclaredSchema) ? ColumnSemantic.Text

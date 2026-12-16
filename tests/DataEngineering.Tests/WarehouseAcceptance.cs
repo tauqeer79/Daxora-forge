@@ -41,6 +41,8 @@ internal static class WarehouseAcceptance
             var model=await service.CreateAsync("Stores","",new[]{"component","daily_position","inspection"}.Select(n=>new ObjectRef(conn.Id,conn.Name,source+"."+n)).ToList(),null,true);
             var stock=model.Entities.Single(e=>e.ObjectPath.EndsWith(".daily_position"));
             var visits=model.Entities.Single(e=>e.ObjectPath.EndsWith(".inspection"));
+            Assert.Equal(ColumnSemantic.Date, stock.Columns.Single(c=>c.SourceName=="as_of").Semantic);
+            Assert.Equal(ColumnSemantic.Date, visits.Columns.Single(c=>c.SourceName=="inspected_on").Semantic);
             Assert.Equal("Snapshot candidate",stock.FactPattern);
             Assert.Equal("Factless occurrence",visits.FactPattern);
             Assert.Equal(AggregationKind.None,stock.Columns.Single(c=>c.SourceName=="quantity").Aggregation);

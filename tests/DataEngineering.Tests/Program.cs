@@ -13994,6 +13994,8 @@ Test("Clocked multi-format runtime soak", async () =>
     await Source("parquet","stock.parquet",parquet.ToArray(),("stock.parquet","Stock",["A,7","B,6"]));
     var identities=new[]{(await h.Get<AgentAppService>().RegisterAsync("clock-a")).Token,(await h.Get<AgentAppService>().RegisterAsync("clock-b")).Token};
     await stack.StartWebAsync();
+    if (Environment.GetEnvironmentVariable("LAB_CAPTURE")=="1")
+        await File.WriteAllTextAsync(Path.Combine(stack.ReleaseLab, "files.url"),stack.BaseUrl);
     var output=Path.Combine(stack.Data,"exports");
     Process Agent(int i)=>stack.StartAgent(identities[i],i==0?"clock-a":"clock-b",new(){["Agent__OutputRoot"]=output,["Agent__MaxParallelRuns"]="1",["Agent__PollSeconds"]="3"});
     var agents=new[]{Agent(0),Agent(1)};
@@ -14032,6 +14034,8 @@ Test("Clocked multi-format runtime soak", async () =>
             stack.KillWeb();await stack.StartWebAsync();Console.WriteLine("Restarted isolated control plane");
         }
     }
+    if (Environment.GetEnvironmentVariable("LAB_CAPTURE")=="1")
+        File.Delete(Path.Combine(stack.ReleaseLab, "files.url"));
 });
 
 Test("CSV destination rejects a competing writer and preserves committed bytes on cancellation", async () =>

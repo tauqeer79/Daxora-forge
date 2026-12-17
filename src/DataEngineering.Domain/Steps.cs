@@ -28,7 +28,8 @@ public enum StepKind
     Score,         // score rows with a registered model (portable form; no Data IQ code runs)
     Area,          // which zone (GeoJSON polygon) each latitude/longitude falls in; adds the zone's properties
     DimensionMember, // stable surrogate for a natural key and one reserved unknown member
-    CalendarDimension
+    CalendarDimension,
+    Forecast
 }
 
 public enum WindowFunction { RowNumber, Rank, DenseRank, RunningSum, RunningCount, Previous, Next, MovingAverage, GroupSum, GroupCount, GroupAvg, GroupMin, GroupMax, PercentOfGroup }
@@ -79,8 +80,10 @@ public sealed class OtherSource
     public Guid? BranchId { get; set; }
 }
 
+public sealed record ForecastPlan(string Date, string? Measure, string Aggregation, string Grain, int Horizon, int? Season);
 public sealed class StepDefinition
 {
+    public ForecastPlan? Forecast { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public StepKind Kind { get; set; }
     /// <summary>Set when the step was inserted from a step group: which group and which version of it.</summary>
@@ -219,6 +222,7 @@ public sealed class StepDefinition
         StepKind.Window => $"Window{(Columns.Count > 0 ? " per " + string.Join(", ", Columns) : "")}: {string.Join(", ", Windows.Select(w => w.Output))}",
         StepKind.AiEnrich => $"AI {AiTask.ToString().ToLowerInvariant()} of {Columns.FirstOrDefault()} → {OutputColumn}_*",
         StepKind.Limit => $"Keep the first {Limit:N0} row(s)",
+        StepKind.Forecast => $"Forecast {Forecast?.Measure ?? "rows"} by {Forecast?.Date} ({Forecast?.Grain})",
         StepKind.CalendarDimension => "Calendar days from " + string.Join(", ", Columns),
         StepKind.DimensionMember => $"Dimension key {string.Join(" + ",Columns)} → {OutputColumn}",
         StepKind.Area => $"Zone of {string.Join("/", Columns)} → {string.Join(", ", AreaProperties)}",

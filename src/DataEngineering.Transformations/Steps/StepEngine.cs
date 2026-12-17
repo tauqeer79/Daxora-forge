@@ -125,6 +125,9 @@ public sealed class StepEngine
 
         switch (s.Kind)
         {
+            case StepKind.Forecast:
+                var plan=s.Forecast!;
+                return ForecastRows(input,st,plan,Ix(plan.Date),plan.Measure==null?-1:Ix(plan.Measure),ct);
             case StepKind.CalendarDimension:
                 return CalendarDimension.Generate(input,st,s.Columns.Select(Ix).ToArray(),ct);
             case StepKind.DimensionMember:
@@ -321,6 +324,34 @@ public sealed class StepEngine
                 return PivotRows(input, st, s, s.Columns.Select(Ix).ToArray(), Ix(s.PivotColumn!), Ix(s.ValueColumn!), outCols, ct);
         }
         throw new RunFailedException($"Step kind {s.Kind} is not supported by this runtime.");
+    }
+
+    private static async IAsyncEnumerable<object?[]> ForecastRows(IAsyncEnumerable<object?[]> input,
+        StepStats st,ForecastPlan plan,int date,int value,[EnumeratorCancellation] CancellationToken ct)
+    {
+        var rows=new List<object?[]>();
+        await foreach(var row in input.WithCancellation(ct))
+        {
+            st.In++;
+            Guard(st,rows.Count+1,"Forecast");
+            if(rows.Count>=100000) throw new RunFailedException("Forecast from a period summary for more than 100,000 rows.");
+            rows.Add(value<0?[row[date]]:[row[date],row[value]]);
+        }
+        var frame=Intelligence.Frame.FromRows(value<0?[plan.Date]:[plan.Date,plan.Measure!],rows);
+        if(frame.Columns.Any(c=>c.Unparsed>0 || Enumerable.Range(0,c.Count).Any(c.IsMissing)))
+            throw new RunFailedException("Resolve missing or invalid forecast dates and measures before publication.");
+        var grain=Enum.Parse<Intelligence.TimeGrain>(plan.Grain);
+        var series=Intelligence.Stats.Series(frame,plan.Date,plan.Measure,Enum.Parse<Intelligence.Agg>(plan.Aggregation),grain);
+        var result=Intelligence.Forecasting.Run(series,grain,plan.Horizon,plan.Season);
+        foreach(var point in result.Forecast)
+        {
+            ct.ThrowIfCancellationRequested();
+            if(!double.IsFinite(point.Value) || !double.IsFinite(point.Low) || !double.IsFinite(point.High))
+                throw new RunFailedException("Forecast produced a non-finite estimate.");
+            st.Out++;
+            yield return [point.Period,point.Value,point.Low,point.High,Intelligence.Forecasting.Label(result.Method),
+                plan.Measure??"Rows",plan.Grain,plan.Aggregation];
+        }
     }
 
     // ---------------------------------------------------------------- stream helpers

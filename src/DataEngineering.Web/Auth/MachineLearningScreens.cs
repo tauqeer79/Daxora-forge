@@ -12,6 +12,8 @@ internal static partial class MachineLearningScreens
     internal sealed record RunInput(Guid RunId);
     internal sealed record ForecastInput(Guid ConnectionId,string Path,string DateColumn,string? Measure,Agg Agg,TimeGrain Grain,int Horizon,int? Season,bool Explain=false);
 
+    internal sealed record ForecastSource(Guid ConnectionId,string Path);
+    internal sealed record ForecastDestination(ForecastInput Input,Guid Destination,string Schema);
     internal static void MapLearningScreens(this RouteGroupBuilder api)
     {
         var ex=api.MapGroup("/analytics/experiments");
@@ -50,6 +52,36 @@ internal static partial class MachineLearningScreens
             var e=(await service.ExperimentsAsync(ct)).SingleOrDefault(e=>e.Id==id)??throw new NotFoundException("Experiment unavailable.");
             var r=e.Runs.SingleOrDefault(r=>r.Id==input.RunId)??throw new NotFoundException("Run unavailable.");
             return await service.ExplainAsync($"Model predicting {e.Target}",new {task=e.Task.ToString(),r.Algorithm,summary=Summary(r.Summary),r.Features,r.Settings},ct);
+        });
+        api.MapPost("/analytics/forecast/recommend",async(ForecastSource source,DataIqService service,CancellationToken ct)=>
+            await service.RecommendForecastAsync(source.ConnectionId,source.Path,ct));
+        api.MapPost("/analytics/forecast/pipeline",async(ForecastDestination request,PipelineAppService pipelines,
+            DataEngineering.Application.Connections.ConnectionAppService connections,CancellationToken ct)=>
+        {
+            var input=request.Input;
+            var dest=await connections.GetAsync(request.Destination,ct);
+            if(dest.ConnectorKey is not ("sqlserver" or "postgresql") || dest.IsDisabled || !dest.Role.HasFlag(ConnectionRole.Destination))
+                throw new ValidationException("Choose a writable SQL Server or PostgreSQL connection.");
+            if(string.IsNullOrWhiteSpace(request.Schema) || !System.Text.RegularExpressions.Regex.IsMatch(request.Schema,@"^[a-zA-Z_][a-zA-Z0-9_]{0,62}$") ||
+                request.Schema.StartsWith("dx_stage_",StringComparison.OrdinalIgnoreCase))
+                throw new ValidationException("Choose a permanent reporting schema.");
+            if(input.Path.Contains("dx_stage_",StringComparison.OrdinalIgnoreCase))
+                throw new ValidationException("Choose the published warehouse view instead of a temporary staging table.");
+            var fields=(await pipelines.SuggestColumnsAsync(input.ConnectionId,input.Path,ct)).Select(x=>x.Mapping)
+                .Where(c=>c.SourceName==input.DateColumn || c.SourceName==input.Measure).ToList();
+            string Resolve(string source)=>fields.SingleOrDefault(c=>c.SourceName==source)?.TargetName
+                ?? throw new ValidationException("The source columns changed. Refresh the dataset.");
+            foreach(var field in fields) field.OnError=OnConversionError.FailRun;
+            var spec=new ForecastPlan(Resolve(input.DateColumn),input.Measure==null?null:Resolve(input.Measure),
+                input.Agg.ToString(),input.Grain.ToString(),input.Horizon,input.Season);
+            var table="Forecast_"+Guid.NewGuid().ToString("N")[..12];
+            var saved=await pipelines.SaveAsync(new PipelineDefinition {
+                Name=$"Forecast {input.Measure??"rows"} by {input.Grain} ({table[9..]})",
+                Source=new(){ConnectionId=input.ConnectionId,ObjectPath=input.Path},Columns=fields,
+                Steps=[new(){Name="Forecast",Kind=StepKind.Forecast,Forecast=spec}],
+                Target=new(){ConnectionId=request.Destination,Schema=request.Schema,Table=table,WriteMode=WriteMode.Replace}
+            },ct);
+            return new {saved.Pipeline.Id,table,schema=request.Schema};
         });
         api.MapPost("/analytics/forecast",async(ForecastInput input,DataIqService service,CancellationToken ct)=>
         {

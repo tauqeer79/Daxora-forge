@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DataEngineering.Domain\DataEngineering.Domain.csproj" />
+    <ProjectReference Include="..\DataEngineering.MachineLearning\DataEngineering.MachineLearning.csproj" />
   </ItemGroup>
 </Project>

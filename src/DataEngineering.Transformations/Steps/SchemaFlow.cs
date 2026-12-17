@@ -86,6 +86,23 @@ public static class SchemaFlow
 
         switch (s.Kind)
         {
+            case StepKind.Forecast:
+            {
+                if(s.Forecast is not {} plan || plan.Horizon is <1 or >120 || plan.Season is <2 or >366 ||
+                   !Enum.TryParse<Intelligence.TimeGrain>(plan.Grain,out var grain) || !Enum.IsDefined(grain) ||
+                   !Enum.TryParse<Intelligence.Agg>(plan.Aggregation,out var agg) || !Enum.IsDefined(agg) ||
+                   (agg==Intelligence.Agg.Count)!=(plan.Measure==null))
+                { errors.Add("Invalid forecast settings"); return cols; }
+                var date=Find(plan.Date);
+                var value=plan.Measure==null?null:Find(plan.Measure);
+                if(date==null || (plan.Measure!=null && value==null)) return cols;
+                var sources=SourcesOf(plan.Measure==null?[plan.Date]:[plan.Date,plan.Measure]);
+                FlowColumn Result(string name,ColumnType type)=>new(name,type,false,sources,["Forecast "+plan.Grain]);
+                return [Result("Period",new(CanonicalType.Date)),Result("Prediction",new(CanonicalType.Double)),
+                    Result("Lower_Bound",new(CanonicalType.Double)),Result("Upper_Bound",new(CanonicalType.Double)),
+                    Result("Method",ColumnType.Text(128)),Result("Measure",ColumnType.Text(256)),
+                    Result("Time_Grain",ColumnType.Text(16)),Result("Aggregation",ColumnType.Text(16))];
+            }
             case StepKind.CalendarDimension:
             {
                 if (s.Columns.Count == 0 || s.Columns.Any(name => Find(name)?.Type.Type is not (CanonicalType.Date or CanonicalType.DateTime)))

@@ -1816,6 +1816,45 @@ Test("lineage follows columns through lookups and aggregates", async () =>
     await Task.CompletedTask;
 });
 
+Test("guided trim opt-out survives reload and overrides global trim", async () =>
+{
+    using var h = await Harness.CreateAsync();
+    await h.As(AppRole.DataEngineer);
+    await CsvConnection(h, "Directory", ("directory.csv", CustomersCsv().Replace(",Dubai", ",\"  Central distribution office  \"").Replace(",Sharjah", ",Northern distribution office").Replace(",Ajman", ",Regional distribution office")));
+    var svc=h.Get<ModelAppService>();
+    var model=await svc.CreateAsync("Directory", "", [new(MultiFile.Map["directory.csv"], "d", "directory.csv")], null, false);
+    model.TextPolicy=WarehouseTextPolicy.TrimDescriptiveText;
+    await svc.SaveDesignAsync(model);
+    var evidence=(await h.Get<IProfileStore>().GetAsync(model.Entities.Single().ProfileId))!;
+    var field=evidence.Columns.Single(c=>c.Name=="emirate");
+    Console.WriteLine($"Directory profile complete={evidence.IsComplete}, padded={field.PaddedTextRows}, semantic={model.Entities.Single().Columns.Single(c=>c.SourceName=="emirate").Semantic}");
+    var dst=new ConnectionInput { Name="Directory exports", ConnectorKey="csvexport", Role=ConnectionRole.Destination };
+    dst.Settings["folder"]="out";
+    var target=await h.Connections.SaveAsync(dst);
+    foreach(var enabled in new[]{false,true,false})
+    {
+        var review=await svc.ReviewWarehouseAsync(model.Id,target.Id,"dw",false,default);
+        var choice=review.Choices.Single(c=>c.Source=="emirate" && c.Action=="Trim");
+        await svc.SavePreparationAsync(model.Id,review.Revision,target.Id,"dw",enabled ? [choice] : [],default);
+        var after=await svc.ReviewWarehouseAsync(model.Id,target.Id,"dw",false,default);
+        var saved=after.Choices.Single(c=>c.Source=="emirate");
+        Assert.Equal(enabled,saved.Approved);
+        Assert.Equal(!enabled,saved.Declined);
+        var plan=(await svc.ComposePipelinesAsync(model.Id,target.Id,"dw",false,null)).Single();
+        Assert.Equal(enabled,plan.Design.Columns.Single(c=>c.SourceName=="emirate").Trim);
+        var generated=(await svc.GeneratePipelinesAsync(model.Id,target.Id,"dw",false)).Single();
+        using var agent=await InProcessAgents.CreateAsync(h);
+        var run=await agent.RunAsync(generated.Pipeline.Id);
+        Assert.True(run.Run.Status==RunStatus.Succeeded,run.Run.Error);
+        var output=Directory.GetFiles(agent.Work,"*.csv",SearchOption.AllDirectories)
+            .Single(p=>Path.GetDirectoryName(p)!.EndsWith("out",StringComparison.OrdinalIgnoreCase));
+        var rows=File.ReadAllLines(output).Skip(1).ToArray();
+        Assert.Equal(22,rows.Length);
+        Assert.Equal(14,rows.Count(r=>r.Contains("Central distribution office")));
+        Assert.Equal(enabled ? 0 : 14,rows.Count(r=>r.Contains("  Central distribution office  ")));
+    }
+});
+
 Test("model generator creates load and aggregate pipelines", async () =>
 {
     using var h = await Harness.CreateAsync();

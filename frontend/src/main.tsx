@@ -712,6 +712,7 @@ function Details() {
     initializedSummary.current=current.modelId;
     analytics.mutate({usage:current.usage,selections:current.summaries.map(({entityId,dimensions,levels})=>({entityId,dimensions,levels}))});
   },[guidedState?.wantSummaries,review.data]);
+  const [dirtyReview, setDirtyReview] = useState("");
   const approve = useMutation({
     mutationFn: () =>
       api<Job>("/models/" + job!.modelId + "/approval", "POST", {
@@ -1042,6 +1043,7 @@ function Details() {
               {model && policies.data?.canEdit && (
                 <Preparation
                   key={review.data.revision}
+                  onDirty={(dirty) => setDirtyReview(dirty ? review.data!.revision : "")}
                   review={review.data}
                   path={modelPath}
                   target={target}
@@ -1080,7 +1082,7 @@ function Details() {
                     !loads.length ||
                     !policies.data ||
                     policies.isError ||
-                    approve.isPending || analytics.isPending || analytics.isError ||
+                    dirtyReview === review.data.revision || approve.isPending || analytics.isPending || analytics.isError ||
                     review.isFetching ||
                     review.isError ||
                     policies.isFetching

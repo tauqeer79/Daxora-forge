@@ -69,6 +69,7 @@ export type Review = {
     affected: number;
     checked: number;
     safe: boolean;
+    declined?: boolean;
     approved: boolean;
   }[];
   modelId: string;

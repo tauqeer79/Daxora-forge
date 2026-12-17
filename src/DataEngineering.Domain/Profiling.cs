@@ -167,6 +167,7 @@ public sealed class RelationshipEvidence
 
 public sealed class ModelColumn
 {
+    public string? DeclinedPreparation { get; set; }
     public string? ApprovedPreparation { get; set; }
     public bool NameReviewed { get; set; }
     public bool SemanticReviewed { get; set; }

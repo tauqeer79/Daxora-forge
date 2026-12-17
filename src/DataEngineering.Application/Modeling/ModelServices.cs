@@ -152,7 +152,7 @@ public sealed record DecisionResult(bool Accepted, string Message);
 public sealed record ObjectRef(Guid ConnectionId, string ConnectionName, string Path);
 
 /// <summary>One pipeline a model would generate, before it is saved: the entity it loads, the design, and whether it is that entity's aggregate.</summary>
-public sealed record PreparationChoice(Guid EntityId,string Source,string Action,long Affected,long Checked,bool Approved,bool Safe);
+public sealed record PreparationChoice(Guid EntityId,string Source,string Action,long Affected,long Checked,bool Approved,bool Safe,bool Declined=false);
 public sealed record GeneratedDesign(ModelEntity Entity, PipelineDefinition Design, bool Aggregate)
 {
     public SummaryAdvice? Advice { get; init; }
@@ -397,8 +397,9 @@ public sealed class ModelAppService(
                     if(option!=null)
                     {
                         choices.Add(new(e.Id,m.SourceName,option,option=="Trim"?observed!.PaddedTextRows:observed!.NonNull,
-                            profile!.RowsScanned,mc.ApprovedPreparation==option,option=="Trim" && !manualLabel));
+                            profile!.RowsScanned,mc.ApprovedPreparation==option,option=="Trim" && !manualLabel,mc.DeclinedPreparation==option));
                     }
+                    if(mc.DeclinedPreparation=="Trim") m.Trim=false;
                     if(mc.ApprovedPreparation!=null)
                     {
                         if(option!=mc.ApprovedPreparation) throw new ValidationException($"Review changed preparation evidence for {e.ObjectPath}.{m.SourceName}.");
@@ -1024,6 +1025,7 @@ public sealed class ModelAppService(
                 c.Aggregation = sc.Aggregation;
                 c.Include = sc.Include;
                 c.ApprovedPreparation=sc.ApprovedPreparation;
+                c.DeclinedPreparation=sc.DeclinedPreparation;
                 if (c.Description != Text.Clean(sc.Description)) c.DescriptionSource = "User";
                 c.Description = Text.Clean(sc.Description);
             }
@@ -1386,7 +1388,13 @@ public sealed class ModelAppService(
             throw new ValidationException("This preparation is not supported by full-column evidence.");
         foreach(var e in model.Entities)
             foreach(var c in e.Columns)
-                c.ApprovedPreparation=selected.FirstOrDefault(s=>s.EntityId==e.Id && s.Source==c.SourceName)?.Action;
+            {
+                var choice=review.Choices.SingleOrDefault(s=>s.EntityId==e.Id && s.Source==c.SourceName);
+                if(choice is null) continue;
+                var enabled=selected.Any(s=>s.EntityId==e.Id && s.Source==c.SourceName);
+                c.ApprovedPreparation=enabled ? choice.Action : null;
+                c.DeclinedPreparation=enabled ? null : choice.Action;
+            }
         await SaveDesignAsync(model,ct,revision);
     }
 

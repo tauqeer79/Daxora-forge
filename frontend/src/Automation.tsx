@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+const CleaningCanvas = lazy(() => import("./designers/Canvas").then(m => ({default:m.Canvas})));
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, Link } from "react-router-dom";
 import { api, useJobs, type Job, type Review } from "./api";
@@ -11,6 +12,7 @@ export function Preparation({
   schema,
   done,
   labels,
+  onDirty,
 }: {
   review: Review;
   path: string;
@@ -18,11 +20,25 @@ export function Preparation({
   schema: string;
   done: () => Promise<void>;
   labels: Record<string, string>;
+  onDirty: (dirty: boolean) => void;
 }) {
   const choices = review.choices ?? [];
   const [selected, set] = useState(() =>
-    choices.map((c) => c.approved || c.safe),
+    choices.map((c) => c.approved || (c.safe && !c.declined)),
   );
+  const [edited, markEdited] = useState(false);
+  const [visual, showVisual] = useState(false);
+  const [scope, setScope] = useState(choices[0]?.entityId);
+  const [focus, setFocus] = useState("");
+  const [past, history] = useState<boolean[][]>([]);
+  const [future, redo] = useState<boolean[][]>([]);
+  function change(next: boolean[], direction = 0) {
+    history(direction < 0 ? past.slice(0,-1) : [...past.slice(-49),selected]);
+    redo(direction < 0 ? [...future,selected] : direction > 0 ? future.slice(0,-1) : []);
+    set(next);
+    markEdited(true);
+    onDirty(true);
+  }
   const save = useMutation({
     mutationFn: async () => {
       await api(path + "/preparation", "PUT", {
@@ -32,20 +48,46 @@ export function Preparation({
         selected: choices.filter((_, i) => selected[i]),
       });
       await done();
+      onDirty(false);
     },
   });
   if (!choices.length) return null;
+  const scoped = choices.flatMap((c,i) => c.entityId === scope ? [i] : []);
+  const id = (i:number) => JSON.stringify([scope,choices[i].source,choices[i].action]);
+  const cards = [
+    {id:"source",title:labels[scope],detail:t("Source"),kind:"source"},
+    ...scoped.filter(i => selected[i]).map(i => ({
+      id:id(i), title:choices[i].source, detail:t(choices[i].action) + " · " + choices[i].affected + " / " + choices[i].checked, kind:"step"
+    })),
+    {id:"target",title:schema || t("Destination"),detail:t("Destination"),kind:"target"}
+  ];
+  const links = cards.slice(1).map((card,i) => ({id:"to"+card.id,source:cards[i].id,target:card.id}));
   return (
     <section className="prep">
-      <b>{t("Suggested improvements")}</b>
-      {choices.map((c, i) => (
-        <label key={c.entityId + c.source}>
+      <b>{t("Suggested improvements")} · {selected.filter(Boolean).length} / {choices.length}</b>
+      <div>
+        <button type="button" disabled={save.isPending} onClick={() => change(choices.map((c,i) => c.safe || selected[i]))}>{t("Select all safe")}</button>
+        <button type="button" disabled={save.isPending} onClick={() => change(choices.map(() => false))}>{t("Clear optional")}</button>
+      </div>
+      <button type="button" aria-expanded={visual} onClick={()=>showVisual(!visual)}>{t(visual ? "Return to checklist" : "Open in Visual Editor")}</button>
+      <button type="button" disabled={!past.length || save.isPending} onClick={()=>change(past[past.length-1],-1)}>{t("Undo")}</button>
+      <button type="button" disabled={!future.length || save.isPending} onClick={()=>change(future[future.length-1],1)}>{t("Redo")}</button>
+      {visual && <>
+        <select aria-label={t("Table")} value={scope} onChange={e=>{setScope(e.target.value);setFocus("")}}>
+          {[...new Set(choices.map(c=>c.entityId))].map(k=><option key={k} value={k}>{labels[k]}</option>)}
+        </select>
+        <Suspense fallback={<p>{t("Loading")}</p>}>
+          <CleaningCanvas key={scope} cards={cards} links={links} selected={focus} onSelect={setFocus}/>
+        </Suspense>
+      </>}
+      {choices.map((c, i) => visual && c.entityId !== scope ? null : (
+        <label key={c.entityId + c.source} style={visual && focus===id(i) ? {outline:"2px solid currentColor"} : undefined}>
           <input
             disabled={save.isPending}
             type="checkbox"
             checked={selected[i]}
             onChange={(e) =>
-              set(selected.map((v, k) => (i === k ? e.target.checked : v)))
+              change(selected.map((v, k) => (i === k ? e.target.checked : v)))
             }
           />
           <span>
@@ -70,7 +112,7 @@ export function Preparation({
             )}
           >
             {t(
-              c.approved
+              selected[i] !== c.approved ? "Unsaved" : c.approved
                 ? "Approved for next run"
                 : c.safe
                   ? "Safe"
@@ -86,7 +128,7 @@ export function Preparation({
       </p>
       <button
         disabled={
-          save.isPending || !choices.some((c, i) => c.approved !== selected[i])
+          save.isPending || (!edited && !choices.some((c, i) => c.approved !== selected[i]))
         }
         onClick={() => save.mutate()}
       >

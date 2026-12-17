@@ -1,0 +1,78 @@
+using DataEngineering.Domain;
+using System.Globalization;
+
+namespace DataEngineering.Application.Modeling;
+
+public sealed record SummaryOption(string Level,long? Groups,long? Bytes,double? Reduction,string Evidence,bool Recommended);
+public sealed record SummaryAdvice(Guid EntityId,string Source,string Name,long Rows,bool Complete,string? Date,
+    string[] Available,string[] Dimensions,string[] Required,string[] Excluded,SummaryOption[] Options,string[] Levels,string Reason);
+
+/// <summary>Plans only. Uses the existing profiled columns, ordered pair sets and pipeline mappings.</summary>
+public static class SummaryAdvisor
+{
+    public static readonly string[] Usages=["Live","Import","Detail","Both"];
+    public static readonly string[] Calendar=["day","week","month","quarter","year"];
+    public static string[] Rollups(string level)=>level switch {
+        "day"=>Calendar, "month"=>["month","quarter","year"], "quarter"=>["quarter","year"], _=>[level] };
+
+    public static SummaryAdvice Plan(ModelEntity entity,ObjectProfile? profile,AnalyticalPreferences? preferences)
+    {
+        var rows=profile?.RowsScanned??0;
+        var full=profile?.IsComplete==true;
+        var usage=preferences?.Usage??"Both";
+        var saved=preferences?.Selections.SingleOrDefault(x=>x.EntityId==entity.Id);
+        var included=entity.Columns.Where(x=>x.Include).ToArray();
+        var p=profile?.Columns.ToDictionary(x=>x.Name,StringComparer.Ordinal)??[];
+        var date=included.FirstOrDefault(x=>x.Semantic==ColumnSemantic.Date && p.TryGetValue(x.SourceName,out var cp) &&
+            cp.Type.Type is CanonicalType.Date or CanonicalType.DateTime)?.SourceName;
+        var required=entity.Columns.Where(x=>x.MeasurementContext!=null).Select(x=>x.SourceName).Distinct().ToArray();
+        var available=included.Where(x=>x.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Attribute or ColumnSemantic.Code or ColumnSemantic.Flag)
+            .Select(x=>x.SourceName).Where(x=>!required.Contains(x) && p.TryGetValue(x,out var c) && !c.Unique && !c.DistinctCapped &&
+                !c.Is(ColumnFlags.Sensitive) && c.Distinct>1 && c.Distinct<=Math.Min(1000,rows/3) && c.MaxLength is not >100)
+            .OrderBy(x=>p[x].Distinct).ToArray();
+        var dims=saved?.Dimensions??available.Take(1).ToArray();
+        if(dims.Any(x=>!available.Contains(x)) || dims.Distinct().Count()!=dims.Length)
+            throw new ValidationException("The selected summary dimensions are no longer available. Review your choices.");
+        var keys=dims.Concat(required).Distinct().ToArray();
+        long? joint=null;
+        if(full && keys.Length==0)joint=1;
+        if(full && keys.Length==1 && p.TryGetValue(keys[0],out var k) && !k.DistinctCapped)joint=k.Distinct+(k.Nulls>0?1:0);
+        if(full && keys.Length==2 && profile!.PairSignatures.FirstOrDefault(s=>s.NonNullRows==rows &&
+            ((s.First==keys[0] && s.Second==keys[1]) || (s.First==keys[1] && s.Second==keys[0]))) is {} pair)
+            joint=pair.Forward.Distinct().LongCount();
+        SummaryOption Option(string level)
+        {
+            long? groups=joint;
+            var proof=keys.Length==2?"Observed joint hashes":"Profiled distinct groups";
+            if(level!="all")
+            {
+                groups=null;
+                var c=p[date!];
+                if(joint.HasValue && DateTime.TryParse(c.Min,CultureInfo.InvariantCulture,DateTimeStyles.None,out var a) &&
+                    DateTime.TryParse(c.Max,CultureInfo.InvariantCulture,DateTimeStyles.None,out var b) && b>=a)
+                {
+                    int Period(DateTime v)=>level switch {
+                        "day"=>(int)(v.Date.Ticks/TimeSpan.TicksPerDay),
+                        "week"=>(int)(v.Date.Ticks/TimeSpan.TicksPerDay/7),
+                        "month"=>v.Year*12+v.Month-1, "quarter"=>v.Year*4+(v.Month-1)/3,_=>v.Year };
+                    groups=(long)Math.Min(rows,(decimal)joint.Value*(Period(b)-Period(a)+1+(c.Nulls>0?1:0)));
+                    proof="Upper bound from date span and profiled groups";
+                }
+            }
+            if(groups==null)proof="Insufficient full-profile evidence";
+            double? reduction=rows>0 && groups.HasValue?Math.Round(100d*(rows-groups.Value)/rows,2):null;
+            var bytes=groups*(32L+24*keys.Length+16*included.Count(x=>x.Semantic==ColumnSemantic.Measure));
+            return new(level,groups,bytes,reduction,proof,false);
+        }
+        var options=(date==null?new[]{"all"}:Calendar).Select(Option).ToArray();
+        var selected=usage=="Detail"?null:options.Where(x=>x.Reduction>=(usage=="Import"?90:60) && rows>=20)
+            .OrderBy(x=>x.Level==(usage=="Live"?"day":"month")?0:1).FirstOrDefault();
+        if(selected!=null)options=options.Select(o=>o==selected?o with {Recommended=true}:o).ToArray();
+        string[] levels=usage=="Detail"?[]:saved?.Levels??(selected==null?[]:[selected.Level]);
+        if(levels.Distinct().Count()!=levels.Length || levels.Any(l=>!options.Any(x=>x.Level==l)))
+            throw new ValidationException("Choose valid, distinct summary periods.");
+        return new(entity.Id,entity.ObjectPath,entity.FriendlyName,rows,full,date,available,dims,required,
+            included.Select(x=>x.SourceName).Except(keys).Where(x=>x!=date).ToArray(),options,levels,
+            usage=="Detail"?"Keep detail only.":selected==null?"Keep detail unless a useful reduction can be verified.":"Keep detail for drill-through. Each summary adds one grouped refresh.");
+    }
+}

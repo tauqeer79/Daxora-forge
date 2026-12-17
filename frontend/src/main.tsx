@@ -53,7 +53,8 @@ import {
   Search,
   Sun,
 } from "lucide-react";
-import { api, useJobs, useConnections, type Job, type Review } from "./api";
+import { api, useJobs, useConnections, type Job, type Review, type SummarySelection } from "./api";
+import { SummaryCard } from "./SummaryCard";
 
 import "./style.css";
 import "./guided.css";
@@ -677,6 +678,14 @@ function Details() {
     await review.refetch({ throwOnError: true });
     await policies.refetch({ throwOnError: true });
   }
+  const analytics = useMutation({
+    mutationFn: async ({usage,selections}:{usage:string;selections:SummarySelection[]}) => {
+      const current=review.data!;
+      await api("/models/"+current.modelId+"/analytics","PUT",{revision:current.revision,preferences:{usage,selections}});
+      await client.invalidateQueries({queryKey:["review",current.modelId]});
+      setAgg(usage!=="Detail" && (selections.length===0 || selections.some(s=>s.levels.length>0)));
+    }
+  });
   const approve = useMutation({
     mutationFn: () =>
       api<Job>("/models/" + job!.modelId + "/approval", "POST", {
@@ -904,14 +913,10 @@ function Details() {
               </label>
             </section>
           </details>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={agg}
-              onChange={(e) => setAgg(e.target.checked)}
-            />
-            {t("Include recommended summaries")}
-          </label>
+          {review.data?.summaries?.length ? <SummaryCard review={review.data} enabled={agg}
+            busy={analytics.isPending || review.isFetching || approve.isPending}
+            onDisable={()=>{analytics.reset();setAgg(false)}} save={analytics.mutate}/> : null}
+          {analytics.error && <p role="alert">{analytics.error.message}</p>}
           {review.isLoading && <p role="status">{t("Preparing review…")}</p>}
           {review.data && (
             <section className="panel">
@@ -1048,7 +1053,7 @@ function Details() {
                     !loads.length ||
                     !policies.data ||
                     policies.isError ||
-                    approve.isPending ||
+                    approve.isPending || analytics.isPending || analytics.isError ||
                     review.isFetching ||
                     review.isError ||
                     policies.isFetching

@@ -14302,6 +14302,136 @@ Test("Enterprise SQL Server to PostgreSQL selective payload and deletion invento
     finally{await DropSqlDb(master,database);}
 });
 
+Test("Analytical publication with changing groups and period rollups",async ()=>
+{
+    if(Environment.GetEnvironmentVariable("ANALYTIC_WINDOWS") is not {} raw || !int.TryParse(raw,out var windows) || windows<1 || windows>40 ||
+        Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {} path || Psql("show data_directory")?.Trim()!=path.Replace('\\','/'))
+    { TestCoverage.Omit("Requires private analytics cluster and schedule opt-in");return; }
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not {Length: >0} lab ||
+        Environment.GetEnvironmentVariable("DAXORA_TEST_LOCALDB_INSTANCE") is not {} inst ||
+        !System.Text.RegularExpressions.Regex.IsMatch(inst, "^DxReal_[0-9a-f]{8}$") || !CrossDatabaseLocalDb())
+    { TestCoverage.Omit("Private enterprise LocalDB lab unavailable"); return; }
+    var master=SqlServerLive()!;
+    var name=await NewSqlDb(master,"dxlab_");
+    try
+    {
+        using var stack=LiveStack.Create();
+        stack.ReleaseLab=lab; stack.LabSql=SqlServerLive(name)!;
+        using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
+
+        var source="meter_"+Guid.NewGuid().ToString("N")[..8];
+        var dest="serve_"+Guid.NewGuid().ToString("N")[..8];
+        var n=int.Parse(Environment.GetEnvironmentVariable("ANALYTIC_ROWS")??"240");
+        if(n<60 || n>1_000_000)throw new InvalidOperationException("Invalid workload");
+        Psql($"""
+            create schema {source};
+            create table {source}.tickets(ticket_id int primary key,service_date date not null,zone varchar(12) not null,
+                fare numeric(14,2) not null, commission_pct numeric(6,2),revision integer not null);
+            insert into {source}.tickets select i,date '2026-01-15'+i%36,case when i%5=0 then 'Coast' else 'Central' end,
+                ((i%89)-10)*0.17,case when i%9=0 then null else i%11 end,i from generate_series(1,{n}) i;
+            grant usage on schema {source} to lab_reader;
+            grant select on all tables in schema {source} to lab_reader;
+            """);
+        async Task<Guid> Connect(string user,ConnectionRole role)
+        {
+            var conn=await h.Connections.SaveAsync(new ConnectionInput{Name=user,Role=role,ConnectorKey="postgresql",
+                NewSecret=Environment.GetEnvironmentVariable(user.ToUpperInvariant()),Settings=new(){["host"]="127.0.0.1",
+                ["port"]=Environment.GetEnvironmentVariable("PG_TEST_PORT")!,["database"]="postgres",["username"]=user,["ssl"]="Disable"}});
+            var check=await h.Connections.TestAsync(conn.Id);
+            Assert.True(check.Success,check.Message);return conn.Id;
+        }
+        var src=await Connect("lab_reader",ConnectionRole.Source);
+        var sink=await Connect("lab_writer",ConnectionRole.Destination);
+        var svc=h.Get<ModelAppService>();
+        var model=await svc.CreateAsync("Transit","",[new ObjectRef(src,"Reader",source+".tickets")],null,true);
+        var jobs=h.Get<ProfileJobs>();var store=h.Get<IProfileJobStore>();
+        var tokens=await Task.WhenAll(Enumerable.Range(0,2).Select(async i=>(await h.Get<AgentAppService>().RegisterAsync("analytics"+i)).Token));
+        stack.ManagedGovAi=true;
+        await stack.StartWebAsync();
+        var analyzer=stack.Warehouse("","Analysis");
+        var worker=stack.Warehouse("","Publication");
+        for(int i=0;i<2;i++)stack.StartAgent(tokens[i],"analytics"+i,new(){["Agent__MaxParallelRuns"]="2"});
+        var analysis=await jobs.SubmitAnalysisAsync(model.Id,false);
+        for(int attempt=0;attempt<120;attempt++)
+        {
+            var state=await store.GetAsync(analysis.Id,default);
+            if(state?.Status==RunStatus.Failed)throw new Exception(state.Error);
+            if(state?.Status==RunStatus.Succeeded)break;
+            await Task.Delay(1000);
+        }
+        model=await svc.GetAsync(model.Id);
+        Assert.True(model.AiAnalyzedAt!=null,"completed analysis");
+        Console.WriteLine($"Planner={model.AiModel}");
+        var entity=model.Entities.Single();
+        Console.WriteLine($"TRIAL autoRole={entity.Role} {string.Join(" ",entity.Columns.Select(c=>c.SourceName+"="+c.Semantic+"/"+c.Aggregation))}");
+        entity.Role=EntityRole.Fact;entity.Grain="ticket_id";entity.FriendlyName="Tickets";
+        entity.Refresh=WarehouseRefresh.IncrementalUpsert;entity.WatermarkSource="revision";
+        foreach(var col in entity.Columns)
+        {
+            col.FriendlyName=col.SourceName;
+            col.Semantic=col.SourceName switch {"fare" or "commission_pct"=>ColumnSemantic.Measure,"service_date"=>ColumnSemantic.Date,
+                "zone"=>ColumnSemantic.Attribute,_=>ColumnSemantic.Identifier};
+            col.Aggregation=col.SourceName=="fare"?AggregationKind.Sum:AggregationKind.None;
+        }
+        await svc.SaveDesignAsync(model);
+        var review=await svc.ReviewWarehouseAsync(model.Id,sink,dest,false);
+        var advice=review.Summaries.Single();
+        Console.WriteLine("ADVICE "+System.Text.Json.JsonSerializer.Serialize(advice));
+        await svc.SaveAnalyticsAsync(model.Id,review.Revision,new("Live",[new(entity.Id,["zone"],["day","month","quarter"])]),default);
+        review=await svc.ReviewWarehouseAsync(model.Id,sink,dest,true);
+        Assert.Equal(4,review.Loads.Count);
+        var first=await jobs.ApproveWarehouseAsync(model.Id,review.Revision,sink,dest,true);
+        Console.WriteLine($"LAB source={source} destination={dest} rows={n}");
+        var previous=first;
+        for(int i=0;i<windows;i++)
+        {
+            var deadline=DateTimeOffset.UtcNow.AddMinutes(i==0?3:13);
+            ProfileJob? job=null;
+            do
+            {
+                if(worker.HasExited)throw new Exception("Worker exited");
+                await Task.Delay(1500);
+                job=i==0?await store.GetAsync(first.Id,default):(await store.ListAsync(first.OwnerId,default)).SingleOrDefault(x=>x.PreviousPublicationId==previous.Id);
+                if(job?.Status is RunStatus.Failed or RunStatus.Cancelled)throw new Exception(job.Error);
+                if(DateTimeOffset.UtcNow>deadline)throw new Exception($"Timeout at {i} status {job?.Status} {job?.Error}");
+            }while(job?.Status!=RunStatus.Succeeded);
+            var receipt=job.Publication!;
+            var fact=receipt.Tables.Single(t=>t.Semantics.Role=="Fact");
+            var detail=dest+".\""+fact.DestinationTable+"\"";
+            string Q(string s)=>"\""+s.Replace("\"","\"\"")+"\"";
+            var mappings=review.Loads.Single(l=>l.Role=="Fact").Columns.ToDictionary(x=>x.Source,x=>Q(x.Target));
+            var truth=Psql($"select count(*),sum(fare),count(distinct ticket_id) from {source}.tickets")!.Trim();
+            Assert.Equal(truth,Psql($"select count(*),sum({mappings["fare"]}),count(distinct {mappings["ticket_id"]}) from {detail}")!.Trim());
+            var levels=new List<string>();
+            foreach(var t in receipt.Tables.Where(t=>t.Semantics.Role=="Aggregate"))
+            {
+                var map=t.Semantics.Summary!;
+                var amount=map.Measures.Single(m=>m.Source=="fare");
+                Assert.True(!map.Measures.Any(m=>m.Source=="commission_pct"),"percent must not sum");
+                var view=dest+"."+Q(t.DestinationTable);
+                var expected=$"select date_trunc('{map.TimeLevel}',service_date)::date,zone,sum(fare),count(*) from {source}.tickets group by 1,2";
+                var actual=$"select {Q(map.PeriodColumn!)},{mappings["zone"]},{Q(amount.Output)},\"Row_Count\" from {view}";
+                Assert.Equal("0",Psql($"with x as ({expected}), y as ({actual}) select count(*) from ((table x except all table y) union all (table y except all table x)) z")!.Trim());
+                levels.Add(map.TimeLevel+"="+t.RowsWritten);
+            }
+            Assert.Equal(3,levels.Count);
+            Console.WriteLine($"REFRESH {i+1}/{windows} {DateTimeOffset.UtcNow:o} rows|net|keys={truth} payload={fact.RowsRead} {string.Join(' ',levels)} elapsed={(receipt.ValidatedAt-job.Submitted).TotalSeconds:F2}s");
+            if(i==0 && windows>1)await jobs.ScheduleAsync(job.Id,"*/10 * * * *",default);
+            previous=job;
+            if(i+1==windows)break;
+            var change=(i%6) switch{
+                0=>$"insert into {source}.tickets values ({n+i+1},'2025-12-27','South',-3.03,0,{n+i+1})",
+                1=>$"update {source}.tickets set service_date='2025-12-25',zone='South',fare=fare+5.01,revision={n+i+1} where ticket_id={i+1}",
+                2=>$"delete from {source}.tickets where ticket_id={n+i-1}",
+                3=>$"insert into {source}.tickets values ({n+i+1},'2024-09-27','East',12.10,null,1)",
+                4=>$"update {source}.tickets set fare=-15.34,revision=1 where ticket_id={i+2}",
+                _=>"select 1"};
+            Psql(change);
+        }
+    }
+    finally { await DropSqlDb(master,name); }
+});
+
 Test("File lease persistence failure leaves work queued and retryable", async () =>
 {
     using var stack = LiveStack.Create();

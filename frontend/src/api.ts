@@ -53,7 +53,15 @@ export type Load = {
     aggregation: string;
   };
 };
+export type SummarySelection = {entityId:string; dimensions:string[]; levels:string[]};
+export type SummaryAdvice = SummarySelection & {
+  source:string; name:string; rows:number; complete:boolean; date?:string;
+  available:string[]; required:string[]; excluded:string[]; reason:string;
+  options:{level:string;groups:number|null;bytes:number|null;reduction:number|null;evidence:string;recommended:boolean}[];
+};
 export type Review = {
+  usage:string;
+  summaries:SummaryAdvice[];
   choices?: {
     entityId: string;
     source: string;

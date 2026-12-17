@@ -11,6 +11,7 @@ public static class WarehouseWorkflowEndpoints
 {
     public sealed record Discovery(string Name, string? Description, List<ObjectRef> Objects, long? MaxRows,
         bool Reprofile, bool Analyze, Guid Destination, string? Schema);
+    public sealed record AnalyticsEdit(DateTimeOffset Revision,AnalyticalPreferences Preferences);
     public sealed record Approval(DateTimeOffset Revision, Guid Target, string Schema, bool Aggregates);
     public sealed record PasswordChange(string Current, string Next);
     public sealed record Analysis(bool ShareSamples);
@@ -97,6 +98,11 @@ public static class WarehouseWorkflowEndpoints
         });
         api.MapPost("/models/{id:guid}/analysis", async (Guid id, Analysis input, ProfileJobs jobs, CancellationToken ct) =>
             Results.Accepted(value: Status(await jobs.SubmitAnalysisAsync(id, input.ShareSamples, ct))));
+        api.MapPut("/models/{id:guid}/analytics",async (Guid id,AnalyticsEdit input,ModelAppService models,CancellationToken ct)=>
+        {
+            await models.SaveAnalyticsAsync(id,input.Revision,input.Preferences,ct);
+            return Results.Ok(new { saved=true });
+        });
         api.MapPost("/models/{id:guid}/approval", async (Guid id, Approval input, ProfileJobs jobs, CancellationToken ct) =>
             Results.Accepted(value: Status(await jobs.ApproveWarehouseAsync(id, input.Revision, input.Target, input.Schema ?? "", input.Aggregates, ct))));
         api.MapPut("/publications/{id:guid}/schedule", async (Guid id, WarehouseClock input, ProfileJobs jobs, CancellationToken ct) =>

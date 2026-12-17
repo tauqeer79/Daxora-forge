@@ -113,6 +113,8 @@ internal static partial class WarehousePublicationStore
             foreach (var t in publication.Tables)
                 if (await CountAsync($"SELECT {count} FROM {stagedTables[stage + "." + t.DestinationTable]}") != t.RowsWritten)
                     throw new InvalidOperationException($"Staging row count changed before activation of {t.DestinationTable}.");
+            foreach(var summary in publication.Tables.Where(t=>t.Semantics.Summary!=null))
+                await ValidateSummaryAsync(cmd,publication,summary,stage,postgres,quote!,ct);
             foreach (var edge in publication.ReferenceChecks)
             {
                 if (!stagedTables.ContainsKey(edge.Source) || !stagedTables.ContainsKey(edge.Target))

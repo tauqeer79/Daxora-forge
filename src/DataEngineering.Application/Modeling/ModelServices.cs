@@ -155,6 +155,7 @@ public sealed record ObjectRef(Guid ConnectionId, string ConnectionName, string 
 public sealed record PreparationChoice(Guid EntityId,string Source,string Action,long Affected,long Checked,bool Approved,bool Safe);
 public sealed record GeneratedDesign(ModelEntity Entity, PipelineDefinition Design, bool Aggregate)
 {
+    public SummaryAdvice? Advice { get; init; }
     public List<PreparationChoice> Choices {get;init;}=[];
 }
 
@@ -170,6 +171,8 @@ public sealed record WarehouseWorkflowReview(int ContractVersion, Guid ModelId, 
     string Style, IReadOnlyList<WarehouseLoadReview> Loads, IReadOnlyList<string> Dependencies, IReadOnlyList<string> QualityConcerns)
 {
     public List<PreparationChoice> Choices {get;init;}=[];
+    public string Usage {get;init;}="Both";
+    public List<SummaryAdvice> Summaries {get;init;}=[];
 }
 
 public sealed class ModelAppService(
@@ -533,7 +536,8 @@ public sealed class ModelAppService(
                             r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
                             r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true) { Recursive = r.FromEntityId == r.ToEntityId, ComparedRows=r.Evidence?.ComparedRows, NullRows=r.Evidence?.NullRows, OrphanRows=r.Evidence?.OrphanRows }).ToList()
                 };
-            results.Add(new(e, def, false){Choices=choices});
+            var advice=e.Role==EntityRole.Fact?SummaryAdvisor.Plan(e,profile,model.Analytics):null;
+            results.Add(new(e, def, false){Choices=choices,Advice=advice});
 
             if (includeAggregates && e.Role == EntityRole.Fact)
             {
@@ -551,27 +555,58 @@ public sealed class ModelAppService(
                     (profile?.Columns.FirstOrDefault(c=>c.Name==m.SourceName) is not {} source ||
                      ModelAdvisor.DefaultAggregation(source,ColumnSemantic.Measure)!=AggregationKind.Sum ||
                      !included.Any(c=>c.SourceName==m.SourceName && c.TargetType.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double)));
-                if (measures.Count == 0 && fks.Count == 0) continue;
-                var steps = new List<StepDefinition>();
+                if (model.Analytics is null && measures.Count == 0 && fks.Count == 0) continue;
                 var contexts = e.Columns.Where(c => c.MeasurementContext is not null).ToList();
                 if (contexts.Any(c => !included.Any(m => m.SourceName == c.SourceName)))
                     throw new ValidationException("Include the unit and currency columns before generating aggregates.");
-                var groupBy = fks.Concat(contexts.Select(c => NameOf(c.SourceName))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                if (date is not null)
+                // Previously approved designs keep their original grouping until the user opts in.
+                string[] levels=model.Analytics is null?[date is null?"all":"month"]:advice!.Levels;
+                foreach(var level in levels)
                 {
-                    steps.Add(new StepDefinition { Kind = StepKind.Derive, Name = "Month", OutputColumn = "Month", Expression = $"DATE_TRUNC('month', [{NameOf(date.SourceName)}])", OutputType = new(CanonicalType.Date) });
-                    groupBy.Add("Month");
+                var steps = new List<StepDefinition>();
+                var dimensions=model.Analytics is null?fks:advice!.Dimensions.Select(NameOf).ToList();
+                if(model.Analytics!=null && level!="all")
+                    date=e.Columns.Single(x=>x.SourceName==advice!.Date);
+                var groupBy = dimensions.Concat(contexts.Select(c => NameOf(c.SourceName))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                var bucket=System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(level);
+                if(level!="all")
+                {
+                    if(date==null)throw new ValidationException("The chosen period requires a date.");
+                    if(included.Any(x=>x.TargetName.Equals(bucket,StringComparison.OrdinalIgnoreCase)))bucket="Period_"+bucket;
+                    steps.Add(new StepDefinition { Kind=StepKind.Derive,Name=bucket,OutputColumn=bucket,
+                        Expression=$"DATE_TRUNC('{level}', [{NameOf(date.SourceName)}])",OutputType=new(CanonicalType.Date) });
+                    groupBy.Add(bucket);
                 }
                 var aggs = measures.Select(m => new AggregateSpec($"{m.Aggregation}_{NameOf(m.SourceName)}", m.Aggregation switch
                 {
                     AggregationKind.Avg => AggregateFunction.Avg, AggregationKind.Min => AggregateFunction.Min, AggregationKind.Max => AggregateFunction.Max,
                     AggregationKind.Count => AggregateFunction.Count, AggregationKind.CountDistinct => AggregateFunction.CountDistinct, _ => AggregateFunction.Sum
                 }, NameOf(m.SourceName))).ToList();
+                var lineage=new List<SummaryMeasure>();
+                foreach(var m in measures)
+                {
+                    var col=NameOf(m.SourceName);
+                    var id=$"{e.ConnectionId:N}/{e.ObjectPath}/{m.SourceName}";
+                    var operation=m.Aggregation;
+                    string? sum=null,count=null;
+                    if(operation==AggregationKind.Avg)
+                    {
+                        sum="ComponentSum_"+col;count="NonNullCount_"+col;
+                        aggs.Add(new AggregateSpec(sum,AggregateFunction.Sum,col));
+                        aggs.Add(new AggregateSpec(count,AggregateFunction.Count,col));
+                    }
+                    lineage.Add(new(id,m.SourceName,$"{operation}_{col}",operation.ToString(),operation switch
+                    {
+                        AggregationKind.Avg=>"SUM(numerator) / NULLIF(SUM(denominator),0)",
+                        AggregationKind.CountDistinct=>"Exact grain only", AggregationKind.Count=>"Sum",_=>operation.ToString()
+                    },sum,count,col));
+                }
                 aggs.Add(new AggregateSpec("Row_Count", AggregateFunction.Count, null));
-                steps.Add(new StepDefinition { Kind = StepKind.Aggregate, Name = date is null ? "Aggregate" : "Monthly aggregate", Columns = groupBy, Aggregates = aggs });
+                lineage.Add(new($"{e.ConnectionId:N}/{e.ObjectPath}/#rows","*","Row_Count","Count","Sum"));
+                steps.Add(new StepDefinition { Kind = StepKind.Aggregate, Name = level=="all" ? "Aggregate" : bucket+" aggregate", Columns = groupBy, Aggregates = aggs });
                 var agg = new PipelineDefinition
                 {
-                    Name = Unique($"{model.Name}: {e.FriendlyName} monthly aggregate"),
+                    Name = Unique($"{model.Name}: {e.FriendlyName} {bucket} aggregate"),
                     Description = $"Generated aggregate of '{e.FriendlyName}' by {string.Join(", ", groupBy)}.",
                     Source = new() { ConnectionId = e.ConnectionId, ObjectPath = e.ObjectPath },
                     Columns = columns.Select(c => new ColumnMapping
@@ -580,12 +615,17 @@ public sealed class ModelAppService(
                         Nullable = c.Nullable, Format = c.Format, Trim = c.Trim, OnError = c.OnError, SourceCanonical = c.SourceCanonical, SourceNullable = c.SourceNullable, SourceLength = c.SourceLength
                     }).ToList(),
                     Steps = steps,
-                    Target = new() { ConnectionId = targetConnectionId, Schema = schema, Table = Table("Agg_", e.FriendlyName + (date is null ? "" : " Monthly")), WriteMode = WriteMode.Replace },
+                    Target = new() { ConnectionId = targetConnectionId, Schema = schema, Table = Table("Agg_", e.FriendlyName + (level=="all" ? "" : level=="month"?" Monthly":" "+bucket)), WriteMode = WriteMode.Replace },
                 };
                 agg.QualityRules = def.QualityRules.ToList();
                 agg.WarehouseSemantics = def.WarehouseSemantics with { Role = "Aggregate",
-                    Grain = groupBy.Count == 0 ? "one summary row" : "one row per " + string.Join(" + ", groupBy) };
+                    Grain = groupBy.Count == 0 ? "one summary row" : "one row per " + string.Join(" + ", groupBy),
+                    Summary=new SummaryMapping(1,def.Target.Table,def.WarehouseSemantics.Grain,level,groupBy.ToArray(),
+                        groupBy.ToArray(),SummaryAdvisor.Rollups(level),lineage,
+                        "Alternative to detail. Never union with detail or sibling summaries. Filter only on retained groups. Keep currency and unit contexts separate.",
+                        level=="all"?null:NameOf(date!.SourceName),level=="all"?null:bucket) };
                 results.Add(new(e, agg, true));
+                }
             }
         }
         results = model.OrphanPolicy == WarehouseOrphanPolicy.UnknownMember && targetConn is not null
@@ -616,7 +656,10 @@ public sealed class ModelAppService(
                     PublishedTargetKey = pairs.Count == 1 ? pairs[0].Target : null
                 };
             }
-            design.WarehouseSemantics = semantics with { Relationships = semantics.Relationships.Select(MapDestination).ToList() };
+            var mapped=semantics.Relationships.Select(MapDestination).ToList();
+            if(semantics.Summary!=null)
+                mapped.RemoveAll(r=>r.DestinationMembers.Count==0 || r.DestinationMembers.Any(m=>!finalColumns.Contains(m.Source)));
+            design.WarehouseSemantics = semantics with { Relationships = mapped };
         }
         var repeatedTarget = results.GroupBy(r => r.Design.Target.Table, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault(group => group.Count() > 1);
@@ -1298,6 +1341,27 @@ public sealed class ModelAppService(
         await SaveDesignAsync(model,ct,revision);
     }
 
+    public async Task SaveAnalyticsAsync(Guid id,DateTimeOffset revision,AnalyticalPreferences input,CancellationToken ct)
+    {
+        var (user,model)=await LoadForEditAsync(id,ct);
+        if(model.UpdatedAt!=revision)throw new ValidationException("Reload the current warehouse before changing summaries.");
+        if(input==null || !SummaryAdvisor.Usages.Contains(input.Usage) || input.Selections==null ||
+            input.Selections.Any(s=>s==null || s.Dimensions==null || s.Levels==null || !model.Entities.Any(e=>e.Id==s.EntityId)) ||
+            input.Selections.Select(s=>s.EntityId).Distinct().Count()!=input.Selections.Count)
+            throw new ValidationException("Invalid analytical selections.");
+        if(model.AiAnalyzedAt.HasValue)await ApplyRecommendationsAsync(model,0.7,true,user.UserName,ct);
+        foreach(var selection in input.Selections)
+        {
+            var fact=model.Entities.Single(e=>e.Id==selection.EntityId);
+            if(fact.Role!=EntityRole.Fact)throw new ValidationException("Only facts can be summarized.");
+            SummaryAdvisor.Plan(fact,await profiles.GetAsync(fact.ProfileId,ct),input);
+        }
+        model.Analytics=input;
+        model.UpdatedAt=DateTimeOffset.UtcNow;
+        await SaveReviewedRevisionAsync(model,revision,ct);
+        await audit.WriteAsync(user.UserName,"model.analytics",model.Name,input.Usage,ct:ct);
+    }
+
     public async Task<WarehouseWorkflowReview> ReviewWarehouseAsync(Guid id, Guid target, string schema,
         bool aggregates, CancellationToken ct = default)
     {
@@ -1318,7 +1382,8 @@ public sealed class ModelAppService(
                 design.Steps.Where(s => s.Enabled).Select(s => s.Name).ToList(),
                 design.QualityRules.Select(r => r.Name).ToList(), semantics?.ProfileFindings ?? [],
                 semantics?.Relationships ?? []) { OperationalAdvice = semantics?.OperationalAdvice };
-        }).ToList(), notes, model.QualityConcerns){Choices=plans.SelectMany(p=>p.Choices).ToList()};
+        }).ToList(), notes, model.QualityConcerns){Choices=plans.SelectMany(p=>p.Choices).ToList(),Usage=model.Analytics?.Usage??"Both",
+            Summaries=plans.Select(p=>p.Advice).OfType<SummaryAdvice>().ToList()};
     }
 
     private static string ProfileDescription(ColumnProfile column, ColumnSemantic role, string? context, ModelEntity entity)

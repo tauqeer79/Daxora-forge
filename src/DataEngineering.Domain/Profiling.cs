@@ -248,8 +248,11 @@ public enum WarehouseTextPolicy { Preserve, TrimDescriptiveText }
 
 public enum WarehouseOrphanPolicy { Defer, Quarantine, Strict, UnknownMember }
 
+public sealed record SummarySelection(Guid EntityId, string[] Dimensions, string[] Levels);
+public sealed record AnalyticalPreferences(string Usage, List<SummarySelection> Selections);
 public sealed class DataModel
 {
+    public AnalyticalPreferences? Analytics { get; set; }
     public WarehouseTextPolicy? TextPolicy { get; set; }
     public bool IncludeCalendar { get; set; }
     public WarehouseOrphanPolicy? OrphanPolicy { get; set; }

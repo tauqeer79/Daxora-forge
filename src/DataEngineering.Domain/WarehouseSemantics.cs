@@ -18,12 +18,18 @@ public sealed record WarehouseProfileFinding(string Kind, IReadOnlyList<string> 
 
 public sealed record WarehouseOperationalAdvice(string Refresh, string RefreshReason, string Preparation, string Aggregation);
 
+public sealed record SummaryMeasure(string Identity,string Source,string Output,string Function,string Rollup,
+    string? Numerator=null,string? Denominator=null,string? DetailColumn=null);
+public sealed record SummaryMapping(int Version,string DetailTable,string DetailGrain,string TimeLevel,
+    IReadOnlyList<string> Dimensions,IReadOnlyList<string> FilterColumns,IReadOnlyList<string> ValidRollups,
+    IReadOnlyList<SummaryMeasure> Measures,string Limitation,string? DetailDate=null,string? PeriodColumn=null);
 public sealed record WarehouseDatasetSemantics(Guid ModelId, string BusinessName, string Description, string Role,
     string Grain, List<WarehouseSourceColumn> SourceColumns)
 {
     public string? DescriptionSource { get; init; }
     public WarehouseOperationalAdvice? OperationalAdvice { get; init; }
     public IReadOnlyList<WarehouseProfileFinding> ProfileFindings { get; init; } = [];
+    public SummaryMapping? Summary { get; init; }
     public string? FactPattern { get; init; }
     public string? FactPatternEvidence { get; init; }
     public ConstraintCatalogCoverage SourceConstraintCoverage { get; init; }

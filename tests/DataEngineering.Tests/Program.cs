@@ -14434,6 +14434,141 @@ Test("Analytical publication with changing groups and period rollups",async ()=>
     finally { await DropSqlDb(master,name); }
 });
 
+Test("Enterprise analytics held-out domain publication",async ()=>
+{
+    if(Environment.GetEnvironmentVariable("BLIND_DOMAIN") is not {Length:>0} domain ||
+        Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {} path || Psql("show data_directory")?.Trim()!=path.Replace('\\','/'))
+    { TestCoverage.Omit("Needs a fresh domain selection and private cluster");return; }
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not {Length: >0} lab ||
+        Environment.GetEnvironmentVariable("DAXORA_TEST_LOCALDB_INSTANCE") is not {} inst ||
+        !System.Text.RegularExpressions.Regex.IsMatch(inst, "^DxReal_[0-9a-f]{8}$") || !CrossDatabaseLocalDb())
+    { TestCoverage.Omit("Private enterprise LocalDB lab unavailable"); return; }
+    var master=SqlServerLive()!;
+    var name=await NewSqlDb(master,"dxlab_");
+    try
+    {
+        using var stack=LiveStack.Create();
+        stack.ReleaseLab=lab; stack.LabSql=SqlServerLive(name)!;
+        using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
+
+        var folder=Path.Combine(lab,"cases",domain);
+        var catalogs=new Dictionary<string,string[]>{
+            ["finance"]=["ledger"],["sales"]=["receipts"],["procurement"]=[],["hr"]=[],["inventory"]=["parts","positions"],
+            ["healthcare"]=["wards","capacity"],["insurance"]=["plans","claims","disbursements","channels"],
+            ["transport"]=["routes","journeys","fares","cards"],["property"]=["estates","spaces","leases","receipts"],
+            ["government"]=["offices","permits","zones","routes","sectors","desks","tiers","categories","issuers","applications"]};
+        if(!catalogs.ContainsKey(domain))throw new Exception("Unknown isolated fixture");
+        Directory.CreateDirectory(folder);
+        var target="case_"+domain+"_"+Guid.NewGuid().ToString("N")[..6];
+        var objects=new List<ObjectRef>();
+        var preview=h.Get<PipelineAppService>();
+        async Task Add(ConnectionView c,params string[] labels)
+        {
+            var ping=await h.Connections.TestAsync(c.Id);Assert.True(ping.Success,ping.Message);
+            var catalog=await h.Connections.DiscoverAsync(c.Id);
+            foreach(var label in labels)
+            {
+                var table=catalog.Objects.Single(x=>x.Path==label);
+                var sample=await preview.PreviewAsync(c.Id,table.Path);
+                Assert.True(sample.Columns.Count>0 && sample.Rows.Count>0,"preview");
+                Console.WriteLine($"PREVIEW {c.Name} {table.Path} cols={sample.Columns.Count} rows={sample.Rows.Count}");
+                objects.Add(new(c.Id,c.Name,table.Path));
+            }
+        }
+        async Task<ConnectionView> Pg(string user,ConnectionRole role)=>await h.Connections.SaveAsync(new ConnectionInput {
+            Name=user,Role=role,ConnectorKey="postgresql",NewSecret=Environment.GetEnvironmentVariable(user.ToUpperInvariant()),
+            Settings=new(){["host"]="127.0.0.1",["port"]=Environment.GetEnvironmentVariable("PG_TEST_PORT")!,
+                ["database"]="postgres",["username"]=user,["ssl"]="Disable"}});
+        var sink=await Pg("lab_writer",ConnectionRole.Both);
+        Assert.True((await h.Connections.TestAsync(sink.Id)).Success,"destination test");
+        if(catalogs[domain].Length>0)await Add(await Pg("lab_reader",ConnectionRole.Source),catalogs[domain].Select(x=>domain+"."+x).ToArray());
+        if(domain=="sales")await Add(await CsvConnection(h,"Outlets",("outlets.csv","location_key,branch_title\n71,  Silver court  \n74,Park Road\n79,Exhibition Place\n")),"outlets.csv");
+        if(domain is "procurement" or "hr")
+        {
+            using var ms=new MemoryStream();
+            using var book=new ClosedXML.Excel.XLWorkbook();
+            bool hr=domain=="hr";
+            var sheet=book.AddWorksheet(hr?"Units":"Suppliers");
+            sheet.Cell(1,1).Value=hr?"division_code":"vendor_key";sheet.Cell(1,2).Value=hr?"division_label":"vendor_label";
+            string[] names=hr?["  Dispatch centre  ","Facilities","Workforce planning"]:["  Eastern Works  ","Coast Utilities","Blue Fabrication"];
+            for(int i=0;i<3;i++){sheet.Cell(i+2,1).Value=501+i;sheet.Cell(i+2,2).Value=names[i];}
+            if(hr)
+            {
+                var shifts=book.AddWorksheet("Shifts");var headers=new[]{"shift_no","dept","work_day","hours"};
+                for(int i=0;i<4;i++)shifts.Cell(1,i+1).Value=headers[i];
+                double[] durations=[8,8,7.5,5,3];
+                for(int i=0;i<5;i++){
+                    shifts.Cell(i+2,1).Value=900+i;shifts.Cell(i+2,2).Value=501+i%3;
+                    shifts.Cell(i+2,3).Value=new DateTime(2025,3,1+i);shifts.Cell(i+2,4).Value=durations[i];}
+            }
+            book.SaveAs(ms);ms.Position=0;
+            var up=await h.Connections.UploadAsync("excel",ms,domain+".xlsx");
+            await Add(await h.Connections.SaveAsync(new ConnectionInput{Name=domain,Role=ConnectionRole.Source,ConnectorKey="excel",
+                Settings=new(){["file"]=up.Token,["originalName"]=domain+".xlsx"}}),hr?["Units","Shifts"]:["Suppliers"]);
+            if(!hr){
+                var sql=SqlServerInput("Tender awards","DxTenderLab");sql.Role=ConnectionRole.Source;
+                await Add(await h.Connections.SaveAsync(sql),"dbo.contracts");
+            }
+        }
+        stack.ManagedGovAi=true;
+        var tokens=await Task.WhenAll(Enumerable.Range(0,2).Select(async i=>(await h.Get<AgentAppService>().RegisterAsync("blind"+i)).Token));
+        await stack.StartWebAsync();
+        stack.Warehouse("","Analysis");stack.Warehouse("","Publication");
+        for(int i=0;i<tokens.Length;i++)stack.StartAgent(tokens[i],"blind"+i,new(){["Agent__MaxParallelRuns"]="2"});
+        var jobs=h.Get<ProfileJobs>();var store=h.Get<IProfileJobStore>();var svc=h.Get<ModelAppService>();
+        async Task<ProfileJob> Wait(ProfileJob j)
+        {
+            for(int i=0;i<250;i++){
+                j=(await store.GetAsync(j.Id,default))!;
+                if(j.Status==RunStatus.Succeeded)return j;
+                if(j.Status is RunStatus.Failed or RunStatus.Cancelled)throw new Exception(j.Error);
+                await Task.Delay(1000);
+            }
+            throw new Exception($"Timeout {j.Progress}");
+        }
+        var analysis=await Wait(await jobs.SubmitModelAsync(domain,"",objects,null,true,default,true,sink.Id,target));
+        var id=analysis.ModelId!.Value;
+        var raw=await svc.GetAsync(id);
+        void Save(string key,object o)=>File.WriteAllText(Path.Combine(folder,key+".json"),System.Text.Json.JsonSerializer.Serialize(o,
+            new System.Text.Json.JsonSerializerOptions {Converters={new System.Text.Json.Serialization.JsonStringEnumConverter()}}));
+        Save("raw",raw);
+        Assert.True(raw.AiModel=="deepseek-v4.1-flash" && raw.AiAnalyzedAt.HasValue,"live warehouse planner");
+        var review=await svc.ReviewWarehouseAsync(id,sink.Id,target,false);
+        Save("review",review);
+        Console.WriteLine($"MODEL {domain} {raw.AiModel} tables={review.Loads.Count} warnings={review.QualityConcerns.Count} choices={review.Choices.Count}");
+        var selected=review.Choices.Where(c=>c.Safe).ToList();
+        if(selected.Count>0){
+            await svc.SavePreparationAsync(id,review.Revision,sink.Id,target,selected,default);
+            review=await svc.ReviewWarehouseAsync(id,sink.Id,target,false);
+        }
+        await svc.SaveAnalyticsAsync(id,review.Revision,new("Both",[]),default);
+        review=await svc.ReviewWarehouseAsync(id,sink.Id,target,true);
+        Save("approved",review);
+        var result=await Wait(await jobs.ApproveWarehouseAsync(id,review.Revision,sink.Id,target,true));
+        Save("applied",await svc.GetAsync(id));Save("manifest",result.Publication!);
+        Console.WriteLine($"PUBLISHED {target} objects={result.Publication!.Tables.Count} rows={result.Publication.Tables.Sum(t=>t.RowsWritten)}");
+        Assert.True(result.Publication.Tables.All(t=>t.RowsRejected==0),"zero rejects");
+        if(Environment.GetEnvironmentVariable("BLIND_REFRESH")=="1")
+        {
+            await jobs.ScheduleAsync(result.Id,"* * * * *",default);
+            var end=DateTimeOffset.UtcNow.AddMinutes(3);
+            while(true)
+            {
+                var child=(await store.ListAsync(result.OwnerId,default)).FirstOrDefault(x=>x.PreviousPublicationId==result.Id);
+                if(child!=null){
+                    var next=await Wait(child);Save("refresh",next.Publication!);
+                    await jobs.ScheduleAsync(next.Id,null,default);
+                    Console.WriteLine($"SCHEDULED {target} {next.Publication!.ValidatedAt:o}");
+                    break;
+                }
+                if(DateTimeOffset.UtcNow>end)throw new Exception("No scheduled refresh");
+                await Task.Delay(2000);
+            }
+        }
+    }
+    finally { await DropSqlDb(master,name); }
+});
+
 Test("File lease persistence failure leaves work queued and retryable", async () =>
 {
     using var stack = LiveStack.Create();

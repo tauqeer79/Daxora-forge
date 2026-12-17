@@ -14599,6 +14599,28 @@ Test("Enterprise analytics held-out domain publication",async ()=>
     finally { await DropSqlDb(master,name); }
 });
 
+Test("Windows metadata reader retries a brief replacement lock and honors cancellation", async () =>
+{
+    if(!OperatingSystem.IsWindows()){ TestCoverage.Omit("Windows file sharing"); return; }
+    using var stack=LiveStack.Create();
+    var options=new MetadataOptions{DataPath=stack.Data};
+    var item=new RunRecord{Id=Guid.NewGuid(),PipelineId=Guid.NewGuid(),Status=RunStatus.Queued};
+    await new JsonRunRepository(options).SaveAsync(item);
+    var path=Path.Combine(options.MetadataPath,"runs.json");
+    Task<RunRecord?> pending;
+    using(var locked=File.Open(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+    {
+        using var cancel=new CancellationTokenSource(35);
+        try {
+            await new JsonRunRepository(options).GetAsync(item.Id,cancel.Token);
+            throw new Exception("Expected cancellation while locked");
+        } catch(OperationCanceledException) when(cancel.IsCancellationRequested) {}
+        pending=new JsonRunRepository(options).GetAsync(item.Id);
+        await Task.Delay(40);
+        Assert.True(!pending.IsCompleted,"Reader must wait for the snapshot");
+    }
+    Assert.Equal(item.Id,(await pending)!.Id);
+});
 Test("File lease persistence failure leaves work queued and retryable", async () =>
 {
     using var stack = LiveStack.Create();

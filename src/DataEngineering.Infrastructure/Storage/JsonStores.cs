@@ -82,6 +82,25 @@ public sealed class JsonCollection<T> where T : class
     private static T Parse(string json) => JsonSerializer.Deserialize<T>(json, Json.Options)!;
     private static string Text(T item) => JsonSerializer.Serialize(item, Json.Options);
 
+    private async Task<FileStream> OpenSnapshotAsync(CancellationToken ct)
+    {
+        // Windows ReplaceFile briefly holds the incoming file for writing. Never read a
+        // partially written image or suppress permanent ACL, missing-file or parse errors.
+        for (int attempt = 0; ; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                return new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
+                    4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            }
+            catch (IOException ex) when (OperatingSystem.IsWindows() && ex.HResult == unchecked((int)0x80070020) && attempt < 5)
+            {
+                await Task.Delay(20 << attempt, ct);
+            }
+        }
+    }
+
     private async Task<Dictionary<Guid, Entry>> LoadAsync(CancellationToken ct)
     {
         if (_items is not null) return _items;
@@ -89,8 +108,7 @@ public sealed class JsonCollection<T> where T : class
         if (File.Exists(_path))
         {
             // Readers hold the old snapshot. Allow the writer to atomically replace the path on Windows.
-            await using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read,
-                FileShare.Read | FileShare.Delete, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            await using var stream = await OpenSnapshotAsync(ct);
             using var reader = new StreamReader(stream);
             list = JsonSerializer.Deserialize<List<T>>(await reader.ReadToEndAsync(ct), Json.Options) ?? [];
         }

@@ -14072,6 +14072,8 @@ Test("Enterprise operational workload by worker count",async ()=>
         using var stack=LiveStack.Create();
         stack.ReleaseLab=lab; stack.LabSql=SqlServerLive(name)!;
         using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
+        int partitions=Environment.GetEnvironmentVariable("LAB_PARTITIONS") switch
+        { null or "4"=>4,"100"=>100,"200"=>200,_=>throw new ArgumentException("Unsupported queue size") };
         var sch="cargo_"+Guid.NewGuid().ToString("N")[..10];
         Psql($"CREATE SCHEMA {sch}; CREATE TABLE {sch}.depots(depot int primary key, zone text); INSERT INTO {sch}.depots SELECT i, 'Z'||(i%8) FROM generate_series(1,80) i;");
         var pg=await h.Connections.SaveAsync(PgInput("Freight lab"));
@@ -14083,10 +14085,12 @@ Test("Enterprise operational workload by worker count",async ()=>
             await h.Get<DeploymentAppService>().DeployAsync(p.Id,1,null);
             work.Add((p.Id,(await h.Get<TriggerAppService>().CreateAsync(p.Id,"private")).Secret));
         }
-        for(int i=0;i<4;i++)
+        for(int i=0;i<partitions;i++)
         {
             var data=new StringBuilder("ticket,depot,amount,label\n");
-            for(int v=1+i;v<=rows;v+=4)
+            // Mixed queue assigns 70% of each block to one large job, the rest to nine short jobs.
+            int Boundary(int k)=>partitions==4?k*rows/4:(10*(k/10)*rows/partitions)+(k%10==0?0:(20+k%10)*rows/(3*partitions));
+            for(int v=partitions==4?1+i:1+Boundary(i);v<=(partitions==4?rows:Boundary(i+1));v+=partitions==4?4:1)
                 data.Append(v).Append(',').Append(v%80+1).Append(',').Append(((v%1001-77)/100m).ToString("F2",CultureInfo.InvariantCulture)).Append(",\"  Consignment ").Append(v).Append("  \"\n");
             var file=await CsvConnection(h,"Cargo"+i,("input.csv",data.ToString()));
             var cols=(await svc.SuggestColumnsAsync(file.Id,"input.csv")).Select(x=>x.Mapping).ToList();
@@ -14124,6 +14128,14 @@ Test("Enterprise operational workload by worker count",async ()=>
                     var r=records.Select(x=>x!).ToArray();
                     foreach(var item in r)Assert.True(item.Status==RunStatus.Succeeded && item.Attempt==1,item.Error??"unexpected attempt");
                     Assert.Equal((long)rows,r.Sum(x=>x.RowsRead));
+                    static double Percentile(IEnumerable<double> values,double p)
+                    {
+                        var ordered=values.Order().ToArray();
+                        return ordered[(int)Math.Ceiling(p*ordered.Length)-1];
+                    }
+                    var durations=r.Select(x=>(x.EndedAt!.Value-x.StartedAt!.Value).TotalMilliseconds);
+                    var waits=r.Select(x=>(x.StartedAt!.Value-x.QueuedAt).TotalMilliseconds);
+                    Console.WriteLine($"QUEUE jobs={r.Length} p50ms={Percentile(durations,.5):F0} p95ms={Percentile(durations,.95):F0} queue50ms={Percentile(waits,.5):F0} queue95ms={Percentile(waits,.95):F0} workerCounts={string.Join(",",r.GroupBy(x=>x.AgentId).Select(x=>x.Count()).Order())}");
                     Console.WriteLine($"CARGO rows={rows} workers={n} stage={stage} elapsed={timer.ElapsedMilliseconds} wait={r.Average(x=>(x.StartedAt!.Value-x.QueuedAt).TotalMilliseconds):F1} output={r.Sum(x=>x.RowsWritten)} assigned={r.Select(x=>x.AgentId).Distinct().Count()} connections={high} lockWait={blocked} cpu={stack.Agents.Sum(a=>a.TotalProcessorTime.TotalMilliseconds):F0} peak={stack.Agents.Sum(a=>a.PeakWorkingSet64)/1048576}");
                     break;
                 }
@@ -14133,9 +14145,9 @@ Test("Enterprise operational workload by worker count",async ()=>
             work.Clear();
         }
         await Stage("ingest");
-        var raw=string.Join(" UNION ALL ",Enumerable.Range(0,4).Select(i=>$"SELECT * FROM {sch}.raw{i}"));
+        var raw=string.Join(" UNION ALL ",Enumerable.Range(0,partitions).Select(i=>$"SELECT * FROM {sch}.raw{i}"));
         Assert.Equal("0",Psql($"WITH data AS ({raw}), expected AS (select v ticket,v%80+1 depot, (v%1001-77)::numeric/100 amount, 'Consignment '||v label from generate_series(1,{rows}) v) select count(*) from ((table data except all table expected) union all (table expected except all table data)) diff;")!.Trim());
-        for(int i=0;i<4;i++)
+        for(int i=0;i<partitions;i++)
         {
             var path=sch+".raw"+i;
             var other=new OtherSource{ConnectionId=pg.Id,ObjectPath=sch+".depots",Columns=[new("depot",new(CanonicalType.Int32)),new("zone",ColumnType.Text())]};
@@ -14147,7 +14159,10 @@ Test("Enterprise operational workload by worker count",async ()=>
         }
         high=blocked=0;
         await Stage("group");
-        var sums=string.Join(" UNION ALL ",Enumerable.Range(0,4).Select(i=>$"SELECT * FROM {sch}.summary{i}"));
+        var parts=string.Join(" UNION ALL ",Enumerable.Range(0,partitions).Select(i=>$"SELECT {i} AS part,* FROM {sch}.summary{i}"));
+        var sourceParts=string.Join(" UNION ALL ",Enumerable.Range(0,partitions).Select(i=>$"SELECT {i} AS part,* FROM {sch}.raw{i}"));
+        Assert.Equal("0",Psql($"WITH data AS ({parts}), expected AS (select part,'Z'||(depot%8) zone,count(*) tickets,sum(amount) net from ({sourceParts}) landed group by 1,2) select count(*) from ((table data except all table expected) union all (table expected except all table data)) diff;")!.Trim());
+        var sums=$"SELECT zone,sum(tickets) tickets,sum(net) net FROM ({parts}) summaries GROUP BY zone";
         Assert.Equal("0",Psql($"WITH data AS ({sums}), expected AS (select 'Z'||((v%80+1)%8) zone,count(*) tickets,sum((v%1001-77)::numeric/100) net from generate_series(1,{rows}) v group by 1) select count(*) from ((table data except all table expected) union all (table expected except all table data)) diff;")!.Trim());
         Console.WriteLine($"RECON {sch} "+Psql($"select sum(tickets),sum(net) from ({sums}) s;")!.Trim());
     }

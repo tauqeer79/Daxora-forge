@@ -2,6 +2,8 @@ import { t as uiText } from "./i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { CircleCheck, CircleAlert, RefreshCw } from "lucide-react";
+import "./connection-result.css";
 type Field = {
   key: string;
   label: string;
@@ -78,6 +80,55 @@ export function DataSources({
     [secret, secretSet] = useState(""),
     [search, filter] = useState(""),
     [message, notify] = useState("");
+  const [result, showResult] = useState<{ok:boolean;message:string}>();
+  const [catalog, setCatalog] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [manual, setManual] = useState(false);
+  const sequence = useRef(0);
+  const requested = useRef(false);
+  const sql = draft?.connectorKey === "sqlserver";
+  const integrated = draft?.settings.auth === "Windows Integrated";
+  const ready = !!(sql && draft?.settings.host?.trim() && (integrated ||
+    (draft.settings.username?.trim() && (secret || draft.hasSecret))));
+  function clearResult() {
+    sequence.current++;
+    showResult(undefined);
+    notify("");
+    setLoading(false);
+  }
+  function resetCatalog() {
+    clearResult();
+    setCatalog([]);
+    setManual(false);
+    requested.current=false;
+  }
+  async function loadDatabases(force=false) {
+    if(!draft || !ready || loading || (requested.current && !force)) return;
+    clearResult();
+    requested.current=true;
+    const current=sequence.current;
+    setLoading(true);
+    try {
+      const names=await api<string[]>(manager+"/databases","POST",{...draft,newSecret:secret || null});
+      if(current!==sequence.current) return;
+      setCatalog(names);
+      setManual(!names.length);
+      if(!names.length) showResult({ok:false,message:uiText("No accessible user databases were returned. Check permissions or enter a database name.")});
+      else if(!draft.settings.database && names.length===1)
+        set(v=>v?{...v,settings:{...v.settings,database:names[0]}}:v);
+    } catch(error) {
+      if(current!==sequence.current) return;
+      setCatalog([]);
+      setManual(true);
+      showResult({ok:false,message:(error as Error).message});
+    } finally { if(current===sequence.current) setLoading(false); }
+  }
+  useEffect(()=>{
+    if(ready && integrated) {
+      const timer=setTimeout(()=>void loadDatabases(),650);
+      return ()=>clearTimeout(timer);
+    }
+  },[ready,integrated,draft?.settings,draft?.id]);
   const [deleting, setDeleting] = useState<Row>();
   const [writeTest, setWriteTest] = useState<Row>();
   const [report, setReport] = useState<{
@@ -121,17 +172,21 @@ export function DataSources({
     ]);
   };
   function close() {
+    resetCatalog();
     searchConnectors("");
     setProbe(undefined);
     set(null);
     secretSet("");
   }
   function setting(key: string, value: string) {
+    if(key==="database") clearResult();
+    else resetCatalog();
     set((v) =>
       v ? { ...v, settings: { ...v.settings, [key]: value } } : null,
     );
   }
   function edit(row: Row) {
+    resetCatalog();
     action.mutate(async () => {
       secretSet("");
       setProbe(undefined);
@@ -175,14 +230,25 @@ export function DataSources({
     return draft?.settings[key]?.toLowerCase() === value?.toLowerCase();
   }
   async function test(path: string, input?: unknown) {
+    clearResult();
+    const current=sequence.current;
+    try {
     const r = await api<{ success: boolean; message: string }>(
       path,
       "POST",
       input,
     );
-    notify((r.success ? "Test succeeded. " : "Test failed. ") + r.message);
+    if(current===sequence.current) showResult({ok:r.success,message:r.message});
+    } catch(error) {
+      if(current===sequence.current) showResult({ok:false,message:(error as Error).message});
+    }
   }
   const err = list.error ?? action.error;
+  const feedback=result && <div role={result.ok?"status":"alert"} className={"connection-result "+(result.ok?"connected":"failed")}>
+    {result.ok?<CircleCheck aria-hidden/>:<CircleAlert aria-hidden/>}
+    <div><strong>{uiText(result.ok?"Test succeeded.":"Connection failed")}</strong>
+      <div dir="auto">{result.message}</div></div>
+  </div>;
   return (
     <>
       {slot && !list.isLoading && !draft && (
@@ -220,6 +286,7 @@ export function DataSources({
           {err.message}
         </div>
       )}
+      {!draft && feedback}
       {message && (
         <div role="status" className="notice">
           {message}
@@ -264,6 +331,7 @@ export function DataSources({
                     (k) => k.key === e.target.value,
                   )!;
                   searchConnectors("");
+                  resetCatalog();
                   set(create(x));
                   secretSet("");
                 }}
@@ -316,7 +384,7 @@ export function DataSources({
                   ))}
               </select>
             </label>
-            {d.fields.filter(visible).map((f) => (
+            {d.fields.filter(f=>visible(f) && !(sql && f.key==="database")).map((f) => (
               <label key={f.key}>
                 {f.label}
                 {f.kind === "Boolean" ? (
@@ -390,6 +458,7 @@ export function DataSources({
                     required={
                       f.required && !(f.kind === "Secret" && draft.hasSecret)
                     }
+                    onBlur={()=>{if(sql && ready && !integrated && !draft.id) void loadDatabases()}}
                     placeholder={f.placeholder ?? undefined}
                     autoComplete={f.kind === "Secret" ? "new-password" : "off"}
                     value={
@@ -399,7 +468,7 @@ export function DataSources({
                     }
                     onChange={(e) =>
                       f.kind === "Secret"
-                        ? secretSet(e.target.value)
+                        ? (resetCatalog(),secretSet(e.target.value))
                         : setting(f.key, e.target.value)
                     }
                   />
@@ -407,11 +476,31 @@ export function DataSources({
                 {f.help && <small>{f.help}</small>}
               </label>
             ))}
+            {sql && <div className="database-picker">
+              <label htmlFor="sql-catalog">{uiText("Database")}</label>
+              <div>
+                {manual ? <input id="sql-catalog" required value={draft.settings.database??""}
+                  onChange={e=>setting("database",e.target.value)}/> :
+                <select id="sql-catalog" required value={draft.settings.database??""}
+                  onFocus={()=>void loadDatabases()}
+                  onChange={e=>setting("database",e.target.value)}>
+                  <option value="">{uiText(loading?"Loading databases…":ready?"Select a database":"Enter server and sign-in details")}</option>
+                  {draft.settings.database && !catalog.includes(draft.settings.database) && <option>{draft.settings.database}</option>}
+                  {catalog.map(name=><option key={name} value={name}>{name}</option>)}
+                </select>}
+                <button type="button" title={uiText("Refresh databases")} aria-label={uiText("Refresh databases")}
+                  disabled={!ready || loading} onClick={()=>void loadDatabases(true)}><RefreshCw size={16}/></button>
+              </div>
+              <button type="button" className="manual-entry" onClick={()=>setManual(!manual)}>
+                {uiText(manual?"Choose from list":"Enter database manually")}
+              </button>
+            </div>}
           </div>
+          {feedback}
           <div className="toolbar">
             <button
               type="button"
-              disabled={action.isPending}
+              disabled={action.isPending || loading}
               onClick={() =>
                 action.mutate(() =>
                   test(manager + "/test", {
@@ -421,7 +510,7 @@ export function DataSources({
                 )
               }
             >
-              {uiText("Test draft")}
+              {uiText("Test connection")}
             </button>
             {d.key.toLowerCase() === "rest" && (
               <button

@@ -223,6 +223,43 @@ public sealed class ConnectionAppService(
         return result;
     }
 
+    public async Task<string[]> AccessibleDatabasesAsync(ConnectionInput input, CancellationToken ct)
+    {
+        var user = await guard.RequireAsync(Permission.ManageOwnConnections, ct);
+        var descriptor = Descriptor(input.ConnectorKey);
+        if (descriptor.Key != DataEngineering.Connectors.SqlServer.SqlServerConnector.Key)
+            throw new ValidationException("Database selection requires SQL Server.");
+        var raw = new Dictionary<string,string>(input.Settings, StringComparer.OrdinalIgnoreCase) { ["database"] = "master" };
+        var errors = new List<string>();
+        var settings = NormaliseSettings(descriptor, raw, errors);
+        if (errors.Count != 0) throw new ValidationException(string.Join(" ", errors));
+        var draft = new Connection { ConnectorKey = descriptor.Key, Settings = settings };
+        if (input.Id is Guid id)
+        {
+            var saved = await repository.GetAsync(id, ct) ?? throw new NotFoundException("Connection not found.");
+            await EnsureCanEditAsync(saved, user, ct);
+            if (saved.ConnectorKey != descriptor.Key) throw new ValidationException("Connector mismatch.");
+            if (string.IsNullOrEmpty(input.NewSecret) && settings["auth"] == "SQL Login")
+            {
+                foreach (var key in new[]{"host","port","auth","username","encrypt","trustServerCertificate"})
+                    if (saved.Settings.GetValueOrDefault(key) != settings.GetValueOrDefault(key))
+                        throw new ValidationException("Enter the password again for the changed connection.");
+                draft.ProtectedSecret = saved.ProtectedSecret;
+            }
+        }
+        if (!string.IsNullOrEmpty(input.NewSecret)) draft.ProtectedSecret = secrets.Protect(input.NewSecret);
+        var context = BuildContext(draft, TimeSpan.FromSeconds(15));
+        try
+        {
+            return await DataEngineering.Connectors.SqlServer.SqlServerConnector.AccessibleDatabasesAsync(context, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            throw new ValidationException(string.IsNullOrEmpty(context.Secret) ? ex.Message :
+                ex.Message.Replace(context.Secret, "[redacted]", StringComparison.Ordinal));
+        }
+    }
+
     /// <summary>Tests unsaved form values. Uses the newly typed secret, or the stored one when editing.</summary>
     public async Task<ConnectionTestResult> TestDraftAsync(ConnectionInput input, CancellationToken ct = default)
     {

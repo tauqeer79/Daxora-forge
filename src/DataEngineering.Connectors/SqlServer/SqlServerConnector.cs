@@ -56,6 +56,24 @@ public sealed partial class SqlServerConnector : IDeclaredSchemaSource, IConnect
         return b.ConnectionString;
     }
 
+    public static async Task<string[]> AccessibleDatabasesAsync(ConnectorContext context, CancellationToken ct)
+    {
+        var builder = new SqlConnectionStringBuilder(BuildConnectionString(context)) { InitialCatalog = "master" };
+        await using var db = new SqlConnection(builder.ConnectionString);
+        await db.OpenAsync(ct);
+        await using var command = db.CreateCommand();
+        command.CommandTimeout = (int)Math.Clamp(context.Timeout.TotalSeconds, 5, 30);
+        command.CommandText = """
+            SELECT name FROM sys.databases
+            WHERE database_id > 4 AND state = 0 AND HAS_DBACCESS(name) = 1
+            ORDER BY name
+            """;
+        var names = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct)) names.Add(reader.GetString(0));
+        return names.ToArray();
+    }
+
     public async Task<ConnectionTestResult> TestAsync(ConnectorContext context, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();

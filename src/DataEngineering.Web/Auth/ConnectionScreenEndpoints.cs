@@ -39,6 +39,8 @@ internal static class ConnectionScreenEndpoints
         });
         api.MapPost("/connection-manager/{id:guid}/write-test", async (Guid id, WriteTest input, WriteSelfTestService service, CancellationToken ct) =>
             Results.Ok(await service.RunAsync(id,input.Rows,input.Schema,ct)));
+        api.MapPost("/connection-manager/databases", async (ConnectionInput input, ConnectionAppService service, CancellationToken ct) =>
+            Results.Ok(await service.AccessibleDatabasesAsync(input, ct)));
         api.MapPost("/connection-manager/test", async (ConnectionInput input, ConnectionAppService service, CancellationToken ct) =>
             Results.Ok(await service.TestDraftAsync(input, ct)));
         api.MapPost("/connection-manager/{id:guid}/clone", async (Guid id, ConnectionAppService service, CancellationToken ct) =>

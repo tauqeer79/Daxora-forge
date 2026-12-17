@@ -1,0 +1,9 @@
+.database-picker > div{display:flex;gap:.45rem;align-items:center}
+.database-picker :is(select,input){flex:1;min-width:0}
+.database-picker .manual-entry{background:transparent;color:inherit;text-decoration:underline;border:0;padding:.4rem 0;font-size:.84rem}
+.connection-result{display:flex;align-items:flex-start;gap:.8rem;padding:1rem;margin-block:1rem;border-radius:.7rem;border:1px solid currentColor;border-inline-start-width:5px;font-size:1rem;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+.connection-result svg{flex-shrink:0}
+.connection-result.connected{background:#e7f9ef;color:#075435}
+.connection-result.failed{background:#fff0ee;color:#921d17}
+.connection-result strong{font-size:1.06rem;color:inherit}
+

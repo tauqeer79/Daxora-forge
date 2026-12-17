@@ -59,7 +59,10 @@ export type SummaryAdvice = SummarySelection & {
   available:string[]; required:string[]; excluded:string[]; reason:string;
   options:{level:string;groups:number|null;bytes:number|null;reduction:number|null;evidence:string;recommended:boolean}[];
 };
+export type GuidedClean = {id:string;source:string;operation:string;find?:string;replacement?:string;enabled:boolean};
 export type Review = {
+  editableText?: Record<string,string[]>;
+  cleaning?: Record<string,GuidedClean[]>;
   usage:string;
   summaries:SummaryAdvice[];
   choices?: {

@@ -155,6 +155,7 @@ public sealed record ObjectRef(Guid ConnectionId, string ConnectionName, string 
 public sealed record PreparationChoice(Guid EntityId,string Source,string Action,long Affected,long Checked,bool Approved,bool Safe,bool Declined=false);
 public sealed record GeneratedDesign(ModelEntity Entity, PipelineDefinition Design, bool Aggregate)
 {
+    public List<string> EditableText {get;init;}=[];
     public SummaryAdvice? Advice { get; init; }
     public List<PreparationChoice> Choices {get;init;}=[];
 }
@@ -171,6 +172,8 @@ public sealed record WarehouseWorkflowReview(int ContractVersion, Guid ModelId, 
     string Style, IReadOnlyList<WarehouseLoadReview> Loads, IReadOnlyList<string> Dependencies, IReadOnlyList<string> QualityConcerns)
 {
     public List<PreparationChoice> Choices {get;init;}=[];
+    public Dictionary<Guid,List<string>> EditableText {get;init;}=[];
+    public Dictionary<Guid,List<GuidedClean>> Cleaning {get;init;}=[];
     public string Usage {get;init;}="Both";
     public List<SummaryAdvice> Summaries {get;init;}=[];
 }
@@ -335,6 +338,7 @@ public sealed class ModelAppService(
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var columns = new List<ColumnMapping>();
             var choices = new List<PreparationChoice>();
+            var editableText = new List<string>();
             var profile = await profiles.GetAsync(e.ProfileId, ct);
             var primaryColumns = profile?.DeclaredSchema?.PrimaryColumns() ?? [];
             var protectedKeys = (profile?.DeclaredSchema?.Indexes ?? []).Where(index=>index.Primary || index.Unique)
@@ -382,6 +386,11 @@ public sealed class ModelAppService(
                         !ModelAdvisor.HasDescriptiveTextEvidence(observed,profile?.DeclaredSchema) &&
                         ReviewableLabel(model,e,mc,profile!,observed);
                     if (manualLabel) m.Trim=false;
+                    if(!protectedField && !manualLabel && mc.MeasurementContext is null &&
+                        mc.Semantic is ColumnSemantic.Attribute or ColumnSemantic.Text &&
+                        observed?.Type.Type==CanonicalType.String && !observed.Is(ColumnFlags.Sensitive) &&
+                        m.TargetType.Type==CanonicalType.String && !primaryColumns.Contains(m.SourceName))
+                        editableText.Add(m.SourceName);
                     string? option=null;
                     if(!protectedField && profile?.IsComplete==true && observed is {NonNull:>0,BlankTextRows:0} &&
                         observed.Type.Type==CanonicalType.String && m.TargetType.Type==CanonicalType.String)
@@ -418,6 +427,19 @@ public sealed class ModelAppService(
             if (primaryColumns.Count > 0 && !primaryColumns.All(k => columns.Any(c => c.Include && c.SourceName == k)))
                 foreach (var column in columns) column.IsKey = false;
             // Merge related tables in with lookup steps (Star: parent dimensions; one wide table: the fact's dimensions).
+            var cleaningSteps = new List<StepDefinition>();
+            foreach(var op in e.Cleaning)
+            {
+                var mapping=columns.SingleOrDefault(c=>c.SourceName==op.Source && c.Include);
+                if(!editableText.Contains(op.Source) || mapping?.TargetType.Type!=CanonicalType.String)
+                    throw new ValidationException($"Review cleaning for {e.ObjectPath}.{op.Source}. Choose an included descriptive text column.");
+                cleaningSteps.Add(new StepDefinition {
+                    Id=op.Id, Name=$"{op.Operation} {mapping.TargetName}", Enabled=op.Enabled,
+                    Kind=StepKind.Clean, Columns=[mapping.TargetName], Trim=op.Operation=="Trim",
+                    Case=op.Operation switch { "Upper"=>TextCase.Upper, "Lower"=>TextCase.Lower, "Title"=>TextCase.Title, _=>TextCase.None },
+                    Find=op.Operation=="Replace"?op.Find:null, ReplaceWith=op.Operation=="Replace"?op.Replacement:null
+                });
+            }
             var mergeSteps = new List<StepDefinition>();
             // Where each source column ended up in this table, so a chained merge (Agent → Team) can join on a merged-in column.
             var placed = columns.Where(c => c.Include).ToDictionary(c => (e.Id, c.SourceName), c => c.TargetName);
@@ -462,7 +484,7 @@ public sealed class ModelAppService(
                 Description = $"Generated from model '{model.Name}' ({e.Role}, grain: {e.Grain}).",
                 Source = new() { ConnectionId = e.ConnectionId, ObjectPath = e.ObjectPath },
                 Columns = columns,
-                Steps = mergeSteps,
+                Steps = [..cleaningSteps, ..mergeSteps],
                 Target = new() { ConnectionId = targetConnectionId, Schema = schema, Table = Table(prefix, e.FriendlyName),
                                  WriteMode = canHistory && hasKey && e.KeepHistory && e.Role == EntityRole.Dimension ? WriteMode.History
                                      : canUpsert && hasKey && e.Role != EntityRole.Fact ? WriteMode.Upsert : WriteMode.Replace },
@@ -540,7 +562,7 @@ public sealed class ModelAppService(
                             r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true) { Recursive = r.FromEntityId == r.ToEntityId, ComparedRows=r.Evidence?.ComparedRows, NullRows=r.Evidence?.NullRows, OrphanRows=r.Evidence?.OrphanRows }).ToList()
                 };
             var advice=e.Role==EntityRole.Fact?SummaryAdvisor.Plan(e,profile,model.Analytics):null;
-            results.Add(new(e, def, false){Choices=choices,Advice=advice});
+            results.Add(new(e, def, false){Choices=choices,Advice=advice,EditableText=editableText});
 
             if (includeAggregates && e.Role == EntityRole.Fact)
             {
@@ -566,7 +588,7 @@ public sealed class ModelAppService(
                 string[] levels=model.Analytics is null?[date is null?"all":"month"]:advice!.Levels;
                 foreach(var level in levels)
                 {
-                var steps = new List<StepDefinition>();
+                var steps = new List<StepDefinition>(cleaningSteps);
                 var dimensions=model.Analytics is null?fks:advice!.Dimensions.Select(NameOf).ToList();
                 if(model.Analytics!=null && level!="all")
                     date=e.Columns.Single(x=>x.SourceName==advice!.Date);
@@ -983,7 +1005,10 @@ public sealed class ModelAppService(
     }
 
     /// <summary>Saves editable design fields only. Relationship decisions go through Accept/Reject so they are evidence-checked and audited.</summary>
-    public async Task<DataModel> SaveDesignAsync(DataModel input, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
+    public Task<DataModel> SaveDesignAsync(DataModel input, CancellationToken ct = default, DateTimeOffset? expectedRevision = null)
+        => SaveDesignCoreAsync(input,ct,expectedRevision,false);
+
+    private async Task<DataModel> SaveDesignCoreAsync(DataModel input, CancellationToken ct, DateTimeOffset? expectedRevision, bool cleaningEdit)
     {
         var (user, model) = await LoadForEditAsync(input.Id, ct);
         var name = Text.Clean(input.Name);
@@ -1009,6 +1034,7 @@ public sealed class ModelAppService(
             e.Refresh = src.Refresh;
             e.WatermarkSource = src.WatermarkSource;
             e.KeepHistory = src.KeepHistory && src.Role == EntityRole.Dimension;
+            if(cleaningEdit) e.Cleaning=src.Cleaning;
             e.Grain = Text.Clean(src.Grain);
             if (e.Description != Text.Clean(src.Description)) e.DescriptionSource = "User";
             e.Description = Text.Clean(src.Description);
@@ -1379,7 +1405,7 @@ public sealed class ModelAppService(
     }
 
     public async Task SavePreparationAsync(Guid id, DateTimeOffset revision, Guid target, string schema,
-        IReadOnlyList<PreparationChoice> selected, CancellationToken ct)
+        IReadOnlyList<PreparationChoice> selected, CancellationToken ct, Dictionary<Guid,List<GuidedClean>>? cleaning=null)
     {
         var review=await ReviewWarehouseAsync(id,target,schema,false,ct);
         var model=await GetAsync(id,ct);
@@ -1395,7 +1421,24 @@ public sealed class ModelAppService(
                 c.ApprovedPreparation=enabled ? choice.Action : null;
                 c.DeclinedPreparation=enabled ? null : choice.Action;
             }
-        await SaveDesignAsync(model,ct,revision);
+        if(cleaning!=null)
+        {
+            var ids=new HashSet<Guid>();
+            foreach(var (key,ops) in cleaning)
+            {
+                if(!review.EditableText.TryGetValue(key,out var fields) || ops is null || ops.Count>100)
+                    throw new ValidationException("Review the table and its cleaning steps.");
+                foreach(var op in ops)
+                    if(op is null || op.Id==Guid.Empty || !ids.Add(op.Id) || !fields.Contains(op.Source) ||
+                       op.Operation is not ("Trim" or "Upper" or "Lower" or "Title" or "Replace") ||
+                       op.Find?.Length>256 || op.Replacement?.Length>256 ||
+                       op.Operation=="Replace" && (string.IsNullOrEmpty(op.Find) || op.Replacement is null))
+                        throw new ValidationException("Check the cleaning operation, column and replacement text.");
+                model.Entities.Single(e=>e.Id==key).Cleaning=ops;
+            }
+            await ComposeAsync(model,target,schema,false,null,ct);
+        }
+        await SaveDesignCoreAsync(model,ct,revision,true);
     }
 
     public async Task SaveAnalyticsAsync(Guid id,DateTimeOffset revision,AnalyticalPreferences input,CancellationToken ct)
@@ -1439,7 +1482,10 @@ public sealed class ModelAppService(
                 design.Steps.Where(s => s.Enabled).Select(s => s.Name).ToList(),
                 design.QualityRules.Select(r => r.Name).ToList(), semantics?.ProfileFindings ?? [],
                 semantics?.Relationships ?? []) { OperationalAdvice = semantics?.OperationalAdvice };
-        }).ToList(), notes, model.QualityConcerns){Choices=plans.SelectMany(p=>p.Choices).ToList(),Usage=model.Analytics?.Usage??"Both",
+        }).ToList(), notes, model.QualityConcerns){
+            EditableText=plans.Where(p=>!p.Aggregate).ToDictionary(p=>p.Entity.Id,p=>p.EditableText),
+            Cleaning=plans.Where(p=>!p.Aggregate).ToDictionary(p=>p.Entity.Id,p=>p.Entity.Cleaning),
+            Choices=plans.SelectMany(p=>p.Choices).ToList(),Usage=model.Analytics?.Usage??"Both",
             Summaries=plans.Select(p=>p.Advice).OfType<SummaryAdvice>().ToList()};
     }
 

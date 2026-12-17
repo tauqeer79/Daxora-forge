@@ -12,7 +12,7 @@ public static class DesignerEndpoints
 {
     public sealed record ReadDraft(Guid ConnectionId, string ObjectPath, string? Query, IReadOnlyList<ColumnMapping>? Existing);
     public sealed record ColumnEdit(DateTimeOffset Revision, string Source, string Name, string Description, ColumnSemantic Semantic, AggregationKind Aggregation, bool Include);
-    public sealed record PreparationInput(DateTimeOffset Revision, Guid Target, string Schema,List<PreparationChoice> Selected);
+    public sealed record PreparationInput(DateTimeOffset Revision, Guid Target, string Schema,List<PreparationChoice> Selected,Dictionary<Guid,List<GuidedClean>>? Cleaning=null);
     public sealed record WarehousePolicy(DateTimeOffset Revision, ModelStyle Style, WarehouseOrphanPolicy? Orphans, WarehouseTextPolicy? TextPolicy, bool Calendar);
     public sealed record RefreshPolicy(DateTimeOffset Revision, WarehouseRefresh Refresh, string? Watermark, bool KeepHistory);
     public sealed record Revision(DateTimeOffset Expected);
@@ -256,9 +256,27 @@ public static class DesignerEndpoints
             await models.DeleteAsync(id,ct);
             return Results.NoContent();
         });
+        api.MapPost("/designer/models/{id:guid}/preparation/{entity:guid}/preview", async (Guid id, Guid entity, PreparationInput input,
+            ModelAppService models, PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct)=>{
+            var plans=await models.ComposePipelinesAsync(id,input.Target,input.Schema,false,null,ct);
+            if((await models.GetAsync(id,ct)).UpdatedAt!=input.Revision) throw new ValidationException("Reload the current review.");
+            var plan=plans.SingleOrDefault(p=>p.Entity.Id==entity && !p.Aggregate) ?? throw new ValidationException("Review the selected table.");
+            var design=plan.Design;
+            async Task<object> Sample()
+            {
+                var preview=await pipelines.PreviewOutputAsync(design,20,ct);
+                var (result,masked)=await sensitive.ApplyAsync(design,preview,ct);
+                return new { columns=result.Columns.Select(c=>c.Name), result.Rows, rejected=result.Rejections.Count, masked };
+            }
+            var after=await Sample();
+            design.Steps.RemoveAll(s=>plan.Entity.Cleaning.Any(op=>op.Id==s.Id));
+            foreach(var c in design.Columns) c.Trim=false;
+            var before=await Sample();
+            return Results.Ok(new {before,after});
+        });
         api.MapPut("/designer/models/{id:guid}/preparation", async (Guid id, PreparationInput input,ModelAppService models,CancellationToken ct)=>{
             if(input.Selected is null) return Results.BadRequest("Select corrections to apply.");
-            await models.SavePreparationAsync(id,input.Revision,input.Target,input.Schema,input.Selected,ct);
+            await models.SavePreparationAsync(id,input.Revision,input.Target,input.Schema,input.Selected,ct,input.Cleaning);
             return Results.NoContent();
         });
         api.MapPut("/designer/models/{id:guid}/policy", async (Guid id, WarehousePolicy input, ModelAppService models, CancellationToken ct) =>

@@ -1855,6 +1855,53 @@ Test("guided trim opt-out survives reload and overrides global trim", async () =
     }
 });
 
+Test("guided manual cleaning exports and protected columns", async () =>
+{
+    using var h = await Harness.CreateAsync();
+    await h.As(AppRole.DataEngineer);
+    await CsvConnection(h, "Directory", ("directory.csv", CustomersCsv().Replace(",Dubai", ",\"  Central distribution office  \"").Replace(",Sharjah", ",Northern distribution office").Replace(",Ajman", ",Regional distribution office")));
+    var svc=h.Get<ModelAppService>();
+    var model=await svc.CreateAsync("Directory", "", [new(MultiFile.Map["directory.csv"], "d", "directory.csv")], null, false);
+    model.TextPolicy=WarehouseTextPolicy.TrimDescriptiveText;
+    await svc.SaveDesignAsync(model);
+    var evidence=(await h.Get<IProfileStore>().GetAsync(model.Entities.Single().ProfileId))!;
+    var field=evidence.Columns.Single(c=>c.Name=="emirate");
+    Console.WriteLine($"Directory profile complete={evidence.IsComplete}, padded={field.PaddedTextRows}, semantic={model.Entities.Single().Columns.Single(c=>c.SourceName=="emirate").Semantic}");
+    var dst=new ConnectionInput { Name="Directory exports", ConnectorKey="csvexport", Role=ConnectionRole.Destination };
+    dst.Settings["folder"]="out";
+    var target=await h.Connections.SaveAsync(dst);
+    var key=model.Entities.Single().Id;
+    var opId=Guid.NewGuid();
+    foreach(var (action,expected) in new[]{
+        ("Upper","  CENTRAL DISTRIBUTION OFFICE  "),("Lower","  central distribution office  "),
+        ("Title","Central Distribution Office"),("Trim","Central distribution office"),("Replace","  Central regional office  ")})
+    {
+        var review=await svc.ReviewWarehouseAsync(model.Id,target.Id,"dw",false,default);
+        var step=new GuidedClean(opId,"emirate",action,"distribution","regional");
+        await svc.SavePreparationAsync(model.Id,review.Revision,target.Id,"dw",[],default,new(){[key]=[step]});
+        var after=await svc.ReviewWarehouseAsync(model.Id,target.Id,"dw",false,default);
+        Assert.Equal(step,after.Cleaning[key].Single());
+        var generated=(await svc.GeneratePipelinesAsync(model.Id,target.Id,"dw",false)).Single();
+        using var agent=await InProcessAgents.CreateAsync(h);
+        var run=await agent.RunAsync(generated.Pipeline.Id);
+        Assert.True(run.Run.Status==RunStatus.Succeeded,run.Run.Error);
+        var rows=File.ReadAllLines(Directory.GetFiles(agent.Work,"*.csv",SearchOption.AllDirectories)
+            .Single(p=>Path.GetDirectoryName(p)!.EndsWith("out",StringComparison.OrdinalIgnoreCase))).Skip(1).ToArray();
+        Assert.Equal(22,rows.Length);
+        Assert.True(rows.Count(r=>r.Contains(expected))==14,action+" mismatch: "+rows.First());
+        if(action=="Trim") Assert.True(rows.All(r=>!r.Contains("  Central distribution office  ")),"Padding retained");
+        Console.WriteLine($"{action} 14/22 matched");
+    }
+    foreach(var invalid in new[]{new GuidedClean(opId,"id","Upper"),new GuidedClean(opId,"emirate","Replace"),new GuidedClean(opId,"emirate","Drop")})
+    {
+        var review=await svc.ReviewWarehouseAsync(model.Id,target.Id,"dw",false,default);
+        bool rejected=false;
+        try {await svc.SavePreparationAsync(model.Id,review.Revision,target.Id,"dw",[],default,new(){[key]=[invalid]});}
+        catch(ValidationException){rejected=true;}
+        Assert.True(rejected,"Invalid operation must be blocked");
+    }
+});
+
 Test("model generator creates load and aggregate pipelines", async () =>
 {
     using var h = await Harness.CreateAsync();

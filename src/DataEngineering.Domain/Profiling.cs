@@ -189,8 +189,11 @@ public sealed class ModelColumn
 
 public enum WarehouseRefresh { Default, Replace, Upsert, IncrementalUpsert, IncrementalAppend, ChangeCapture }
 
+public sealed record GuidedClean(Guid Id, string Source, string Operation, string? Find=null, string? Replacement=null, bool Enabled=true);
+
 public sealed class ModelEntity
 {
+    public List<GuidedClean> Cleaning { get; set; } = [];
     public bool BusinessNameReviewed { get; set; }
     public bool RoleReviewed { get; set; }
     public bool GrainReviewed { get; set; }

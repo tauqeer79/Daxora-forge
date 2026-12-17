@@ -11792,17 +11792,25 @@ static async Task FencingRecoveryScenario(string master, WriteMode mode, string 
             await Task.Delay(300);
         }
     }
-    async Task<List<RunRecord>> Settle()
+    async Task<List<RunRecord>> Settle(Guid submitted)
     {
         var until = DateTime.UtcNow.AddMinutes(4);
-        List<RunRecord> runs;
-        while ((runs = await stack.RunsAsync(pid)).Any(r => !r.IsFinished))
+        HashSet<Guid>? settled = null;
+        while (true)
         {
-            Assert.True(DateTime.UtcNow < until, $"{label}: runs did not settle: {string.Join("; ", runs.Select(r => $"{r.Trigger} {r.Status} {r.Error}"))}\n{stack.Tail()}");
-            await Task.Delay(1000);
+            var runs = await stack.RunsAsync(pid);
+            // A missing snapshot is not proof that every run finished. Require the
+            // submitted run and the same complete run set in two successive reads.
+            var ids = runs.Select(r => r.Id).ToHashSet();
+            Assert.True(DateTime.UtcNow < until, $"{label}: did not observe stable completion for {submitted}: {string.Join("; ", runs.Select(r => $"{r.Trigger} {r.Status} {r.Error}"))}\n{stack.Tail()}");
+            if (ids.Contains(submitted) && runs.All(r => r.IsFinished))
+            {
+                if (settled?.SetEquals(ids) == true) return runs;
+                settled = ids;
+            }
+            else settled = null;
+            await Task.Delay(settled is null ? 1000 : 1500);
         }
-        await Task.Delay(1500);
-        return await stack.RunsAsync(pid);
     }
     try
     {
@@ -11865,7 +11873,7 @@ static async Task FencingRecoveryScenario(string master, WriteMode mode, string 
             await WaitLog("A newer run of this pipeline has already committed", agent1);
         }
 
-        var runs = await Settle();
+        var runs = await Settle(run1);
         var summary = string.Join("; ", runs.OrderBy(r => r.QueuedAt).Select(r => $"{r.Trigger} {r.Status} read {r.RowsRead} written {r.RowsWritten} fenced {r.Fenced} {r.Error}"));
         await AssertFencedExact(cs, mode, $"{label} ({summary})");
         var ledger = await LedgerRows(cs);

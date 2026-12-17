@@ -253,7 +253,8 @@ public sealed class ModelAppService(
             var pairs = edge.JoinColumns.Count>0 ? edge.JoinColumns : [new ForeignKeyMember(edge.FromColumn,edge.ToColumn)];
             if(pairs.Any(p => (edge.FromEntityId==entity.Id && p.Source==column.SourceName) ||
                 (edge.ToEntityId==entity.Id && p.Target==column.SourceName))) protectedColumn=true;
-            if(edge.ToEntityId==entity.Id && edge.Status==RelationshipStatus.Accepted &&
+            // A proven candidate key can corroborate a descriptive label without approving the join.
+            if(edge.ToEntityId==entity.Id && edge.Status!=RelationshipStatus.Rejected &&
                 edge.Evidence is {Exact:true, ToUnique:true, TypeCompatible:true, Coverage:1, AmbiguousIdentity:false}) hasKey=true;
         }
         return ModelAdvisor.ReviewableLabel(column, observed, profile, hasKey, protectedColumn);
@@ -1289,11 +1290,34 @@ public sealed class ModelAppService(
                     ModelAdvisor.HasDescriptiveTextEvidence(evidence,profile?.DeclaredSchema) &&
                     !model.Relationships.Any(r=>(r.FromEntityId==e.Id && r.FromColumn==c.SourceName)||(r.ToEntityId==e.Id && r.ToColumn==c.SourceName)))
                 { c.Semantic=ColumnSemantic.Attribute; c.Aggregation=AggregationKind.None; n++; }
+                var dateMember = primary.Count>1 && primary.Contains(c.SourceName) &&
+                    evidence?.Type.Type is CanonicalType.Date or CanonicalType.DateTime or CanonicalType.DateTimeOffset;
+                if(dateMember && !c.SemanticReviewed)
+                {
+                    if(c.Semantic!=ColumnSemantic.Date){ c.Semantic=ColumnSemantic.Date; n++; }
+                    if(!c.AggregationReviewed && c.Aggregation!=AggregationKind.None){ c.Aggregation=AggregationKind.None; n++; }
+                    continue;
+                }
                 var declaredIdentity = primary.Contains(c.SourceName) && !foreign.Contains(c.SourceName);
                 if (declaredIdentity && !c.SemanticReviewed && c.Semantic != ColumnSemantic.Identifier)
                 { c.Semantic = ColumnSemantic.Identifier; n++; }
                 if (declaredIdentity && !c.AggregationReviewed && c.Semantic == ColumnSemantic.Identifier && c.Aggregation != AggregationKind.CountDistinct)
                 { c.Aggregation = AggregationKind.CountDistinct; n++; }
+                if(!c.SemanticReviewed && !c.AggregationReviewed && c.Semantic==ColumnSemantic.Identifier &&
+                    c.AiSemantic==ColumnSemantic.Measure && c.AiConfidence>=.90 && profile?.IsComplete==true &&
+                    e.Role==EntityRole.Fact && primary.Count>0 && !declaredIdentity && !foreign.Contains(c.SourceName) &&
+                    evidence?.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal &&
+                    e.WatermarkSource!=c.SourceName && c.MeasurementContext==null &&
+                    !profile.DeclaredSchema!.Indexes.Any(k=>k.Unique && k.Columns.Any(x=>x.Name==c.SourceName && !x.Included)) &&
+                    !DesignRelationships(model).Any(r=>(r.FromEntityId==e.Id && (r.FromColumn==c.SourceName || r.JoinColumns.Any(x=>x.Source==c.SourceName))) ||
+                        (r.ToEntityId==e.Id && (r.ToColumn==c.SourceName || r.JoinColumns.Any(x=>x.Target==c.SourceName)))) &&
+                    !System.Text.RegularExpressions.Regex.IsMatch(ModelAdvisor.FriendlyName(c.SourceName),@"\b(id|key|number|ref|code|revision|version|sequence)\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                {
+                    c.Semantic=ColumnSemantic.Measure;
+                    c.Aggregation=e.FactPattern==null && c.AiAggregation==AggregationKind.Sum &&
+                        ModelAdvisor.DefaultAggregation(evidence,ColumnSemantic.Measure)==AggregationKind.Sum?AggregationKind.Sum:AggregationKind.None;
+                    n++;
+                }
                 var signedPosting = c.Semantic == ColumnSemantic.Measure && profile is not null && evidence is not null &&
                     ModelAdvisor.HasSignedPostingEvidence(e, profile, evidence);
                 if (signedPosting && !c.AggregationReviewed && c.Aggregation != AggregationKind.Sum)
@@ -1302,7 +1326,9 @@ public sealed class ModelAppService(
                 if (c.AiConfidence is null || c.AiConfidence < minConfidence) continue;
                 if (!c.NameReviewed && c.AiFriendlyName is { } f && f != c.FriendlyName) { c.FriendlyName = f; n++; }
                 if (c.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Identifier || c.MeasurementContext is not null ||
-                    signedPosting || (c.Semantic == ColumnSemantic.Measure && c.Aggregation == AggregationKind.None)) continue;
+                    signedPosting || (c.Semantic == ColumnSemantic.Measure && c.Aggregation == AggregationKind.None) ||
+                    (profile!=null && evidence!=null && c.AiAggregation==AggregationKind.None &&
+                        ModelAdvisor.SupportedFlow(e,profile,c,evidence))) continue;
                 if (!c.SemanticReviewed && c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
                 // Changing a non-additive measure to SUM requires an explicit grain and unit decision.
                 if (!c.AggregationReviewed && c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }

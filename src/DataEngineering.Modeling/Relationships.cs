@@ -304,7 +304,7 @@ public static class ModelAdvisor
         if (participatesInKey || !separateVerifiedKey || !profile.IsComplete || column.SemanticReviewed ||
             column.AiConfidence is not >= .90 || column.AiSemantic is not (ColumnSemantic.Attribute or ColumnSemantic.Text) ||
             column.MeasurementContext != null || observed.Type.Type != CanonicalType.String ||
-            observed.Is(ColumnFlags.Sensitive) || observed.NonNull < 3 || observed.TopValues.Count < 2 ||
+            observed.Is(ColumnFlags.Sensitive) || observed.NonNull < 2 || observed.TopValues.Count < 2 ||
             observed.Name != column.SourceName || observed.TopValues.Any(v=>!v.Value.Any(char.IsLetter))) return false;
         var suffix = FriendlyName(observed.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
         return suffix?.ToLowerInvariant() is "title" or "caption" or "label" or "description" or "name";
@@ -373,10 +373,25 @@ public static class ModelAdvisor
         return null;
     }
 
+    public static bool SupportedFlow(ModelEntity entity,ObjectProfile profile,ModelColumn column,ColumnProfile c)
+    {
+        // An omitted model aggregation is not a veto of a documented monetary flow.
+        if(entity.Role!=EntityRole.Fact || entity.FactPattern!=null || column.SemanticReviewed ||
+            column.AggregationReviewed || column.AiSemantic!=ColumnSemantic.Measure || column.AiConfidence is not >=.90 ||
+            column.MeasurementContext!=null || column.Aggregation!=AggregationKind.Sum ||
+            !profile.IsComplete || profile.DeclaredSchema?.PrimaryColumns().Count is not >0 ||
+            !entity.Columns.Any(x=>x.Semantic==ColumnSemantic.Date && x.Include) ||
+            c.Type.Type!=CanonicalType.Decimal || DefaultAggregation(c,ColumnSemantic.Measure)!=AggregationKind.Sum)
+            return false;
+        var words=FriendlyName(c.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        return words.Any(w=>CurrencyCodes.Value.Contains(w)) &&
+            (HasMonetaryLabel(c,words) || HasSignedSumEvidence(c));
+    }
+
     public static AggregationKind DefaultAggregation(ColumnProfile c, ColumnSemantic s) => s switch
     {
         ColumnSemantic.Measure when System.Text.RegularExpressions.Regex.IsMatch(FriendlyName(c.Name),
-            @"\b(rate|ratio|percent|percentage|pct|balance)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.None,
+            @"\b(rate|ratio|percent|percentage|pct|balance|cumulative|snapshot|margin|yield|index|median|percentile|stock|opening|closing)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.None,
         ColumnSemantic.Measure when System.Text.RegularExpressions.Regex.IsMatch(FriendlyName(c.Name),
             @"\b(price|avg|average|score|age)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.Avg,
         ColumnSemantic.Measure => AggregationKind.Sum,

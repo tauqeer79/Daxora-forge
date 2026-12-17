@@ -14429,6 +14429,13 @@ Test("Analytical publication with changing groups and period rollups",async ()=>
             foreach(var t in receipt.Tables.Where(t=>t.Semantics.Role=="Aggregate"))
             {
                 var map=t.Semantics.Summary!;
+                var policy=t.Semantics.SourcePolicy!;
+                Assert.Equal(map.DetailTable,policy.DetailTable);
+                Assert.True(policy.AlternativeTables.Count==3 && policy.AlternativeTables.Contains(map.DetailTable)
+                    && !policy.AlternativeTables.Contains(t.DestinationTable),"Detail and sibling exclusion");
+                var origin=receipt.Tables.Single(x=>x.DestinationTable==map.DetailTable);
+                Assert.Equal(map.Measures.Single(m=>m.Source=="fare").Identity,
+                    origin.Semantics.SourceColumns.Single(c=>c.SourceName=="fare").MeasureIdentity);
                 Console.WriteLine($"PLAN {map.TimeLevel} {map.Execution}");
                 Assert.True(map.Execution=="PostgreSQL staged INSERT SELECT","expected local grouping");
                 var amount=map.Measures.Single(m=>m.Source=="fare");

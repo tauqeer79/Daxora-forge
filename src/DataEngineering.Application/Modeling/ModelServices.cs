@@ -525,6 +525,7 @@ public sealed class ModelAppService(
                 e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
                     c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext, DescriptionSource=c.DescriptionSource,
                     CurrencyCodeHint = ModelAdvisor.CurrencyCodeHint(profile?.Columns.FirstOrDefault(p => p.Name == c.SourceName), c.Semantic),
+                    MeasureIdentity = c.Semantic == ColumnSemantic.Measure ? $"{e.ConnectionId:N}/{e.ObjectPath}/{c.SourceName}" : null,
                     AggregationContextSources = c.Semantic == ColumnSemantic.Measure ? aggregationContexts : [],
                     DateRole = c.Semantic != ColumnSemantic.Date ? null : snapshotDates.Contains(c.SourceName) ? "SnapshotDate"
                         : e.WatermarkSource == c.SourceName ? "ChangeMarker" : "CalendarDate",
@@ -665,6 +666,24 @@ public sealed class ModelAppService(
             if(semantics.Summary!=null)
                 mapped.RemoveAll(r=>r.DestinationMembers.Count==0 || r.DestinationMembers.Any(m=>!finalColumns.Contains(m.Source)));
             design.WarehouseSemantics = semantics with { Relationships = mapped };
+        }
+        var facts=results.Where(p=>!p.Aggregate && p.Design.WarehouseSemantics?.Role=="Fact")
+            .ToDictionary(p=>p.Entity.Id,p=>p.Design);
+        var factLinks=DesignRelationships(model).Where(r=>r.Status==RelationshipStatus.Accepted &&
+            facts.ContainsKey(r.FromEntityId) && facts.ContainsKey(r.ToEntityId)).ToList();
+        foreach(var family in results.Where(p=>facts.ContainsKey(p.Entity.Id)).GroupBy(p=>p.Entity.Id))
+        {
+            var detail=facts[family.Key];
+            var related=factLinks.Where(r=>r.FromEntityId==family.Key || r.ToEntityId==family.Key)
+                .Select(r=>facts[r.FromEntityId==family.Key?r.ToEntityId:r.FromEntityId].Target.Table)
+                .Distinct().Order(StringComparer.Ordinal).ToArray();
+            foreach(var member in family)
+            {
+                var plan=member.Design;
+                var others=family.Where(x=>x.Design!=plan).Select(x=>x.Design.Target.Table).Order(StringComparer.Ordinal).ToArray();
+                plan.WarehouseSemantics=plan.WarehouseSemantics! with {
+                    SourcePolicy=new(1,detail.Target.Table,detail.WarehouseSemantics!.Grain,others,related) };
+            }
         }
         var repeatedTarget = results.GroupBy(r => r.Design.Target.Table, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault(group => group.Count() > 1);

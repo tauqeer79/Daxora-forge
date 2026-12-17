@@ -7,6 +7,7 @@ public sealed record WarehouseSourceColumn(string SourceName, string BusinessNam
     public long? ObservedPaddedRows { get; init; }
     public string? CalendarTable { get; init; }
     public string? CalendarJoin { get; init; }
+    public string? MeasureIdentity { get; init; }
     public string? MeasurementContext { get; init; }
     /// <summary>Advisory ISO currency explicitly labelled on a numeric source measure. Does not enable conversions or aggregation.</summary>
     public string? CurrencyCodeHint { get; init; }
@@ -23,12 +24,17 @@ public sealed record SummaryMeasure(string Identity,string Source,string Output,
 public sealed record SummaryMapping(int Version,string DetailTable,string DetailGrain,string TimeLevel,
     IReadOnlyList<string> Dimensions,IReadOnlyList<string> FilterColumns,IReadOnlyList<string> ValidRollups,
     IReadOnlyList<SummaryMeasure> Measures,string Limitation,string? DetailDate=null,string? PeriodColumn=null,string? DetailSource=null,string Execution="Pipeline");
+// Sources in one family are alternative presentations of the same observations.
+public sealed record AnalyticalSourcePolicy(int Version,string DetailTable,string DetailGrain,
+    IReadOnlyList<string> AlternativeTables,IReadOnlyList<string> RelatedFacts,
+    string CombinationRule="Choose one family member per measure. Preaggregate related facts independently at a compatible grain. Never add overlapping totals.");
 public sealed record WarehouseDatasetSemantics(Guid ModelId, string BusinessName, string Description, string Role,
     string Grain, List<WarehouseSourceColumn> SourceColumns)
 {
     public string? DescriptionSource { get; init; }
     public WarehouseOperationalAdvice? OperationalAdvice { get; init; }
     public IReadOnlyList<WarehouseProfileFinding> ProfileFindings { get; init; } = [];
+    public AnalyticalSourcePolicy? SourcePolicy { get; init; }
     public SummaryMapping? Summary { get; init; }
     public string? FactPattern { get; init; }
     public string? FactPatternEvidence { get; init; }

@@ -14199,6 +14199,13 @@ Test("Enterprise isolated signed browser session",async ()=>
             var ping=await h.Connections.TestAsync(saved.Id);
             Assert.True(ping.Success,ping.Message);
         }
+        if(Environment.GetEnvironmentVariable("LAB_ANALYTICS_UI")=="1")
+        {
+            await Pg("Dispatch","dispatch_read",true);
+            await Pg("Dispatch reporting","dispatch_write",false);
+        }
+        else
+        {
         await Pg("Thermal","utility_private",true);
         foreach(var prefix in new[]{"Thermal","Museum","Freight","Avionics"}) await Pg(prefix+" reporting","output_"+prefix.ToLowerInvariant(),false);
         var m=SqlServerInput("Avionics","DxAircraft");
@@ -14220,6 +14227,7 @@ Test("Enterprise isolated signed browser session",async ()=>
         ms.Position=0;
         var up=await h.Connections.UploadAsync("excel",ms,"Museum.xlsx");
         await h.Connections.SaveAsync(new ConnectionInput{Name="Museum",Role=ConnectionRole.Source,ConnectorKey="excel",Settings=new(){["file"]=up.Token,["originalName"]="Museum.xlsx"}});
+        }
         var tokens=await Task.WhenAll(Enumerable.Range(0,2).Select(async i=>(await h.Get<AgentAppService>().RegisterAsync("guided"+i)).Token));
         await stack.StartWebAsync();
         var analysis=stack.Warehouse("","Analysis");

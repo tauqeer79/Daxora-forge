@@ -638,17 +638,27 @@ function Details() {
   useEffect(() => {
     setDest(undefined);
     setSchema(undefined);
-    setAgg(false);
     select("");
     setEdge("");
     engineer(!!guidedState?.advanced);
   }, [id, guidedState]);
   const [dest, setDest] = useState<string>(),
     [schema, setSchema] = useState<string>(),
-    [agg, setAgg] = useState(false),
+    [summaryChoice, setSummaryChoice] = useState<{key:string;enabled:boolean}>(),
     [focus, select] = useState("");
   const target = dest ?? job?.targetConnectionId ?? "",
     ns = schema ?? job?.targetSchema ?? "";
+  const summaryKey = JSON.stringify(["warehouse-summaries", id, job?.modelId, target, ns]);
+  const agg = summaryChoice?.key === summaryKey ? summaryChoice.enabled : (() => {
+    try { return sessionStorage.getItem(summaryKey) === "yes"; } catch { return false; }
+  })();
+  function setAgg(enabled:boolean) {
+    setSummaryChoice({key:summaryKey,enabled});
+    try {
+      if(enabled) sessionStorage.setItem(summaryKey,"yes");
+      else sessionStorage.removeItem(summaryKey);
+    } catch { /* Session storage is optional. The current review still works. */ }
+  }
   const review = useQuery({
     queryKey: ["review", job?.modelId, target, ns, agg],
     refetchOnWindowFocus: "always",
@@ -682,8 +692,9 @@ function Details() {
     mutationFn: async ({usage,selections}:{usage:string;selections:SummarySelection[]}) => {
       const current=review.data!;
       await api("/models/"+current.modelId+"/analytics","PUT",{revision:current.revision,preferences:{usage,selections}});
-      await client.invalidateQueries({queryKey:["review",current.modelId]});
-      setAgg(usage!=="Detail" && (selections.length===0 || selections.some(s=>s.levels.length>0)));
+      await client.invalidateQueries({queryKey:["review",current.modelId],refetchType:"none"});
+      const refreshed=await review.refetch({throwOnError:true});
+      setAgg(usage!=="Detail" && !!refreshed.data?.summaries.some(s=>s.levels.length>0));
     }
   });
   const approve = useMutation({

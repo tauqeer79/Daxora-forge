@@ -2,6 +2,22 @@ import operationsArabic from "./modules/operations-ar.json";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 const ar: Record<string, string> = {
+  "Dashboard usage":"استخدام لوحات المعلومات",
+  "Detail and summaries":"التفاصيل والملخصات",
+  "Fast live dashboards / DirectQuery":"لوحات مباشرة سريعة / DirectQuery",
+  "Imported dashboards":"لوحات بالبيانات المستوردة",
+  "Detailed data only":"البيانات التفصيلية فقط",
+  "Include recommended summaries":"تضمين الملخصات المقترحة",
+  "Group by":"تجميع حسب",
+  "Always grouped":"تجميع دائم",
+  "Detail only":"التفاصيل فقط",
+  "sample rows":"صفوف من العينة",
+  "Size unknown":"الحجم غير معروف",
+  "Estimated rows":"عدد الصفوف المتوقع",
+  "reduction":"انخفاض",
+  "Recommended":"مقترح",
+  "Use detail for other filters and drill-through.":"استخدم التفاصيل لعوامل التصفية الأخرى وعرض السجلات.",
+  "day":"يومي","week":"أسبوعي","month":"شهري","quarter":"ربع سنوي","year":"سنوي",
   "Suggested refresh": "التحديث المقترح",
   "Save edits before closing. Use a separate destination for test runs.":
     "احفظ التعديلات قبل الإغلاق. استخدم وجهة منفصلة للتجارب.",

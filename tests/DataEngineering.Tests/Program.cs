@@ -2345,6 +2345,14 @@ Test("Descriptive labels require value evidence and preserve unique keys and ref
     var schema = new DeclaredSchema([], [new("pk", true, true, true, false, null, [new("id", 1, false)])], []);
     var label = new ColumnProfile { Name = "gallery_name", Type = new ColumnType(CanonicalType.String),
         Flags = ColumnFlags.PrimaryKeyCandidate | ColumnFlags.Identifier, TopValues = [new("East Hall",1), new("North Wing",1)] };
+    var col=new ModelColumn { SourceName=label.Name, AiSemantic=ColumnSemantic.Text, AiConfidence=.92 };
+    var profile=new ObjectProfile { IsComplete=true };
+    label.NonNull=3;
+    bool Review(bool key,bool involved)=>DataEngineering.Modeling.ModelAdvisor.ReviewableLabel(col,label,profile,key,involved);
+    Assert.True(Review(true,false),"corroborated label can be reviewed");
+    Assert.True(!Review(false,false) && !Review(true,true),"protect weak evidence and key members");
+    profile.IsComplete=false;Assert.True(!Review(true,false),"sample alone cannot change a key");
+    profile.IsComplete=true;col.SemanticReviewed=true;Assert.True(!Review(true,false),"manual role wins");
     bool Descriptive() => DataEngineering.Modeling.ModelAdvisor.HasDescriptiveTextEvidence(label, schema);
     Assert.Equal(true, Descriptive());
     schema.ForeignKeys.Add(new("ref", "gallery", false, false, [new(label.Name,"name")]));
@@ -13995,8 +14003,189 @@ Test("Enterprise SQL independent worker survives a stopped control plane",async 
             if(proc.HasExited || result.Status==RunStatus.Failed || i==59)throw new Exception(result.Error+" "+stack.Tail());
             await Task.Delay(1000);
         }
+        using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        var catalog=await h.Get<ProfileJobs>().DiscoverObjectsAsync(src.Id,timeout.Token);
+        Assert.Equal("cars.csv",catalog.Objects.Single().Path);
+        Assert.Equal(1,(await h.Get<ProfileJobs>().MineAsync()).Count);
+        Console.WriteLine("External catalog returned one object with no HTTP service");
         await stack.StartWebAsync();
         Assert.Equal(RunStatus.Succeeded,(await store.GetAsync(job.Id,default))!.Status);
+    }
+    finally { await DropSqlDb(master,name); }
+});
+
+Test("Enterprise operational workload by worker count",async ()=>
+{
+    if (!int.TryParse(Environment.GetEnvironmentVariable("REAL_ROWS"),out var rows) || !new[]{10000,100000,500000,1000000}.Contains(rows) ||
+        !int.TryParse(Environment.GetEnvironmentVariable("REAL_AGENTS"),out var n) || !new[]{1,2,4}.Contains(n) ||
+        Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {} dir || Psql("show data_directory")?.Trim()!=dir.Replace('\\','/'))
+    { TestCoverage.Omit("Set isolated benchmark size, capacity and PostgreSQL directory");return; }
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not {Length: >0} lab ||
+        Environment.GetEnvironmentVariable("DAXORA_TEST_LOCALDB_INSTANCE") is not {} inst ||
+        !System.Text.RegularExpressions.Regex.IsMatch(inst, "^DxReal_[0-9a-f]{8}$") || !CrossDatabaseLocalDb())
+    { TestCoverage.Omit("Private enterprise LocalDB lab unavailable"); return; }
+    var master=SqlServerLive()!;
+    var name=await NewSqlDb(master,"dxlab_");
+    try
+    {
+        using var stack=LiveStack.Create();
+        stack.ReleaseLab=lab; stack.LabSql=SqlServerLive(name)!;
+        using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
+        var sch="cargo_"+Guid.NewGuid().ToString("N")[..10];
+        Psql($"CREATE SCHEMA {sch}; CREATE TABLE {sch}.depots(depot int primary key, zone text); INSERT INTO {sch}.depots SELECT i, 'Z'||(i%8) FROM generate_series(1,80) i;");
+        var pg=await h.Connections.SaveAsync(PgInput("Freight lab"));
+        var svc=h.Get<PipelineAppService>();
+        var work=new List<(Guid Id,string Secret)>();
+        async Task Deploy(PipelineDefinition plan)
+        {
+            var p=(await svc.SaveAsync(plan)).Pipeline;
+            await h.Get<DeploymentAppService>().DeployAsync(p.Id,1,null);
+            work.Add((p.Id,(await h.Get<TriggerAppService>().CreateAsync(p.Id,"private")).Secret));
+        }
+        for(int i=0;i<4;i++)
+        {
+            var data=new StringBuilder("ticket,depot,amount,label\n");
+            for(int v=1+i;v<=rows;v+=4)
+                data.Append(v).Append(',').Append(v%80+1).Append(',').Append(((v%1001-77)/100m).ToString("F2",CultureInfo.InvariantCulture)).Append(",\"  Consignment ").Append(v).Append("  \"\n");
+            var file=await CsvConnection(h,"Cargo"+i,("input.csv",data.ToString()));
+            var cols=(await svc.SuggestColumnsAsync(file.Id,"input.csv")).Select(x=>x.Mapping).ToList();
+            foreach(var col in cols)
+            {
+                col.TargetType=col.SourceName switch {"amount"=>new(CanonicalType.Decimal,null,14,2),"label"=>ColumnType.Text(64),_=>new(CanonicalType.Int32)};
+                col.Trim=col.SourceName=="label";
+                col.OnError=OnConversionError.FailRun;
+            }
+            await Deploy(new PipelineDefinition { Name="Landing "+i,Source=new(){ConnectionId=file.Id,ObjectPath="input.csv"},Columns=cols,
+                Target=new(){ConnectionId=pg.Id,Schema=sch,Table="raw"+i,WriteMode=WriteMode.Replace}});
+        }
+        var tokens=new List<string>();
+        for(int i=0;i<n;i++)tokens.Add((await h.Get<AgentAppService>().RegisterAsync("cargo"+i)).Token);
+        await stack.StartWebAsync();
+        for(int i=0;i<n;i++)stack.StartAgent(tokens[i],"cargo"+i,new(){["Agent__MaxParallelRuns"]="1"});
+        await Task.Delay(2500);
+        var high=0;var blocked=0;
+        await using var sample=new Npgsql.NpgsqlConnection(new Npgsql.NpgsqlConnectionStringBuilder{Host="127.0.0.1",Port=int.Parse(Environment.GetEnvironmentVariable("PG_TEST_PORT")!),Username="postgres",Password=PgTestSecret(),Database="postgres"}.ConnectionString);
+        await sample.OpenAsync();
+        async Task Stage(string stage)
+        {
+            var timer=Stopwatch.StartNew();
+            var ids=new List<Guid>();
+            foreach(var p in work)ids.Add(await stack.FireAsync(p.Id,p.Secret));
+            var store=h.Get<IRunRepository>();
+            while(true)
+            {
+                await using var cmd=new Npgsql.NpgsqlCommand("select count(*),count(*) filter(where wait_event_type='Lock') from pg_stat_activity where datname=current_database() and pid<>pg_backend_pid()",sample);
+                await using var rdr=await cmd.ExecuteReaderAsync(); await rdr.ReadAsync();
+                high=Math.Max(high,Convert.ToInt32(rdr[0]));blocked=Math.Max(blocked,Convert.ToInt32(rdr[1]));
+                var records=await Task.WhenAll(ids.Select(id=>store.GetAsync(id)));
+                if(records.All(x=>x!.IsFinished))
+                {
+                    var r=records.Select(x=>x!).ToArray();
+                    foreach(var item in r)Assert.True(item.Status==RunStatus.Succeeded && item.Attempt==1,item.Error??"unexpected attempt");
+                    Assert.Equal((long)rows,r.Sum(x=>x.RowsRead));
+                    Console.WriteLine($"CARGO rows={rows} workers={n} stage={stage} elapsed={timer.ElapsedMilliseconds} wait={r.Average(x=>(x.StartedAt!.Value-x.QueuedAt).TotalMilliseconds):F1} output={r.Sum(x=>x.RowsWritten)} assigned={r.Select(x=>x.AgentId).Distinct().Count()} connections={high} lockWait={blocked} cpu={stack.Agents.Sum(a=>a.TotalProcessorTime.TotalMilliseconds):F0} peak={stack.Agents.Sum(a=>a.PeakWorkingSet64)/1048576}");
+                    break;
+                }
+                if(timer.Elapsed>TimeSpan.FromMinutes(25))throw new TimeoutException("Stage stalled");
+                await Task.Delay(250);
+            }
+            work.Clear();
+        }
+        await Stage("ingest");
+        var raw=string.Join(" UNION ALL ",Enumerable.Range(0,4).Select(i=>$"SELECT * FROM {sch}.raw{i}"));
+        Assert.Equal("0",Psql($"WITH data AS ({raw}), expected AS (select v ticket,v%80+1 depot, (v%1001-77)::numeric/100 amount, 'Consignment '||v label from generate_series(1,{rows}) v) select count(*) from ((table data except all table expected) union all (table expected except all table data)) diff;")!.Trim());
+        for(int i=0;i<4;i++)
+        {
+            var path=sch+".raw"+i;
+            var other=new OtherSource{ConnectionId=pg.Id,ObjectPath=sch+".depots",Columns=[new("depot",new(CanonicalType.Int32)),new("zone",ColumnType.Text())]};
+            await Deploy(new PipelineDefinition {Name="By zone "+i,Source=new(){ConnectionId=pg.Id,ObjectPath=path},
+                Columns=(await svc.SuggestColumnsAsync(pg.Id,path)).Select(x=>x.Mapping).ToList(),
+                Steps=[new(){Kind=StepKind.Lookup,Name="Sort facility",Other=other,JoinType=JoinType.Left,Keys=[new("depot","depot")],BringColumns=[new("zone",ColumnType.Text())]},
+                    new(){Kind=StepKind.Aggregate,Name="Summary",Columns=["zone"],Aggregates=[new("tickets",AggregateFunction.Count,null),new("net",AggregateFunction.Sum,"amount")]}],
+                Target=new(){ConnectionId=pg.Id,Schema=sch,Table="summary"+i,WriteMode=WriteMode.Replace}});
+        }
+        high=blocked=0;
+        await Stage("group");
+        var sums=string.Join(" UNION ALL ",Enumerable.Range(0,4).Select(i=>$"SELECT * FROM {sch}.summary{i}"));
+        Assert.Equal("0",Psql($"WITH data AS ({sums}), expected AS (select 'Z'||((v%80+1)%8) zone,count(*) tickets,sum((v%1001-77)::numeric/100) net from generate_series(1,{rows}) v group by 1) select count(*) from ((table data except all table expected) union all (table expected except all table data)) diff;")!.Trim());
+        Console.WriteLine($"RECON {sch} "+Psql($"select sum(tickets),sum(net) from ({sums}) s;")!.Trim());
+    }
+    finally { await DropSqlDb(master,name); }
+});
+
+Test("Enterprise isolated signed browser session",async ()=>
+{
+    if(Environment.GetEnvironmentVariable("REAL_BROWSER")!="1" || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {} dir || Psql("show data_directory")?.Trim()!=dir.Replace('\\','/'))
+    { TestCoverage.Omit("Requires private database and opt-in browser session");return; }
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not {Length: >0} lab ||
+        Environment.GetEnvironmentVariable("DAXORA_TEST_LOCALDB_INSTANCE") is not {} inst ||
+        !System.Text.RegularExpressions.Regex.IsMatch(inst, "^DxReal_[0-9a-f]{8}$") || !CrossDatabaseLocalDb())
+    { TestCoverage.Omit("Private enterprise LocalDB lab unavailable"); return; }
+    var master=SqlServerLive()!;
+    var name=await NewSqlDb(master,"dxlab_");
+    try
+    {
+        using var stack=LiveStack.Create();
+        stack.ReleaseLab=lab; stack.LabSql=SqlServerLive(name)!;
+        using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
+        stack.ManagedGovAi=true;
+        var app=new DirectoryInfo(lab);
+        var signals=Path.Combine(app.FullName,"interactive");
+        Directory.CreateDirectory(signals);
+        async Task Pg(string title,string db,bool reader)
+        {
+            var c=PgInput(title,reader?ConnectionRole.Source:ConnectionRole.Destination);
+            c.Settings["host"]="127.0.0.1";
+            c.Settings["database"]=db;
+            c.Settings["username"]=reader?"lab_reader":"lab_writer";
+            c.NewSecret=Environment.GetEnvironmentVariable(reader?"LAB_READER":"LAB_WRITER");
+            var saved=await h.Connections.SaveAsync(c);
+            var ping=await h.Connections.TestAsync(saved.Id);
+            Assert.True(ping.Success,ping.Message);
+        }
+        await Pg("Thermal","utility_private",true);
+        foreach(var prefix in new[]{"Thermal","Museum","Freight","Avionics"}) await Pg(prefix+" reporting","output_"+prefix.ToLowerInvariant(),false);
+        var m=SqlServerInput("Avionics","DxAircraft");
+        m.Role=ConnectionRole.Source;
+        var aircraft=await h.Connections.SaveAsync(m);
+        Assert.True((await h.Connections.TestAsync(aircraft.Id)).Success,"Private aircraft catalog");
+        await CsvConnection(h,"Freight",("Waybills.csv","consignment_id,carrier,fee_aed,dispatched_on\nC01,\"  Gulf Road  \",25.25,2025-10-01\nC02,Delta,25.25,2025-10-02\nC03,Delta,30.00,2025-10-03\nC04,Gulf Road,-0.75,2025-10-03\n"));
+        using var ms=new MemoryStream();
+        using(var book=new ClosedXML.Excel.XLWorkbook())
+        {
+            var rooms=book.AddWorksheet("Galleries");rooms.Cell(1,1).Value="Gallery_Code";rooms.Cell(1,2).Value="Room_Title";
+            int[] codes=[381,387,391];
+            for(int i=0;i<3;i++){rooms.Cell(i+2,1).Value=codes[i];rooms.Cell(i+2,2).Value=new[]{"  Rare Maps ","Minerals","Bronze"}[i];}
+            var tickets=book.AddWorksheet("Entries");
+            int j=1;foreach(var label in new[]{"Entry_No","Room","Admitted_On","Fee_AED"})tickets.Cell(1,j++).Value=label;
+            for(int i=0;i<5;i++){tickets.Cell(i+2,1).Value=420+i;tickets.Cell(i+2,2).Value=codes[i%3];tickets.Cell(i+2,3).Value=new DateTime(2025,10,10+i);tickets.Cell(i+2,4).Value=new[]{12.25,12.25,20,10,-5}[i];}
+            book.SaveAs(ms);
+        }
+        ms.Position=0;
+        var up=await h.Connections.UploadAsync("excel",ms,"Museum.xlsx");
+        await h.Connections.SaveAsync(new ConnectionInput{Name="Museum",Role=ConnectionRole.Source,ConnectorKey="excel",Settings=new(){["file"]=up.Token,["originalName"]="Museum.xlsx"}});
+        var tokens=await Task.WhenAll(Enumerable.Range(0,2).Select(async i=>(await h.Get<AgentAppService>().RegisterAsync("guided"+i)).Token));
+        await stack.StartWebAsync();
+        var analysis=stack.Warehouse("","Analysis");
+        var publish=stack.Warehouse("","Publication");
+        for(int i=0;i<2;i++)stack.StartAgent(tokens[i],"guided"+i,new(){["Agent__MaxParallelRuns"]="2"});
+        var marker=Path.Combine(signals,"url");
+        await File.WriteAllTextAsync(Path.Combine(signals,"database"),name);
+        await File.WriteAllTextAsync(marker,stack.BaseUrl);
+        try
+        {
+            for(int t=0;t<15500 && File.Exists(marker);t++)
+            {
+                if(analysis.HasExited || publish.HasExited)throw new Exception("Worker terminated "+stack.Tail());
+                if(File.Exists(Path.Combine(signals,"restart")))
+                {
+                    stack.KillWeb();await Task.Delay(8000);await stack.StartWebAsync();
+                    File.Delete(Path.Combine(signals,"restart"));
+                }
+                await Task.Delay(1000);
+            }
+        }
+        finally {File.Delete(marker);}
     }
     finally { await DropSqlDb(master,name); }
 });
@@ -14749,6 +14938,7 @@ sealed class Harness : IDisposable
         services.AddDataEngineeringApplication();
         services.AddSingleton<IMailLocalizer>(_ => new FakeArabicMail());   // English unless the organisation's language is Arabic
         var accessor = new TestAccessor();
+        if(labSql!=null)services.AddSingleton(new WarehouseWorkerOptions(External:true));
         services.AddSingleton<ICurrentUserAccessor>(accessor);
         services.AddSingleton<ILlmHealthCheck, FakeLlm>();
         services.AddSingleton<IEmailSender, FakeMail>();

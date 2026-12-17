@@ -296,6 +296,20 @@ public static class ModelAdvisor
             (HasMonetaryLabel(column, FriendlyName(column.Name).Split(' ')) && entity.Columns.Any(c => c.Include && c.MeasurementContext == "Currency"));
     }
 
+    // A sampled unique string is not sufficient evidence for changing a key. This path
+    // needs an independently proven grain and only offers a manual, per-column choice.
+    public static bool ReviewableLabel(ModelColumn column, ColumnProfile observed, ObjectProfile profile,
+        bool separateVerifiedKey, bool participatesInKey)
+    {
+        if (participatesInKey || !separateVerifiedKey || !profile.IsComplete || column.SemanticReviewed ||
+            column.AiConfidence is not >= .90 || column.AiSemantic is not (ColumnSemantic.Attribute or ColumnSemantic.Text) ||
+            column.MeasurementContext != null || observed.Type.Type != CanonicalType.String ||
+            observed.Is(ColumnFlags.Sensitive) || observed.NonNull < 3 || observed.TopValues.Count < 2 ||
+            observed.Name != column.SourceName || observed.TopValues.Any(v=>!v.Value.Any(char.IsLetter))) return false;
+        var suffix = FriendlyName(observed.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+        return suffix?.ToLowerInvariant() is "title" or "caption" or "label" or "description" or "name";
+    }
+
     public static bool HasDescriptiveTextEvidence(ColumnProfile column, DeclaredSchema? schema)
     {
         if (schema is null || schema.PrimaryColumns().Count == 0 || column.Type.Type != CanonicalType.String ||

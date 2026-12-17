@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace DataEngineering.Application.Modeling;
 
 /// <summary>Trusted service configuration. End users never select a worker or receive its credentials.</summary>
-public sealed record WarehouseWorkerOptions(string Pool = "", bool Analysis = true, bool Publication = true)
+public sealed record WarehouseWorkerOptions(string Pool = "", bool Analysis = true, bool Publication = true, bool External = false)
 {
     public bool Accepts(ProfileJob job) =>
         string.Equals(job.WorkerPool, Pool, StringComparison.OrdinalIgnoreCase) &&
@@ -22,6 +22,7 @@ public sealed class ProfileJob
     public Guid Id { get; init; } = Guid.NewGuid();
     public string WorkerPool { get; init; } = "";
     public string? WorkerInstance { get; set; }
+    public bool CatalogOnly { get; init; }
     public Guid OwnerId { get; init; }
     public Guid ConnectionId { get; init; }
     public List<string> Paths { get; init; } = [];
@@ -79,7 +80,7 @@ public interface IProfileJobStore
     Task<ProfileJob?> ChangeAsync(Func<IReadOnlyCollection<ProfileJob>, ProfileJob?> change, CancellationToken ct);
 }
 
-public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profiler, ModelAppService models, IProfileStore profiles, AccessGuard guard, PipelineAppService pipelines, IPipelineRepository pipelineStore, DeploymentAppService deployments, ScenarioAppService scenarios, RunAppService runs, IConnectionRepository connectionStore, ConnectionAppService connections, IConnectorRegistry connectors, IWatermarkRepository watermarks, WarehouseWorkerOptions? routing = null)
+public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profiler, ModelAppService models, IProfileStore profiles, AccessGuard guard, PipelineAppService pipelines, IPipelineRepository pipelineStore, DeploymentAppService deployments, ScenarioAppService scenarios, RunAppService runs, IConnectionRepository connectionStore, ConnectionAppService connections, IConnectorRegistry connectors, IWatermarkRepository watermarks, ISharedState shared, WarehouseWorkerOptions? routing = null)
 {
     private readonly WarehouseWorkerOptions worker = routing ?? new();
     private static readonly string Instance = $"{Environment.MachineName}/{Environment.ProcessId}/{Guid.NewGuid():N}";
@@ -189,6 +190,35 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             j.ShareAnalysisSamples==shareSamples && j.Status is RunStatus.Queued or RunStatus.Running) ?? job,ct);
         return saved!;
     }
+    // Keep the existing object-list response while the connector runs outside Kestrel.
+    // A lost browser request never cancels a claim. Reconnecting clients can join an active scan.
+    public async Task<DiscoveryResult> DiscoverObjectsAsync(Guid connectionId, CancellationToken ct)
+    {
+        if (!worker.External) return await connections.DiscoverAsync(connectionId, ct);
+        var user = await guard.RequireAsync(Permission.TestConnections, ct);
+        var source = await connections.GetAsync(connectionId,ct);
+        if (!source.CanRead || source.IsDisabled) throw new ValidationException("Select an enabled readable source.");
+        var job = await jobs.ChangeAsync(all => all.FirstOrDefault(x=>x.CatalogOnly && x.ConnectionId==connectionId &&
+            x.OwnerId==user.Id && x.WorkerPool==worker.Pool && x.Status is RunStatus.Queued or RunStatus.Running)
+            ?? new ProfileJob { CatalogOnly=true, OwnerId=user.Id, ConnectionId=connectionId, WorkerPool=worker.Pool },ct);
+        var until = DateTimeOffset.UtcNow.AddMinutes(6);
+        while (job != null && job.Status is RunStatus.Queued or RunStatus.Running)
+        {
+            if (DateTimeOffset.UtcNow >= until)
+                throw new ValidationException("Discovery is still queued or running. Check the analysis service and retry.");
+            await Task.Delay(500,ct);
+            job = await jobs.GetAsync(job.Id,ct);
+        }
+        if (job?.Status!=RunStatus.Succeeded || job.OwnerId!=user.Id)
+            throw new ValidationException(job?.Error is {Length:>0} reason ? reason : "Discovery did not complete.");
+        await guard.RequireAsync(Permission.TestConnections,ct);
+        var current = await connections.GetAsync(connectionId,ct);
+        if (!current.CanRead || current.IsDisabled) throw new ValidationException("Source access changed during discovery.");
+        var json=await shared.GetAsync("catalog-result:"+job.Id.ToString("N"),ct);
+        return (json==null ? null : System.Text.Json.JsonSerializer.Deserialize<DiscoveryResult>(json))
+            ?? throw new ValidationException("Discovery result expired. Please refresh.");
+    }
+
     public async Task<IReadOnlyList<ProfileJob>> MineAsync(CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
@@ -395,6 +425,14 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         try
         {
             using var actor = ActingUser.Use(job.OwnerId, false);
+            if (job.CatalogOnly)
+            {
+                var result = await connections.DiscoverAsync(job.ConnectionId,work.Token);
+                await shared.SetAsync("catalog-result:"+job.Id.ToString("N"),
+                    System.Text.Json.JsonSerializer.Serialize(result),TimeSpan.FromMinutes(10),work.Token);
+                await Update(j=>{j.Status=RunStatus.Succeeded; j.LeaseUntil=null; j.Error="";},ct);
+                return true;
+            }
             if (job.GenerationModelId is Guid generationId)
             {
                 if(job.ScheduledFor.HasValue)

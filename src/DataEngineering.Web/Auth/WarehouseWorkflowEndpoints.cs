@@ -71,8 +71,8 @@ public static class WarehouseWorkflowEndpoints
         });
         api.MapGet("/connections", async (ConnectionAppService connections, CancellationToken ct) =>
             Results.Ok((await connections.ListAsync(false, ct)).Select(Connection)));
-        api.MapGet("/connections/{id:guid}/objects", async (Guid id, ConnectionAppService connections, CancellationToken ct) =>
-            Results.Ok(await connections.DiscoverAsync(id, ct)));
+        api.MapGet("/connections/{id:guid}/objects", async (Guid id, ProfileJobs jobs, CancellationToken ct) =>
+            Results.Ok(await jobs.DiscoverObjectsAsync(id, ct)));
         api.MapPost("/connections", async (ConnectionInput input, ConnectionAppService connections, CancellationToken ct) =>
             Results.Ok(Connection(await connections.SaveAsync(input, ct))));
         api.MapPost("/connections/{id:guid}/test", async (Guid id, ConnectionAppService connections, CancellationToken ct) =>

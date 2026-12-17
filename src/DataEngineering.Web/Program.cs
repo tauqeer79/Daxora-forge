@@ -88,7 +88,7 @@ var roles = (warehouseSettings["Capabilities"] ?? "Analysis,Publication")
 if (pool.Length > 100 || roles.Count == 0 || roles.Any(r => !r.Equals("Analysis",StringComparison.OrdinalIgnoreCase) && !r.Equals("Publication",StringComparison.OrdinalIgnoreCase)))
     throw new InvalidOperationException("Invalid warehouse pool or capabilities. Use Analysis, Publication or both.");
 builder.Services.AddSingleton(new DataEngineering.Application.Modeling.WarehouseWorkerOptions(pool,
-    roles.Contains("Analysis"), roles.Contains("Publication")));
+    roles.Contains("Analysis"), roles.Contains("Publication"), external));
 builder.Services.AddDataEngineeringApplication(hostWarehouse: !external && !serviceOnly);
 builder.Services.AddHostedService<DataEngineering.Web.Auth.WebHeartbeat>();
 builder.Services.AddDataEngineeringScheduler();

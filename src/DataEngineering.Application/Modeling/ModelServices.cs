@@ -238,6 +238,24 @@ public sealed class ModelAppService(
         return (absorbed, merges);
     }
 
+    private static bool ReviewableLabel(DataModel model, ModelEntity entity, ModelColumn column, ObjectProfile profile, ColumnProfile observed)
+    {
+        var catalog = profile.DeclaredSchema;
+        var protectedColumn = entity.WatermarkSource == column.SourceName ||
+            catalog?.Indexes.Any(i => (i.Primary || i.Unique) && i.Columns.Any(k => !k.Included && k.Name == column.SourceName)) == true ||
+            catalog?.ForeignKeys.Any(k => k.Columns.Any(m => m.Source == column.SourceName)) == true;
+        bool hasKey = catalog?.PrimaryColumns().Count > 0;
+        foreach(var edge in DesignRelationships(model).Where(r=>r.FromEntityId==entity.Id || r.ToEntityId==entity.Id))
+        {
+            var pairs = edge.JoinColumns.Count>0 ? edge.JoinColumns : [new ForeignKeyMember(edge.FromColumn,edge.ToColumn)];
+            if(pairs.Any(p => (edge.FromEntityId==entity.Id && p.Source==column.SourceName) ||
+                (edge.ToEntityId==entity.Id && p.Target==column.SourceName))) protectedColumn=true;
+            if(edge.ToEntityId==entity.Id && edge.Status==RelationshipStatus.Accepted &&
+                edge.Evidence is {Exact:true, ToUnique:true, TypeCompatible:true, Coverage:1, AmbiguousIdentity:false}) hasKey=true;
+        }
+        return ModelAdvisor.ReviewableLabel(column, observed, profile, hasKey, protectedColumn);
+    }
+
     private static List<ModelRelationship> DesignRelationships(DataModel model)
     {
         var relationships = model.Relationships.ToList();
@@ -356,11 +374,17 @@ public sealed class ModelAppService(
                     var protectedField=m.IsKey || protectedKeys.Contains(m.SourceName) ||
                         mc.Semantic is ColumnSemantic.Identifier or ColumnSemantic.ForeignKey or ColumnSemantic.Code ||
                         e.WatermarkSource==m.SourceName;
+                    var manualLabel=observed!=null && (observed.Is(ColumnFlags.Identifier) || observed.Is(ColumnFlags.PrimaryKeyCandidate)) &&
+                        !ModelAdvisor.HasDescriptiveTextEvidence(observed,profile?.DeclaredSchema) &&
+                        ReviewableLabel(model,e,mc,profile!,observed);
+                    if (manualLabel) m.Trim=false;
                     string? option=null;
                     if(!protectedField && profile?.IsComplete==true && observed is {NonNull:>0,BlankTextRows:0} &&
                         observed.Type.Type==CanonicalType.String && m.TargetType.Type==CanonicalType.String)
                     {
-                        if(observed.IntegerTextRows==observed.NonNull && !observed.Is(ColumnFlags.Identifier) &&
+                        if (manualLabel && observed.PaddedTextRows>0 && mc.Semantic is ColumnSemantic.Text or ColumnSemantic.Attribute)
+                            option="Trim";
+                        else if(observed.IntegerTextRows==observed.NonNull && !observed.Is(ColumnFlags.Identifier) &&
                             mc.Semantic is ColumnSemantic.Measure or ColumnSemantic.Attribute or ColumnSemantic.Text) option="Int64";
                         else if(observed.IsoDateTextRows==observed.NonNull && mc.Semantic is ColumnSemantic.Date or ColumnSemantic.Attribute or ColumnSemantic.Text) option="Date";
                         else if(observed.PaddedTextRows>0 && mc.Semantic is ColumnSemantic.Attribute or ColumnSemantic.Text &&
@@ -369,7 +393,7 @@ public sealed class ModelAppService(
                     if(option!=null)
                     {
                         choices.Add(new(e.Id,m.SourceName,option,option=="Trim"?observed!.PaddedTextRows:observed!.NonNull,
-                            profile!.RowsScanned,mc.ApprovedPreparation==option,option=="Trim"));
+                            profile!.RowsScanned,mc.ApprovedPreparation==option,option=="Trim" && !manualLabel));
                     }
                     if(mc.ApprovedPreparation!=null)
                     {
@@ -1210,6 +1234,9 @@ public sealed class ModelAppService(
             foreach (var c in e.Columns)
             {
                 var evidence = profileColumns?.GetValueOrDefault(c.SourceName);
+                if (c.Semantic==ColumnSemantic.Identifier && evidence!=null && c.AiConfidence>=minConfidence &&
+                    ReviewableLabel(model,e,c,profile!,evidence))
+                { c.Semantic=ColumnSemantic.Text; c.Aggregation=AggregationKind.None; n++; }
                 if(!c.SemanticReviewed && c.Semantic==ColumnSemantic.Identifier && c.AiSemantic==ColumnSemantic.Attribute &&
                     c.AiConfidence>=minConfidence && evidence!=null && !foreign.Contains(c.SourceName) &&
                     ModelAdvisor.HasDescriptiveTextEvidence(evidence,profile?.DeclaredSchema) &&

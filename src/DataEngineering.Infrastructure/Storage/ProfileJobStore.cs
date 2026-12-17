@@ -8,6 +8,6 @@ public sealed class ProfileJobStore(MetadataOptions options) : IProfileJobStore
     public Task SaveAsync(ProfileJob job,CancellationToken ct) => jobs.UpsertAsync(job,ct);
     public Task<ProfileJob?> GetAsync(Guid id,CancellationToken ct) => jobs.GetAsync(id,ct);
     public Task<IReadOnlyList<ProfileJob>> ListAsync(Guid owner,CancellationToken ct) =>
-        jobs.PickAsync(all=>all.Where(j=>j.OwnerId==owner).OrderByDescending(j=>j.Submitted).Take(30),ct);
+        jobs.PickAsync(all=>all.Where(j=>j.OwnerId==owner && !j.CatalogOnly).OrderByDescending(j=>j.Submitted).Take(30),ct);
     public Task<ProfileJob?> ChangeAsync(Func<IReadOnlyCollection<ProfileJob>,ProfileJob?> change,CancellationToken ct) => jobs.MutateAsync(change,ct);
 }

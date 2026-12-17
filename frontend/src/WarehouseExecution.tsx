@@ -1,3 +1,4 @@
+import { PagedTable } from "./PagedTable";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import { t } from "./i18n";
@@ -52,7 +53,7 @@ export function WarehouseExecution({
       <details>
         <summary>{t("Execution details")}</summary>
         <div className="table-wrap">
-          <table>
+          <PagedTable>
             <thead>
               <tr>
                 {[
@@ -96,7 +97,7 @@ export function WarehouseExecution({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       </details>
     </section>

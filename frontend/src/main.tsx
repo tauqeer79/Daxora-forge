@@ -1,3 +1,4 @@
+import { PagedTable } from "./PagedTable";
 import {
   WarehousePolicies,
   ColumnPolicies,
@@ -19,7 +20,7 @@ import { ApplicationShell } from "./ApplicationShell";
 
 import i18n, { t } from "./i18n";
 import { useTranslation } from "react-i18next";
-import { lazy, Suspense, useState, useEffect, useMemo } from "react";
+import { lazy, Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -303,7 +304,7 @@ function Overview({ all = false }: { all?: boolean }) {
           </label>
         </div>
         <div className="scroll">
-          <table>
+          <PagedTable>
             <thead>
               <tr>
                 <th>{t("Workflow")}</th>
@@ -335,7 +336,7 @@ function Overview({ all = false }: { all?: boolean }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </div>
         {!matches.length && (
           <p>{t(jobs.isLoading ? "Loading jobs…" : "No matching jobs.")}</p>
@@ -394,6 +395,8 @@ function Discover() {
     [term, search] = useState(""),
     [selected, pick] = useState<string[]>([]);
   const [slot, setSlot] = useState<1 | 2>();
+  const [wantSummaries,requestSummaries]=useState(false);
+  const [wantForecast,requestForecast]=useState(false);
   const [advanced, mode] = useState(false);
   const sourceName = q.data?.find((c) => c.id === source)?.name;
   const name =
@@ -433,7 +436,7 @@ function Discover() {
       }),
     onSuccess: (j) => {
       client.invalidateQueries({ queryKey: ["jobs"] });
-      nav("/job/" + j.id, { state: { advanced } });
+      nav("/job/" + j.id, { state: { advanced, wantSummaries, wantForecast } });
     },
   });
   return (
@@ -608,6 +611,10 @@ function Discover() {
             </p>
           </section>
         )}
+        {ready && <div className="toolbar">
+          <label className="check"><input type="checkbox" checked={wantSummaries} onChange={e=>requestSummaries(e.target.checked)}/>{t("Suggest dashboard summaries")}</label>
+          <label className="check"><input type="checkbox" checked={wantForecast} onChange={e=>requestForecast(e.target.checked)}/>{t("Plan a forecast after publication")}</label>
+        </div>}
         <Err e={q.error ?? objects.error ?? run.error} />
         {ready && (
           <button
@@ -697,6 +704,14 @@ function Details() {
       setAgg(usage!=="Detail" && !!refreshed.data?.summaries.some(s=>s.levels.length>0));
     }
   });
+  const initializedSummary=useRef("");
+  useEffect(()=>{
+    const current=review.data;
+    if(!guidedState?.wantSummaries || !current || initializedSummary.current===current.modelId ||
+       analytics.isPending || current.usage==="Detail" || !current.summaries?.some(s=>s.levels.length))return;
+    initializedSummary.current=current.modelId;
+    analytics.mutate({usage:current.usage,selections:current.summaries.map(({entityId,dimensions,levels})=>({entityId,dimensions,levels}))});
+  },[guidedState?.wantSummaries,review.data]);
   const approve = useMutation({
     mutationFn: () =>
       api<Job>("/models/" + job!.modelId + "/approval", "POST", {
@@ -707,7 +722,7 @@ function Details() {
       }),
     onSuccess: (j) => {
       client.invalidateQueries({ queryKey: ["jobs"] });
-      nav("/job/" + j.id);
+      nav("/job/" + j.id, {state:{wantForecast:guidedState?.wantForecast}});
     },
   });
   const cancel = useMutation({
@@ -845,6 +860,7 @@ function Details() {
       />
       {job.scenarioId && job.status === "Succeeded" && (
         <Ready
+          forecast={!!guidedState?.wantForecast}
           key={job.id}
           job={job}
           connection={conn.data?.find((c) => c.id === job.targetConnectionId)}
@@ -1210,7 +1226,7 @@ function Details() {
                         {item.operationalAdvice?.aggregation}
                       </p>
                       <div className="scroll">
-                        <table>
+                        <PagedTable>
                           <thead>
                             <tr>
                               <th>{t("Source")}</th>
@@ -1233,7 +1249,7 @@ function Details() {
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </PagedTable>
                       </div>
                     </>
                   )}

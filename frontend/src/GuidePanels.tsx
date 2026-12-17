@@ -124,6 +124,7 @@ type Manifest = {
     pipelineId: string;
     destinationSchema: string;
     destinationTable: string;
+    semantics?: {role:string};
     rowsWritten: number;
     rowsRead: number;
     rowsRejected: number;
@@ -173,7 +174,9 @@ function Tools({ id, close }: { id: string; close: () => void }) {
 export function Ready({
   job,
   connection,
+  forecast,
 }: {
+  forecast?:boolean;
   job: Job;
   connection?: Connection;
 }) {
@@ -204,6 +207,13 @@ export function Ready({
   return (
     <section className="panel guide-ready">
       <WarehouseClock key={job.id} job={job} />
+      {forecast && <div className="ux-actions">
+        <strong>{t("Forecast from published data")}</strong>
+        {connection?.canRead ? rows.filter(r=>r.reconciled && (!r.semantics || ["Fact","Aggregate"].includes(r.semantics.role))).map(r=>
+          <a key={r.pipelineId} className="btn" href={"/predictions?"+new URLSearchParams({
+            connectionId:connection.id,path:job.targetSchema+"."+r.destinationTable
+          })}>{r.destinationTable}</a>): <span>{t("A read-enabled warehouse connection is required.")}</span>}
+      </div>}
       {rows
         .filter((r) => r.deltaWrites != null)
         .map((r) => (

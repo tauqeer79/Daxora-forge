@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -141,7 +142,7 @@ export function AuditScreen() {
         {q.data && (
           <>
             <div style={{ overflowX: "auto" }}>
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {trHeaders([
@@ -172,7 +173,7 @@ export function AuditScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
             <div className="actions">
               <button

@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -129,7 +130,7 @@ export function Preparation({ id }: { id: string }) {
               className="designer-table"
               style={{ maxHeight: 470, overflow: "auto" }}
             >
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {q.data.columns.map((c, i) => (
@@ -167,7 +168,7 @@ export function Preparation({ id }: { id: string }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
             {canEdit && q.data.duplicates > 0 && (
               <button onClick={() => action("deduplicate")}>

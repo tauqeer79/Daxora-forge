@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { FormEvent, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -317,7 +318,7 @@ export function SchedulesScreen() {
             </p>
           ) : (
             <div style={{ overflowX: "auto" }}>
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {trHeaders([
@@ -434,7 +435,7 @@ export function SchedulesScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
           )}
           <p className="muted small">

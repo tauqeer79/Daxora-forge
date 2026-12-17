@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { t } from "../i18n";
@@ -145,7 +146,7 @@ export function DiagnosticsScreen() {
             <small>
               {report.generatedDisplay} {report.zone}
             </small>
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {trHeaders([
@@ -182,7 +183,7 @@ export function DiagnosticsScreen() {
                     );
                   })}
               </tbody>
-            </table>
+            </PagedTable>
           </section>
           <section className="panel">
             <h2>{t("Recent errors")}</h2>
@@ -190,7 +191,7 @@ export function DiagnosticsScreen() {
               <p>{t("No failed actions in the audit trail.")}</p>
             ) : (
               <>
-                <table className="data">
+                <PagedTable className="data">
                   <thead>
                     <tr>{trHeaders(["When", "What", "Error"])}</tr>
                   </thead>
@@ -225,7 +226,7 @@ export function DiagnosticsScreen() {
                         </tr>
                       ))}
                   </tbody>
-                </table>
+                </PagedTable>
                 <button
                   disabled={!page}
                   onClick={() => {

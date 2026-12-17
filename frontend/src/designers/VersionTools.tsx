@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { api } from "../api";
 import { t } from "../i18n";
@@ -120,7 +121,7 @@ export function VersionTools({
           <p>
             {t("Source rows compared")} · {result.sourceRows}
           </p>
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 <th>{t("Measure")}</th>
@@ -155,7 +156,7 @@ export function VersionTools({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
           <p>
             {t(
               result.identical

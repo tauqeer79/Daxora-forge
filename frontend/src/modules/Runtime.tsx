@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { t } from "../i18n";
 import {
@@ -324,7 +325,7 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
             </button>
           </div>
         )}
-        <table className="data">
+        <PagedTable className="data">
           <thead>
             <tr>
               {trHeaders([
@@ -443,7 +444,7 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </PagedTable>
       </section>
       <section className="panel">
         <div className="panel-head">
@@ -452,7 +453,7 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
             {t("Refresh")}
           </button>
         </div>
-        <table className="data">
+        <PagedTable className="data">
           <thead>
             <tr>
               {trHeaders([
@@ -475,7 +476,7 @@ function RuntimeForm({ view, reload }: { view: View; reload: () => void }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </PagedTable>
         <p>
           {t("Metadata")} · {view.storageProvider}
         </p>

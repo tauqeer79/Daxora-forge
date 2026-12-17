@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { Fragment, useState } from "react";
 import { t } from "../i18n";
 import {
@@ -101,7 +102,7 @@ function QualityHistory({ id }: { id: string }) {
           <a href={"/runs/" + h.id}>{h.at}</a> · v{h.version} · {t(h.status)} ·{" "}
           {t("score")} {h.qualityScore ?? "—"}%
         </summary>
-        <table className="data">
+        <PagedTable className="data">
           <thead>
             <tr>
               {trHeaders([
@@ -148,7 +149,7 @@ function QualityHistory({ id }: { id: string }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </PagedTable>
       </details>
     ))
   );
@@ -265,7 +266,7 @@ export function QualityScreen() {
                   </span>
                 </div>
                 <div className="table-wrap">
-                  <table className="data">
+                  <PagedTable className="data">
                     <thead>
                       <tr>
                         {trHeaders([
@@ -363,7 +364,7 @@ export function QualityScreen() {
                           </Fragment>
                         ))}
                     </tbody>
-                  </table>
+                  </PagedTable>
                 </div>
                 <PageControls
                   page={current}
@@ -509,7 +510,7 @@ export function CostScreen() {
             {!d.pipelines.length ? (
               <p>{t("No runs in this period.")}</p>
             ) : (
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {trHeaders([
@@ -549,7 +550,7 @@ export function CostScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             )}
           </section>
         </>

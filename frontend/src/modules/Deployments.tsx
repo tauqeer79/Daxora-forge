@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { Fragment, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
@@ -217,7 +218,7 @@ function ReleaseImport({
             <dd className="mono">{r.sha256}</dd>
           </dl>
           <h3>{t("Map connections")}</h3>
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {trHeaders([
@@ -271,7 +272,7 @@ function ReleaseImport({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
           <label className="check">
             <input
               type="checkbox"
@@ -355,7 +356,7 @@ function DesignImport({
         </label>
       ) : (
         <>
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>{trHeaders(["File", "Pipeline", "Result"])}</tr>
             </thead>
@@ -370,7 +371,7 @@ function DesignImport({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
           {!apply.data && (
             <button
               className="btn primary"
@@ -522,7 +523,7 @@ export function DeploymentsScreen() {
                   </span>
                 </div>
                 <div className="table-wrap">
-                  <table className="data">
+                  <PagedTable className="data">
                     <thead>
                       <tr>
                         {trHeaders([
@@ -748,7 +749,7 @@ export function DeploymentsScreen() {
                           );
                         })}
                     </tbody>
-                  </table>
+                  </PagedTable>
                 </div>
                 <PageControls
                   page={current}
@@ -766,7 +767,7 @@ export function DeploymentsScreen() {
               <p>{t("Nothing deployed yet.")}</p>
             ) : (
               <>
-                <table className="data">
+                <PagedTable className="data">
                   <thead>
                     <tr>
                       {trHeaders(["When", "Pipeline", "Change", "By", "Note"])}
@@ -793,7 +794,7 @@ export function DeploymentsScreen() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </PagedTable>
                 <PageControls
                   page={hCur}
                   pages={hPages}

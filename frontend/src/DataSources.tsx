@@ -1,3 +1,4 @@
+import { PagedTable } from "./PagedTable";
 import { t as uiText } from "./i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -570,7 +571,7 @@ export function DataSources({
               />
             </div>
             <div className="scroll">
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     <th>{uiText("Name")}</th>
@@ -674,7 +675,7 @@ export function DataSources({
                       </tr>
                     ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
           </section>
           {deleting && (
@@ -750,7 +751,7 @@ export function DataSources({
               </form>
               {report && (
                 <>
-                  <table>
+                  <PagedTable>
                     <tbody>
                       {report.steps.map((step, i) => (
                         <tr key={i}>
@@ -766,7 +767,7 @@ export function DataSources({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </PagedTable>
                   <p>{report.tablesLeft.join(", ")}</p>
                 </>
               )}

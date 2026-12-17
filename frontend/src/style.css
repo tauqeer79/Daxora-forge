@@ -65,9 +65,38 @@
 .standalone-shell.sidebar-closed .sidebar {
   display: none;
 }
-.standalone-shell.sidebar-closed {
-  grid-template-columns: minmax(0, 1fr);
+.app-shell.standalone-shell.sidebar-closed > .app-main {
+  margin-inline: 0;
+  width: 100%;
+  max-width: 100%;
 }
+.standalone-shell .ws-more li a {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.standalone-shell .ws-more li a span { font-weight: 600; }
+.standalone-shell .ws-more ul {
+  width: min(21rem, 90vw);
+  min-width: 0;
+  max-height: min(65vh, 32rem);
+  overflow-y: auto;
+  right:auto;
+  inset-inline-end:0;
+}
+.grid-pages {
+  display:flex; align-items:center; gap:.65rem; flex-wrap:wrap;
+  justify-content:flex-end; padding:.65rem .25rem; font-size:.875rem;
+  position:sticky; inset-inline-start:0; max-width:100%;
+}
+.grid-pages select {width:auto; padding:.3rem;}
+.grid-pages button {padding:.35rem .6rem;}
+.grid-pages button:disabled {opacity:.5; cursor:default;}
 .standalone-shell .side-nav details summary {
   padding: 7px 9px;
   cursor: pointer;

@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { Activity, Bell, Clock, Play, Server } from "lucide-react";
 import { t } from "../i18n";
@@ -487,7 +488,7 @@ export function MonitoringScreen() {
             {!d.active.length ? (
               <p>{t("Nothing is queued or running.")}</p>
             ) : (
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {trHeaders([
@@ -526,7 +527,7 @@ export function MonitoringScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             )}
           </section>
           <div className="two-col">
@@ -648,7 +649,7 @@ export function MonitoringScreen() {
               </span>
             </div>
             <div className="table-wrap">
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {trHeaders([
@@ -703,7 +704,7 @@ export function MonitoringScreen() {
                       </tr>
                     ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
             <div className="actions">
               <button

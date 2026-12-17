@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { FormEvent, useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { t } from "../i18n";
@@ -100,7 +101,7 @@ export function LineageScreen() {
           ) : (
             <>
               <div className="table-wrap">
-                <table className="data compact">
+                <PagedTable className="data compact">
                   <thead>
                     <tr>
                       {trHeaders([
@@ -151,7 +152,7 @@ export function LineageScreen() {
                         );
                       })}
                   </tbody>
-                </table>
+                </PagedTable>
               </div>
               <div className="actions">
                 <button
@@ -363,7 +364,7 @@ function ImpactResult({ query }: { query: string }) {
       )}
       {!!d.pipelines.length && (
         <>
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {trHeaders([
@@ -407,7 +408,7 @@ function ImpactResult({ query }: { query: string }) {
                   </tr>
                 ))}
             </tbody>
-          </table>
+          </PagedTable>
           <p className="small muted">
             {t("Downstream dependency depth")}: {d.maxDepth}.{" "}
             {t(

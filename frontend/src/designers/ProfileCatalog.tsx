@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -103,7 +104,7 @@ export function Profiles() {
               <p>{t("No profiles yet")}</p>
             ) : (
               <div className="designer-table">
-                <table className="data">
+                <PagedTable className="data">
                   <thead>
                     <tr>
                       {[
@@ -146,7 +147,7 @@ export function Profiles() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </PagedTable>
               </div>
             )}
           </section>
@@ -275,7 +276,7 @@ export function ProfileDetail({ id }: { id: string }) {
         ))}
         {p.catalogNote && <p>{p.catalogNote}</p>}
         <div className="designer-table">
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {[
@@ -329,7 +330,7 @@ export function ProfileDetail({ id }: { id: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       </section>
     </>

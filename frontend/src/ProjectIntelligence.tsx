@@ -1,3 +1,4 @@
+import { PagedTable } from "./PagedTable";
 import { t as uiText } from "./i18n";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -176,13 +177,13 @@ export function ProjectIntelligence({ id }: { id: string }) {
           </div>
           {analyses && <section className="panel">
             <h2>{uiText("Recent investigations")}</h2>
-            <div className="scroll"><table className="data">
+            <div className="scroll"><PagedTable className="data">
               <thead><tr>{["Date","User","Reason","Pipelines","New","Reopened","Updated","Resolved"].map(h=><th key={h}>{uiText(h)}</th>)}</tr></thead>
               <tbody>{v.recent.map(r=><tr key={r.id}>
                 <td>{new Date(r.at).toLocaleString()}</td><td>{r.by}</td><td>{r.triggers.join(" · ")}</td>
                 <td>{r.pipelinesChecked}</td><td>{r.created}</td><td>{r.reopened}</td><td>{r.updated}</td><td>{r.resolved}</td>
               </tr>)}</tbody>
-            </table></div>
+            </PagedTable></div>
           </section>}
           <div hidden={analyses} className="intel-cards">
             {(showClosed ? v.closed : v.open).map((f) => (
@@ -219,7 +220,7 @@ export function ProjectIntelligence({ id }: { id: string }) {
                     <p>
                       {f.certainty} · {f.confidence} · {f.reason}
                     </p>
-                    <table className="data">
+                    <PagedTable className="data">
                       <tbody>
                         {f.evidence.map((e, i) => (
                           <tr key={i}>
@@ -237,7 +238,7 @@ export function ProjectIntelligence({ id }: { id: string }) {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </PagedTable>
                     <h3>{uiText("Business impact")}</h3>
                     {f.impact.map((i) => (
                       <p key={i}>{i}</p>
@@ -320,7 +321,7 @@ export function ProjectIntelligence({ id }: { id: string }) {
                               </li>
                             ))}
                           </ol>
-                          <table className="data">
+                          <PagedTable className="data">
                             <thead>
                               <tr>
                                 <th>{uiText("Measure")}</th>
@@ -339,7 +340,7 @@ export function ProjectIntelligence({ id }: { id: string }) {
                                 </tr>
                               ))}
                             </tbody>
-                          </table>
+                          </PagedTable>
                           {v.canChange && (
                             <div className="toolbar">
                               {["Draft", "Tested"].includes(p.state) && (

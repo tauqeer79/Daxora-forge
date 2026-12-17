@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, useConnections } from "../api";
@@ -68,7 +69,7 @@ export function Models() {
               <p>{t("No models yet")}</p>
             ) : (
               <div className="designer-table">
-                <table className="data">
+                <PagedTable className="data">
                   <thead>
                     <tr>
                       {[
@@ -107,7 +108,7 @@ export function Models() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </PagedTable>
               </div>
             )}
           </section>

@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t } from "../i18n";
@@ -194,7 +195,7 @@ function ContractDetails({
         </p>
       )}
       <div className="table-wrap">
-        <table className="grid small">
+        <PagedTable className="grid small">
           <thead>
             <tr>
               {trHeaders(["Column", "Type", "Never empty", "Description"])}
@@ -233,7 +234,7 @@ function ContractDetails({
               </tr>
             ))}
           </tbody>
-        </table>
+        </PagedTable>
       </div>
       {view.canEdit ? (
         <>
@@ -382,7 +383,7 @@ function ContractDetails({
       )}
       <h3>{t("Change log")}</h3>
       <div className="table-wrap">
-        <table className="grid small">
+        <PagedTable className="grid small">
           <thead>
             <tr>{trHeaders(["Version", "When", "By", "Note", "Changes"])}</tr>
           </thead>
@@ -404,7 +405,7 @@ function ContractDetails({
               </tr>
             ))}
           </tbody>
-        </table>
+        </PagedTable>
       </div>
     </>
   );

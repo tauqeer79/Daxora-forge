@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, useConnections } from "../api";
@@ -199,7 +200,7 @@ export function Pipelines() {
                         {s ? t("Scenario") + " · " + s : t("Not in a scenario")}
                       </div>
                       <div className="designer-table">
-                        <table className="data">
+                        <PagedTable className="data">
                           <thead>
                             <tr>
                               {[
@@ -356,7 +357,7 @@ export function Pipelines() {
                                 </tr>
                               ))}
                           </tbody>
-                        </table>
+                        </PagedTable>
                       </div>
                     </div>
                   ))}

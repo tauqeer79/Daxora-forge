@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { t } from "../i18n";
 import {
@@ -104,7 +105,7 @@ export function ValidationScreen() {
             <h2>{t("Connector evidence")}</h2>
             {d.connectors.length ? (
               <div style={{ overflowX: "auto" }}>
-                <table className="data">
+                <PagedTable className="data">
                   <thead>
                     <tr>
                       {trHeaders([
@@ -159,7 +160,7 @@ export function ValidationScreen() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </PagedTable>
               </div>
             ) : (
               <p>{t("No connector activity recorded.")}</p>
@@ -167,7 +168,7 @@ export function ValidationScreen() {
           </section>
           <section className="panel">
             <h2>{t("Recovery and reconciliation")}</h2>
-            <table className="data">
+            <PagedTable className="data">
               <tbody>
                 {Object.entries({
                   "Failed runs": d.recovery.failedRuns,
@@ -188,14 +189,14 @@ export function ValidationScreen() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </section>
           <section className="panel">
             <h2>{t("Agents")}</h2>
             {!d.agents.length ? (
               <p>{t("No agents registered.")}</p>
             ) : (
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {trHeaders([
@@ -232,7 +233,7 @@ export function ValidationScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             )}
           </section>
           <section className="panel">
@@ -240,7 +241,7 @@ export function ValidationScreen() {
             {!d.unverified.length ? (
               <p>{t("Nothing outstanding in this period.")}</p>
             ) : (
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>{trHeaders(["Connector", "What", "Why"])}</tr>
                 </thead>
@@ -265,7 +266,7 @@ export function ValidationScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             )}
           </section>
         </>

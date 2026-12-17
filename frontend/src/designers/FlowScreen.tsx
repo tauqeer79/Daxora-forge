@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useCopilotPage } from "../CopilotContext";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -390,7 +391,7 @@ export function FlowScreen() {
                   )}
                   {preview && (
                     <div className="designer-table">
-                      <table className="data">
+                      <PagedTable className="data">
                         <thead>
                           <tr>
                             {preview.columns.map((c) => (
@@ -409,7 +410,7 @@ export function FlowScreen() {
                             </tr>
                           ))}
                         </tbody>
-                      </table>
+                      </PagedTable>
                     </div>
                   )}
                 </section>

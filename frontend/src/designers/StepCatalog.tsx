@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -87,7 +88,7 @@ export function StepsCatalog({ aggregates }: { aggregates: boolean }) {
           <p>{t("No matching steps.")}</p>
         ) : (
           <div className="designer-table">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {[
@@ -121,7 +122,7 @@ export function StepsCatalog({ aggregates }: { aggregates: boolean }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
         )}
       </section>
@@ -229,7 +230,7 @@ export function Relationships() {
           </p>
         ) : (
           <div className="designer-table">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {[
@@ -283,7 +284,7 @@ export function Relationships() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
         )}
       </section>

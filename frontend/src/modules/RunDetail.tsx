@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -119,7 +120,7 @@ function MetricsPanel({ m }: { m: Metrics }) {
         ))}
       </ul>
       <div className="table-wrap">
-        <table className="data plan">
+        <PagedTable className="data plan">
           <thead>
             <tr>
               {trHeaders([
@@ -160,7 +161,7 @@ function MetricsPanel({ m }: { m: Metrics }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </PagedTable>
       </div>
       <dl className="status-list">
         <dt>{t("Data read")}</dt>
@@ -341,7 +342,7 @@ export function RunDetailScreen({ id }: { id: string }) {
                         {preview.data.rows.length} {t("preview rows")}
                       </p>
                       <div className="table-wrap">
-                        <table className="data compact">
+                        <PagedTable className="data compact">
                           <thead>
                             <tr>
                               {preview.data.columns.map((c, i) => (
@@ -360,7 +361,7 @@ export function RunDetailScreen({ id }: { id: string }) {
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </PagedTable>
                       </div>
                     </>
                   )}
@@ -483,7 +484,7 @@ export function RunDetailScreen({ id }: { id: string }) {
             </h2>
             <a href="/data-quality">{t("Data Quality")}</a>
           </div>
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {trHeaders([
@@ -530,7 +531,7 @@ export function RunDetailScreen({ id }: { id: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </section>
       )}
       <section className="panel">
@@ -540,7 +541,7 @@ export function RunDetailScreen({ id }: { id: string }) {
             {r.log.length} {t("entries")}
           </small>
         </h2>
-        <table className="data log">
+        <PagedTable className="data log">
           <tbody>
             {r.log.map((e, i) => (
               <tr key={i} className={"log-" + e.level.toLowerCase()}>
@@ -550,7 +551,7 @@ export function RunDetailScreen({ id }: { id: string }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </PagedTable>
       </section>
     </>
   );

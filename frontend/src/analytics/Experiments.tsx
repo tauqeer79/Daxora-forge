@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useCopilotPage } from "../CopilotContext";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -598,7 +599,7 @@ function ExperimentDetail({
       )}
       <h3>{t("Run history")}</h3>
       <div className="table-scroll">
-        <table className="data">
+        <PagedTable className="data">
           <thead>
             <tr>
               {["Compare", "Run", "Algorithm", "Holdout score", "Seconds"].map(
@@ -644,7 +645,7 @@ function ExperimentDetail({
               </tr>
             ))}
           </tbody>
-        </table>
+        </PagedTable>
       </div>
       {compare.length === 2 && (
         <DataTable

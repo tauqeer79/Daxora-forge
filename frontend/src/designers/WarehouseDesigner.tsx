@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { t } from "../i18n";
 import { Workflow, Sparkles } from "lucide-react";
 import { WarehousePolicies, ColumnPolicies } from "./WarehousePolicies";
@@ -753,7 +754,7 @@ function Warehouse({
                   {technical.data.coverage ?? "Constraint coverage unavailable"}
                 </p>
                 <div className="designer-table">
-                  <table className="data">
+                  <PagedTable className="data">
                     <thead>
                       <tr>
                         {[
@@ -787,7 +788,7 @@ function Warehouse({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </PagedTable>
                 </div>
               </>
             )}
@@ -920,7 +921,7 @@ function Warehouse({
           )}
           {review && (
             <div className="designer-table">
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     <th>{t("Source")}</th>
@@ -943,7 +944,7 @@ function Warehouse({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
           )}
           {review && (
@@ -958,7 +959,7 @@ function Warehouse({
                     {load.source} · {load.grain} · {load.loadMode}
                   </p>
                   <div className="designer-table">
-                    <table className="data">
+                    <PagedTable className="data">
                       <thead>
                         <tr>
                           {[
@@ -983,7 +984,7 @@ function Warehouse({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </PagedTable>
                   </div>
                   <ul>
                     {load.transformations.map((s, i) => (
@@ -1115,7 +1116,7 @@ export function EntityPanel({
           {e.columns.length})
         </summary>
         <div className="designer-table">
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 <th>{t("Original")}</th>
@@ -1136,7 +1137,7 @@ export function EntityPanel({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       </details>
       {e.profileFindings.length > 0 && (

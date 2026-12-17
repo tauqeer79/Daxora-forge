@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { Fragment, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -124,7 +125,7 @@ export function DriftScreen() {
               {t("Close")}
             </button>
           </div>
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>{trHeaders(["Pipeline", "Result"])}</tr>
             </thead>
@@ -153,7 +154,7 @@ export function DriftScreen() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </section>
       )}
       <section className="panel">
@@ -226,7 +227,7 @@ export function DriftScreen() {
                 )}
               </div>
               <div className="table-wrap">
-                <table className="data">
+                <PagedTable className="data">
                   <thead>
                     <tr>
                       {trHeaders([
@@ -345,7 +346,7 @@ export function DriftScreen() {
                               <tr className="sc-detail">
                                 <td />
                                 <td colSpan={6}>
-                                  <table className="data compact">
+                                  <PagedTable className="data compact">
                                     <thead>
                                       <tr>
                                         {trHeaders([
@@ -372,7 +373,7 @@ export function DriftScreen() {
                                         </tr>
                                       ))}
                                     </tbody>
-                                  </table>
+                                  </PagedTable>
                                   <p className="small muted">
                                     {t("Detected by")} {e.detectedBy}
                                   </p>
@@ -420,7 +421,7 @@ export function DriftScreen() {
                         );
                       })}
                   </tbody>
-                </table>
+                </PagedTable>
               </div>
               <div className="actions">
                 <button

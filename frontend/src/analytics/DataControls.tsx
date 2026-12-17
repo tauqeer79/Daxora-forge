@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -232,7 +233,7 @@ export function DataTable({
 }) {
   return (
     <div className="table-scroll">
-      <table className="data compact">
+      <PagedTable className="data compact">
         <thead>
           <tr>
             {columns.map((c, i) => (
@@ -251,7 +252,7 @@ export function DataTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </PagedTable>
     </div>
   );
 }

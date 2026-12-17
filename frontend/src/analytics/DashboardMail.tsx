@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api";
@@ -93,7 +94,7 @@ export function DashboardMail({
           <p className="muted">
             {t("Time zone")}: {q.data.timeZone}
           </p>
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {["When", "To", "Owner", "Last result", "Next", "Actions"].map(
@@ -151,7 +152,7 @@ export function DashboardMail({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
           {canEdit && (
             <button
               onClick={() =>

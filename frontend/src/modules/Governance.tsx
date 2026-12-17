@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { FormEvent, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { t } from "../i18n";
@@ -81,7 +82,7 @@ export function ChangeStreamsScreen() {
                   </a>
                 </div>
               ) : (
-                <table className="data">
+                <PagedTable className="data">
                   <thead>
                     <tr>
                       {trHeaders([
@@ -167,7 +168,7 @@ export function ChangeStreamsScreen() {
                       );
                     })}
                   </tbody>
-                </table>
+                </PagedTable>
               )}
             </>
           )}
@@ -253,7 +254,7 @@ export function BackupScreen() {
           <h2>{t("Automatic backups before upgrades")}</h2>
           {q.data.items.length ? (
             <>
-              <table className="data compact">
+              <PagedTable className="data compact">
                 <thead>
                   <tr>{trHeaders(["File", "Size", "Written"])}</tr>
                 </thead>
@@ -268,7 +269,7 @@ export function BackupScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
               <p className="muted small">
                 {q.data.directory}. {t("The latest five are kept.")}
               </p>
@@ -390,7 +391,7 @@ export function ComplianceScreen() {
                 </p>
                 {!!search.data.found.length && (
                   <>
-                    <table className="data compact">
+                    <PagedTable className="data compact">
                       <thead>
                         <tr>
                           {trHeaders([
@@ -416,7 +417,7 @@ export function ComplianceScreen() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </PagedTable>
                     <p className="small muted">
                       {t(
                         "Copies of these columns in destinations are listed in the map below.",
@@ -471,7 +472,7 @@ export function ComplianceScreen() {
                     .sort((a, b) => b[1] - a[1])
                     .slice(0, 5)}
                 />
-                <table className="data compact">
+                <PagedTable className="data compact">
                   <thead>
                     <tr>
                       {trHeaders([
@@ -498,7 +499,7 @@ export function ComplianceScreen() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </PagedTable>
               </>
             )}
           </section>

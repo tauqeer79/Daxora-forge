@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { FormEvent, useState } from "react";
 import {
   ErrorNotice,
@@ -258,7 +259,7 @@ export function BackfillsScreen() {
       )}
       {!!q.data?.items.length && (
         <section className="panel" style={{ overflowX: "auto" }}>
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {trHeaders([
@@ -298,7 +299,7 @@ export function BackfillsScreen() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </section>
       )}
     </>

@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, useConnections } from "../api";
@@ -184,7 +185,7 @@ export function Discovery() {
             </div>
             {q.data.note && <p>{q.data.note}</p>}
             <div className="designer-table">
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {["Object", "Schema", "Kind", "Columns", "Rows"].map(
@@ -216,7 +217,7 @@ export function Discovery() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
             {found.length > count && (
               <button onClick={() => more(count + 500)}>
@@ -278,7 +279,7 @@ export function Discovery() {
                 </p>
               )}
               <div className="designer-table">
-                <table className="data">
+                <PagedTable className="data">
                   <thead>
                     <tr>
                       {preview.columns.map((c) => (
@@ -298,7 +299,7 @@ export function Discovery() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </PagedTable>
               </div>
               <button onClick={() => pv(undefined)}>
                 {t("Close preview")}
@@ -467,7 +468,7 @@ export function Catalog() {
           <p>{t("No matching objects.")}</p>
         ) : (
           <div className="designer-table">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {[
@@ -508,7 +509,7 @@ export function Catalog() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
         )}
       </section>
@@ -704,7 +705,7 @@ export function CatalogItem() {
         <section className="panel">
           <h2>{t("Columns")}</h2>
           <div className="designer-table">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {[
@@ -775,7 +776,7 @@ export function CatalogItem() {
                   );
                 })}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
           {item.canManage && (
             <div className="toolbar">

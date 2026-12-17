@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
 import { api, useConnections } from "../api";
@@ -229,7 +230,7 @@ export function FromTo({
                 {preview.masked.length > 0 &&
                   " · " + t("Masked columns") + " " + preview.masked.join(", ")}
               </p>
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {preview.columns.map((c) => (
@@ -246,7 +247,7 @@ export function FromTo({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
               <button onClick={() => setPreview(undefined)}>
                 {t("Close preview")}
               </button>

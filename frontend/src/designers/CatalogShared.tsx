@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import "./localization";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -253,7 +254,7 @@ export function Jobs({
         <p>{t("No jobs yet.")}</p>
       ) : (
         <div className="designer-table">
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 <th>{t("Submitted")}</th>
@@ -360,7 +361,7 @@ export function Jobs({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       )}
     </section>

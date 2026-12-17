@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useCatalogPage } from "./CatalogPager";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -91,7 +92,7 @@ export function RunForms() {
         </label>
         {page.total > 0 ? (
           <div className="designer-table">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {["Pipeline", "Asks for", "Last run", ""].map((s) => (
@@ -130,7 +131,7 @@ export function RunForms() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
         ) : (
           <p>{t("No matching run forms.")}</p>
@@ -293,7 +294,7 @@ export function StepGroups() {
             {t("No step groups yet.")} <a href="/pipelines">{t("Pipelines")}</a>
           </p>
         ) : (
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {["Group", "Steps", "Version", "Updated"].map((x) => (
@@ -320,7 +321,7 @@ export function StepGroups() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         )}
         {page.controls}
       </section>

@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { Fragment, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "../i18n";
@@ -667,7 +668,7 @@ export function ScenariosScreen() {
             </span>
           </div>
           <div className="table-wrap">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {trHeaders([
@@ -849,7 +850,7 @@ export function ScenariosScreen() {
                   );
                 })}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
           <PageControls
             page={current}

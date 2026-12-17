@@ -1,7 +1,7 @@
 import { RegistryOperations } from "./RegistryOperations";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { api } from "../api";
+import { api, useConnections } from "../api";
 import { t } from "../i18n";
 import {
   ColumnField,
@@ -28,7 +28,11 @@ type Result = {
   backtests: { label: string; mae: number; rmse: number; mape: number }[];
 };
 function Forecast() {
-  const [dataset, select] = useState<Dataset>(),
+  const [dataset, select] = useState<Dataset|undefined>(()=>{
+    const q=new URLSearchParams(location.search);
+    const connectionId=q.get("connectionId"),path=q.get("path");
+    return connectionId && path?{connectionId,path}:undefined;
+  }),
     [date, setDate] = useState(""),
     [measure, setMeasure] = useState(""),
     [agg, setAgg] = useState(1),
@@ -55,18 +59,36 @@ function Forecast() {
       profile.data?.columns
         .filter((c) => c.kind === "Numeric")
         .map((c) => c.name) ?? [];
+  const connections=useConnections();
+  const destinations=connections.data?.filter(c=>c.canWrite && ["sqlserver","postgresql"].includes(c.connectorKey))??[];
+  const [destination,setDestination]=useState("");
+  const [schema,setSchema]=useState("");
+  const [edited,setEdited]=useState(false);
+  const recommendation=useQuery({
+    queryKey:["forecast-recommend",dataset],
+    enabled:!!dataset && dates.length>0, staleTime:Infinity,retry:false,
+    queryFn:()=>api<{date:string|null;measure:string|null;aggregation:number;grain:number;ai:boolean}>("/analytics/forecast/recommend","POST",dataset)
+  });
+  useEffect(()=>{
+    const choice=recommendation.data;
+    if(!choice || edited)return;
+    setDate(choice.date??"");
+    setMeasure(choice.measure??"");
+    setAgg(choice.aggregation);
+    setGrain(choice.grain);
+  },[recommendation.data,edited]);
+  const input={...dataset,dateColumn:date||dates[0],measure:agg && measure?measure:null,agg:measure?agg:0,
+    grain,horizon,season:season?+season:null,explain};
+  const selected=destinations.find(c=>c.id===destination)??destinations.find(c=>c.id===dataset?.connectionId)??destinations[0];
+  const targetSchema=schema || (selected?.connectorKey==="sqlserver"?"dbo":"public");
+  const pipeline=useMutation({
+    mutationFn:()=>api<{id:string;schema:string;table:string}>("/analytics/forecast/pipeline","POST",{
+      input,destination:selected?.id,schema:targetSchema
+    })
+  });
   const run = useMutation({
     mutationFn: () =>
-      api<Result>("/analytics/forecast", "POST", {
-        ...dataset,
-        dateColumn: date || dates[0],
-        measure: measure || null,
-        agg: measure ? agg : 0,
-        grain,
-        horizon,
-        season: season ? +season : null,
-        explain,
-      }),
+      api<Result>("/analytics/forecast", "POST", input),
   });
   const f = run.data;
   return (
@@ -75,14 +97,17 @@ function Forecast() {
         selected={dataset}
         onSelect={(d) => {
           select(d);
+          setEdited(false);setAgg(1);setGrain(0);setDestination("");setSchema("");pipeline.reset();
           setDate("");
           setMeasure("");
           run.reset();
         }}
       />
+      {recommendation.isFetching && <p role="status">{t("Choosing forecast columns…")}</p>}
+      {profile.data && !recommendation.isFetching && <p className="muted">{t(edited?"Custom forecast":recommendation.data?.ai?"AI suggested these settings. You can change them.":"Review the date and row count or choose a measure.")}</p>}
       {profile.error && <p role="alert">{profile.error.message}</p>}
       {profile.data && (
-        <form
+        <form onChange={()=>{setEdited(true);run.reset();pipeline.reset()}}
           className="inline-form"
           onSubmit={(e) => {
             e.preventDefault();
@@ -100,7 +125,7 @@ function Forecast() {
             label="Measure"
             values={measures}
             value={measure}
-            onChange={setMeasure}
+            onChange={v=>{setMeasure(v);setAgg(v?1:0)}}
           />
           <EnumField
             label="Aggregation"
@@ -144,7 +169,7 @@ function Forecast() {
           </label>
           <button
             className="btn primary"
-            disabled={run.isPending || !dates.length}
+            disabled={run.isPending || recommendation.isFetching || !dates.length}
           >
             {t("Forecast")}
           </button>
@@ -154,6 +179,21 @@ function Forecast() {
       {f && (
         <section className="surface">
           <h2>{f.method}</h2>
+          <details>
+            <summary>{t("Save forecast to a warehouse")}</summary>
+            {dataset?.path.toLowerCase().includes("dx_stage_")?<p role="alert">{t("Select the published warehouse view instead of a temporary staging table.")}</p>:
+             !selected?<p role="alert">{t("Add a SQL Server or PostgreSQL destination first.")}</p>:
+             pipeline.data?<p role="status">{t("Draft saved.")} {pipeline.data.schema}.{pipeline.data.table} · <a href={"/pipelines/"+pipeline.data.id}>{t("Open pipeline to deploy and run")}</a></p>:
+             <div className="inline-form">
+               <label>{t("Destination")}<select value={selected.id} onChange={e=>{setDestination(e.target.value);setSchema("")}}>
+                 {destinations.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+               </select></label>
+               <label>{t("Schema")}<input value={targetSchema} onChange={e=>setSchema(e.target.value)}/></label>
+               <button type="button" disabled={pipeline.isPending} onClick={()=>pipeline.mutate()}>{t("Create forecast pipeline")}</button>
+               <small>{t("Each run replaces only the dedicated forecast table. Source records stay unchanged.")}</small>
+             </div>}
+            {pipeline.error && <p role="alert">{pipeline.error.message}</p>}
+          </details>
           <p>{f.note}</p>
           <ComputedPlot
             label={t("Forecast")}

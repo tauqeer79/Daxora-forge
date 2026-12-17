@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { ComputedPlot } from "./ChartView";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -275,7 +276,7 @@ function Analysis({ dataset }: { dataset: Dataset }) {
               </button>
             </div>
             <div className="table-scroll">
-              <table className="data compact">
+              <PagedTable className="data compact">
                 <thead>
                   <tr>
                     {[
@@ -341,7 +342,7 @@ function Analysis({ dataset }: { dataset: Dataset }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
           </section>
           <Explain result={summary.data} />

@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -173,7 +174,7 @@ export function ChartView({
         </div>
       ) : table ? (
         <div className="table-scroll" style={{ maxHeight: height }}>
-          <table className="data compact">
+          <PagedTable className="data compact">
             <thead>
               <tr>
                 {data.columns.map((c, i) => (
@@ -190,7 +191,7 @@ export function ChartView({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       ) : (
         <div

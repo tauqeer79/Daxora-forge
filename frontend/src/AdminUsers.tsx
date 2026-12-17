@@ -1,3 +1,4 @@
+import { PagedTable } from "./PagedTable";
 import { t as uiText } from "./i18n";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -248,7 +249,7 @@ export function AdminUsers() {
           </select>
         </div>
         <div className="scroll">
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {[
@@ -320,7 +321,7 @@ export function AdminUsers() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       </section>
       <section id="sso" className="panel">

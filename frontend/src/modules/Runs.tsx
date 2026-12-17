@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useEffect, useState } from "react";
 import {
   ErrorNotice,
@@ -155,7 +156,7 @@ export function RunsScreen() {
         )}
         {items.length > 0 && (
           <div style={{ overflowX: "auto" }}>
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {trHeaders([
@@ -206,7 +207,7 @@ export function RunsScreen() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
         )}
         {total > 100 && (

@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { api } from "../api";
 import { t } from "../i18n";
@@ -104,7 +105,7 @@ export function Diagnostics({
         <>
           <h3>{t("Estimated stages")}</h3>
           <div className="designer-table plan-estimate">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {[
@@ -135,7 +136,7 @@ export function Diagnostics({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
           <ul>
             {[...plan.facts, ...plan.warnings, ...plan.recommendations].map((v, i) => (
@@ -180,7 +181,7 @@ export function Diagnostics({
             <p>{t("The trace covers the main line.")}</p>
           )}
           <div className="designer-table">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {[
@@ -215,7 +216,7 @@ export function Diagnostics({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
         </div>
       )}

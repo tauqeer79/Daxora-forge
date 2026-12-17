@@ -10,6 +10,7 @@ import {
   Layers,
   Shield,
   Wrench,
+  Users,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -96,6 +97,7 @@ export function WorkspaceNavigation({
   );
   return (
     <nav className="side-nav">
+      {!dashboardsOnly && item("/overview", t("Home"), Home, path === "/overview")}
       {!dashboardsOnly &&
         item(
           "/workspace",
@@ -124,7 +126,7 @@ export function WorkspaceNavigation({
           {groups
             .filter(
               (g) =>
-                g.key !== "admin" && (!dashboardsOnly || g.key === "insights"),
+                g.key !== "admin" && (g.key !== "overview" || !!focus) && (!dashboardsOnly || g.key === "insights"),
             )
             .map((g) => {
               const href = dashboardsOnly
@@ -148,7 +150,6 @@ export function WorkspaceNavigation({
       ) : (
         <>
           {item("/projects", t("Projects"), Folder, path === "/projects")}
-          {item("/overview", t("Home"), Home, path === "/overview")}
           {item(
             "/monitor",
             t("Monitor & Govern"),
@@ -158,6 +159,8 @@ export function WorkspaceNavigation({
           {item("/guide", t("Learning guide"), BookOpen, path === "/guide")}
         </>
       )}
+      {groups.find(g=>g.key==="admin")?.links.some(l=>l.href==="/admin/users") &&
+        item("/admin/users",t("Users & Roles"),Users,path==="/admin/users")}
     </nav>
   );
 }

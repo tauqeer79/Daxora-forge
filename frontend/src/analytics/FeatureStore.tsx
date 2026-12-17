@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -265,7 +266,7 @@ export function FeatureStore() {
       {!!items.length && (
         <section className="panel">
           <div className="table-scroll">
-            <table className="data">
+            <PagedTable className="data">
               <thead>
                 <tr>
                   {[
@@ -341,7 +342,7 @@ export function FeatureStore() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
           </div>
         </section>
       )}

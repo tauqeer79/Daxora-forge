@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import type { CSSProperties } from "react";
 import { t } from "../i18n";
 export function LearningGuide() {
@@ -91,7 +92,7 @@ export function LearningGuide() {
           )}
         </p>{" "}
         <div className={"table-wrap"}>
-          <table className={"grid"}>
+          <PagedTable className={"grid"}>
             <thead>
               <tr>
                 <th>{t("Day")}</th>
@@ -154,7 +155,7 @@ export function LearningGuide() {
                 <td>{t("Share results, release safely and control access")}</td>
               </tr>
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       </section>{" "}
       <section className={"panel"}>
@@ -172,7 +173,7 @@ export function LearningGuide() {
           )}
         </p>{" "}
         <div className={"table-wrap"}>
-          <table className={"grid"}>
+          <PagedTable className={"grid"}>
             <thead>
               <tr>
                 <th>{t("Screen")}</th>
@@ -330,7 +331,7 @@ export function LearningGuide() {
                 <td>{t("You promise data by a time")}</td>
               </tr>
             </tbody>
-          </table>
+          </PagedTable>
         </div>
         <h2 className={"guide-h"}>{t("Explore & design")}</h2>{" "}
         <p className={"muted"}>
@@ -339,7 +340,7 @@ export function LearningGuide() {
           )}
         </p>{" "}
         <div className={"table-wrap"}>
-          <table className={"grid"}>
+          <PagedTable className={"grid"}>
             <thead>
               <tr>
                 <th>{t("Screen")}</th>
@@ -466,7 +467,7 @@ export function LearningGuide() {
                 <td>{t("Reports need fast totals")}</td>
               </tr>
             </tbody>
-          </table>
+          </PagedTable>
         </div>
         <h2 className={"guide-h"}>{t("Release & govern")}</h2>{" "}
         <p className={"muted"}>
@@ -475,7 +476,7 @@ export function LearningGuide() {
           )}
         </p>{" "}
         <div className={"table-wrap"}>
-          <table className={"grid"}>
+          <PagedTable className={"grid"}>
             <thead>
               <tr>
                 <th>{t("Screen")}</th>
@@ -542,7 +543,7 @@ export function LearningGuide() {
                 <td>{t("You want to be told, not to look")}</td>
               </tr>
             </tbody>
-          </table>
+          </PagedTable>
         </div>
         <h2 className={"guide-h"}>{t("Intelligence")}</h2>{" "}
         <p className={"muted"}>
@@ -551,7 +552,7 @@ export function LearningGuide() {
           )}
         </p>{" "}
         <div className={"table-wrap"}>
-          <table className={"grid"}>
+          <PagedTable className={"grid"}>
             <thead>
               <tr>
                 <th>{t("Screen")}</th>
@@ -619,7 +620,7 @@ export function LearningGuide() {
                 <td>{t("AI answers need your company's context")}</td>
               </tr>
             </tbody>
-          </table>
+          </PagedTable>
         </div>
         <h2 className={"guide-h"}>{t("Admin")}</h2>{" "}
         <p className={"muted"}>
@@ -628,7 +629,7 @@ export function LearningGuide() {
           )}
         </p>{" "}
         <div className={"table-wrap"}>
-          <table className={"grid"}>
+          <PagedTable className={"grid"}>
             <thead>
               <tr>
                 <th>{t("Screen")}</th>
@@ -745,7 +746,7 @@ export function LearningGuide() {
                 <td>{t("Before upgrades, and regularly")}</td>
               </tr>
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       </section>{" "}
       <section className={"panel"}>

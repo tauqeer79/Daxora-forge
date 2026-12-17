@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -435,7 +436,7 @@ export function Ask() {
             {q.data?.queries.length === 0 ? (
               <p>{t("No queries yet.")}</p>
             ) : (
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {["Query", "Source", "Filters", "Status", "Actions"].map(
@@ -486,7 +487,7 @@ export function Ask() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             )}
           </section>
         </>

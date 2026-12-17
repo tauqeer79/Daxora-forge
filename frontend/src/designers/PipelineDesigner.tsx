@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { PipelineLoadPolicy } from "../modules/PipelineLoadPolicy";
 import { PipelineContractPanel } from "../modules/PipelineContractPanel";
 import { RuntimeOptions } from "./RuntimeOptions";
@@ -577,7 +578,7 @@ export function Editor({
               editable={editable}
             />
             <div className="designer-table">
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     <th>{t("Source")}</th>
@@ -622,7 +623,7 @@ export function Editor({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
           </>
         )}
@@ -793,7 +794,7 @@ export function Editor({
               {t("source rows read")}{" "}
             </p>
             <div className="designer-table">
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {preview.columns.map((c) => (
@@ -810,7 +811,7 @@ export function Editor({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             </div>
           </>
         )}

@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { t } from "../i18n";
@@ -107,7 +108,7 @@ export function AggregatesScreen({ id }: { id?: string }) {
         cat.data && (
           <>
             <section className="panel">
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {trHeaders([
@@ -143,7 +144,7 @@ export function AggregatesScreen({ id }: { id?: string }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
               {!cat.data.items.length && (
                 <p>{t("No rolling aggregates yet.")}</p>
               )}
@@ -179,7 +180,7 @@ export function AggregatesScreen({ id }: { id?: string }) {
                           )
                         : t("Automatic refresh is off")}
                     </p>
-                    <table className="grid">
+                    <PagedTable className="grid">
                       <thead>
                         <tr>
                           {trHeaders([
@@ -223,7 +224,7 @@ export function AggregatesScreen({ id }: { id?: string }) {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </PagedTable>
                   </section>
                   <section className="panel">
                     <h2>{t("For front-end developers")}</h2>

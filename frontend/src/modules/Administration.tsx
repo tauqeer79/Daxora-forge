@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
@@ -38,7 +39,7 @@ export function ConnectionOwnershipScreen() {
       {q.isLoading && <Loading />}
       {q.data && (
         <section className="panel">
-          <table className="data">
+          <PagedTable className="data">
             <thead>
               <tr>
                 {trHeaders([
@@ -134,7 +135,7 @@ export function ConnectionOwnershipScreen() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PagedTable>
           {!q.data.items.length && (
             <p className="muted">{t("No connections saved.")}</p>
           )}
@@ -317,7 +318,7 @@ export function PluginsScreen() {
                 <code>{p.sha}…</code>
               </p>
               {!!p.steps.length && (
-                <table className="data compact">
+                <PagedTable className="data compact">
                   <thead>
                     <tr>{trHeaders(["Step template", "Parameters"])}</tr>
                   </thead>
@@ -332,7 +333,7 @@ export function PluginsScreen() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </PagedTable>
               )}
               {!!p.modules.length && (
                 <p className="small">

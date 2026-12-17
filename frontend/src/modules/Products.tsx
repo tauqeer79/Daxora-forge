@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -124,7 +125,7 @@ export function ProductsScreen() {
             )}
             <section className="panel">
               <h2>{t("Data products")}</h2>
-              <table className="grid">
+              <PagedTable className="grid">
                 <thead>
                   <tr>
                     {trHeaders([
@@ -168,7 +169,7 @@ export function ProductsScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
               {!list.data.items.length && <p>{t("No data products yet.")}</p>}
             </section>
             {id && (
@@ -322,7 +323,7 @@ function ProductDetail({
               </span>
             </div>
             <h3>{t("Outputs")}</h3>
-            <table className="grid">
+            <PagedTable className="grid">
               <thead>
                 <tr>
                   {trHeaders([
@@ -383,7 +384,7 @@ function ProductDetail({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PagedTable>
             {live.data && (
               <section id="live-view">
                 <p>{t("Live preview only, nothing was copied or written")}</p>
@@ -405,7 +406,7 @@ function ProductDetail({
                   </p>
                 )}
                 <div className="table-scroll">
-                  <table className="grid">
+                  <PagedTable className="grid">
                     <thead>
                       <tr>
                         {live.data.columns.map((c, i) => (
@@ -422,7 +423,7 @@ function ProductDetail({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </PagedTable>
                 </div>
               </section>
             )}
@@ -494,7 +495,7 @@ function ProductDetail({
             {p.changeLog.length > 0 && (
               <>
                 <h3>{t("Change log")}</h3>
-                <table className="grid">
+                <PagedTable className="grid">
                   <thead>
                     <tr>
                       {trHeaders(["Version", "When", "By", "Note", "Outputs"])}
@@ -511,7 +512,7 @@ function ProductDetail({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </PagedTable>
               </>
             )}
           </>

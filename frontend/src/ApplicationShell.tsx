@@ -90,7 +90,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       <a className="skip-link" href="#main-content">
         {t("Skip to content")}
       </a>
-      <aside className="sidebar" aria-label={t("Main navigation")}>
+      <aside id="workspace-sidebar" className="sidebar" aria-label={t("Main navigation")}>
         <div className="side-top">
           <button
             className="panel-btn"
@@ -99,7 +99,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
           >
             <Menu size={17} />
           </button>
-          <a className="side-brand" href="/projects">
+          <a className="side-brand" href="/overview">
             <i className="logo">
               <img
                 src="/img/logo-mark-white.svg"
@@ -130,6 +130,8 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
           <button
             className="panel-btn"
             onClick={toggle}
+            aria-expanded={!collapsed}
+            aria-controls="workspace-sidebar"
             aria-label={t("Toggle navigation")}
           >
             <Menu size={17} />

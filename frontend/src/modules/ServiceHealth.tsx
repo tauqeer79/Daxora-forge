@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { t } from "../i18n";
@@ -161,7 +162,7 @@ export function FreshnessScreen() {
                   </span>
                 </div>
                 <div className="table-wrap">
-                  <table className="data">
+                  <PagedTable className="data">
                     <thead>
                       <tr>
                         {trHeaders([
@@ -270,7 +271,7 @@ export function FreshnessScreen() {
                           </tr>
                         ))}
                     </tbody>
-                  </table>
+                  </PagedTable>
                 </div>
                 <div className="actions">
                   <button
@@ -436,7 +437,7 @@ export function NotificationsScreen() {
             {!items.length ? (
               <p>{t("No alerts yet.")}</p>
             ) : (
-              <table className="data">
+              <PagedTable className="data">
                 <thead>
                   <tr>
                     {trHeaders(["When", "Kind", "Subject", "To", "Result"])}
@@ -463,7 +464,7 @@ export function NotificationsScreen() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </PagedTable>
             )}
           </section>
         </>

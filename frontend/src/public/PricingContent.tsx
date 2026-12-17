@@ -1,3 +1,4 @@
+import { PagedTable } from "../PagedTable";
 import { PublicIcon } from "./Icons";
 import type { CSSProperties } from "react";
 import type { Site } from "./Site";
@@ -349,7 +350,7 @@ export function PricingContent({ site }: { site: Site }) {
           <h2>{"Seats, environments, AI and compute"}</h2>
         </div>{" "}
         <div className="pr-table-wrap" role="region" tabIndex={0} aria-label="Plan limits comparison">
-          <table className={"pr-table"}>
+          <PagedTable className={"pr-table"}>
             <thead>
               <tr>
                 <th></th>
@@ -390,7 +391,7 @@ export function PricingContent({ site }: { site: Site }) {
                 <td>{"Annual contract"}</td>
               </tr>
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       </section>{" "}
       <section className={"lx-section lx-alt pr-section"}>
@@ -399,7 +400,7 @@ export function PricingContent({ site }: { site: Site }) {
           <h2>{"Everything in each plan"}</h2>
         </div>{" "}
         <div className="pr-table-wrap" role="region" tabIndex={0} aria-label="Plan features comparison">
-          <table className={"pr-table pr-matrix"}>
+          <PagedTable className={"pr-table pr-matrix"}>
             <thead>
               <tr>
                 <th></th>
@@ -2216,7 +2217,7 @@ export function PricingContent({ site }: { site: Site }) {
                 </td>
               </tr>
             </tbody>
-          </table>
+          </PagedTable>
         </div>
       </section>{" "}
       <section className={"lx-section pr-section"}>

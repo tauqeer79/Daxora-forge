@@ -94,7 +94,11 @@ public sealed class JsonCollection<T> where T : class
                 return new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
                     4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
             }
-            catch (IOException ex) when (OperatingSystem.IsWindows() && ex.HResult == unchecked((int)0x80070020) && attempt < 5)
+            // LoadAsync already observed the snapshot. A concurrent ReplaceFile can
+            // briefly remove its directory entry between Exists and Open. Retry the
+            // open, never cache an empty store or suppress a permanent failure.
+            catch (IOException ex) when (OperatingSystem.IsWindows() && attempt < 5 &&
+                (ex is FileNotFoundException || ex.HResult == unchecked((int)0x80070020)))
             {
                 await Task.Delay(20 << attempt, ct);
             }

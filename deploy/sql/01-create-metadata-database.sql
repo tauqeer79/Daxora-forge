@@ -318,6 +318,42 @@ CREATE TABLE de.code_library (
     CONSTRAINT PK_de_code_library PRIMARY KEY CLUSTERED (tenant_id, id),
     name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
 );
+IF OBJECT_ID(N'de.step_groups', N'U') IS NULL
+CREATE TABLE de.step_groups (
+    tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_step_groups_tenant DEFAULT N'default',
+    id uniqueidentifier NOT NULL,
+    json nvarchar(max) NOT NULL CONSTRAINT CK_de_step_groups_json CHECK (ISJSON(json) = 1),
+    updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_step_groups_updated DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_de_step_groups PRIMARY KEY CLUSTERED (tenant_id, id),
+    name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
+);
+IF OBJECT_ID(N'de.guided_drafts', N'U') IS NULL
+CREATE TABLE de.guided_drafts (
+    tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_guided_drafts_tenant DEFAULT N'default',
+    id uniqueidentifier NOT NULL,
+    json nvarchar(max) NOT NULL CONSTRAINT CK_de_guided_drafts_json CHECK (ISJSON(json) = 1),
+    updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_guided_drafts_updated DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_de_guided_drafts PRIMARY KEY CLUSTERED (tenant_id, id),
+    name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
+);
+IF OBJECT_ID(N'de.guided_terms', N'U') IS NULL
+CREATE TABLE de.guided_terms (
+    tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_guided_terms_tenant DEFAULT N'default',
+    id uniqueidentifier NOT NULL,
+    json nvarchar(max) NOT NULL CONSTRAINT CK_de_guided_terms_json CHECK (ISJSON(json) = 1),
+    updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_guided_terms_updated DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_de_guided_terms PRIMARY KEY CLUSTERED (tenant_id, id),
+    name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
+);
+IF OBJECT_ID(N'de.flow_prefs', N'U') IS NULL
+CREATE TABLE de.flow_prefs (
+    tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_flow_prefs_tenant DEFAULT N'default',
+    id uniqueidentifier NOT NULL,
+    json nvarchar(max) NOT NULL CONSTRAINT CK_de_flow_prefs_json CHECK (ISJSON(json) = 1),
+    updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_flow_prefs_updated DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_de_flow_prefs PRIMARY KEY CLUSTERED (tenant_id, id),
+    name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
+);
 -- Notebooks over dataset samples
 IF OBJECT_ID(N'de.notebooks', N'U') IS NULL
 CREATE TABLE de.notebooks (

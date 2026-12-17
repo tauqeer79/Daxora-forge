@@ -10,7 +10,7 @@ public static class SqlMetadataSchema
         var t => throw new InvalidOperationException($"No metadata table for collection '{t}'."),
     };
 
-    public static readonly HashSet<string> Tables = ["users", "connections", "pipelines", "pipeline_versions", "runs", "agents", "watermarks", "schedules", "scenarios", "approved_queries", "charts", "dashboards", "projects", "backfills", "code_library", "notebooks", "aggregates", "git_links", "comments", "inbox", "plugins", "llm_usage", "prompts", "knowledge_banks", "knowledge_chunks", "deployments", "notifications", "schema_drift", "catalog", "trigger_tokens", "profiles", "profile_jobs", "models", "settings", "shared_state", "data_contracts", "data_products", "feature_sets", "intel_findings", "intel_plans", "intel_investigations"];
+    public static readonly HashSet<string> Tables = ["users", "connections", "pipelines", "pipeline_versions", "runs", "agents", "watermarks", "schedules", "scenarios", "approved_queries", "charts", "dashboards", "projects", "backfills", "code_library", "step_groups", "guided_drafts", "guided_terms", "flow_prefs", "notebooks", "aggregates", "git_links", "comments", "inbox", "plugins", "llm_usage", "prompts", "knowledge_banks", "knowledge_chunks", "deployments", "notifications", "schema_drift", "catalog", "trigger_tokens", "profiles", "profile_jobs", "models", "settings", "shared_state", "data_contracts", "data_products", "feature_sets", "intel_findings", "intel_plans", "intel_investigations"];
 
     public const string Sql = """
         -- Daxora ETL: SQL Server metadata schema (generated; the app creates the same on start).
@@ -315,6 +315,42 @@ public static class SqlMetadataSchema
             json nvarchar(max) NOT NULL CONSTRAINT CK_de_code_library_json CHECK (ISJSON(json) = 1),
             updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_code_library_updated DEFAULT SYSUTCDATETIME(),
             CONSTRAINT PK_de_code_library PRIMARY KEY CLUSTERED (tenant_id, id),
+            name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
+        );
+        IF OBJECT_ID(N'de.step_groups', N'U') IS NULL
+        CREATE TABLE de.step_groups (
+            tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_step_groups_tenant DEFAULT N'default',
+            id uniqueidentifier NOT NULL,
+            json nvarchar(max) NOT NULL CONSTRAINT CK_de_step_groups_json CHECK (ISJSON(json) = 1),
+            updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_step_groups_updated DEFAULT SYSUTCDATETIME(),
+            CONSTRAINT PK_de_step_groups PRIMARY KEY CLUSTERED (tenant_id, id),
+            name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
+        );
+        IF OBJECT_ID(N'de.guided_drafts', N'U') IS NULL
+        CREATE TABLE de.guided_drafts (
+            tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_guided_drafts_tenant DEFAULT N'default',
+            id uniqueidentifier NOT NULL,
+            json nvarchar(max) NOT NULL CONSTRAINT CK_de_guided_drafts_json CHECK (ISJSON(json) = 1),
+            updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_guided_drafts_updated DEFAULT SYSUTCDATETIME(),
+            CONSTRAINT PK_de_guided_drafts PRIMARY KEY CLUSTERED (tenant_id, id),
+            name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
+        );
+        IF OBJECT_ID(N'de.guided_terms', N'U') IS NULL
+        CREATE TABLE de.guided_terms (
+            tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_guided_terms_tenant DEFAULT N'default',
+            id uniqueidentifier NOT NULL,
+            json nvarchar(max) NOT NULL CONSTRAINT CK_de_guided_terms_json CHECK (ISJSON(json) = 1),
+            updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_guided_terms_updated DEFAULT SYSUTCDATETIME(),
+            CONSTRAINT PK_de_guided_terms PRIMARY KEY CLUSTERED (tenant_id, id),
+            name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
+        );
+        IF OBJECT_ID(N'de.flow_prefs', N'U') IS NULL
+        CREATE TABLE de.flow_prefs (
+            tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_flow_prefs_tenant DEFAULT N'default',
+            id uniqueidentifier NOT NULL,
+            json nvarchar(max) NOT NULL CONSTRAINT CK_de_flow_prefs_json CHECK (ISJSON(json) = 1),
+            updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_flow_prefs_updated DEFAULT SYSUTCDATETIME(),
+            CONSTRAINT PK_de_flow_prefs PRIMARY KEY CLUSTERED (tenant_id, id),
             name AS CAST(JSON_VALUE(json,'$.Name') AS nvarchar(200))
         );
         -- Notebooks over dataset samples

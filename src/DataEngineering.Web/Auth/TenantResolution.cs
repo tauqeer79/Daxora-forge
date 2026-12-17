@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 namespace DataEngineering.Web.Auth;
 
 /// <summary>
-/// Picks the tenant for each HTTP request from its host name (de.tenants.host); unknown hosts use "default".
+/// Once tenant hosts are configured, only explicitly registered active hosts may resolve.
 /// On-premises installs never register hosts, so everything runs as the single default tenant.
 /// </summary>
 public sealed class TenantMiddleware(RequestDelegate next)
@@ -13,7 +13,16 @@ public sealed class TenantMiddleware(RequestDelegate next)
 
     public async Task InvokeAsync(HttpContext http, ITenantDirectory tenants)
     {
-        var tenant = await tenants.ResolveHostAsync(http.Request.Host.Host, http.RequestAborted) ?? TenantContext.Default;
+        var tenant = await tenants.ResolveHostAsync(http.Request.Host.Host, http.RequestAborted);
+        if (tenant is null)
+        {
+            if ((await tenants.ListAsync(http.RequestAborted)).Any(t => !string.IsNullOrWhiteSpace(t.Host)))
+            {
+                http.Response.StatusCode = StatusCodes.Status421MisdirectedRequest;
+                return;
+            }
+            tenant = TenantContext.Default;
+        }
         http.Items[ItemKey] = tenant;
         using (TenantContext.Use(tenant)) await next(http);
     }

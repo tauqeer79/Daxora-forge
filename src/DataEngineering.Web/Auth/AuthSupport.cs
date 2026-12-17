@@ -22,6 +22,7 @@ public static class AppClaims
             new Claim("display_name", user.DisplayName),
             new Claim(ClaimTypes.Role, user.Role.ToString()),
             new Claim(Stamp, user.SecurityStamp),
+            new Claim("de:tenant", TenantContext.Current),
         ], CookieAuthenticationDefaults.AuthenticationScheme));
 
     public static Guid? UserId(this ClaimsPrincipal p) =>
@@ -42,7 +43,8 @@ public static class SessionValidator
         var id = ctx.Principal?.UserId();
         var stamp = ctx.Principal?.FindFirstValue(AppClaims.Stamp);
         var auth = ctx.HttpContext.RequestServices.GetRequiredService<AuthService>();
-        if (id is null || stamp is null || await auth.ValidateSessionAsync(id.Value, stamp) is null)
+        var issuedFor = ctx.Principal?.FindFirstValue("de:tenant") ?? TenantContext.Default;
+        if (issuedFor != TenantContext.Current || id is null || stamp is null || await auth.ValidateSessionAsync(id.Value, stamp) is null)
         {
             ctx.RejectPrincipal();
             await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -125,7 +127,7 @@ public static class AuthEndpoints
                     DisplayName = displayName ?? "", UserName = userName ?? "", Email = email ?? "", Password = password ?? ""
                 });
                 await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, AppClaims.Create(user));
-                return Results.LocalRedirect("/projects");
+                return Results.LocalRedirect("/overview");
             }
             catch (AppException ex)
             {
@@ -135,5 +137,5 @@ public static class AuthEndpoints
     }
 
     public static string SafeReturnUrl(string? url) =>
-        !string.IsNullOrEmpty(url) && url.StartsWith('/') && !url.StartsWith("//") && !url.StartsWith("/\\") ? url : "/projects";
+        !string.IsNullOrEmpty(url) && url.StartsWith('/') && !url.StartsWith("//") && !url.StartsWith("/\\") ? url : "/overview";
 }

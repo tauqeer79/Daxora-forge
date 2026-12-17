@@ -13965,6 +13965,9 @@ Test("Enterprise SQL independent worker survives a stopped control plane",async 
     {
         using var stack=LiveStack.Create();
         stack.ReleaseLab=lab; stack.LabSql=SqlServerLive(name)!;
+        var stores=new[]{new SqlMetadataStore(stack.LabSql!),new SqlMetadataStore(stack.LabSql!)};
+        var startup=await Task.WhenAll(Enumerable.Range(0,8).Select(i=>stores[i%2].ListAsync("runs",default)));
+        Assert.True(startup.All(x=>x.Count==0),"all readers see initialized SQL schema");
         using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
         using var peer=await Harness.CreateAsync(false,dataPath:stack.Data,labSql:stack.LabSql);
         var (src,_)=await CsvToExport(h);
@@ -13972,6 +13975,17 @@ Test("Enterprise SQL independent worker survives a stopped control plane",async 
         await using var gate=new SqlLeaderLock(h.Options.Sql!);
         await using var other=new SqlLeaderLock(peer.Options.Sql!);
         Assert.True(await gate.IsLeaderAsync(default) && !await other.IsLeaderAsync(default),"single SQL leader");
+        await gate.DisposeAsync();
+        Assert.True(await other.IsLeaderAsync(default),"leader handoff without waiting for pool reuse");
+        var testId=Guid.NewGuid();
+        bool rejected=false;
+        try
+        {
+            await h.Options.Sql!.InTransactionAsync<bool>("runs",_ => ([(testId,"{}"),(Guid.NewGuid(),"invalid")],[],true),default);
+        }
+        catch(Microsoft.Data.SqlClient.SqlException ex) when(ex.Number is 547 or 13609) { rejected=true; }
+        Assert.True(rejected && await peer.Options.Sql!.GetAsync("runs",testId,default)==null,"failed second write rolls back first");
+        Console.WriteLine("SQL rollback and leader handoff verified");
         var regs=await Task.WhenAll(Enumerable.Range(0,4).Select(i=>(i%2==0?h:peer).Get<AgentAppService>().RegisterAsync("private"+i)));
         Assert.Equal(4,regs.Select(x=>x.Token).Distinct().Count());
         var queue=h.Get<IRunRepository>();

@@ -91,7 +91,12 @@ builder.Services.AddSingleton(new DataEngineering.Application.Modeling.Warehouse
     roles.Contains("Analysis"), roles.Contains("Publication"), external));
 builder.Services.AddDataEngineeringApplication(hostWarehouse: !external && !serviceOnly);
 builder.Services.AddHostedService<DataEngineering.Web.Auth.WebHeartbeat>();
-builder.Services.AddDataEngineeringScheduler();
+if (builder.Configuration.GetValue<bool>("DataEngineering:Scheduler:External"))
+{
+    if (metadata.Sql is null) throw new InvalidOperationException("External scheduling requires SQL Server metadata.");
+    builder.Services.AddSingleton<DataEngineering.Application.Operations.ScenarioNotifications>();
+}
+else builder.Services.AddDataEngineeringScheduler();
 builder.Services.AddDataEngineeringIntelligence(metadata.DataPath);
 builder.Services.AddSingleton<ILlmHealthCheck, OpenAiCompatibleHealthCheck>();
 builder.Services.AddScoped<ILlmAnalyzer, OpenAiCompatibleAnalyzer>();

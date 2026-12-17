@@ -17,7 +17,8 @@ public sealed class SqlMetadataStore(string connectionString)
 {
     public const string Documents = "de_documents";
     public const string Audit = "de_audit";
-    private int _ready;
+    private volatile bool _ready;
+    private readonly SemaphoreSlim _bootstrap = new(1,1);
 
     public string ConnectionString => connectionString;
 
@@ -47,18 +48,31 @@ public sealed class SqlMetadataStore(string connectionString)
     internal async Task<SqlConnection> OpenAsync(CancellationToken ct)
     {
         var db = new SqlConnection(connectionString);
-        await db.OpenAsync(ct);
-        if (Interlocked.CompareExchange(ref _ready, 1, 0) == 0)
+        try
         {
+            await db.OpenAsync(ct);
+            if (_ready) return db;
+            await _bootstrap.WaitAsync(ct);
             try
             {
-                // Run section by section so each CREATE sees the objects created before it.
+                if (_ready) return db;
+                // Serialize DDL across independent hosts. A failed bootstrap must be retryable.
+                await using var tx = await db.BeginTransactionAsync(ct);
+                await ExecAsync(db, tx, """
+                    DECLARE @rc int;
+                    EXEC @rc = sp_getapplock @Resource=N'Daxora.Metadata.Schema', @LockMode='Exclusive',
+                        @LockOwner='Transaction', @LockTimeout=25000;
+                    IF @rc < 0 THROW 51000, 'Metadata schema lock unavailable.', 1;
+                    """, ct);
                 foreach (var part in System.Text.RegularExpressions.Regex.Split(SchemaSql, @"\n(?=-- )").Where(p => p.Trim().Length > 0))
-                    await ExecAsync(db, null, part, ct);
+                    await ExecAsync(db, tx, part, ct);
+                await tx.CommitAsync(ct);
+                _ready = true;
             }
-            catch { Interlocked.Exchange(ref _ready, 0); await db.DisposeAsync(); throw; }
+            finally { _bootstrap.Release(); }
+            return db;
         }
-        return db;
+        catch { await db.DisposeAsync(); throw; }
     }
 
     internal static DbParameter P(DbCommand cmd, string name, object? value)
@@ -370,14 +384,19 @@ public sealed class SqlLeaderLock(SqlMetadataStore sql) : ILeaderLock, IAsyncDis
                 await _held.DisposeAsync();
                 _held = null;
             }
-            var db = await sql.OpenAsync(ct);
+            // A session lock must never return to the connection pool.
+            var db = new SqlConnection(new SqlConnectionStringBuilder(sql.ConnectionString) { Pooling=false }.ConnectionString);
+            try
+            {
+            await db.OpenAsync(ct);
             await using var cmd = db.CreateCommand();
             cmd.CommandText = "DECLARE @rc int; EXEC @rc = sp_getapplock @Resource = @r, @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0; SELECT @rc;";
             SqlMetadataStore.P(cmd, "@r", Resource);
             var rc = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
             if (rc >= 0) { _held = db; return true; }
-            await db.DisposeAsync();
             return false;
+            }
+            finally { if (_held != db) await db.DisposeAsync(); }
         }
         finally { _gate.Release(); }
     }

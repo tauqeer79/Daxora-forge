@@ -98,6 +98,8 @@ export function DatasetPicker({
             <option value="">
               {t(menu.isLoading ? "Loading datasets…" : "Choose a dataset")}
             </option>
+            {selected && !list.some(x=>x.connectionId===selected.connectionId && x.objectPath===selected.path) &&
+              <option value={key(selected)}>{menu.data?.sources.find(c=>c.id===selected.connectionId)?.name} · {selected.path}</option>}
             {[true, false].map((curated) => (
               <optgroup
                 key={String(curated)}

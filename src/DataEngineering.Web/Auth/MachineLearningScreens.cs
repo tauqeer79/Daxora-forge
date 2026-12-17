@@ -53,6 +53,8 @@ internal static partial class MachineLearningScreens
             var r=e.Runs.SingleOrDefault(r=>r.Id==input.RunId)??throw new NotFoundException("Run unavailable.");
             return await service.ExplainAsync($"Model predicting {e.Target}",new {task=e.Task.ToString(),r.Algorithm,summary=Summary(r.Summary),r.Features,r.Settings},ct);
         });
+        api.MapPost("/analytics/experiment-target",async(ForecastSource source,DataIqService service,CancellationToken ct)=>
+            new {target=await service.RecommendExperimentTargetAsync(source.ConnectionId,source.Path,ct)});
         api.MapPost("/analytics/forecast/recommend",async(ForecastSource source,DataIqService service,CancellationToken ct)=>
             await service.RecommendForecastAsync(source.ConnectionId,source.Path,ct));
         api.MapPost("/analytics/forecast/pipeline",async(ForecastDestination request,PipelineAppService pipelines,

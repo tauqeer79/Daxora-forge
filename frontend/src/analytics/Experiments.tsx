@@ -158,6 +158,15 @@ export function Experiments() {
       ),
     enabled: !!newData,
   });
+  const [overridden,override]=useState(false);
+  const suggested=useQuery({
+    queryKey:["experiment-target",newData],enabled:!!newData && !!newView.data,staleTime:Infinity,retry:false,
+    queryFn:()=>api<{target:string|null}>("/analytics/experiment-target","POST",newData)
+  });
+  useEffect(()=>{
+    if(!overridden && suggested.data?.target && newView.data?.columns.some(c=>c.name===suggested.data?.target))
+      setTarget(suggested.data.target);
+  },[suggested.data,newView.data,overridden]);
   const save = useMutation({
     mutationFn: () =>
       api<Experiment>(url, "POST", { ...newData, name, description, target }),
@@ -243,7 +252,7 @@ export function Experiments() {
             selected={newData}
             onSelect={(d) => {
               source(d);
-              setTarget("");
+              override(false);setTarget("");
             }}
           />
           <div className="form-grid">
@@ -266,8 +275,10 @@ export function Experiments() {
               label="Prediction target"
               values={newView.data?.columns.map((c) => c.name) ?? []}
               value={target}
-              onChange={setTarget}
+              onChange={v=>{override(true);setTarget(v)}}
             />
+            {suggested.isFetching && <small role="status">{t("Choosing an outcome…")}</small>}
+            {!overridden && suggested.data?.target && <small>{t("AI suggestion. Review or change the prediction target.")}</small>}
           </div>
           <button
             className="btn primary"

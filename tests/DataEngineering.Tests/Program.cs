@@ -1961,6 +1961,15 @@ Test("model generator creates load and aggregate pipelines", async () =>
 });
 
 
+Test("semantic measures: unit economics need weights while extended totals and quantities stay additive", async () =>
+{
+    foreach (var name in new[] { "unit_cost", "UnitCost", "UNITCOST", "cost_per_case", "PricePerSeat", "unit fee", "unit_charge", "costPerHour", "unit_amount" })
+        Assert.True(DataEngineering.Modeling.ModelAdvisor.DefaultAggregation(new ColumnProfile {Name=name},ColumnSemantic.Measure)==AggregationKind.None, name);
+    foreach (var name in new[] { "units_moved", "total_cost", "extended_amount", "service_charges" })
+        Assert.True(DataEngineering.Modeling.ModelAdvisor.DefaultAggregation(new ColumnProfile {Name=name},ColumnSemantic.Measure)==AggregationKind.Sum, name);
+    await Task.CompletedTask;
+});
+
 // ------------------------------------------------------------------ slice 5: schedules, deployments, alerts
 
 Test("cron: parsing, next times, time zones and day rules", async () =>

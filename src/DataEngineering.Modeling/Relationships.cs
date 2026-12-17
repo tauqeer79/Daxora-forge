@@ -396,7 +396,7 @@ public static class ModelAdvisor
     public static AggregationKind DefaultAggregation(ColumnProfile c, ColumnSemantic s) => s switch
     {
         ColumnSemantic.Measure when System.Text.RegularExpressions.Regex.IsMatch(FriendlyName(c.Name),
-            @"\b(rate|ratio|percent|percentage|pct|balance|cumulative|snapshot|margin|yield|index|median|percentile|stock|opening|closing)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.None,
+            @"\b(per|unit\s*(?:cost|fee|charge|value|amount)|(?:cost|fee|charge)\s*per\s*\w+|rate|ratio|percent|percentage|pct|balance|cumulative|snapshot|margin|yield|index|median|percentile|stock|opening|closing)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.None,
         ColumnSemantic.Measure when System.Text.RegularExpressions.Regex.IsMatch(FriendlyName(c.Name),
             @"\b(price|avg|average|score|age)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) => AggregationKind.Avg,
         ColumnSemantic.Measure => AggregationKind.Sum,

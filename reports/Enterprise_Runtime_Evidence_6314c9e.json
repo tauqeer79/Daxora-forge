@@ -1,0 +1,2154 @@
+{
+  "source": "6314c9ebbb90c3db54041d7aff2a9ee0833b342d",
+  "suite": {
+    "start": "2026-12-17T09:58:05.8285234+04:00",
+    "end": "2026-12-17T10:43:48.9712476+04:00",
+    "counts": {
+      "PASS": 325,
+      "SKIP": 28,
+      "PARTIAL": 1,
+      "FAIL": 1
+    },
+    "tests": [
+      {
+        "result": "PASS",
+        "test": "React operations pages run history with scoped filtering and disjoint result pages"
+      },
+      {
+        "result": "PASS",
+        "test": "React operations protect durable history after pipeline deletion"
+      },
+      {
+        "result": "PASS",
+        "test": "React operations scope change stream diagnostics to authorized sources"
+      },
+      {
+        "result": "PASS",
+        "test": "React operations limit lineage downloads to the current project scope"
+      },
+      {
+        "result": "PASS",
+        "test": "React operations show first approvals and filter attention by project"
+      },
+      {
+        "result": "PASS",
+        "test": "React operations include long-queued runs in execution reporting windows"
+      },
+      {
+        "result": "PASS",
+        "test": "React operations restrict notifications before applying the page limit"
+      },
+      {
+        "result": "PASS",
+        "test": "React designer keeps reviewed semantics through AI approval"
+      },
+      {
+        "result": "PASS",
+        "test": "React designer scopes model and profile access by source project"
+      },
+      {
+        "result": "PASS",
+        "test": "React designer masks derived data using output lineage"
+      },
+      {
+        "result": "SKIP",
+        "test": "large capped parent keys retain database-verified undocumented references"
+      },
+      {
+        "result": "PASS",
+        "test": "Warehouse identifiers preserve distinct business names within the PostgreSQL UTF-8 byte limit"
+      },
+      {
+        "result": "PASS",
+        "test": "Warehouse receipt persists one immutable document under concurrency in postgresql"
+      },
+      {
+        "result": "PASS",
+        "test": "Warehouse receipt persists one immutable document under concurrency in sqlserver"
+      },
+      {
+        "result": "PASS",
+        "test": "PostgreSQL warehouse activation rolls back both views on second-table incompatibility"
+      },
+      {
+        "result": "PASS",
+        "test": "PostgreSQL snapshot reuse compares exact row bags, protects backing storage and restores aliased versions"
+      },
+      {
+        "result": "PASS",
+        "test": "SQL Server warehouse activation rolls back both views on a conflicting unmanaged table"
+      },
+      {
+        "result": "PASS",
+        "test": "Temporal composite members are pruned by physical type and verified as whole tuples"
+      },
+      {
+        "result": "PASS",
+        "test": "Published composite verification measures empty, nullable, orphaned and duplicate-target references"
+      },
+      {
+        "result": "PASS",
+        "test": "Exact warehouse decimals fail on previously unseen precision without rounding financial or identity values"
+      },
+      {
+        "result": "PASS",
+        "test": "SQL Server catalog retains table and column business descriptions"
+      },
+      {
+        "result": "PASS",
+        "test": "Dremio catalog REST job maps documented metadata and escapes dataset names"
+      },
+      {
+        "result": "PASS",
+        "test": "ODBC driver reflection against isolated SQL Server"
+      },
+      {
+        "result": "SKIP",
+        "test": "live Dremio catalog and PostgreSQL warehouse publication"
+      },
+      {
+        "result": "SKIP",
+        "test": "native Oracle to PostgreSQL warehouse publication and replay"
+      },
+      {
+        "result": "SKIP",
+        "test": "native MySQL to PostgreSQL warehouse publication and replay"
+      },
+      {
+        "result": "SKIP",
+        "test": "Oracle native catalog preserves ordered members and untrusted constraint state"
+      },
+      {
+        "result": "SKIP",
+        "test": "MariaDB catalog and database-side ordered relationship evidence"
+      },
+      {
+        "result": "PASS",
+        "test": "composite grouping keys preserve tuple boundaries and distinguish null"
+      },
+      {
+        "result": "PASS",
+        "test": "parallel PostgreSQL publication to a missing schema"
+      },
+      {
+        "result": "SKIP",
+        "test": "live synthetic warehouse model comparison"
+      },
+      {
+        "result": "SKIP",
+        "test": "external digital music store warehouse publication and replay"
+      },
+      {
+        "result": "PASS",
+        "test": "inventory snapshot grain and factless inspections"
+      },
+      {
+        "result": "PASS",
+        "test": "compensation constellation shares a dimension across independently grained facts"
+      },
+      {
+        "result": "PASS",
+        "test": "warehouse publication currency - treasury"
+      },
+      {
+        "result": "PASS",
+        "test": "warehouse publication 1 - laboratory"
+      },
+      {
+        "result": "PASS",
+        "test": "warehouse publication 2 - insurance"
+      },
+      {
+        "result": "PASS",
+        "test": "warehouse publication 4 - purchasing"
+      },
+      {
+        "result": "PASS",
+        "test": "warehouse publication 10 - logistics"
+      },
+      {
+        "result": "PASS",
+        "test": "background profiling survives a disconnected caller and an expired worker lease"
+      },
+      {
+        "result": "PASS",
+        "test": "model queue recovers a pinned profile checkpoint after a process restarts"
+      },
+      {
+        "result": "PASS",
+        "test": "phase 2 PostgreSQL ordered catalog"
+      },
+      {
+        "result": "PASS",
+        "test": "ODBC SQL Server returns native ordered keys and whole-table tuple evidence"
+      },
+      {
+        "result": "PASS",
+        "test": "library architecture: live SQL Server ordered catalog metadata"
+      },
+      {
+        "result": "PASS",
+        "test": "library architecture: independent names, repeated codes and sampled approval"
+      },
+      {
+        "result": "PASS",
+        "test": "library architecture: composite grain is measured from ordered tuples"
+      },
+      {
+        "result": "PASS",
+        "test": "library architecture: undocumented composite relationships require tuple overlap"
+      },
+      {
+        "result": "PASS",
+        "test": "library architecture: approved composite model join preserves fact rows and totals"
+      },
+      {
+        "result": "PASS",
+        "test": "library architecture: graph components and directed cycles"
+      },
+      {
+        "result": "PASS",
+        "test": "library architecture: numeric profiles agree with reference moments"
+      },
+      {
+        "result": "PASS",
+        "test": "secret is encrypted at rest and never returned"
+      },
+      {
+        "result": "PASS",
+        "test": "editing without a new secret keeps the stored one"
+      },
+      {
+        "result": "PASS",
+        "test": "required fields, unknown settings and duplicate names are rejected"
+      },
+      {
+        "result": "PASS",
+        "test": "windows authentication drops username and secret"
+      },
+      {
+        "result": "PASS",
+        "test": "file connectors cannot be destinations and need an uploaded file"
+      },
+      {
+        "result": "PASS",
+        "test": "CSV upload, save, test and discovery work end to end"
+      },
+      {
+        "result": "PASS",
+        "test": "Excel per-sheet headers preserve typed rows and reject spreadsheet errors"
+      },
+      {
+        "result": "PASS",
+        "test": "CSV Windows codepage, significant whitespace and malformed bytes"
+      },
+      {
+        "result": "PASS",
+        "test": "CSV reader rejects malformed input without exposing values or losing quoted empty rows"
+      },
+      {
+        "result": "PASS",
+        "test": "CSV reader handles quotes, embedded delimiters and line breaks"
+      },
+      {
+        "result": "PASS",
+        "test": "viewers cannot change connections; engineers only their own"
+      },
+      {
+        "result": "PASS",
+        "test": "disabled connections are hidden from sources and cannot be tested"
+      },
+      {
+        "result": "PASS",
+        "test": "every connection action is audited without secrets"
+      },
+      {
+        "result": "PASS",
+        "test": "setup creates exactly one first administrator"
+      },
+      {
+        "result": "PASS",
+        "test": "password policy and lockout after five failures"
+      },
+      {
+        "result": "PASS",
+        "test": "sign-in succeeds and session stamp changes on role change"
+      },
+      {
+        "result": "PASS",
+        "test": "the last administrator cannot be disabled or demoted"
+      },
+      {
+        "result": "PASS",
+        "test": "a disabled user loses access immediately"
+      },
+      {
+        "result": "PASS",
+        "test": "settings hide secrets and validate input"
+      },
+      {
+        "result": "PASS",
+        "test": "audit retention purges only old entries"
+      },
+      {
+        "result": "PASS",
+        "test": "v2.1 connections.json is imported with encrypted secrets"
+      },
+      {
+        "result": "PASS",
+        "test": "connector capability flags match what each plugin implements"
+      },
+      {
+        "result": "PASS",
+        "test": "value converter: numbers, dates with format, lengths, decimals"
+      },
+      {
+        "result": "PASS",
+        "test": "type inference picks the narrowest type and keeps codes as text"
+      },
+      {
+        "result": "PASS",
+        "test": "row transformer renames, converts and rejects with reasons"
+      },
+      {
+        "result": "PASS",
+        "test": "compiler produces a verified package and detects tampering"
+      },
+      {
+        "result": "PASS",
+        "test": "saving compiles a version only when the design changes"
+      },
+      {
+        "result": "PASS",
+        "test": "Runtime drain and revocation survive stale worker updates"
+      },
+      {
+        "result": "PASS",
+        "test": "run queue, agent lease with secrets, file access and completion"
+      },
+      {
+        "result": "PASS",
+        "test": "compiler enforces incremental and upsert rules"
+      },
+      {
+        "result": "PASS",
+        "test": "MERGE keeps the last row per key and reports insert/update counts"
+      },
+      {
+        "result": "PASS",
+        "test": "watermark values round-trip and compare"
+      },
+      {
+        "result": "PASS",
+        "test": "watermark advances only on success; failures retry with delay"
+      },
+      {
+        "result": "PASS",
+        "test": "category spelling reports affected rows without changing case-sensitive values"
+      },
+      {
+        "result": "PASS",
+        "test": "whole-row duplicate evidence preserves raw identifiers and binary values"
+      },
+      {
+        "result": "PASS",
+        "test": "profiler finds types, keys, nulls, duplicates and sensitive columns"
+      },
+      {
+        "result": "PASS",
+        "test": "relationship finder measures coverage, orphans and cardinality"
+      },
+      {
+        "result": "PASS",
+        "test": "AI output is validated: invented names and bad enums are dropped"
+      },
+      {
+        "result": "PASS",
+        "test": "model: measured relationships, override rule, AI suggestions kept separate, no sensitive values sent"
+      },
+      {
+        "result": "PASS",
+        "test": "expressions: arithmetic, NULL logic, CASE, functions and type errors"
+      },
+      {
+        "result": "PASS",
+        "test": "pushdown emits only superset-safe SQL"
+      },
+      {
+        "result": "PASS",
+        "test": "query guard accepts SELECT and refuses anything that writes"
+      },
+      {
+        "result": "PASS",
+        "test": "step engine: clean, derive, rule, lookup, dedupe, aggregate, pivot, unpivot, split, union"
+      },
+      {
+        "result": "PASS",
+        "test": "lineage follows columns through lookups and aggregates"
+      },
+      {
+        "result": "PASS",
+        "test": "model generator creates load and aggregate pipelines"
+      },
+      {
+        "result": "PASS",
+        "test": "cron: parsing, next times, time zones and day rules"
+      },
+      {
+        "result": "PASS",
+        "test": "Governed warehouse scenario pins its deployed version and refuses a later deployment"
+      },
+      {
+        "result": "PASS",
+        "test": "deploy, rollback and which version runs in each environment"
+      },
+      {
+        "result": "PASS",
+        "test": "scheduler queues the deployed version, skips when nothing is deployed or a run is active"
+      },
+      {
+        "result": "PASS",
+        "test": "release file: export, verify, map connections and import into another environment"
+      },
+      {
+        "result": "PASS",
+        "test": "alerts: when they fire, who gets them, and failures are recorded"
+      },
+      {
+        "result": "PASS",
+        "test": "quality rules: every kind, tolerance, samples and validation"
+      },
+      {
+        "result": "PASS",
+        "test": "schema drift: compare and policy decisions"
+      },
+      {
+        "result": "PASS",
+        "test": "package carries quality.json; tampering is detected; rules are validated at save"
+      },
+      {
+        "result": "PASS",
+        "test": "control plane stores quality and drift from a run, de-duplicates drift, and the live check finds changes"
+      },
+      {
+        "result": "PASS",
+        "test": "catalog: objects from pipelines and profiles, business metadata, search and permissions"
+      },
+      {
+        "result": "PASS",
+        "test": "Descriptive labels require value evidence and preserve unique keys and references"
+      },
+      {
+        "result": "PASS",
+        "test": "Currency hints use locale ISO codes and abstain for rates, counts and missing data"
+      },
+      {
+        "result": "PASS",
+        "test": "Signed posting aggregation requires keyed monetary flow and excludes balances and snapshots"
+      },
+      {
+        "result": "PASS",
+        "test": "Published column lineage records trimming only for applicable mappings"
+      },
+      {
+        "result": "PASS",
+        "test": "Data IQ: typing, statistics, correlation and time series"
+      },
+      {
+        "result": "PASS",
+        "test": "Data IQ: sampling methods are reproducible and do what they say"
+      },
+      {
+        "result": "PASS",
+        "test": "Data IQ: anomalies in values, series, volume and categories"
+      },
+      {
+        "result": "PASS",
+        "test": "Data IQ: k-means finds well-separated segments and forecasting picks the right method"
+      },
+      {
+        "result": "PASS",
+        "test": "Data IQ: forecasting adds damped trend, automatic ARIMA and gradient boosting on lags"
+      },
+      {
+        "result": "PASS",
+        "test": "Data IQ: regression and classification are accurate and export to pipeline expressions"
+      },
+      {
+        "result": "PASS",
+        "test": "Data IQ service: experiments, registry stages, scoring, explanations and permissions"
+      },
+      {
+        "result": "PASS",
+        "test": "REST connector: page numbers, records path, flattening, auth and incremental parameter"
+      },
+      {
+        "result": "PASS",
+        "test": "REST connector: next links, cursors, refusals"
+      },
+      {
+        "result": "PASS",
+        "test": "quality: Reject and Quarantine remove failing rows; whole-load rules cannot"
+      },
+      {
+        "result": "PASS",
+        "test": "PostgreSQL dialect: DDL, stage and upsert SQL run on a real server"
+      },
+      {
+        "result": "PASS",
+        "test": "MySQL and Oracle dialects produce the expected statements"
+      },
+      {
+        "result": "PASS",
+        "test": "JSON file connector: arrays, JSON Lines and nested documents"
+      },
+      {
+        "result": "PASS",
+        "test": "OData connector: service document, server paging and incremental filter"
+      },
+      {
+        "result": "PASS",
+        "test": "REST extras: POST bodies, OAuth client credentials, retries on 429 and rate limiting"
+      },
+      {
+        "result": "PASS",
+        "test": "agent pools route runs; API trigger tokens queue the deployed version"
+      },
+      {
+        "result": "PASS",
+        "test": "change tracking: compiler rules, CHANGETABLE plan and delete SQL"
+      },
+      {
+        "result": "PASS",
+        "test": "quality: datatype, reference (FK), row-count variance and SQL checks"
+      },
+      {
+        "result": "PASS",
+        "test": "drift: nullability, length, removed object and downstream impact; catalog AI drafts are validated"
+      },
+      {
+        "result": "PASS",
+        "test": "SSO: id_token checks, PKCE challenge and external sign-in rules"
+      },
+      {
+        "result": "PASS",
+        "test": "AI pipeline assistant: validates every suggestion and drops what the compiler rejects"
+      },
+      {
+        "result": "PASS",
+        "test": "multi-tenant: context, per-tenant file roots, table map and secret isolation"
+      },
+      {
+        "result": "PASS",
+        "test": "saving without a source or destination reports what to choose instead of crashing"
+      },
+      {
+        "result": "PASS",
+        "test": "AI enrich: validated answers, cache per distinct text, empty and failed rows, schema columns"
+      },
+      {
+        "result": "PASS",
+        "test": "fuzzy lookup, area step and run reports"
+      },
+      {
+        "result": "PASS",
+        "test": "branches: analysis, validation, compile into the package, step chain with spools and joins between branches"
+      },
+      {
+        "result": "PASS",
+        "test": "location tools: distance and geohash functions, nearest-location lookup matches brute force, map chart"
+      },
+      {
+        "result": "PASS",
+        "test": "parse functions: regex extract/match/replace, split part, JSON value"
+      },
+      {
+        "result": "PASS",
+        "test": "run forms: inputs are checked, defaults fill gaps, values reach the run as parameters"
+      },
+      {
+        "result": "PASS",
+        "test": "clean options: phones, emails, punctuation, Arabic, spaces, title case and empty to NULL"
+      },
+      {
+        "result": "PASS",
+        "test": "step groups: save, insert into pipelines, improve once and update every pipeline; a pipeline that no longer fits is reported"
+      },
+      {
+        "result": "PASS",
+        "test": "fuzzy match: normalises Arabic/English name variants, groups near-duplicates, removes or marks them"
+      },
+      {
+        "result": "PASS",
+        "test": "window step: row number, rank, running total, previous, moving average, group totals, % of group"
+      },
+      {
+        "result": "PASS",
+        "test": "history (SCD type 2): SQL closes changed rows and inserts versions; needs a key and a SQL Server destination"
+      },
+      {
+        "result": "PASS",
+        "test": "scenario: steps run in order, follow conditions, stop on failure and email once"
+      },
+      {
+        "result": "PASS",
+        "test": "AI cleaning: standardize to a list, extract fields; answers validated"
+      },
+      {
+        "result": "PASS",
+        "test": "score with a model: binary and multi-class become expression steps that match the model"
+      },
+      {
+        "result": "PASS",
+        "test": "reconciliation: rows and totals before vs after, per write mode; SQL is one COUNT/SUM query"
+      },
+      {
+        "result": "PASS",
+        "test": "freshness: fresh, due, stale, never; one alert per stale period, re-armed by a success"
+      },
+      {
+        "result": "PASS",
+        "test": "deploy approval: a request waits for a different user; rollback stays immediate"
+      },
+      {
+        "result": "PASS",
+        "test": "design export is Git-friendly (no ids, connections by name) and imports back by name"
+      },
+      {
+        "result": "PASS",
+        "test": "impact analysis: column-level, downstream through destination tables, scenarios"
+      },
+      {
+        "result": "PASS",
+        "test": "ask your data: AI only picks an approved query and its declared filters; never SQL"
+      },
+      {
+        "result": "PASS",
+        "test": "quick load: PostgreSQL preserves ordered composite keys and rejects lossy upserts"
+      },
+      {
+        "result": "PASS",
+        "test": "quick load: key detection, table names, plan and one-click build with staggered schedules"
+      },
+      {
+        "result": "PASS",
+        "test": "model shape advice: wide table, star merging parents, snowflake for big shared parents, copy without facts"
+      },
+      {
+        "result": "PASS",
+        "test": "one wide table: every related table merges into the fact (chains, child tables), nothing left as a separate pipeline"
+      },
+      {
+        "result": "PASS",
+        "test": "describe the result: an indicator table becomes the fact, AI steps and a reviewed breakdown mapping shape one wide table"
+      },
+      {
+        "result": "PASS",
+        "test": "Excel discovery: sheet names and row counts come from the file index without loading the cells"
+      },
+      {
+        "result": "PASS",
+        "test": "code library: the SQL snippet examples are valid SQL steps"
+      },
+      {
+        "result": "PASS",
+        "test": "object paths: schema and table names that contain a dot are bracketed and split back correctly"
+      },
+      {
+        "result": "PASS",
+        "test": "automatic run order: readers after writers, dimensions before facts before aggregates"
+      },
+      {
+        "result": "PASS",
+        "test": "run fixes: recognises failures and applies a fix with a new version and a re-run"
+      },
+      {
+        "result": "PASS",
+        "test": "smart defaults, draft questions, needs-attention list and the daily summary"
+      },
+      {
+        "result": "PASS",
+        "test": "REST connector: XML, CSV and JSON Lines responses, automatic records path, one row per nested item"
+      },
+      {
+        "result": "PASS",
+        "test": "REST connector: Link header, has-more, capped page size, APIs that ignore paging, API key in the query, login token"
+      },
+      {
+        "result": "PASS",
+        "test": "REST detect settings: format, records path, page / cursor / next-link paging and nested lists"
+      },
+      {
+        "result": "PASS",
+        "test": "chart engine: grouping, time grain, series, filters, top N, KPI and ECharts options"
+      },
+      {
+        "result": "PASS",
+        "test": "preparation median retains decimal precision and only proposes representable integer fills"
+      },
+      {
+        "result": "PASS",
+        "test": "prepare: suggestions read from the values become steps that run"
+      },
+      {
+        "result": "PASS",
+        "test": "flow layout: no overlaps, readable at 600 nodes, deterministic, manual offsets honoured"
+      },
+      {
+        "result": "PASS",
+        "test": "flow collapse keeps every real dependency and role mapping holds"
+      },
+      {
+        "result": "PASS",
+        "test": "flow view: roles, explainer answers only from real objects, layout prefs never touch definitions"
+      },
+      {
+        "result": "PASS",
+        "test": "sample project: three files become load, clean, a warehouse model and a prediction that really run"
+      },
+      {
+        "result": "PASS",
+        "test": "flow graph: sources, pipelines and tables in layers; downstream; charts and dashboards saved"
+      },
+      {
+        "result": "PASS",
+        "test": "sensitive data: masked for users without access, real for administrators and granted users, audited, catalog override"
+      },
+      {
+        "result": "PASS",
+        "test": "projects: members see their items, others do not; viewers cannot edit; focus filters lists; delete keeps items"
+      },
+      {
+        "result": "PASS",
+        "test": "SQL step: SELECT is translated into steps that run; grouping, HAVING, windows, LIKE, CAST, BETWEEN, LIMIT; clear errors"
+      },
+      {
+        "result": "PASS",
+        "test": "in-database: PostgreSQL gives exactly the engine's rows (case, spaces, empty text, NULLs, division by zero, rounding, SQL step); plan explained"
+      },
+      {
+        "result": "PASS",
+        "test": "cloud files: S3 signatures match AWS's botocore; SharePoint, Azure Blob, S3 and HTTPS read with wildcards and write CSV/Excel"
+      },
+      {
+        "result": "PASS",
+        "test": "backfill: partitions, parallel limit, partition leases, Replace by range, cancel and retry, validation"
+      },
+      {
+        "result": "PASS",
+        "test": "Python step: pandas and rows, declared outputs, library modules, guards refuse imports/eval/files/network, time limit, notebooks"
+      },
+      {
+        "result": "PASS",
+        "test": "code library and Python pipelines: turned off by default, modules copied into the step on save"
+      },
+      {
+        "result": "PASS",
+        "test": "charts refuse tables larger than the limit unless a sample is chosen, and say so"
+      },
+      {
+        "result": "PASS",
+        "test": "notebooks: SQL and Python cells on a typed sample, masking applies, cells become pipeline steps"
+      },
+      {
+        "result": "PASS",
+        "test": "SHAP: exact for linear models (exact and sampled paths), additive for trees, zero for unused columns"
+      },
+      {
+        "result": "PASS",
+        "test": "AutoML date features: a date column becomes year/month/day/weekday parts, scored the same from DateTime or text"
+      },
+      {
+        "result": "SKIP",
+        "test": "AutoML Python engine: scikit-learn models export to portable trees that score in .NET without Python"
+      },
+      {
+        "result": "PASS",
+        "test": "Clustering and row anomalies: k-means, Ward and DBSCAN recover 3 blobs; isolation forest finds rows unusual only in combination"
+      },
+      {
+        "result": "PASS",
+        "test": "AutoML modes and tuning: presets pick algorithms, tuning searches on validation rows and never does worse than defaults by much, decision tree works"
+      },
+      {
+        "result": "PASS",
+        "test": "AutoML: trees beat linear on non-linear data, deterministic, permutation importance and partial dependence"
+      },
+      {
+        "result": "PASS",
+        "test": "AutoML in Data IQ: leaderboard runs, register with baseline, explain a row, Score step in pipelines, drift monitoring"
+      },
+      {
+        "result": "PASS",
+        "test": "Model operations: AutoML in the background queue, retraining compared on the same rows, timetable and permissions"
+      },
+      {
+        "result": "PASS",
+        "test": "project roles: operator runs but cannot edit; viewer cannot run; dashboard-only sees dashboards and charts only; ownership hand-over"
+      },
+      {
+        "result": "PASS",
+        "test": "Project start: the wizard profiles the data, suggests a plan, creates the project and builds the pipelines in it"
+      },
+      {
+        "result": "PASS",
+        "test": "Copilot: plain commands open pages, start projects and pipelines, run pipelines and draft steps; the LLM is a checked fallback"
+      },
+      {
+        "result": "PASS",
+        "test": "Model operations: training runs on a Runtime agent that can train, and falls back to the web server"
+      },
+      {
+        "result": "PASS",
+        "test": "GenAI: personal-data redaction, provider wire formats, prompt protocol, chunking, retrieval and grounding checks"
+      },
+      {
+        "result": "PASS",
+        "test": "GenAI services: gateway usage, budget and redaction; Prompt Studio test, compare and pipeline step; knowledge bank answers; agent usage"
+      },
+      {
+        "result": "PASS",
+        "test": "rolling aggregates: periods, week starts, the midnight hand-over, PARAM and the generated steps"
+      },
+      {
+        "result": "PASS",
+        "test": "dependents: a backfill or full reload of a table reopens the rolling aggregates that read it"
+      },
+      {
+        "result": "PASS",
+        "test": "rolling aggregates service: validation, generated pipelines per grain, refresh ranges, success moves the final mark, failures do not"
+      },
+      {
+        "result": "PASS",
+        "test": "Git per project: push designs to a branch, compare, a teammate's change is pulled as a new version, branches, credentials stay out of the repo"
+      },
+      {
+        "result": "PASS",
+        "test": "discussions: threads, @mentions to the inbox, replies notify participants, resolve, edit and delete rights"
+      },
+      {
+        "result": "PASS",
+        "test": "plugins: the sample plugin installs, templates expand into valid steps, Python modules join the library, bad plugins are refused"
+      },
+      {
+        "result": "PASS",
+        "test": "no-code steps with AI: drafts are validated at their position, code and sources are stripped, unsupported kinds refused"
+      },
+      {
+        "result": "PASS",
+        "test": "SFTP: wildcard read, atomic upload, absolute folders, host key pinned, fields validated"
+      },
+      {
+        "result": "PASS",
+        "test": "dashboard e-mail: schedule math, tick sends once as the owner, masked, Excel attached, disabled owner stops it"
+      },
+      {
+        "result": "PASS",
+        "test": "destination self-test: every load mode on the real target, read back, Arabic and NULLs checked, broken driver caught"
+      },
+      {
+        "result": "PASS",
+        "test": "parallel runs: global cap, a pipeline never runs twice at once, backfill partitions still run in parallel"
+      },
+      {
+        "result": "PASS",
+        "test": "Gulf calendar and UAE checks: Hijri, Ramadan, holidays, weekend rule change, Emirates ID, mobile, TRN, IBAN, emirates, Arabic matching"
+      },
+      {
+        "result": "PASS",
+        "test": "run explanations in plain words; self-healing: a renamed source column is re-mapped (preview first), a removed one kept as NULL"
+      },
+      {
+        "result": "PASS",
+        "test": "cost and capacity: agent time per pipeline, hours split correctly, wasted failures and heavy full loads suggested"
+      },
+      {
+        "result": "PASS",
+        "test": "compliance: personal-data map with categories and destinations; person search by mobile, Emirates ID and e-mail; value never logged"
+      },
+      {
+        "result": "PASS",
+        "test": "Arabic: every menu group and item has a translation; Arabic formats dates in the Gregorian calendar"
+      },
+      {
+        "result": "PASS",
+        "test": "screens: the real web app starts, and every page renders for an administrator, in English and in Arabic"
+      },
+      {
+        "result": "PASS",
+        "test": "chart pictures: valid PNGs for each supported type, none for KPIs and tables, long-format series are pivoted"
+      },
+      {
+        "result": "PASS",
+        "test": "Git over SSH: deploy key and pinned host key, key file private and removed after each command, wrong host key refused"
+      },
+      {
+        "result": "PASS",
+        "test": "change capture, PostgreSQL: test_decoding lines, touched keys, checks, and the generated SQL run on a real server with a replication slot"
+      },
+      {
+        "result": "PASS",
+        "test": "change capture, Oracle: Flashback Version Query plan, consistent as of one SCN, deletes and key changes, errors in words"
+      },
+      {
+        "result": "PASS",
+        "test": "change capture slots: orphaned and lagging slots reach Needs attention, a slot in use cannot be dropped, the SQL runs on a real server"
+      },
+      {
+        "result": "PASS",
+        "test": "browser flows: setup, sign in, connections, a pipeline run by the built-in agent, a chart on a dashboard, Arabic (Python Playwright)"
+      },
+      {
+        "result": "PASS",
+        "test": "e-mails follow the organisation's language: alerts, the daily summary and dashboard e-mails (right-to-left in Arabic)"
+      },
+      {
+        "result": "PASS",
+        "test": "SQL Server CDC: net changes when Change Tracking is off, every change with time and order when kept, LSN positions, compiler rules"
+      },
+      {
+        "result": "PASS",
+        "test": "several web servers: shared state is single-use across callers, servers list each other, a data folder that is not shared or mixed versions reach Needs attention"
+      },
+      {
+        "result": "PASS",
+        "test": "streaming: runs again after each cycle, quiet cycles leave no history, stop cancels the next cycle, a failure pauses it, the scheduler restarts a lost stream"
+      },
+      {
+        "result": "PASS",
+        "test": "run history at scale: filters and paging, the SQL the database runs, and no hot path loads every run"
+      },
+      {
+        "result": "PASS",
+        "test": "upgrade safety: a newer version backs up first, an older one refuses to start, and a backup restores into a fresh data folder"
+      },
+      {
+        "result": "PASS",
+        "test": "connection reuse: REST reads share one connection pool per API and credentials"
+      },
+      {
+        "result": "PASS",
+        "test": "business apps: Salesforce, HubSpot, Stripe, Zendesk, ServiceNow, Jira and Shopify read through their own paging, auth and incremental filters"
+      },
+      {
+        "result": "PASS",
+        "test": "warehouse targets: Snowflake and Fabric SQL, sign-in, and the stage-before-transaction path run through the writer on a real server"
+      },
+      {
+        "result": "PARTIAL",
+        "test": "change capture, MySQL: binlog sign-in (TLS, RSA key, native), touched keys for inserts, updates, key changes and deletes, DDL and purge refusals, on a real server"
+      },
+      {
+        "result": "PASS",
+        "test": "identity: roles from groups at sign-in, and SCIM provisioning as Entra ID and Okta send it"
+      },
+      {
+        "result": "PASS",
+        "test": "reverse ETL: Salesforce and HubSpot take upserts and creates in batches, report rejected records, and refuse what does not fit"
+      },
+      {
+        "result": "PASS",
+        "test": "more business apps: Freshdesk, Xero, SAP OData V2, NetSuite (signed), Google Ads (refresh token) and Google Analytics 4 (service account)"
+      },
+      {
+        "result": "PASS",
+        "test": "bulk loads: the load file's CSV round-trips through a real COPY, Snowflake PUT then COPY INTO, Fabric upload then COPY INTO, switching over at the threshold"
+      },
+      {
+        "result": "PASS",
+        "test": "SAML 2.0: signed responses accepted; tampering, wrapping, duplicate IDs, wrong certificate, SHA-1, audience, request, recipient and expiry refused"
+      },
+      {
+        "result": "PASS",
+        "test": "Entra ID groups overage: detected in the token, and the groups fetched from Microsoft Graph"
+      },
+      {
+        "result": "PASS",
+        "test": "OpenLineage: run events with datasets, schemas and column lineage are sent after runs, a failure carries its error, and the export lists every pipeline"
+      },
+      {
+        "result": "PASS",
+        "test": "chart pictures: Urdu and Persian letters join, Hebrew runs right to left, Cyrillic, Greek and accented Latin are drawn; scripts without glyphs are left to the table"
+      },
+      {
+        "result": "SKIP",
+        "test": "change capture, MariaDB: sign-in, settings, positions and touched keys from a real MariaDB binlog"
+      },
+      {
+        "result": "PASS",
+        "test": "Gulf-region apps: Odoo (JSON-RPC), Business Central (company by name), Oracle Fusion (offset and q filter) and Zoho CRM (refresh token, page tokens)"
+      },
+      {
+        "result": "PASS",
+        "test": "REST connections refuse cloud metadata addresses after DNS, and still reach on-premises APIs"
+      },
+      {
+        "result": "PASS",
+        "test": "v1.63 fixes: in-database is refused with branches; AI never sees sensitive sample values; drift, catalog and slots follow project roles"
+      },
+      {
+        "result": "PASS",
+        "test": "v1.63 security: contracts, live views, feature sets, the debugger and recommendations follow project roles; serving keys are per tenant; viewers cannot release"
+      },
+      {
+        "result": "PASS",
+        "test": "live SQL Server: pushdown read, Replace, incremental Upsert, History (SCD2), in-database, Change Tracking deletes, and a failed load leaves the target unchanged"
+      },
+      {
+        "result": "SKIP",
+        "test": "live Oracle: read with the filter pushed down into SQL Server, and Flashback change capture applies updates and deletes"
+      },
+      {
+        "result": "PASS",
+        "test": "live PostgreSQL: filters pushed to the source keep every row (trimmed text, LIKE escapes, booleans, dates), statistics and the plan before a run"
+      },
+      {
+        "result": "PASS",
+        "test": "pipeline advisor: evidence-based typed changes, checked on the same sample rows, saved as a new version, compared and restored"
+      },
+      {
+        "result": "PASS",
+        "test": "health trends: slower runs, slower writes, volume, rejects, retries and memory, only with enough history and a clear margin"
+      },
+      {
+        "result": "PASS",
+        "test": "project intelligence: detectors use recorded facts only; confirmed problems and possible anomalies are kept apart"
+      },
+      {
+        "result": "PASS",
+        "test": "project intelligence: real runs, analysis, lifecycle, notifications, plans from preview to verified, rollback and production approval"
+      },
+      {
+        "result": "PASS",
+        "test": "project intelligence: permissions follow platform and project roles; no AI model is used"
+      },
+      {
+        "result": "PASS",
+        "test": "project intelligence: every sentence and label has Arabic, with the same placeholders"
+      },
+      {
+        "result": "PASS",
+        "test": "browser: Project Intelligence end to end on a real web app and agent, in English and Arabic (Python Playwright)"
+      },
+      {
+        "result": "PASS",
+        "test": "data contracts: drafted from the design, enforced on save while active, revised with a note, retired before delete"
+      },
+      {
+        "result": "PASS",
+        "test": "data products: owned outputs, published only with active contracts, health from recorded runs, retired before delete"
+      },
+      {
+        "result": "PASS",
+        "test": "live SQL Server metadata: data contracts, products and feature sets get their own tables, created idempotently, with readable columns"
+      },
+      {
+        "result": "PASS",
+        "test": "live view (read-only virtualization): the saved design computed from the source without writing, masked, capped, partial answers refused"
+      },
+      {
+        "result": "SKIP",
+        "test": "live Kafka: topics as bounded batches, every message appended once across runs, position stored only after the commit, retention gaps caught"
+      },
+      {
+        "result": "PASS",
+        "test": "live feature store: point-in-time lookups never use later values, feature sets over pipeline outputs, generated training set run end to end"
+      },
+      {
+        "result": "PASS",
+        "test": "visual debugger: measured counts and schema changes per step, the failing step blamed (not the steps it passed through), later steps stopped"
+      },
+      {
+        "result": "PASS",
+        "test": "recommendations panel: advisor advice from the last measured run, quality gaps on contracted outputs, warnings on every recent run, unused serving keys, project scope"
+      },
+      {
+        "result": "PASS",
+        "test": "experiment tracking and model serving: data fingerprint, structured settings, side-by-side runs, keyed REST scoring equal to pipelines, shadow version logged only"
+      },
+      {
+        "result": "SKIP",
+        "test": "e2e workflow: Oracle → transformation → SQL Server (values, types, keys, NULLs and money totals checked against Oracle)"
+      },
+      {
+        "result": "PASS",
+        "test": "e2e workflow: SQL Server join and aggregate → SQL Server (every group equal to the same SQL on the source, orphans kept)"
+      },
+      {
+        "result": "PASS",
+        "test": "e2e workflow: PostgreSQL → preparation → SQL Server warehouse (cleaning, duplicates, rejected values, then an incremental upsert)"
+      },
+      {
+        "result": "PASS",
+        "test": "e2e workflow: CSV → profiling → transformation → PostgreSQL (profile facts, then every value checked against the file)"
+      },
+      {
+        "result": "PASS",
+        "test": "e2e workflow: REST API → incremental extraction → PostgreSQL (two runs, inclusive API filter, no duplicates)"
+      },
+      {
+        "result": "PASS",
+        "test": "e2e workflow: multiple files → star schema → SQL Server warehouse (generated pipelines run; keys, orphans and totals checked)"
+      },
+      {
+        "result": "PASS",
+        "test": "e2e workflow: PostgreSQL change capture (logical slot) → SQL Server (inserts, updates, deletes, a quiet run, slot position after commit)"
+      },
+      {
+        "result": "PASS",
+        "test": "e2e workflow: ML prediction → PostgreSQL write-back (every stored probability equals the registered model's own scoring)"
+      },
+      {
+        "result": "PASS",
+        "test": "e2e write modes on SQL Server and PostgreSQL: Append, Replace, Recreate, Upsert and History"
+      },
+      {
+        "result": "PASS",
+        "test": "failure: the agent process is killed mid-load; the load rolls back, the lease expires, the retry loads every row exactly once and the watermark is right"
+      },
+      {
+        "result": "PASS",
+        "test": "failure: the web server is down while an agent finishes a load; the result is delivered when it is back, so nothing is retried or loaded twice"
+      },
+      {
+        "result": "PASS",
+        "test": "failure: database sessions killed mid-read and mid-write (SQL Server and PostgreSQL): the run fails cleanly, the target and watermark are unchanged, the automatic retry is exact"
+      },
+      {
+        "result": "SKIP",
+        "test": "failure: the database container is paused mid-load (a network outage) and resumed; the end state is exact, never partial or doubled"
+      },
+      {
+        "result": "PASS",
+        "test": "failure: destination constraints (unique key, NOT NULL, CHECK) refuse a load on SQL Server and PostgreSQL; nothing of it is kept and the error names the constraint"
+      },
+      {
+        "result": "PASS",
+        "test": "late results: a success that arrives after the lease expired is recorded and cancels the waiting retry; one that arrives after the retry started is flagged"
+      },
+      {
+        "result": "PASS",
+        "test": "enterprise validation: per-connector success, throughput and proven modes, recovery, reconciliation, agents, and what was never exercised"
+      },
+      {
+        "result": "PASS",
+        "test": "commit ledger: two attempts of one load on SQL Server, PostgreSQL, MySQL, MariaDB and Oracle; the second waits for the fence, then refuses; an older attempt cannot overwrite a newer commit"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Upsert on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, History on SQL Server: the agent dies right after COMMIT, the lease expires, the retry finds the load in the commit ledger and writes nothing"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Upsert on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, History on SQL Server: the commit happens but its acknowledgement is lost; the automatic retry writes nothing"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Upsert on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, History on SQL Server: the agent is cut off with its load open, the retry starts, both try to commit, the original reports late; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on PostgreSQL: the agent dies right after COMMIT; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on PostgreSQL: the commit acknowledgement is lost; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on PostgreSQL: cut off with the load open, the retry starts, both try to commit; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on PostgreSQL: the agent dies right after COMMIT; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on PostgreSQL: the commit acknowledgement is lost; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on PostgreSQL: cut off with the load open, the retry starts, both try to commit; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Upsert on PostgreSQL: the agent dies right after COMMIT; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Upsert on PostgreSQL: the commit acknowledgement is lost; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Upsert on PostgreSQL: cut off with the load open, the retry starts, both try to commit; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, History on PostgreSQL: the agent dies right after COMMIT; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, History on PostgreSQL: the commit acknowledgement is lost; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, History on PostgreSQL: cut off with the load open, the retry starts, both try to commit; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on SQL Server: the web app restarts three times during the load and is down when the agent commits and reports"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on SQL Server: the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on SQL Server: the web app restarts three times during the load and is down when the agent commits and reports"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on SQL Server: the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Upsert on SQL Server: the web app restarts three times during the load and is down when the agent commits and reports"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Upsert on SQL Server: the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, History on SQL Server: the web app restarts three times during the load and is down when the agent commits and reports"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, History on SQL Server: the agent dies after COMMIT with no retry; the next run finds the commit in the ledger and the lost run is recorded as succeeded"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Append on SQL Server: a stalled older attempt wakes up after a newer run committed; the ledger refuses it"
+      },
+      {
+        "result": "PASS",
+        "test": "effectively once, Replace on SQL Server: a stalled older attempt wakes up after a newer run committed; the ledger refuses it"
+      },
+      {
+        "result": "PASS",
+        "test": "PostgreSQL History (SCD2): insert, update, unchanged, duplicate key, NULL change, delete, rollback, reconciliation, and one current version per key"
+      },
+      {
+        "result": "PASS",
+        "test": "CDC end to end, PostgreSQL logical slot → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery"
+      },
+      {
+        "result": "PASS",
+        "test": "CDC end to end, SQL Server Change Tracking → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery"
+      },
+      {
+        "result": "FAIL",
+        "test": "CDC end to end, SQL Server CDC → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery"
+      },
+      {
+        "result": "SKIP",
+        "test": "CDC end to end, Oracle Flashback → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery"
+      },
+      {
+        "result": "SKIP",
+        "test": "CDC end to end, Oracle Flashback with the SCN from the clock → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery"
+      },
+      {
+        "result": "SKIP",
+        "test": "CDC end to end, MySQL 8 binlog → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery"
+      },
+      {
+        "result": "SKIP",
+        "test": "CDC end to end, MariaDB binlog → SQL Server: changes, quiet run, restart, failure before and after commit, position recovery"
+      },
+      {
+        "result": "SKIP",
+        "test": "remote agent on an isolated network host: HTTPS with a private CA, registration, package verification, network database access, latency, a 60 s network cut, a 150 s control-plane outage at completion, agent restart, web restart, a long job"
+      },
+      {
+        "result": "SKIP",
+        "test": "completion patience in real time: the control plane is unreachable for 29 minutes after the agent commits; the agent is still sending its result and it is accepted; one load lands"
+      },
+      {
+        "result": "SKIP",
+        "test": "completion patience in real time: the control plane is unreachable for 32 minutes after the agent commits; the agent has given up; the retry finds the load in the ledger; one load lands"
+      },
+      {
+        "result": "PASS",
+        "test": "guided interpreter: the acceptance sentence becomes an intent with tables, measure, period, destination and refresh"
+      },
+      {
+        "result": "PASS",
+        "test": "guided scenario A: a CSV file is profiled, cleaned, published to a destination and run; row counts come from the real run"
+      },
+      {
+        "result": "PASS",
+        "test": "guided scenario B and D: sales + customers in words → evidence-based relationship → join + monthly totals → nightly schedule, all through the real services"
+      },
+      {
+        "result": "PASS",
+        "test": "guided scenario C and E: PostgreSQL orders → upsert on the key, incremental on a watermark, a quality rule that fails the run, explained, edited and retried"
+      },
+      {
+        "result": "PASS",
+        "test": "guided scenario F: drafts resume where they stopped, two people cannot save over each other, viewers cannot edit, discarded drafts leave the list"
+      },
+      {
+        "result": "SKIP",
+        "test": "guided V2.1 acceptance: Oracle customer, sales, product and location → SQL Server monthly sales warehouse through one scenario, verified in the database"
+      },
+      {
+        "result": "SKIP",
+        "test": "live LLM evaluation of guided planning (configured model, real Oracle metadata): table, column, grain, clarification, invented-name rejection, latency and tokens"
+      },
+      {
+        "result": "PASS",
+        "test": "delivery guarantees: each destination's class; a lost acknowledgement on an at-least-once Append is not retried automatically; idempotent Replace is; a create API call that fails with 5xx is not sent again"
+      },
+      {
+        "result": "PASS",
+        "test": "scheduler reliability: repeated and concurrent triggers start one run; a scenario survives an application restart; daylight-saving days fire once; a real 5-minute schedule fires on the clock and its run succeeds"
+      },
+      {
+        "result": "PASS",
+        "test": "V2.2 security over HTTP against the running web app: every endpoint refuses anonymous, wrong-token and cross-pipeline calls; a real run leaves no password in any log"
+      },
+      {
+        "result": "SKIP",
+        "test": "V2.2 database pairs, 200,000 rows each (Oracle, SQL Server, PostgreSQL and a file → SQL Server; SQL Server and Oracle → PostgreSQL): discovery, initial load, incremental upsert of changed and new rows, a rerun, reconciliation in the destination"
+      },
+      {
+        "result": "SKIP",
+        "test": "V2.2 mail: STARTTLS with a CA-issued certificate and a login; a wrong password, an untrusted certificate, a server without STARTTLS and a refused recipient fail honestly; pipeline alerts show configured, connection verified, delivery verified or failed; no password in any record"
+      },
+      {
+        "result": "PASS",
+        "test": "guided V2.1 scenario A/B: English and Arabic requests become the same validated plan; invented names are dropped; no model means an honest refusal"
+      },
+      {
+        "result": "PASS",
+        "test": "guided V2.1 scenario D: \"update my monthly sales pipeline to include customer region\" becomes a new version behind deploy approval; compare, approve, roll back; stale edits refused"
+      },
+      {
+        "result": "PASS",
+        "test": "guided V2.1 scenarios F, G and H: alerts to the owner, operators and a chosen member are saved, validated and delivered by a real SMTP server; failure, then recovery; outsiders refused"
+      },
+      {
+        "result": "PASS",
+        "test": "guided V2.1 scenario E/H: a warehouse of CSV files runs as one scenario; independent dimensions start together; a failing dimension stops the fact; after the fix Run all succeeds"
+      },
+      {
+        "result": "SKIP",
+        "test": "Private supply receipts with approved GovAI warehouse analysis"
+      },
+      {
+        "result": "PASS",
+        "test": "Private worker crash on either side of PostgreSQL commit"
+      },
+      {
+        "result": "PASS",
+        "test": "Private composite warehouse delta preserves grain and exact timestamp boundaries"
+      },
+      {
+        "result": "PASS",
+        "test": "Private cross-source dispatch joins Excel registry to PostgreSQL receipts"
+      },
+      {
+        "result": "PASS",
+        "test": "Enterprise SQL independent worker survives a stopped control plane"
+      },
+      {
+        "result": "PASS",
+        "test": "Enterprise operational workload by worker count"
+      },
+      {
+        "result": "SKIP",
+        "test": "Enterprise isolated signed browser session"
+      },
+      {
+        "result": "PASS",
+        "test": "Enterprise SQL Server to PostgreSQL selective payload and deletion inventory"
+      },
+      {
+        "result": "PASS",
+        "test": "File lease persistence failure leaves work queued and retryable"
+      },
+      {
+        "result": "PASS",
+        "test": "Clocked multi-format runtime soak"
+      },
+      {
+        "result": "PASS",
+        "test": "CSV destination rejects a competing writer and preserves committed bytes on cancellation"
+      },
+      {
+        "result": "PASS",
+        "test": "Independent scheduler process hands off durable work to runtime after restart"
+      },
+      {
+        "result": "SKIP",
+        "test": "Isolated release worker acceptance"
+      }
+    ]
+  },
+  "supplemental": {
+    "scope": "Separate runs during development. Not additive to final suite totals. SQL scheduler soak started after 108771f changes, final binaries separately checked in one window.",
+    "schedule": [
+      {
+        "window": 1,
+        "timestampUTC": "2026-12-17T04:40:22.7451538+00:00",
+        "runs": 6,
+        "agents": 2,
+        "rssMiB": 219
+      },
+      {
+        "window": 2,
+        "timestampUTC": "2026-12-17T04:45:19.4135042+00:00",
+        "runs": 12,
+        "agents": 2,
+        "rssMiB": 239
+      },
+      {
+        "window": 3,
+        "timestampUTC": "2026-12-17T04:50:20.1509854+00:00",
+        "runs": 18,
+        "agents": 2,
+        "rssMiB": 250
+      },
+      {
+        "window": 4,
+        "timestampUTC": "2026-12-17T04:55:19.8922379+00:00",
+        "runs": 24,
+        "agents": 2,
+        "rssMiB": 242
+      },
+      {
+        "window": 5,
+        "timestampUTC": "2026-12-17T05:00:22.3870100+00:00",
+        "runs": 30,
+        "agents": 2,
+        "rssMiB": 251
+      },
+      {
+        "window": 6,
+        "timestampUTC": "2026-12-17T05:05:06.5228774+00:00",
+        "runs": 36,
+        "agents": 2,
+        "rssMiB": 252
+      },
+      {
+        "window": 7,
+        "timestampUTC": "2026-12-17T05:10:04.4485992+00:00",
+        "runs": 42,
+        "agents": 2,
+        "rssMiB": 244
+      },
+      {
+        "window": 8,
+        "timestampUTC": "2026-12-17T05:15:06.8728761+00:00",
+        "runs": 48,
+        "agents": 2,
+        "rssMiB": 238
+      },
+      {
+        "window": 9,
+        "timestampUTC": "2026-12-17T05:20:05.0961539+00:00",
+        "runs": 54,
+        "agents": 2,
+        "rssMiB": 239
+      },
+      {
+        "window": 10,
+        "timestampUTC": "2026-12-17T05:25:08.9299645+00:00",
+        "runs": 60,
+        "agents": 2,
+        "rssMiB": 238
+      },
+      {
+        "window": 11,
+        "timestampUTC": "2026-12-17T05:30:10.4040051+00:00",
+        "runs": 66,
+        "agents": 2,
+        "rssMiB": 232
+      },
+      {
+        "window": 12,
+        "timestampUTC": "2026-12-17T05:35:08.6217168+00:00",
+        "runs": 72,
+        "agents": 2,
+        "rssMiB": 225
+      },
+      {
+        "window": 13,
+        "timestampUTC": "2026-12-17T05:40:08.2664782+00:00",
+        "runs": 78,
+        "agents": 2,
+        "rssMiB": 150
+      },
+      {
+        "window": 14,
+        "timestampUTC": "2026-12-17T05:45:10.8145886+00:00",
+        "runs": 84,
+        "agents": 2,
+        "rssMiB": 186
+      },
+      {
+        "window": 15,
+        "timestampUTC": "2026-12-17T05:50:12.9119124+00:00",
+        "runs": 90,
+        "agents": 2,
+        "rssMiB": 187
+      },
+      {
+        "window": 16,
+        "timestampUTC": "2026-12-17T05:55:12.8869538+00:00",
+        "runs": 96,
+        "agents": 2,
+        "rssMiB": 173
+      },
+      {
+        "window": 17,
+        "timestampUTC": "2026-12-17T06:00:16.5042561+00:00",
+        "runs": 102,
+        "agents": 2,
+        "rssMiB": 194
+      },
+      {
+        "window": 18,
+        "timestampUTC": "2026-12-17T06:05:16.6730560+00:00",
+        "runs": 108,
+        "agents": 2,
+        "rssMiB": 221
+      },
+      {
+        "window": 19,
+        "timestampUTC": "2026-12-17T06:10:17.9764332+00:00",
+        "runs": 114,
+        "agents": 2,
+        "rssMiB": 224
+      },
+      {
+        "window": 20,
+        "timestampUTC": "2026-12-17T06:15:17.4598757+00:00",
+        "runs": 120,
+        "agents": 2,
+        "rssMiB": 237
+      },
+      {
+        "window": 21,
+        "timestampUTC": "2026-12-17T06:20:17.6468055+00:00",
+        "runs": 126,
+        "agents": 2,
+        "rssMiB": 237
+      },
+      {
+        "window": 22,
+        "timestampUTC": "2026-12-17T06:25:21.2370847+00:00",
+        "runs": 132,
+        "agents": 2,
+        "rssMiB": 233
+      },
+      {
+        "window": 23,
+        "timestampUTC": "2026-12-17T06:30:18.5716637+00:00",
+        "runs": 138,
+        "agents": 2,
+        "rssMiB": 235
+      },
+      {
+        "window": 24,
+        "timestampUTC": "2026-12-17T06:35:20.1652692+00:00",
+        "runs": 144,
+        "agents": 2,
+        "rssMiB": 240
+      },
+      {
+        "window": 25,
+        "timestampUTC": "2026-12-17T06:40:22.2810017+00:00",
+        "runs": 150,
+        "agents": 2,
+        "rssMiB": 234
+      },
+      {
+        "window": 26,
+        "timestampUTC": "2026-12-17T06:45:23.1307820+00:00",
+        "runs": 156,
+        "agents": 2,
+        "rssMiB": 246
+      },
+      {
+        "window": 27,
+        "timestampUTC": "2026-12-17T06:50:20.6729469+00:00",
+        "runs": 162,
+        "agents": 2,
+        "rssMiB": 249
+      },
+      {
+        "window": 28,
+        "timestampUTC": "2026-12-17T06:55:24.6321470+00:00",
+        "runs": 168,
+        "agents": 2,
+        "rssMiB": 234
+      },
+      {
+        "window": 29,
+        "timestampUTC": "2026-12-17T07:00:03.2342674+00:00",
+        "runs": 174,
+        "agents": 2,
+        "rssMiB": 237
+      },
+      {
+        "window": 30,
+        "timestampUTC": "2026-12-17T07:05:06.9813635+00:00",
+        "runs": 180,
+        "agents": 2,
+        "rssMiB": 237
+      },
+      {
+        "window": 31,
+        "timestampUTC": "2026-12-17T07:10:09.2986942+00:00",
+        "runs": 186,
+        "agents": 2,
+        "rssMiB": 225
+      },
+      {
+        "window": 32,
+        "timestampUTC": "2026-12-17T07:15:11.3415883+00:00",
+        "runs": 192,
+        "agents": 2,
+        "rssMiB": 230
+      },
+      {
+        "window": 33,
+        "timestampUTC": "2026-12-17T07:20:11.9112485+00:00",
+        "runs": 198,
+        "agents": 2,
+        "rssMiB": 228
+      },
+      {
+        "window": 34,
+        "timestampUTC": "2026-12-17T07:25:16.2550237+00:00",
+        "runs": 204,
+        "agents": 2,
+        "rssMiB": 236
+      },
+      {
+        "window": 35,
+        "timestampUTC": "2026-12-17T07:30:14.1001141+00:00",
+        "runs": 210,
+        "agents": 2,
+        "rssMiB": 230
+      },
+      {
+        "window": 36,
+        "timestampUTC": "2026-12-17T07:35:15.7857855+00:00",
+        "runs": 216,
+        "agents": 2,
+        "rssMiB": 234
+      },
+      {
+        "window": 37,
+        "timestampUTC": "2026-12-17T07:40:09.5545267+00:00",
+        "runs": 222,
+        "agents": 2,
+        "rssMiB": 235
+      },
+      {
+        "window": 38,
+        "timestampUTC": "2026-12-17T07:45:08.6903626+00:00",
+        "runs": 228,
+        "agents": 2,
+        "rssMiB": 223
+      },
+      {
+        "window": 39,
+        "timestampUTC": "2026-12-17T07:50:10.5547448+00:00",
+        "runs": 234,
+        "agents": 2,
+        "rssMiB": 220
+      },
+      {
+        "window": 40,
+        "timestampUTC": "2026-12-17T07:55:13.3176204+00:00",
+        "runs": 240,
+        "agents": 2,
+        "rssMiB": 220
+      }
+    ],
+    "outages": [
+      {
+        "minutes": 29,
+        "rows": 200000,
+        "distinct": 200000,
+        "total": "9946536.30",
+        "retryRowsWritten": 0
+      },
+      {
+        "minutes": 32,
+        "rows": 200000,
+        "distinct": 200000,
+        "total": "9946536.30",
+        "retryRowsWritten": 0
+      }
+    ],
+    "workloads": [
+      {
+        "rows": 10000,
+        "agents": 1,
+        "net": "42260.36",
+        "phases": [
+          {
+            "rows": "10000",
+            "workers": "1",
+            "stage": "ingest",
+            "elapsed": "4189",
+            "wait": "3022.7",
+            "output": "10000",
+            "assigned": "1",
+            "connections": "1",
+            "lockWait": "0",
+            "cpu": "1906",
+            "peak": "86"
+          },
+          {
+            "rows": "10000",
+            "workers": "1",
+            "stage": "group",
+            "elapsed": "21420",
+            "wait": "9790.8",
+            "output": "8",
+            "assigned": "1",
+            "connections": "4",
+            "lockWait": "0",
+            "cpu": "4797",
+            "peak": "86"
+          }
+        ]
+      },
+      {
+        "rows": 10000,
+        "agents": 2,
+        "net": "42260.36",
+        "phases": [
+          {
+            "rows": "10000",
+            "workers": "2",
+            "stage": "ingest",
+            "elapsed": "4268",
+            "wait": "2357.8",
+            "output": "10000",
+            "assigned": "2",
+            "connections": "2",
+            "lockWait": "0",
+            "cpu": "3547",
+            "peak": "173"
+          },
+          {
+            "rows": "10000",
+            "workers": "2",
+            "stage": "group",
+            "elapsed": "13785",
+            "wait": "5088.0",
+            "output": "8",
+            "assigned": "2",
+            "connections": "7",
+            "lockWait": "0",
+            "cpu": "7328",
+            "peak": "173"
+          }
+        ]
+      },
+      {
+        "rows": 10000,
+        "agents": 4,
+        "net": "42260.36",
+        "phases": [
+          {
+            "rows": "10000",
+            "workers": "4",
+            "stage": "ingest",
+            "elapsed": "4908",
+            "wait": "661.8",
+            "output": "10000",
+            "assigned": "4",
+            "connections": "0",
+            "lockWait": "0",
+            "cpu": "8281",
+            "peak": "355"
+          },
+          {
+            "rows": "10000",
+            "workers": "4",
+            "stage": "group",
+            "elapsed": "8747",
+            "wait": "96.1",
+            "output": "8",
+            "assigned": "4",
+            "connections": "13",
+            "lockWait": "0",
+            "cpu": "11781",
+            "peak": "355"
+          }
+        ]
+      },
+      {
+        "rows": 100000,
+        "agents": 1,
+        "net": "422558.51",
+        "phases": [
+          {
+            "rows": "100000",
+            "workers": "1",
+            "stage": "ingest",
+            "elapsed": "5304",
+            "wait": "3438.8",
+            "output": "100000",
+            "assigned": "1",
+            "connections": "1",
+            "lockWait": "0",
+            "cpu": "4969",
+            "peak": "100"
+          },
+          {
+            "rows": "100000",
+            "workers": "1",
+            "stage": "group",
+            "elapsed": "22729",
+            "wait": "10700.0",
+            "output": "8",
+            "assigned": "1",
+            "connections": "4",
+            "lockWait": "0",
+            "cpu": "8438",
+            "peak": "100"
+          }
+        ]
+      },
+      {
+        "rows": 100000,
+        "agents": 2,
+        "net": "422558.51",
+        "phases": [
+          {
+            "rows": "100000",
+            "workers": "2",
+            "stage": "ingest",
+            "elapsed": "9143",
+            "wait": "3065.1",
+            "output": "100000",
+            "assigned": "2",
+            "connections": "2",
+            "lockWait": "0",
+            "cpu": "8000",
+            "peak": "170"
+          },
+          {
+            "rows": "100000",
+            "workers": "2",
+            "stage": "group",
+            "elapsed": "14464",
+            "wait": "5370.9",
+            "output": "8",
+            "assigned": "2",
+            "connections": "7",
+            "lockWait": "0",
+            "cpu": "13359",
+            "peak": "170"
+          }
+        ]
+      },
+      {
+        "rows": 100000,
+        "agents": 4,
+        "net": "422558.51",
+        "phases": [
+          {
+            "rows": "100000",
+            "workers": "4",
+            "stage": "ingest",
+            "elapsed": "7290",
+            "wait": "860.1",
+            "output": "100000",
+            "assigned": "4",
+            "connections": "4",
+            "lockWait": "0",
+            "cpu": "14109",
+            "peak": "378"
+          },
+          {
+            "rows": "100000",
+            "workers": "4",
+            "stage": "group",
+            "elapsed": "9788",
+            "wait": "865.7",
+            "output": "8",
+            "assigned": "4",
+            "connections": "14",
+            "lockWait": "0",
+            "cpu": "19141",
+            "peak": "378"
+          }
+        ]
+      },
+      {
+        "rows": 500000,
+        "agents": 1,
+        "net": "2113752.51",
+        "phases": [
+          {
+            "rows": "500000",
+            "workers": "1",
+            "stage": "ingest",
+            "elapsed": "7628",
+            "wait": "4627.2",
+            "output": "500000",
+            "assigned": "1",
+            "connections": "1",
+            "lockWait": "0",
+            "cpu": "14469",
+            "peak": "126"
+          },
+          {
+            "rows": "500000",
+            "workers": "1",
+            "stage": "group",
+            "elapsed": "22883",
+            "wait": "10409.9",
+            "output": "8",
+            "assigned": "1",
+            "connections": "5",
+            "lockWait": "0",
+            "cpu": "17406",
+            "peak": "126"
+          }
+        ]
+      },
+      {
+        "rows": 500000,
+        "agents": 2,
+        "net": "2113752.51",
+        "phases": [
+          {
+            "rows": "500000",
+            "workers": "2",
+            "stage": "ingest",
+            "elapsed": "12508",
+            "wait": "4775.6",
+            "output": "500000",
+            "assigned": "2",
+            "connections": "2",
+            "lockWait": "0",
+            "cpu": "34047",
+            "peak": "257"
+          },
+          {
+            "rows": "500000",
+            "workers": "2",
+            "stage": "group",
+            "elapsed": "15587",
+            "wait": "5745.4",
+            "output": "8",
+            "assigned": "2",
+            "connections": "7",
+            "lockWait": "0",
+            "cpu": "42484",
+            "peak": "257"
+          }
+        ]
+      },
+      {
+        "rows": 500000,
+        "agents": 4,
+        "net": "2113752.51",
+        "phases": [
+          {
+            "rows": "500000",
+            "workers": "4",
+            "stage": "ingest",
+            "elapsed": "5638",
+            "wait": "708.1",
+            "output": "500000",
+            "assigned": "4",
+            "connections": "4",
+            "lockWait": "0",
+            "cpu": "15719",
+            "peak": "415"
+          },
+          {
+            "rows": "500000",
+            "workers": "4",
+            "stage": "group",
+            "elapsed": "9909",
+            "wait": "221.9",
+            "output": "8",
+            "assigned": "4",
+            "connections": "13",
+            "lockWait": "0",
+            "cpu": "26609",
+            "peak": "415"
+          }
+        ]
+      },
+      {
+        "rows": 1000000,
+        "agents": 1,
+        "net": "4229995.01",
+        "phases": [
+          {
+            "rows": "1000000",
+            "workers": "1",
+            "stage": "ingest",
+            "elapsed": "12749",
+            "wait": "6569.3",
+            "output": "1000000",
+            "assigned": "1",
+            "connections": "1",
+            "lockWait": "0",
+            "cpu": "25750",
+            "peak": "124"
+          },
+          {
+            "rows": "1000000",
+            "workers": "1",
+            "stage": "group",
+            "elapsed": "24650",
+            "wait": "10904.5",
+            "output": "8",
+            "assigned": "1",
+            "connections": "4",
+            "lockWait": "0",
+            "cpu": "30000",
+            "peak": "124"
+          }
+        ]
+      },
+      {
+        "rows": 1000000,
+        "agents": 2,
+        "net": "4229995.01",
+        "phases": [
+          {
+            "rows": "1000000",
+            "workers": "2",
+            "stage": "ingest",
+            "elapsed": "9063",
+            "wait": "3745.7",
+            "output": "1000000",
+            "assigned": "2",
+            "connections": "2",
+            "lockWait": "0",
+            "cpu": "24953",
+            "peak": "252"
+          },
+          {
+            "rows": "1000000",
+            "workers": "2",
+            "stage": "group",
+            "elapsed": "14439",
+            "wait": "4878.3",
+            "output": "8",
+            "assigned": "2",
+            "connections": "7",
+            "lockWait": "0",
+            "cpu": "30219",
+            "peak": "252"
+          }
+        ]
+      },
+      {
+        "rows": 1000000,
+        "agents": 4,
+        "net": "4229995.01",
+        "phases": [
+          {
+            "rows": "1000000",
+            "workers": "4",
+            "stage": "ingest",
+            "elapsed": "7776",
+            "wait": "725.9",
+            "output": "1000000",
+            "assigned": "4",
+            "connections": "6",
+            "lockWait": "0",
+            "cpu": "27438",
+            "peak": "415"
+          },
+          {
+            "rows": "1000000",
+            "workers": "4",
+            "stage": "group",
+            "elapsed": "10678",
+            "wait": "723.0",
+            "output": "8",
+            "assigned": "4",
+            "connections": "13",
+            "lockWait": "0",
+            "cpu": "41688",
+            "peak": "415"
+          }
+        ]
+      }
+    ],
+    "phaseUnits": "elapsed and wait in ms, cumulative worker cpu ms, summed peak MiB, sampled connections",
+    "reconciliation": [
+      "thermal Dim_Properties 4 match",
+      "thermal Fact_UtilityStatements 6 match",
+      "  independent net 188.80",
+      "thermal Fact_UtilityCharges 8 match",
+      "  independent net 188.80",
+      "thermal Fact_MeterReadings 6 match",
+      "thermal Ref_Notes 3 match",
+      "museum Dim_Galleries 3 match",
+      "museum Fact_Entries 5 match",
+      "freight Fact_Waybills 4 match",
+      "avionics Dim_Airframes 4 match",
+      "avionics Dim_Hangars 3 match",
+      "avionics Fact_ServicingEvents 5 match",
+      "thermal 2|1|2026-12-17 08:25:16.266979+04",
+      "museum 2|1|2026-12-17 08:25:16.736082+04",
+      "avionics 2|1|2026-12-17 08:25:16.55674+04",
+      "freight 2|1|2026-12-17 08:25:15.81917+04"
+    ]
+  }
+}

@@ -21,6 +21,23 @@ public static class UpgradeGuard
     public static async Task<UpgradeCheck> CheckAsync(MetadataOptions options, ISharedState state, IAuditLog audit, Version current,
         bool allowDowngrade, bool skipBackup, CancellationToken ct, bool existingData = false)
     {
+        // Competing service roles share both the version stamp and the backup path.
+        // Acquire before reading the stamp and retain the session through the final audit.
+        await using var upgrade = options.Sql is null ? null : new Microsoft.Data.SqlClient.SqlConnection(
+            new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(options.Sql.ConnectionString) { Pooling=false }.ConnectionString);
+        if (upgrade is not null)
+        {
+            await upgrade.OpenAsync(ct);
+            await using var command = upgrade.CreateCommand();
+            command.CommandTimeout = 310;
+            command.CommandText = """
+                DECLARE @rc int;
+                EXEC @rc = sp_getapplock @Resource=N'Daxora.Metadata.Upgrade', @LockMode='Exclusive',
+                    @LockOwner='Session', @LockTimeout=300000;
+                IF @rc < 0 THROW 51001, 'Metadata upgrade is still in progress.', 1;
+                """;
+            await command.ExecuteNonQueryAsync(ct);
+        }
         var to = current.ToString(3);
         var stored = await state.GetAsync(Key, ct) is { } json ? JsonSerializer.Deserialize<Stamp>(json) : null;
         if (stored is null || !Version.TryParse(stored.Version, out var last))

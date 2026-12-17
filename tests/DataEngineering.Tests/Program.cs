@@ -14381,7 +14381,7 @@ Test("Clocked multi-format runtime soak", async () =>
         {
             await Task.Delay(3000);
             Assert.True(agents.All(a=>!a.HasExited) && stack.Web is {HasExited:false},"Unexpected service exit");
-            using var reader=await Harness.CreateAsync(seedAdmin:false,dataPath:stack.Data);
+            using var reader=await Harness.CreateAsync(seedAdmin:false,dataPath:stack.Data,labSql:stack.LabSql);
             var all=await reader.Get<IRunRepository>().ListAsync();
             var failed=all.FirstOrDefault(x=>x.Status is RunStatus.Failed or RunStatus.Cancelled);
             Assert.True(failed==null,$"Failed scheduled load: {failed?.PipelineName} {failed?.Error}");
@@ -15567,6 +15567,7 @@ sealed class LiveStack : IDisposable
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
         for (var i = 0; i < 120; i++)
         {
+            if(Web.HasExited) break;
             try { if ((await http.GetAsync(BaseUrl + "/healthz")).IsSuccessStatusCode) return; } catch (HttpRequestException) { } catch (TaskCanceledException) { }
             await Task.Delay(500);
         }

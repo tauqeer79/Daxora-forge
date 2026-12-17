@@ -354,7 +354,17 @@ public sealed class AgentGateway(
             current.CanTrain = hello.Capabilities?.Contains(AgentApi.TrainingCapability, StringComparer.OrdinalIgnoreCase) == true;
         }, ct);
         if (saved == null || saved.IsRevoked || saved.TokenHash != agent.TokenHash) return;
-        agent = saved;
+        // Keep the authenticated caller's snapshot in sync without overwriting concurrent
+        // administrative updates in the repository.
+        agent.LastSeenAt = saved.LastSeenAt;
+        agent.Version = saved.Version;
+        agent.Host = saved.Host;
+        agent.Os = saved.Os;
+        agent.Slots = saved.Slots;
+        agent.ActiveRuns = saved.ActiveRuns;
+        agent.WorkingSetMiB = saved.WorkingSetMiB;
+        agent.CpuPercent = saved.CpuPercent;
+        agent.CanTrain = saved.CanTrain;
         if (!wasOnline)
             await Audit(agent, "agent.online", agent.Name, $"{agent.Host} · {agent.Os} · v{agent.Version}", true, ct);
     }

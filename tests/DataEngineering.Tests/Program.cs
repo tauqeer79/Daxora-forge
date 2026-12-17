@@ -9736,7 +9736,11 @@ Test("data products: owned outputs, published only with active contracts, health
 
 Test("live SQL Server metadata: data contracts, products and feature sets get their own tables, created idempotently, with readable columns", async () =>
 {
-    if (SqlServerLive("DaxoraMeta163") is not { } cs) { TestCoverage.Omit("        (skipped: SQLSERVER_TEST_PASSWORD not set)"); return; }
+    if (SqlServerLive() is not { } master) { TestCoverage.Omit("No isolated SQL Server available"); return; }
+    var database=await NewSqlDb(master,"dxmeta_");
+    try
+    {
+    var cs=SqlServerLive(database)!;
     var dir = Path.Combine(Path.GetTempPath(), "meta163-" + Guid.NewGuid().ToString("N")[..8]);
     var opts = new MetadataOptions { DataPath = dir, SqlConnectionString = cs };
     await opts.Sql!.EnsureDatabaseAsync(default);
@@ -9758,6 +9762,8 @@ Test("live SQL Server metadata: data contracts, products and feature sets get th
     Assert.Equal($"{pid}|Risk".ToUpperInvariant(), (await SqlScalar(cs, "SELECT UPPER(CONCAT(pipeline_id, '|', owner)) FROM de.feature_sets WHERE name = N'Balances 163'"))?.ToString());
     await SqlScalar(cs, "DELETE FROM de.data_contracts; DELETE FROM de.data_products; DELETE FROM de.feature_sets; SELECT 1");
     try { Directory.Delete(dir, true); } catch { }
+    }
+    finally { await DropSqlDb(master,database); }
 });
 
 Test("live view (read-only virtualization): the saved design computed from the source without writing, masked, capped, partial answers refused", async () =>

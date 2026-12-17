@@ -61,6 +61,28 @@ import "./style.css";
 import "./guided.css";
 import { Definition, Hint, Ready } from "./GuidePanels";
 import { Preparation } from "./Automation";
+import type { Document as PipelineDocument } from "./designers/pipelineGraph";
+
+function SavedPlan({id,index}:{id:string;index:number}) {
+  const [open,expand]=useState(false);
+  const {data,error,isFetching}=useQuery({
+    queryKey:["designer-pipeline",id], enabled:open,
+    queryFn:()=>api<PipelineDocument>("/designer/pipelines/"+id),
+  });
+  const d=data?.design;
+  return <details onToggle={event=>expand(event.currentTarget.open)}>
+    <summary>{d?.name || t("Pipeline")+" "+(index+1)}</summary>
+    {error ? <p role="alert">{error.message}</p> : isFetching ? <p role="status">{t("Loading")}</p> : d && <>
+      <p>{t("Saved version")} {d.currentVersion} · {t("Deployed version")} {d.deployedVersion??"–"}</p>
+      {[null,...d.branches].map(b=><section key={b?.id??"main"}>
+        <strong>{b?.name??d.source.objectPath} → {(b?.target??d.target).table}</strong>
+        {b&&!b.enabled&&<span> · {t("Disabled")}</span>}
+        <ol>{(b?.steps??d.steps).map(s=><li key={s.id}>{data?.kinds.find(k=>k.value===s.kind)?.name} · {s.name} {s.columns?.join(", ")} {s.outputColumn} {!s.enabled&&t("Disabled")}</li>)}</ol>
+      </section>)}
+    </>}
+    <Link to={"/pipeline/"+id}>{t("Open designer")} <ArrowRight size={13}/></Link>
+  </details>;
+}
 import dagre from "@dagrejs/dagre";
 function Stages({ step }: { step: number }) {
   return (
@@ -889,9 +911,7 @@ function Details() {
               </summary>
               <div className="links">
                 {job.generatedPipelines?.map((p, i) => (
-                  <Link to={"/pipeline/" + p} key={p}>
-                    Pipeline {i + 1} <ArrowRight size={13} />
-                  </Link>
+                  <SavedPlan key={p} id={p} index={i}/>
                 ))}
               </div>
             </details>

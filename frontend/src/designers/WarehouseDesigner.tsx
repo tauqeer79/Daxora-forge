@@ -19,6 +19,7 @@ type WarehouseReview = Omit<Review, "loads"> & {
 type Member = { source: string; target: string };
 export type Column = {
   aggregation: number;
+  confirmedRowAmount?: boolean;
   include: boolean;
   sourceName: string;
   friendlyName: string;

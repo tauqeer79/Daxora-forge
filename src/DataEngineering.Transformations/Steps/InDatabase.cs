@@ -102,11 +102,39 @@ public static class InDatabasePlanner
 
         // ---- steps (a SQL step contributes the steps it was translated into)
         var n = 0;
+        string? groupPrefix=null,unchanged=null;
         foreach (var s in flowSteps.Where(x => x.Step.Enabled))
         {
             var list = s.Inner is { } inner ? inner.Where(x => x.Step.Enabled).ToList() : [s];
             foreach (var x in list)
             {
+                if (x.Step.Kind==StepKind.Aggregate && dialect==DbDialect.PostgreSql &&
+                    d.WarehouseSemantics?.Summary is { PriorSnapshot: Guid prior } summary &&
+                    summary.Dimensions.Count>0 && summary.Dimensions.SequenceEqual(x.Step.Columns) &&
+                    d.Source.ObjectPath==d.Target.Schema+"."+summary.DetailTable &&
+                    d.Target.Schema.StartsWith("dx_stage_",StringComparison.Ordinal) &&
+                    d.Steps.LastOrDefault()==x.Step && d.Steps.Count==(summary.PeriodColumn==null?1:2) &&
+                    included.All(c=>c.SourceName==c.TargetName && !c.Trim) &&
+                    (summary.PeriodColumn==null || (summary.DetailDate!=null &&
+                        summary.TimeLevel is "day" or "week" or "month" or "quarter" or "year")))
+                {
+                    // Compare complete row multisets, including multiplicity, before grouping.
+                    // Both sides of a moved record contribute a key. A vanished group produces no replacement.
+                    var old=w.Q("dx_release_"+prior.ToString("N"))+".";
+                    var fields=string.Join(", ",included.Select(c=>w.Q(c.SourceName)));
+                    var newRows=$"SELECT {fields} FROM {w.Object(d.Source.ObjectPath)}";
+                    var oldRows=$"SELECT {fields} FROM {old}{w.Q(summary.DetailTable)}";
+                    var keys=string.Join(", ",summary.Dimensions.Select(k=>k==summary.PeriodColumn
+                        ? $"date_trunc('{summary.TimeLevel}', {w.Q(summary.DetailDate!)})::date AS {w.Q(k)}" : w.Q(k)));
+                    groupPrefix=$"WITH dx_diff AS (({newRows} EXCEPT ALL {oldRows}) UNION ALL ({oldRows} EXCEPT ALL {newRows})), "+
+                        $"dx_groups AS MATERIALIZED (SELECT DISTINCT {keys} FROM dx_diff) ";
+                    string Match(string alias)=>string.Join(" AND ",summary.Dimensions.Select(k=>
+                        $"g.{w.Q(k)} IS NOT DISTINCT FROM {alias}.{w.Q(k)}"));
+                    rel=$"SELECT fresh.* FROM ({rel}) AS fresh WHERE EXISTS (SELECT 1 FROM dx_groups g WHERE {Match("fresh")})";
+                    unchanged=$"SELECT {string.Join(", ",final.Select(c=>"kept."+w.Q(c.Name)))} FROM {old}{w.Q(d.Target.Table)} kept "+
+                        $"WHERE NOT EXISTS (SELECT 1 FROM dx_groups g WHERE {Match("kept")})";
+                    notes.Add("Compare full staged and previous detail. Recompute affected groups and copy untouched groups from the previous release.");
+                }
                 var next = w.Step(x.Step, current, x.Output, rel, ++n, d.Source.ConnectionId);
                 if (next is null) break;
                 rel = next;
@@ -116,6 +144,7 @@ public static class InDatabasePlanner
         }
         if (reasons.Count > 0) return new(null, reasons.Distinct().ToList());
         var select = $"SELECT {string.Join(", ", final.Select(c => w.Q(c.Name)))} FROM ({rel}) AS r";
+        if(groupPrefix!=null) select=groupPrefix+select+" UNION ALL "+unchanged;
         notes.Add(dialect == DbDialect.SqlServer
             ? "Text comparisons use exact binary equality (case and trailing spaces count), as in the engine."
             : "Text comparisons use the \"C\" collation (exact, case-sensitive), as in the engine.");

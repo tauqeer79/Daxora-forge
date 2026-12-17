@@ -461,6 +461,8 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                         if(previous?.Publication is null || previous.DesignRevision!=job.DesignRevision ||
                            previous.OwnerId!=job.OwnerId || !SameWarehouse(previous,job))
                             throw new ValidationException("The approved baseline changed.");
+                        foreach(var summary in composed.Where(p=>p.Aggregate))
+                            SummaryAdvisor.BindSnapshot(summary.Design,previous.Publication);
                         foreach(var plan in composed.Where(p=>!p.Aggregate && p.Design.LoadMode==LoadMode.Incremental))
                         {
                             var d=plan.Design;

@@ -172,6 +172,7 @@ public sealed class ModelColumn
     public bool NameReviewed { get; set; }
     public bool SemanticReviewed { get; set; }
     public bool AggregationReviewed { get; set; }
+    public bool ConfirmedRowAmount { get; set; }
     public string SourceName { get; set; } = "";
     public string FriendlyName { get; set; } = "";
     public string DescriptionSource { get; set; } = "";

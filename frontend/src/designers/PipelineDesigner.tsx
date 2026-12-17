@@ -14,11 +14,12 @@ import { OtherSourceEditor } from "./OtherSourceEditor";
 import { StepFields } from "./StepFields";
 import { VersionTools } from "./VersionTools";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { Canvas } from "./Canvas";
 import {
   locate,
+  reconnect,
   outputId,
   pipelineGraph,
   type Step,
@@ -121,6 +122,7 @@ export function Editor({
   path: string;
   creating?: boolean;
 }) {
+  const cache=useQueryClient();
   const [design, set] = useState(doc.design),
     [base, baseline] = useState(doc.design);
   const [undo, past] = useState<Design[]>([]),
@@ -281,6 +283,7 @@ export function Editor({
       }>(path, "PUT", { revision: base.updatedAt, design });
       set(result.design);
       baseline(result.design);
+      void cache.invalidateQueries({queryKey:["designer-pipeline",result.design.id]});
       past([]);
       future([]);
       notify("Saved version " + result.version);
@@ -446,29 +449,12 @@ export function Editor({
           editable
             ? (c) => {
                 if (!c.source || !c.target) return;
-                const from = locate(design, c.source),
-                  to = locate(design, c.target);
-                if (
-                  !from ||
-                  !to ||
-                  from.lane?.id !== to.lane?.id ||
-                  c.source === c.target
-                ) {
-                  fail(
-                    "Connect two transformations in the same branch to reorder them.",
-                  );
-                  return;
+                try {
+                  edit(d => reconnect(d,doc.kinds,c.source!,c.target!));
+                  select(c.target);
+                } catch (error) {
+                  fail(error instanceof Error ? error.message : String(error));
                 }
-                edit((d) => {
-                  const dst = locate(d, c.target!)!,
-                    src = locate(d, c.source!)!;
-                  const [item] = dst.steps.splice(dst.index, 1);
-                  src.steps.splice(
-                    src.steps.findIndex((s) => s.id === c.source) + 1,
-                    0,
-                    item,
-                  );
-                });
               }
             : undefined
         }
@@ -942,6 +928,7 @@ export function Editor({
                   const updated = { ...design, deployedVersion: design.currentVersion };
                   set(updated);
                   baseline(updated);
+      void cache.invalidateQueries({queryKey:["designer-pipeline",updated.id]});
                 }
                 notify(
                   result.deployed

@@ -1,3 +1,4 @@
+import dagre from "@dagrejs/dagre";
 import type { PhysicalType } from "./ColumnTypeEditor";
 import type { Card, Link } from "./Canvas";
 export type Step = {
@@ -169,4 +170,40 @@ export function locate(d: Design, id: string) {
     const index = steps.findIndex((s) => s.id === id);
     if (index >= 0) return { lane, steps, index };
   }
+}
+
+// Convert a React Flow gesture into the engine's ordered lists, branch anchors or
+// additional input reference. Never persist a second, independently editable edge list.
+export function reconnect(d: Design, kinds: Document["kinds"], source: string, target: string) {
+  if (source === target) throw Error("A node cannot feed itself.");
+  const from=locate(d,source), to=locate(d,target);
+  const origins=[null,...d.branches];
+  const parent=from ? from.lane : origins.find(b=>source===(b?"lane:"+b.id:"source"));
+  const output=origins.find(b=>source===outputId(b?.id??null));
+  const branch=d.branches.find(b=>target==="lane:"+b.id);
+  const sink=origins.find(b=>target===outputId(b?.id??null));
+  if (output!==undefined && to) {
+    const item=to.steps[to.index];
+    if(!["Lookup","Union"].includes(kinds.find(k=>k.value===item.kind)?.name??""))
+      throw Error("Connect an output to a lookup or union to supply its second input.");
+    if(output===to.lane)throw Error("Choose an output from a different branch.");
+    item.other={branchId:output?.id??MAIN_ID};
+  } else if(branch && parent!==undefined){
+    branch.fromBranch=parent?.id??null;
+    branch.afterStep=from?source:null;
+  } else if(to && parent!==undefined) {
+    const [item]=to.steps.splice(to.index,1);
+    const list=parent?.steps??d.steps;
+    list.splice(from?list.findIndex(s=>s.id===source)+1:0,0,item);
+    for(const child of d.branches) if(child.afterStep===item.id) child.fromBranch=parent?.id??null;
+  } else if(from && sink!==undefined){
+    if(sink===from.lane) from.steps.push(...from.steps.splice(from.index,1));
+    else if(sink){sink.fromBranch=from.lane?.id??null;sink.afterStep=source;}
+    else throw Error("The main destination must remain on the main path.");
+  } else throw Error("Connect a source or step to a transformation, branch or destination.");
+  const graph=new dagre.graphlib.Graph();
+  for(const b of d.branches)graph.setEdge(b.fromBranch??MAIN_ID,b.id);
+  for(const b of origins)for(const step of b?.steps??d.steps)
+    if(step.other?.branchId)graph.setEdge(step.other.branchId,b?.id??MAIN_ID);
+  if(!dagre.graphlib.alg.isAcyclic(graph))throw Error("This connection would create a circular branch dependency.");
 }

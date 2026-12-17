@@ -193,9 +193,16 @@ export function ColumnPolicies({
           <Option
             label="Aggregation behavior"
             value={column.aggregation}
-            change={(n) => set({ ...column, aggregation: n! })}
+            change={(n) => set({ ...column, aggregation: n!, confirmedRowAmount: false })}
             values={data.aggregations}
           />
+          {data.aggregations[column.aggregation] === "Sum" && (
+            <label>
+              <input type="checkbox" checked={!!column.confirmedRowAmount}
+                onChange={e=>set({...column,confirmedRowAmount:e.target.checked})}/>
+              {t("I verified this is the full amount received per record, excluding unit prices and rates.")}
+            </label>
+          )}
           {column.measurementContext && (
             <p>
               {t("Measurement context")} · {column.measurementContext}
@@ -220,6 +227,7 @@ export function ColumnPolicies({
                   description: column.description,
                   semantic: column.semantic,
                   aggregation: column.aggregation,
+                  confirmedRowAmount: !!column.confirmedRowAmount,
                   include: column.include,
                 });
                 await saved();

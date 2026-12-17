@@ -308,6 +308,20 @@ public sealed class ModelAppService(
         return await ComposeAsync(model, targetConnectionId, schema, includeAggregates, shape, ct);
     }
 
+    internal static bool ConfirmedReceipt(ModelColumn measure, ColumnProfile source, ObjectProfile profile,
+        ModelEntity entity, HashSet<string> protectedKeys)
+    {
+        if (!measure.ConfirmedRowAmount || !measure.AggregationReviewed || entity.Role!=EntityRole.Fact ||
+            profile.DeclaredSchema?.PrimaryColumns() is not { Count: >0 } key || !profile.IsComplete ||
+            key.Any(k=>!entity.Columns.Any(c=>c.SourceName==k && c.Include)) ||
+            key.Contains(source.Name) || protectedKeys.Contains(source.Name) || measure.MeasurementContext!=null ||
+            source.Type.Type is not (CanonicalType.Decimal or CanonicalType.Int32 or CanonicalType.Int64) ||
+            ModelAdvisor.DefaultAggregation(source,ColumnSemantic.Measure)!=AggregationKind.Avg) return false;
+        var tokens=ModelAdvisor.FriendlyName(source.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        return tokens.Contains("price",StringComparer.OrdinalIgnoreCase) &&
+            !tokens.Intersect(new[]{"unit","per","average","avg","list","score","age"},StringComparer.OrdinalIgnoreCase).Any();
+    }
+
     public async Task<GeneratedDesign> ReviewedPreparationAsync(Guid id, Guid entity, Guid target,
         string schema, DateTimeOffset revision, CancellationToken ct)
     {
@@ -587,10 +601,21 @@ public sealed class ModelAppService(
                     .Where(f => included.Any(c => c.SourceName == f)).Distinct().Select(NameOf).ToList();
                 var date = e.Columns.FirstOrDefault(c => c.Include && c.Semantic == ColumnSemantic.Date && included.Any(i => i.SourceName == c.SourceName));
                 var measures = e.Columns.Where(c => c.Include && c.Semantic == ColumnSemantic.Measure && c.Aggregation != AggregationKind.None && included.Any(i => i.SourceName == c.SourceName)).ToList();
-                measures.RemoveAll(m => m.Aggregation==AggregationKind.Sum &&
-                    (profile?.Columns.FirstOrDefault(c=>c.Name==m.SourceName) is not {} source ||
-                     ModelAdvisor.DefaultAggregation(source,ColumnSemantic.Measure)!=AggregationKind.Sum ||
-                     !included.Any(c=>c.SourceName==m.SourceName && c.TargetType.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double)));
+                foreach(var measure in e.Columns.Where(c=>c.AggregationReviewed && c.Include &&
+                    c.Semantic==ColumnSemantic.Measure && c.Aggregation!=AggregationKind.None))
+                    if(!measures.Contains(measure))
+                        throw new ValidationException($"Cannot map the approved measure {e.ObjectPath}.{measure.SourceName}. Review its mapping.");
+                foreach(var measure in measures.Where(m=>m.Aggregation==AggregationKind.Sum).ToArray())
+                {
+                    var source=profile?.Columns.FirstOrDefault(c=>c.Name==measure.SourceName);
+                    var mapping=included.Single(c=>c.SourceName==measure.SourceName);
+                    var numeric=mapping.TargetType.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal or CanonicalType.Double;
+                    if(source!=null && numeric && (ModelAdvisor.DefaultAggregation(source,ColumnSemantic.Measure)==AggregationKind.Sum ||
+                       ConfirmedReceipt(measure,source,profile!,e,protectedKeys))) continue;
+                    if(measure.AggregationReviewed)
+                        throw new ValidationException($"Cannot SUM {e.ObjectPath}.{measure.SourceName}. Confirm an exact amount per keyed record, or choose a different aggregation. Unit prices, balances and rates are not additive.");
+                    measures.Remove(measure);
+                }
                 if (model.Analytics is null && measures.Count == 0 && fks.Count == 0) continue;
                 var contexts = e.Columns.Where(c => c.MeasurementContext is not null).ToList();
                 if (contexts.Any(c => !included.Any(m => m.SourceName == c.SourceName)))
@@ -1058,7 +1083,9 @@ public sealed class ModelAppService(
                 var columnName = Text.Clean(sc.FriendlyName) is { Length: > 0 } cf ? cf : c.FriendlyName;
                 if (c.FriendlyName != columnName) c.NameReviewed = true;
                 if (c.Semantic != sc.Semantic) c.SemanticReviewed = true;
-                if (c.Aggregation != sc.Aggregation) c.AggregationReviewed = true;
+                if (c.Aggregation != sc.Aggregation || sc.ConfirmedRowAmount) c.AggregationReviewed = true;
+                c.ConfirmedRowAmount = sc.ConfirmedRowAmount && sc.Include &&
+                    sc.Semantic == ColumnSemantic.Measure && sc.Aggregation == AggregationKind.Sum;
                 c.FriendlyName = columnName;
                 c.Semantic = sc.Semantic;
                 c.Aggregation = sc.Aggregation;

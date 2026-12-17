@@ -53,7 +53,7 @@ export function Preparation({
   };
   const preview = useMutation({
     mutationFn: (key: string) =>
-      api<{ before: Sample; after: Sample }>(
+      api<{ before: Sample; after: Sample; comparison:{sourceRows:number;onlyBefore:number;onlyAfter:number;columnChanges:string[]} }>(
         path + "/preparation/" + key + "/preview",
         "POST",
         { revision: review.revision, target, schema, selected: [] },
@@ -412,11 +412,10 @@ export function Preparation({
           {preview.data && preview.variables === scope && !edited && (
             <div style={{ overflow: "auto" }}>
               <p>
-                {t(
-                  "Separate samples of up to 20 rows before and after text cleaning",
-                )}
+                {t("One source sample")} · {preview.data.comparison.sourceRows} {t("rows")} · {preview.data.comparison.onlyBefore} {t("only before")} · {preview.data.comparison.onlyAfter} {t("only after")}
               </p>
-              {Object.entries(preview.data).map(([label, sample]) => (
+              {preview.data.comparison.columnChanges.map(note=><p key={note}>{note}</p>)}
+              {Object.entries({before:preview.data.before,after:preview.data.after}).map(([label, sample]) => (
                 <table key={label}>
                   <caption>
                     {t(label)} · {sample.rejected} {t("rejected")}

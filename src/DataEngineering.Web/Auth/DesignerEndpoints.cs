@@ -11,7 +11,7 @@ namespace DataEngineering.Web.Auth;
 public static class DesignerEndpoints
 {
     public sealed record ReadDraft(Guid ConnectionId, string ObjectPath, string? Query, IReadOnlyList<ColumnMapping>? Existing);
-    public sealed record ColumnEdit(DateTimeOffset Revision, string Source, string Name, string Description, ColumnSemantic Semantic, AggregationKind Aggregation, bool Include);
+    public sealed record ColumnEdit(DateTimeOffset Revision, string Source, string Name, string Description, ColumnSemantic Semantic, AggregationKind Aggregation, bool Include, bool ConfirmedRowAmount = false);
     public sealed record PreparationInput(DateTimeOffset Revision, Guid Target, string Schema,List<PreparationChoice> Selected,Dictionary<Guid,List<GuidedClean>>? Cleaning=null);
     public sealed record WarehousePolicy(DateTimeOffset Revision, ModelStyle Style, WarehouseOrphanPolicy? Orphans, WarehouseTextPolicy? TextPolicy, bool Calendar);
     public sealed record RefreshPolicy(DateTimeOffset Revision, WarehouseRefresh Refresh, string? Watermark, bool KeepHistory);
@@ -260,17 +260,27 @@ public static class DesignerEndpoints
             ModelAppService models, PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct)=>{
             var plan=await models.ReviewedPreparationAsync(id,entity,input.Target,input.Schema,input.Revision,ct);
             var design=plan.Design;
-            async Task<object> Sample()
+            var beforeDesign=System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(
+                System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(design))!;
+            beforeDesign.Steps.RemoveAll(s=>plan.Entity.Cleaning.Any(op=>op.Id==s.Id));
+            foreach(var c in beforeDesign.Columns)
             {
-                var preview=await pipelines.PreviewOutputAsync(design,20,ct);
-                var (result,masked)=await sensitive.ApplyAsync(design,preview,ct);
-                return new { columns=result.Columns.Select(c=>c.Name), result.Rows, rejected=result.Rejections.Count, masked };
+                c.Trim=false;
+                if(plan.Entity.Columns.Any(m=>m.SourceName==c.SourceName && m.ApprovedPreparation is "Date" or "Int64"))
+                {
+                    c.TargetType=ColumnType.Text();
+                    c.Format=null;
+                }
             }
-            var after=await Sample();
-            design.Steps.RemoveAll(s=>plan.Entity.Cleaning.Any(op=>op.Id==s.Id));
-            foreach(var c in design.Columns) c.Trim=false;
-            var before=await Sample();
-            return Results.Ok(new {before,after});
+            var (comparison,original,changed)=await pipelines.CompareSamplesAsync(beforeDesign,design,20,ct);
+            async Task<object> Sample(PipelineDefinition pipeline,OutputPreview preview,long rejected)
+            {
+                var (result,masked)=await sensitive.ApplyAsync(pipeline,preview,ct);
+                return new { columns=result.Columns.Select(c=>c.Name),result.Rows,rejected,masked };
+            }
+            var before=await Sample(beforeDesign,original,comparison.BeforeRejected);
+            var after=await Sample(design,changed,comparison.AfterRejected);
+            return Results.Ok(new {before,after,comparison});
         });
         api.MapPut("/designer/models/{id:guid}/preparation", async (Guid id, PreparationInput input,ModelAppService models,CancellationToken ct)=>{
             if(input.Selected is null) return Results.BadRequest("Select corrections to apply.");
@@ -316,6 +326,7 @@ public static class DesignerEndpoints
             column.Description = input.Description;
             column.Semantic = input.Semantic;
             column.Aggregation = input.Aggregation;
+            column.ConfirmedRowAmount = input.ConfirmedRowAmount;
             column.Include = input.Include;
             await models.SaveDesignAsync(model, ct, input.Revision);
             return Results.NoContent();

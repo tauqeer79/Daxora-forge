@@ -23,7 +23,11 @@ public sealed record SummaryMeasure(string Identity,string Source,string Output,
     string? Numerator=null,string? Denominator=null,string? DetailColumn=null);
 public sealed record SummaryMapping(int Version,string DetailTable,string DetailGrain,string TimeLevel,
     IReadOnlyList<string> Dimensions,IReadOnlyList<string> FilterColumns,IReadOnlyList<string> ValidRollups,
-    IReadOnlyList<SummaryMeasure> Measures,string Limitation,string? DetailDate=null,string? PeriodColumn=null,string? DetailSource=null,string Execution="Pipeline");
+    IReadOnlyList<SummaryMeasure> Measures,string Limitation,string? DetailDate=null,string? PeriodColumn=null,string? DetailSource=null,string Execution="Pipeline")
+{
+    // Signed into a generated refresh only. Always refers to an immutable physical release.
+    public Guid? PriorSnapshot {get;init;}
+}
 // Sources in one family are alternative presentations of the same observations.
 public sealed record AnalyticalSourcePolicy(int Version,string DetailTable,string DetailGrain,
     IReadOnlyList<string> AlternativeTables,IReadOnlyList<string> RelatedFacts,

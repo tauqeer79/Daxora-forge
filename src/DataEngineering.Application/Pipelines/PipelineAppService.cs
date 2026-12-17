@@ -707,6 +707,10 @@ public sealed class PipelineAppService(
     /// so a proposed change can be checked before it is saved. AI and Python steps are not run here.
     /// </summary>
     public async Task<DesignComparison> CompareAsync(PipelineDefinition before, PipelineDefinition after, int rows = 1000, CancellationToken ct = default)
+        => (await CompareSamplesAsync(before,after,rows,ct)).Comparison;
+
+    public async Task<(DesignComparison Comparison, OutputPreview Before, OutputPreview After)> CompareSamplesAsync(
+        PipelineDefinition before, PipelineDefinition after, int rows, CancellationToken ct)
     {
         await guard.RequireAsync(Permission.ManagePipelines, ct);
         if (before.Source.ConnectionId != after.Source.ConnectionId || before.Source.ObjectPath != after.Source.ObjectPath || before.Source.Query != after.Source.Query)
@@ -723,7 +727,11 @@ public sealed class PipelineAppService(
             ReadOptions.Limit(rows) with { Query = before.Source.IsQuery ? before.Source.Query : null }, cts.Token))
         {
             names = reader.Columns.Select(x => x.Name).ToList();
-            await foreach (var r in reader.ReadAsync(cts.Token)) raw.Add(r);
+            await foreach (var r in reader.ReadAsync(cts.Token))
+            {
+                raw.Add(r.ToArray());
+                if(raw.Count>=rows) break;
+            }
         }
         var evalCtx = new EvalContext { Holidays = (await settings.GetAsync(ct)).Organization.HolidayMap() };
         async Task<(IReadOnlyList<FlowColumn> Cols, List<object?[]> Rows, long Rejected)> RunOn(PipelineDefinition d)
@@ -747,7 +755,8 @@ public sealed class PipelineAppService(
         {
             var a = await RunOn(before);
             var b = await RunOn(after);
-            return DesignComparison.Of(raw.Count, a.Cols, a.Rows, a.Rejected, b.Cols, b.Rows, b.Rejected);
+            return (DesignComparison.Of(raw.Count, a.Cols, a.Rows, a.Rejected, b.Cols, b.Rows, b.Rejected),
+                new OutputPreview(a.Cols,a.Rows,[],[],raw.Count),new OutputPreview(b.Cols,b.Rows,[],[],raw.Count));
         }
         catch (Exception ex) when (ex is not AppException && !ct.IsCancellationRequested)
         {

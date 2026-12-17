@@ -45,6 +45,31 @@ public static class SummaryAdvisor
             { DetailSource=original.ObjectPath,Execution="PostgreSQL staged INSERT SELECT" }};
     }
 
+    // Opt in only after the job owner, destination, model revision and previous publication
+    // have been verified. Otherwise the existing full grouped refresh remains authoritative.
+    public static void BindSnapshot(PipelineDefinition pipeline, PublishedWarehouse previous)
+    {
+        if(!pipeline.RunInDatabase || pipeline.WarehouseSemantics is not { Summary: {} next } semantics ||
+           semantics.ModelId!=previous.ModelId || next.Execution!="PostgreSQL staged INSERT SELECT" ||
+           next.Dimensions.Count==0 || pipeline.Target.Schema is not { } stage ||
+           !stage.StartsWith("dx_stage_",StringComparison.Ordinal) ||
+           pipeline.Source.ObjectPath!=stage+"."+next.DetailTable ||
+           pipeline.Source.ConnectionId!=pipeline.Target.ConnectionId) return;
+        var snapshot=previous.SharedSnapshotSchema??previous.ReleaseSchema;
+        if(snapshot==null || !snapshot.StartsWith("dx_release_",StringComparison.Ordinal) ||
+           !Guid.TryParseExact(snapshot[11..],"N",out var release) || release==Guid.Empty) return;
+        var prior=previous.Tables.SingleOrDefault(t=>t.DestinationTable==pipeline.Target.Table)?.Semantics.Summary;
+        var detail=previous.Tables.SingleOrDefault(t=>t.DestinationTable==next.DetailTable);
+        if(prior==null || detail==null || prior.Version!=next.Version || prior.DetailTable!=next.DetailTable ||
+           prior.DetailGrain!=next.DetailGrain || prior.DetailDate!=next.DetailDate ||
+           prior.PeriodColumn!=next.PeriodColumn || prior.TimeLevel!=next.TimeLevel ||
+           !prior.Dimensions.SequenceEqual(next.Dimensions) || !prior.Measures.SequenceEqual(next.Measures) ||
+           !pipeline.Columns.Where(c=>c.Include).Select(c=>c.SourceName).SequenceEqual(detail.OutputColumns.Select(c=>c.Name)))
+            return;
+        pipeline.WarehouseSemantics=semantics with {Summary=next with {
+            PriorSnapshot=release,Execution="PostgreSQL affected groups (full detail comparison)" }};
+    }
+
     public static SummaryAdvice Plan(ModelEntity entity,ObjectProfile? profile,AnalyticalPreferences? preferences)
     {
         var rows=profile?.RowsScanned??0;

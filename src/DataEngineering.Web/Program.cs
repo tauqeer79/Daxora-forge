@@ -14,12 +14,15 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
 var schedulerOnly = args.Contains("--scheduler-only", StringComparer.Ordinal);
-if (schedulerOnly)
+var warehouseOnly = args.Contains("--warehouse-worker", StringComparer.Ordinal);
+if (schedulerOnly && warehouseOnly) throw new InvalidOperationException("Choose one service role per process.");
+var serviceOnly = schedulerOnly || warehouseOnly;
+if (serviceOnly)
 {
-    args = args.Where(x => x != "--scheduler-only").ToArray();
+    args = args.Where(x => x != "--scheduler-only" && x != "--warehouse-worker").ToArray();
     var explicitConfig = Environment.GetEnvironmentVariable("BI_NEXTGEN_CONFIG");
     if (!Path.IsPathFullyQualified(explicitConfig ?? "") || !File.Exists(explicitConfig))
-        throw new InvalidOperationException("Scheduler-only requires an explicit existing BI_NEXTGEN_CONFIG.");
+        throw new InvalidOperationException("An independent service requires an explicit existing BI_NEXTGEN_CONFIG.");
 }
 var builder = WebApplication.CreateBuilder(args);
 // Settings that must survive upgrades live outside the install folder (later files override earlier ones):
@@ -75,7 +78,18 @@ builder.Services.AddDataEngineeringInfrastructure(metadata);
 builder.Services.AddSingleton(new StorageInfo(metadata.Sql is null ? "Files" : "SQL Server", Path.GetFullPath(metadata.DataPath), sharedConfig, File.Exists(sharedConfig)));
 builder.Services.AddSingleton<DataEngineering.Application.IMailLocalizer, DataEngineering.Web.Localization.UiMailLocalizer>();   // e-mails in the organisation's language
 builder.Services.AddSingleton(DataEngineering.Application.Operations.InstanceIdentity.Current(Path.GetFullPath(metadata.DataPath)));   // this web server, for the Web servers list
-builder.Services.AddDataEngineeringApplication();
+var warehouseSettings = builder.Configuration.GetSection("DataEngineering:Warehouse");
+var external = warehouseSettings.GetValue<bool>("External");
+if ((external || warehouseOnly) && (metadata.Sql is null || string.IsNullOrWhiteSpace(metadata.SqlConnectionString)))
+    throw new InvalidOperationException("Independent warehouse workers require SQL Server metadata.");
+var pool = warehouseSettings["Pool"]?.Trim() ?? "";
+var roles = (warehouseSettings["Capabilities"] ?? "Analysis,Publication")
+    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+if (pool.Length > 100 || roles.Count == 0 || roles.Any(r => !r.Equals("Analysis",StringComparison.OrdinalIgnoreCase) && !r.Equals("Publication",StringComparison.OrdinalIgnoreCase)))
+    throw new InvalidOperationException("Invalid warehouse pool or capabilities. Use Analysis, Publication or both.");
+builder.Services.AddSingleton(new DataEngineering.Application.Modeling.WarehouseWorkerOptions(pool,
+    roles.Contains("Analysis"), roles.Contains("Publication")));
+builder.Services.AddDataEngineeringApplication(hostWarehouse: !external && !serviceOnly);
 builder.Services.AddHostedService<DataEngineering.Web.Auth.WebHeartbeat>();
 builder.Services.AddDataEngineeringScheduler();
 builder.Services.AddDataEngineeringIntelligence(metadata.DataPath);
@@ -156,7 +170,7 @@ if (metadata.Sql is null && (schedulerOnly || builder.Configuration.GetValue<boo
 using var labLifetime = isolatedLease;
 var app = builder.Build();
 if (install.Changed) app.Logger.LogWarning("{Message}", install.Message); else app.Logger.LogInformation("{Message}", install.Message);
-if (!schedulerOnly && metadata.Sql is { } sqlMetadata)
+if (!serviceOnly && metadata.Sql is { } sqlMetadata)
 {
     try { if (await sqlMetadata.EnsureDatabaseAsync(CancellationToken.None)) app.Logger.LogWarning("Created the metadata database."); }
     catch (Exception ex) { app.Logger.LogWarning("Could not check or create the metadata database ({Message}); it must already exist.", ex.Message); }
@@ -183,13 +197,21 @@ using (var scope = app.Services.CreateScope())
     if (check.From is not null && check.From != check.To) app.Logger.LogWarning("{Message}", check.Message);
 }
 // Reuse the application service registrations and leader lock, without starting Kestrel or a built-in runtime.
-if (schedulerOnly)
+if (serviceOnly)
 {
     await using var lifetime = app;
     var scheduler = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
     scheduler.Services.AddLogging(logging => logging.AddConsole());
-    scheduler.Services.AddSingleton<IHostedService>(_ => ActivatorUtilities.CreateInstance<SchedulerWorker>(app.Services));
-    scheduler.Services.AddSingleton<IHostedService>(_ => ActivatorUtilities.CreateInstance<ScenarioCompletionWorker>(app.Services));
+    if (warehouseOnly)
+    {
+        scheduler.Services.AddSingleton<IHostedService>(_ =>
+            ActivatorUtilities.CreateInstance<DataEngineering.Application.Modeling.ProfileJobWorker>(app.Services));
+    }
+    else
+    {
+        scheduler.Services.AddSingleton<IHostedService>(_ => ActivatorUtilities.CreateInstance<SchedulerWorker>(app.Services));
+        scheduler.Services.AddSingleton<IHostedService>(_ => ActivatorUtilities.CreateInstance<ScenarioCompletionWorker>(app.Services));
+    }
     await scheduler.Build().RunAsync();
     return;
 }

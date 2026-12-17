@@ -13945,6 +13945,62 @@ Test("Private cross-source dispatch joins Excel registry to PostgreSQL receipts"
     }
 });
 
+Test("Enterprise SQL independent worker survives a stopped control plane",async ()=>
+{
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not {Length: >0} lab ||
+        Environment.GetEnvironmentVariable("DAXORA_TEST_LOCALDB_INSTANCE") is not {} inst ||
+        !System.Text.RegularExpressions.Regex.IsMatch(inst, "^DxReal_[0-9a-f]{8}$") || !CrossDatabaseLocalDb())
+    { TestCoverage.Omit("Private enterprise LocalDB lab unavailable"); return; }
+    var master=SqlServerLive()!;
+    var name=await NewSqlDb(master,"dxlab_");
+    try
+    {
+        using var stack=LiveStack.Create();
+        stack.ReleaseLab=lab; stack.LabSql=SqlServerLive(name)!;
+        using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
+        using var peer=await Harness.CreateAsync(false,dataPath:stack.Data,labSql:stack.LabSql);
+        var (src,_)=await CsvToExport(h);
+        peer.Accessor.UserId=h.Accessor.UserId;
+        await using var gate=new SqlLeaderLock(h.Options.Sql!);
+        await using var other=new SqlLeaderLock(peer.Options.Sql!);
+        Assert.True(await gate.IsLeaderAsync(default) && !await other.IsLeaderAsync(default),"single SQL leader");
+        var regs=await Task.WhenAll(Enumerable.Range(0,4).Select(i=>(i%2==0?h:peer).Get<AgentAppService>().RegisterAsync("private"+i)));
+        Assert.Equal(4,regs.Select(x=>x.Token).Distinct().Count());
+        var queue=h.Get<IRunRepository>();
+        var run=new RunRecord {Id=Guid.NewGuid(),PipelineId=Guid.NewGuid(),Status=RunStatus.Queued};
+        await queue.SaveAsync(run);
+        var claims=await Task.WhenAll(Enumerable.Range(0,8).Select(i=>(i%2==0?h:peer).Get<IRunRepository>().ClaimNextAsync(Guid.NewGuid(),"lab",TimeSpan.FromMinutes(5))));
+        Assert.Equal(1,claims.Count(x=>x!=null));
+        Console.WriteLine("SQL registration=4 leader=1 competitors=8 claims=1");
+        await stack.StartWebAsync();
+        var job=await h.Get<ProfileJobs>().SubmitAsync(src.Id,["cars.csv"],null);
+        var store=peer.Get<IProfileJobStore>();
+        var wrong=stack.Warehouse("quarantine");
+        var restricted=stack.Warehouse("","Publication");
+        await Task.Delay(8000);
+        Assert.True(!wrong.HasExited && !restricted.HasExited,"standby worker startup "+stack.Tail());
+        Assert.Equal(RunStatus.Queued,(await store.GetAsync(job.Id,default))!.Status);
+        stack.KillWeb();
+        var proc=stack.Warehouse("","Analysis");
+        for(int i=0;i<60;i++)
+        {
+            var result=(await store.GetAsync(job.Id,default))!;
+            if(result.Status==RunStatus.Succeeded)
+            {
+                Assert.Equal(1,result.ProfileIds.Count);
+                Assert.True(result.WorkerInstance?.Contains("/"+proc.Id+"/")==true,"only eligible process performed profiling");
+                Console.WriteLine("HTTP offline profile count=1 attempts="+result.Attempts+" lease owner PID="+proc.Id);
+                break;
+            }
+            if(proc.HasExited || result.Status==RunStatus.Failed || i==59)throw new Exception(result.Error+" "+stack.Tail());
+            await Task.Delay(1000);
+        }
+        await stack.StartWebAsync();
+        Assert.Equal(RunStatus.Succeeded,(await store.GetAsync(job.Id,default))!.Status);
+    }
+    finally { await DropSqlDb(master,name); }
+});
+
 Test("File lease persistence failure leaves work queued and retryable", async () =>
 {
     using var stack = LiveStack.Create();
@@ -14672,10 +14728,10 @@ sealed class Harness : IDisposable
     /// <summary>Use the real provider client (live LLM evaluation) instead of the stand-in model.</summary>
     public static bool RealLlm;
 
-    public static async Task<Harness> CreateAsync(bool seedAdmin = true, bool writeLegacy = false, string? dataPath = null)
+    public static async Task<Harness> CreateAsync(bool seedAdmin = true, bool writeLegacy = false, string? dataPath = null, string? labSql = null)
     {
         var root = dataPath ?? Path.Combine(Path.GetTempPath(), "de-tests", Guid.NewGuid().ToString("N"));
-        var options = new MetadataOptions { DataPath = root };
+        var options = new MetadataOptions { DataPath = root, SqlConnectionString = labSql };
         if (writeLegacy)
         {
             Directory.CreateDirectory(Path.Combine(root, "uploads"));
@@ -15094,6 +15150,17 @@ public sealed class LabPallet { public string Depot {get;set;}=""; public int Un
 sealed class LiveStack : IDisposable
 {
     public string? ReleaseLab { get; set; }
+    public string? LabSql { get; set; }
+    public bool ManagedGovAi { get; set; }
+    public Process Warehouse(string pool = "", string roles = "Analysis,Publication")
+    {
+        if (ReleaseLab == null || LabSql == null) throw new InvalidOperationException("Private SQL lab required");
+        var child = Start("DataEngineering.Web.dll", ReleaseLab, "warehouse", new() {
+            ["DataEngineering__Warehouse__Pool"]=pool, ["DataEngineering__Warehouse__Capabilities"]=roles
+        }, "--warehouse-worker");
+        Agents.Add(child);
+        return child;
+    }
     public required string Data { get; init; }
     public required int Port { get; init; }
     public string BaseUrl => $"http://127.0.0.1:{Port}";
@@ -15143,7 +15210,7 @@ sealed class LiveStack : IDisposable
             foreach(var key in psi.Environment.Keys.ToList())
                 if (!new[]{"SystemRoot","PATH","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","ProgramData","DOTNET_ROOT","COMPUTERNAME"}.Contains(key,StringComparer.OrdinalIgnoreCase))
                     psi.Environment.Remove(key);
-            var web = tag is "web" or "clock" or "restart-clock";
+            var web = tag is "web" or "clock" or "restart-clock" or "warehouse";
             env["DataEngineering__ExclusiveLab"]="true";
             psi.WorkingDirectory=Path.Combine(ReleaseLab,web?"Web":"Runtime");
             dll=Path.Combine(psi.WorkingDirectory,Path.GetFileName(dll));
@@ -15155,7 +15222,22 @@ sealed class LiveStack : IDisposable
             env["ASPNETCORE_ENVIRONMENT"]="Production";
             if (web && HttpsPort==null && new Uri(BaseUrl).IsLoopback)
                 env["DataEngineering__RequireHttps"]="false";
-            if(web) File.WriteAllText(env["BI_NEXTGEN_CONFIG"],System.Text.Json.JsonSerializer.Serialize(new { DataEngineering=new { DataPath=root,MetadataProvider="Files" }}));
+            if (web && LabSql != null)
+            {
+                var sql = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(LabSql);
+                if (!sql.IntegratedSecurity || !System.Text.RegularExpressions.Regex.IsMatch(sql.DataSource, @"(?i)^\(localdb\)\\DxReal_[0-9a-f]{8}$")
+                    || !System.Text.RegularExpressions.Regex.IsMatch(sql.InitialCatalog, "^dxlab_[a-f0-9]{8}$"))
+                    throw new InvalidOperationException("Non-lab SQL metadata");
+                env["DataEngineering__MetadataProvider"]="SqlServer";
+                env["ConnectionStrings__Metadata"]=LabSql;
+                env["DataEngineering__Warehouse__External"]="true";
+                if (!File.Exists(env["BI_NEXTGEN_CONFIG"]))
+                    File.WriteAllText(env["BI_NEXTGEN_CONFIG"],System.Text.Json.JsonSerializer.Serialize(new { DataEngineering=new { DataPath=root,MetadataProvider="SqlServer" }}));
+                if (tag=="web" && ManagedGovAi)
+                    foreach(var field in new[]{"ReportStudio__Ai__ApiKey","ReportStudio__Ai__Endpoint","ReportStudio__Ai__Model"})
+                        psi.Environment[field]=Environment.GetEnvironmentVariable(field) ?? throw new InvalidOperationException("Missing managed AI configuration");
+            }
+            else if(web) File.WriteAllText(env["BI_NEXTGEN_CONFIG"],System.Text.Json.JsonSerializer.Serialize(new { DataEngineering=new { DataPath=root,MetadataProvider="Files" }}));
             else if(env["Agent__ControlPlaneUrl"]!=BaseUrl || !env["Agent__OutputRoot"].StartsWith(root+Path.DirectorySeparatorChar))
                 throw new InvalidOperationException("Agent outside lab");
         }

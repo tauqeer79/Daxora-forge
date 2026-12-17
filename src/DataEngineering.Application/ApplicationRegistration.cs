@@ -11,7 +11,7 @@ namespace DataEngineering.Application;
 
 public static class ApplicationRegistration
 {
-    public static IServiceCollection AddDataEngineeringApplication(this IServiceCollection services)
+    public static IServiceCollection AddDataEngineeringApplication(this IServiceCollection services, bool hostWarehouse = true)
     {
         foreach (var connector in BuiltInConnectors.Create())
             services.AddSingleton(connector);
@@ -54,7 +54,7 @@ public static class ApplicationRegistration
         services.AddScoped<ProfilingAppService>();
         services.AddScoped<ProfileJobs>();
         services.AddScoped<WarehouseVersionService>();
-        services.AddHostedService<ProfileJobWorker>();
+        if (hostWarehouse) services.AddHostedService<ProfileJobWorker>();
         services.AddScoped<ModelAppService>();
         services.AddScoped<Operations.RunAlerts>();
         services.AddScoped<Operations.NotificationAppService>();

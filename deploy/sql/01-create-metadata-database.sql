@@ -432,6 +432,19 @@ CREATE TABLE de.trigger_tokens (
     last_used_at AS TRY_CONVERT(datetimeoffset(3), JSON_VALUE(json,'$.LastUsedAt'), 127)
 );
 GO
+-- Durable warehouse analysis and publication queue
+IF OBJECT_ID(N'de.profile_jobs', N'U') IS NULL
+CREATE TABLE de.profile_jobs (
+    tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_profile_jobs_tenant DEFAULT N'default',
+    id uniqueidentifier NOT NULL,
+    json nvarchar(max) NOT NULL CONSTRAINT CK_de_profile_jobs_json CHECK (ISJSON(json) = 1),
+    updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_profile_jobs_updated DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_de_profile_jobs PRIMARY KEY CLUSTERED (tenant_id, id),
+    owner_id AS TRY_CONVERT(uniqueidentifier, JSON_VALUE(json,'$.OwnerId')),
+    status AS CAST(JSON_VALUE(json,'$.Status') AS nvarchar(24)),
+    worker_pool AS CAST(JSON_VALUE(json,'$.WorkerPool') AS nvarchar(100)),
+    lease_until AS TRY_CONVERT(datetimeoffset(3), JSON_VALUE(json,'$.LeaseUntil'), 127));
+
 -- Data profiles
 IF OBJECT_ID(N'de.profiles', N'U') IS NULL
 CREATE TABLE de.profiles (

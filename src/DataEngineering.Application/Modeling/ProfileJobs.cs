@@ -9,9 +9,19 @@ using Microsoft.Extensions.Logging;
 
 namespace DataEngineering.Application.Modeling;
 
+/// <summary>Trusted service configuration. End users never select a worker or receive its credentials.</summary>
+public sealed record WarehouseWorkerOptions(string Pool = "", bool Analysis = true, bool Publication = true)
+{
+    public bool Accepts(ProfileJob job) =>
+        string.Equals(job.WorkerPool, Pool, StringComparison.OrdinalIgnoreCase) &&
+        (job.GenerationModelId.HasValue ? Publication : Analysis);
+}
+
 public sealed class ProfileJob
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+    public string WorkerPool { get; init; } = "";
+    public string? WorkerInstance { get; set; }
     public Guid OwnerId { get; init; }
     public Guid ConnectionId { get; init; }
     public List<string> Paths { get; init; } = [];
@@ -69,14 +79,16 @@ public interface IProfileJobStore
     Task<ProfileJob?> ChangeAsync(Func<IReadOnlyCollection<ProfileJob>, ProfileJob?> change, CancellationToken ct);
 }
 
-public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profiler, ModelAppService models, IProfileStore profiles, AccessGuard guard, PipelineAppService pipelines, IPipelineRepository pipelineStore, DeploymentAppService deployments, ScenarioAppService scenarios, RunAppService runs, IConnectionRepository connectionStore, ConnectionAppService connections, IConnectorRegistry connectors, IWatermarkRepository watermarks)
+public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profiler, ModelAppService models, IProfileStore profiles, AccessGuard guard, PipelineAppService pipelines, IPipelineRepository pipelineStore, DeploymentAppService deployments, ScenarioAppService scenarios, RunAppService runs, IConnectionRepository connectionStore, ConnectionAppService connections, IConnectorRegistry connectors, IWatermarkRepository watermarks, WarehouseWorkerOptions? routing = null)
 {
+    private readonly WarehouseWorkerOptions worker = routing ?? new();
+    private static readonly string Instance = $"{Environment.MachineName}/{Environment.ProcessId}/{Guid.NewGuid():N}";
     public async Task<ProfileJob> SubmitAsync(Guid connectionId, IReadOnlyList<string> paths, long? maxRows, CancellationToken ct = default)
     {
         var user = await guard.RequireAsync(Permission.ManagePipelines, ct);
         if (paths.Count == 0 || paths.Any(string.IsNullOrWhiteSpace) || maxRows <= 0 || connectionId == Guid.Empty)
             throw new ValidationException("Select a source and one or more objects with a positive sample size or all rows.");
-        var job = new ProfileJob { OwnerId = user.Id, ConnectionId = connectionId, Paths = paths.Distinct(StringComparer.Ordinal).ToList(), MaxRows = maxRows };
+        var job = new ProfileJob { WorkerPool=worker.Pool, OwnerId = user.Id, ConnectionId = connectionId, Paths = paths.Distinct(StringComparer.Ordinal).ToList(), MaxRows = maxRows };
         await jobs.SaveAsync(job, ct);
         return job;
     }
@@ -93,6 +105,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         if (analyzeAfterDiscovery && !await models.LlmConfiguredAsync(ct)) throw new ValidationException("Configure the warehouse model before requesting AI recommendations.");
         var job = new ProfileJob
         {
+            WorkerPool=worker.Pool,
             AnalyzeAfterDiscovery = analyzeAfterDiscovery, TargetConnectionId = destination, TargetSchema = schema.Trim(),
             OwnerId = user.Id,
             ModelName = name.Trim(),
@@ -137,7 +150,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             if (model.AiAnalyzedAt is null) throw new ValidationException("Review a complete warehouse analysis before publishing.");
         }
         if (target == Guid.Empty || !(await connections.GetAsync(target, ct)).CanWrite) throw new ValidationException("Choose a writable destination connection.");
-        var job=new ProfileJob { PreviousPublicationId=previousPublicationId,OwnerId=user.Id,GenerationModelId=model.Id,DesignRevision=model.UpdatedAt,ModelName=model.Name,
+        var job=new ProfileJob { WorkerPool=worker.Pool, PreviousPublicationId=previousPublicationId,OwnerId=user.Id,GenerationModelId=model.Id,DesignRevision=model.UpdatedAt,ModelName=model.Name,
             TargetConnectionId=target,TargetSchema=schema.Trim(),IncludeAggregates=aggregates,PublishApproved=publishApproved };
         if (publishApproved)
         {
@@ -170,7 +183,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         var user = await guard.RequireAsync(Permission.ManagePipelines,ct);
         var model = await models.GetAsync(modelId,ct);
         if (!await models.LlmConfiguredAsync(ct)) throw new ValidationException("Configure the analysis provider first.");
-        var job = new ProfileJob { OwnerId=user.Id, AnalysisModelId=modelId, ModelName=model.Name,
+        var job = new ProfileJob { WorkerPool=worker.Pool, OwnerId=user.Id, AnalysisModelId=modelId, ModelName=model.Name,
             ShareAnalysisSamples=shareSamples };
         var saved = await jobs.ChangeAsync(all => all.FirstOrDefault(j=>j.OwnerId==user.Id && j.AnalysisModelId==modelId &&
             j.ShareAnalysisSamples==shareSamples && j.Status is RunStatus.Queued or RunStatus.Running) ?? job,ct);
@@ -320,9 +333,9 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
 
     // The existing job-store mutation serializes creation across workers. The active receipt
     // remains the schedule owner until a successor has passed validation and activation.
-    private static ProfileJob? DueRefresh(IReadOnlyCollection<ProfileJob> all, DateTimeOffset now)
+    private ProfileJob? DueRefresh(IReadOnlyCollection<ProfileJob> all, DateTimeOffset now)
     {
-        foreach(var root in all.Where(j=>j.RefreshDue<=now && j.Status==RunStatus.Succeeded && j.Publication!=null && j.StagingSchema!=null && j.PublishApproved).OrderBy(j=>j.RefreshDue))
+        foreach(var root in all.Where(j=>worker.Accepts(j) && j.RefreshDue<=now && j.Status==RunStatus.Succeeded && j.Publication!=null && j.StagingSchema!=null && j.PublishApproved).OrderBy(j=>j.RefreshDue))
         {
             if(all.Any(j=>SameWarehouse(j,root) && (j.Status is RunStatus.Queued or RunStatus.Running ||
                 j.Publication?.ValidatedAt>root.Publication!.ValidatedAt))) continue;
@@ -330,7 +343,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             var due=last.HasValue ? NextRefresh(root.RefreshCron,last.Value) : root.RefreshDue;
             if(!due.HasValue || due>now) continue;
             var id=Guid.NewGuid();
-            return new ProfileJob {Id=id, OwnerId=root.OwnerId, PreviousPublicationId=root.Id,
+            return new ProfileJob { WorkerPool=root.WorkerPool,Id=id, OwnerId=root.OwnerId, PreviousPublicationId=root.Id,
                 ScheduledFor=now, RefreshCron=root.RefreshCron, GenerationModelId=root.GenerationModelId,
                 TargetConnectionId=root.TargetConnectionId, TargetSchema=root.TargetSchema,
                 IncludeAggregates=root.IncludeAggregates, DesignRevision=root.DesignRevision,
@@ -343,12 +356,13 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
     {
         var job = await jobs.ChangeAsync(all =>
         {
-            var j = all.Where(x => (x.Status == RunStatus.Queued && (x.NextCheck == null || x.NextCheck <= now)) || x.Status == RunStatus.Running && x.LeaseUntil <= now)
+            var j = all.Where(worker.Accepts).Where(x => (x.Status == RunStatus.Queued && (x.NextCheck == null || x.NextCheck <= now)) || x.Status == RunStatus.Running && x.LeaseUntil <= now)
                 .OrderBy(x => x.Submitted).FirstOrDefault();
             j ??= DueRefresh(all,now);
             if (j is null) return null;
             if (j.Attempts >= 3) { j.Status = RunStatus.Failed; j.Error = "The profiling worker lost three consecutive leases."; return j; }
             j.Status = RunStatus.Running;
+            j.WorkerInstance = Instance;
             j.Lease = Guid.NewGuid();
             j.LeaseUntil = now.AddMinutes(1);
             j.Attempts++;

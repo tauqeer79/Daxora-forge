@@ -10,7 +10,7 @@ public static class SqlMetadataSchema
         var t => throw new InvalidOperationException($"No metadata table for collection '{t}'."),
     };
 
-    public static readonly HashSet<string> Tables = ["users", "connections", "pipelines", "pipeline_versions", "runs", "agents", "watermarks", "schedules", "scenarios", "approved_queries", "charts", "dashboards", "projects", "backfills", "code_library", "notebooks", "aggregates", "git_links", "comments", "inbox", "plugins", "llm_usage", "prompts", "knowledge_banks", "knowledge_chunks", "deployments", "notifications", "schema_drift", "catalog", "trigger_tokens", "profiles", "models", "settings", "shared_state", "data_contracts", "data_products", "feature_sets", "intel_findings", "intel_plans", "intel_investigations"];
+    public static readonly HashSet<string> Tables = ["users", "connections", "pipelines", "pipeline_versions", "runs", "agents", "watermarks", "schedules", "scenarios", "approved_queries", "charts", "dashboards", "projects", "backfills", "code_library", "notebooks", "aggregates", "git_links", "comments", "inbox", "plugins", "llm_usage", "prompts", "knowledge_banks", "knowledge_chunks", "deployments", "notifications", "schema_drift", "catalog", "trigger_tokens", "profiles", "profile_jobs", "models", "settings", "shared_state", "data_contracts", "data_products", "feature_sets", "intel_findings", "intel_plans", "intel_investigations"];
 
     public const string Sql = """
         -- Daxora ETL: SQL Server metadata schema (generated; the app creates the same on start).
@@ -426,6 +426,19 @@ public static class SqlMetadataSchema
             created_by AS CAST(JSON_VALUE(json,'$.CreatedBy') AS nvarchar(100)),
             last_used_at AS TRY_CONVERT(datetimeoffset(3), JSON_VALUE(json,'$.LastUsedAt'), 127)
         );
+        -- Durable warehouse analysis and publication queue
+        IF OBJECT_ID(N'de.profile_jobs', N'U') IS NULL
+        CREATE TABLE de.profile_jobs (
+            tenant_id nvarchar(50) NOT NULL CONSTRAINT DF_de_profile_jobs_tenant DEFAULT N'default',
+            id uniqueidentifier NOT NULL,
+            json nvarchar(max) NOT NULL CONSTRAINT CK_de_profile_jobs_json CHECK (ISJSON(json) = 1),
+            updated_utc datetime2(3) NOT NULL CONSTRAINT DF_de_profile_jobs_updated DEFAULT SYSUTCDATETIME(),
+            CONSTRAINT PK_de_profile_jobs PRIMARY KEY CLUSTERED (tenant_id, id),
+            owner_id AS TRY_CONVERT(uniqueidentifier, JSON_VALUE(json,'$.OwnerId')),
+            status AS CAST(JSON_VALUE(json,'$.Status') AS nvarchar(24)),
+            worker_pool AS CAST(JSON_VALUE(json,'$.WorkerPool') AS nvarchar(100)),
+            lease_until AS TRY_CONVERT(datetimeoffset(3), JSON_VALUE(json,'$.LeaseUntil'), 127));
+
         -- Data profiles
         IF OBJECT_ID(N'de.profiles', N'U') IS NULL
         CREATE TABLE de.profiles (

@@ -10851,7 +10851,7 @@ Test("e2e write modes on SQL Server and PostgreSQL: Append, Replace, Recreate, U
 /// Prepares a stack's data folder before the web app starts: an administrator, a SQL Server connection, a deployed incremental
 /// Append pipeline (the write mode where a lost or repeated load shows as missing or doubled rows), a trigger token and an agent token.
 /// </summary>
-static async Task<(Guid Pipeline, string Trigger, string AgentToken)> PrepareAppendStack(LiveStack stack, string dbName, string source, string target)
+static async Task<(Guid Pipeline, string Trigger, string AgentToken)> PrepareAppendStack(LiveStack stack, string dbName, string source, string target, Func<Harness,PipelineDefinition,Task>? prepareExtra = null)
 {
     using var h = await Harness.CreateAsync(dataPath: stack.Data);
     var settings = h.Get<ISettingsStore>();
@@ -10865,6 +10865,7 @@ static async Task<(Guid Pipeline, string Trigger, string AgentToken)> PrepareApp
         LoadMode = LoadMode.Incremental, WatermarkColumn = "Id",
         Target = new() { ConnectionId = conn.Id, Schema = "dbo", Table = target, WriteMode = WriteMode.Append } })).Pipeline;
     await h.Get<DeploymentAppService>().DeployAsync(p.Id, 1, null);
+    if(prepareExtra!=null)await prepareExtra(h,p);
     var trigger = (await h.Get<TriggerAppService>().CreateAsync(p.Id, "failure test")).Secret;
     var agent = (await h.Get<AgentAppService>().RegisterAsync("agent-fail")).Token;
     return (p.Id, trigger, agent);
@@ -11761,6 +11762,9 @@ static async Task FencingRecoveryScenario(string master, WriteMode mode, string 
             Assert.True(done.StartsWith("Succeeded"), $"{label}: newer run: {done}\n{stack.Tail()}");
             // The stalled attempt wakes up and tries to write the same rows.
             File.WriteAllText(release, "go");
+            // Keep the old worker partitioned until it has attempted the write. Reconnecting
+            // earlier lets heartbeat cancellation bypass the destination ledger entirely.
+            await WaitLog($"Result of run {run1} not delivered", agent1);
             gate.Restore();
             await WaitLog("A newer run of this pipeline has already committed", agent1);
         }
@@ -13104,10 +13108,24 @@ Test("V2.2 security over HTTP against the running web app: every endpoint refuse
     var dbName = await NewSqlDb(master, "daxora_sec");
     var cs = SqlServerLive(dbName)!;
     using var stack = LiveStack.Create();
+    (Guid Id,string Key)? probe=null;
+    string? schema=null;
     try
     {
         await SqlExec(cs, "CREATE TABLE dbo.Src (Id int NOT NULL PRIMARY KEY, Amount decimal(12,2) NOT NULL); INSERT INTO dbo.Src SELECT TOP (500) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)), 1.5 FROM sys.all_objects; CREATE TABLE dbo.Dst (Id int NOT NULL, Amount decimal(12,2) NOT NULL);");
-        var (pid, trigger, token) = await PrepareAppendStack(stack, dbName, "dbo.Src", "Dst");
+        var (pid, trigger, token) = await PrepareAppendStack(stack, dbName, "dbo.Src", "Dst",async (h,original)=>
+        {
+            if(!CrossDatabaseLocalDb() || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir ||
+                Environment.GetEnvironmentVariable("PG_TEST_PASSWORD") is not {Length:>0} ||
+                Psql("show data_directory")?.Trim()!=dir.Replace('\\','/'))return;
+            schema="sec_"+Guid.NewGuid().ToString("N");
+            Psql($"CREATE SCHEMA {schema}");
+            var dest=await h.Connections.SaveAsync(PgInput("Protected sink",ConnectionRole.Destination));
+            var extra=(await h.Get<PipelineAppService>().SaveAsync(new PipelineDefinition{Name="Credential check",
+                Source=original.Source,Columns=original.Columns,Target=new(){ConnectionId=dest.Id,Schema=schema,Table="probe",WriteMode=WriteMode.Replace}})).Pipeline;
+            await h.Get<DeploymentAppService>().DeployAsync(extra.Id,1,null);
+            probe=(extra.Id,(await h.Get<TriggerAppService>().CreateAsync(extra.Id,"security")).Secret);
+        });
         await stack.StartWebAsync();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(stack.BaseUrl), Timeout = TimeSpan.FromSeconds(20) };
         var results = new List<string>();
@@ -13169,8 +13187,11 @@ Test("V2.2 security over HTTP against the running web app: every endpoint refuse
         var password = Environment.GetEnvironmentVariable("SQLSERVER_TEST_PASSWORD");
         if (CrossDatabaseLocalDb())
         {
-            TestCoverage.Omit("        (password leakage check unavailable: this fixture uses Windows integrated authentication)");
-            return;
+            if(probe is not {} test){TestCoverage.Omit("Password-backed private PostgreSQL unavailable");return;}
+            var second=await stack.FireAsync(test.Id,test.Key);
+            Assert.True((await stack.WaitForAsync(test.Id,second,test.Key,TimeSpan.FromMinutes(2),"Succeeded","Failed")).StartsWith("Succeeded"),"password-backed load");
+            Assert.Equal("500",Psql($"select count(*) from {schema}.probe")!.Trim());
+            password=PgTestSecret();
         }
         if (string.IsNullOrEmpty(password)) throw new InvalidOperationException("SQL password fixture is missing.");
         var logs = Directory.EnumerateFiles(stack.Data, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".log") || f.EndsWith(".jsonl") || f.Contains("logs") || f.Contains("audit")).ToList();
@@ -13178,7 +13199,7 @@ Test("V2.2 security over HTTP against the running web app: every endpoint refuse
         Assert.True(!stack.Saw(password) && leaks.Count == 0, "password found in: " + string.Join(", ", leaks) + (stack.Saw(password) ? " and the process output" : ""));
         Console.WriteLine($"        secret scan: {logs.Count} log/audit file(s) and the web and agent output checked; the password appears nowhere");
     }
-    finally { await DropSqlDb(master, dbName); }
+    finally { await DropSqlDb(master, dbName); if(schema!=null)Psql($"DROP SCHEMA {schema} CASCADE"); }
 });
 
 Test("V2.2 database pairs, 200,000 rows each (Oracle, SQL Server, PostgreSQL and a file → SQL Server; SQL Server and Oracle → PostgreSQL): discovery, initial load, incremental upsert of changed and new rows, a rerun, reconciliation in the destination", async () =>

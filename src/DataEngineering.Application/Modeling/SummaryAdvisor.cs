@@ -15,6 +15,36 @@ public static class SummaryAdvisor
     public static string[] Rollups(string level)=>level switch {
         "day"=>Calendar, "month"=>["month","quarter","year"], "quarter"=>["quarter","year"], _=>[level] };
 
+    // The detail pipeline has already typed, cleansed and checked each value. Reuse its
+    // committed private stage through the existing provider planner and dependency graph.
+    public static void TryStagePushdown(PipelineDefinition detail,PipelineDefinition summary)
+    {
+        var original=summary.Source;
+        var mappings=summary.Columns;
+        var rules=summary.QualityRules;
+        var mapped=detail.Columns.Where(c=>c.Include).ToList();
+        if(mapped.Any(c=>c.TargetType.Type is CanonicalType.DateTimeOffset or CanonicalType.Double))return;
+        summary.Source=new(){ConnectionId=detail.Target.ConnectionId,ObjectPath=detail.Target.Schema+"."+detail.Target.Table};
+        summary.Columns=mapped.Select(c=>new ColumnMapping {
+            SourceName=c.TargetName,TargetName=c.TargetName,SourceType=c.TargetType.ToString(),
+            SourceCanonical=c.TargetType.Type,SourceLength=c.TargetType.Length,SourceNullable=c.Nullable,
+            TargetType=new ColumnType(c.TargetType.Type,c.TargetType.Length,c.TargetType.Precision,c.TargetType.Scale),
+            Nullable=c.Nullable,Trim=false,OnError=OnConversionError.FailRun
+        }).ToList();
+        // All detail quality rules still execute once on the source. The aggregate is also
+        // independently recomputed and checked under the publication lock.
+        summary.QualityRules=[];
+        if(!DataEngineering.Compiler.PipelineCompiler.InDatabase(summary,"postgresql","postgresql").Ok)
+        {
+            summary.Source=original;summary.Columns=mappings;summary.QualityRules=rules;
+            return;
+        }
+        summary.RunInDatabase=true;
+        var semantics=summary.WarehouseSemantics!;
+        summary.WarehouseSemantics=semantics with {Summary=semantics.Summary! with
+            { DetailSource=original.ObjectPath,Execution="PostgreSQL staged INSERT SELECT" }};
+    }
+
     public static SummaryAdvice Plan(ModelEntity entity,ObjectProfile? profile,AnalyticalPreferences? preferences)
     {
         var rows=profile?.RowsScanned??0;

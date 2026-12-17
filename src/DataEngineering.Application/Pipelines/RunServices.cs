@@ -48,7 +48,7 @@ public sealed class RunAppService(
             };
         }
         semantics = semantics with { Relationships = semantics.Relationships.Select(CheckDestination).ToList() };
-        return new(1, run.Id, run.PipelineId, run.Version, version.Sha256, run.EndedAt, design.Source.ObjectPath,
+        return new(1, run.Id, run.PipelineId, run.Version, version.Sha256, run.EndedAt, semantics.Summary?.DetailSource ?? design.Source.ObjectPath,
             design.Target.Schema, design.Target.Table, semantics, flow.Final.Select(c =>
                 new PublishedWarehouseColumn(c.Name, c.Type.ToString(), c.Nullable, c.Sources, c.Ops)).ToList(),
             run.RowsRead, run.RowsWritten, run.RowsRejected, run.QualityScore, run.ReconcilePassed) {

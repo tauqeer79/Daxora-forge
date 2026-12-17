@@ -624,6 +624,10 @@ public sealed class ModelAppService(
                         groupBy.ToArray(),SummaryAdvisor.Rollups(level),lineage,
                         "Alternative to detail. Never union with detail or sibling summaries. Filter only on retained groups. Keep currency and unit contexts separate.",
                         level=="all"?null:NameOf(date!.SourceName),level=="all"?null:bucket) };
+                if(model.Analytics!=null && targetConn?.CanRead==true && targetConn.ConnectorKey=="postgresql" &&
+                    schema.StartsWith("dx_stage_",StringComparison.Ordinal) && model.OrphanPolicy!=WarehouseOrphanPolicy.UnknownMember &&
+                    def.Steps.Count==0 && !def.KeepChangeHistory)
+                    SummaryAdvisor.TryStagePushdown(def,agg);
                 results.Add(new(e, agg, true));
                 }
             }

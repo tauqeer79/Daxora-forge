@@ -14341,7 +14341,7 @@ Test("Analytical publication with changing groups and period rollups",async ()=>
             Assert.True(check.Success,check.Message);return conn.Id;
         }
         var src=await Connect("lab_reader",ConnectionRole.Source);
-        var sink=await Connect("lab_writer",ConnectionRole.Destination);
+        var sink=await Connect("lab_writer",ConnectionRole.Both);
         var svc=h.Get<ModelAppService>();
         var model=await svc.CreateAsync("Transit","",[new ObjectRef(src,"Reader",source+".tickets")],null,true);
         var jobs=h.Get<ProfileJobs>();var store=h.Get<IProfileJobStore>();
@@ -14406,6 +14406,8 @@ Test("Analytical publication with changing groups and period rollups",async ()=>
             foreach(var t in receipt.Tables.Where(t=>t.Semantics.Role=="Aggregate"))
             {
                 var map=t.Semantics.Summary!;
+                Console.WriteLine($"PLAN {map.TimeLevel} {map.Execution}");
+                Assert.True(map.Execution=="PostgreSQL staged INSERT SELECT","expected local grouping");
                 var amount=map.Measures.Single(m=>m.Source=="fare");
                 Assert.True(!map.Measures.Any(m=>m.Source=="commission_pct"),"percent must not sum");
                 var view=dest+"."+Q(t.DestinationTable);

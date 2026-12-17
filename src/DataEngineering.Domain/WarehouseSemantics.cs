@@ -22,7 +22,7 @@ public sealed record SummaryMeasure(string Identity,string Source,string Output,
     string? Numerator=null,string? Denominator=null,string? DetailColumn=null);
 public sealed record SummaryMapping(int Version,string DetailTable,string DetailGrain,string TimeLevel,
     IReadOnlyList<string> Dimensions,IReadOnlyList<string> FilterColumns,IReadOnlyList<string> ValidRollups,
-    IReadOnlyList<SummaryMeasure> Measures,string Limitation,string? DetailDate=null,string? PeriodColumn=null);
+    IReadOnlyList<SummaryMeasure> Measures,string Limitation,string? DetailDate=null,string? PeriodColumn=null,string? DetailSource=null,string Execution="Pipeline");
 public sealed record WarehouseDatasetSemantics(Guid ModelId, string BusinessName, string Description, string Role,
     string Grain, List<WarehouseSourceColumn> SourceColumns)
 {

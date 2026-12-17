@@ -432,6 +432,9 @@ public static class ExactSql
                     return $"{n.Op}({Value(a[0])})";
                 case "ABS":
                     return $"ABS({Value(a[0])})";
+                case "DATE_TRUNC" when !Ss && a[0].Value is string unit &&
+                    unit is "day" or "week" or "month" or "quarter" or "year":
+                    return $"CAST(date_trunc('{unit}',{Value(a[1])}) AS date)";
                 case "YEAR" or "MONTH" or "DAY":
                     return Ss ? $"CAST({n.Op}({Value(a[0])}) AS bigint)" : $"CAST(EXTRACT({n.Op} FROM {Value(a[0])}) AS bigint)";
             }

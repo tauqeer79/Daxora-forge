@@ -72,6 +72,11 @@ public static class RelationshipFinder
                         || ev.Exact && ev.Matched == set.Length && ev.Matched == keySet.Length
                         && IsDeclaredPrimary(from.Profile.DeclaredSchema, col.Name)
                         && IsDeclaredPrimary(to.Profile.DeclaredSchema, key.Name));
+                // A measured quantity can fit inside a much larger sequential key range by chance.
+                // Keep the candidate for review but do not use it to infer a parent or foreign key.
+                if (declared is null && ev.Exact && name < 0.5 && ev.Matched < keySet.Length
+                    && col.Is(ColumnFlags.Measure) && !col.Is(ColumnFlags.Identifier) && !col.Is(ColumnFlags.Code))
+                    ev.AmbiguousIdentity = true;
                 found.Add(new(from, col, to, key, ev, Score(ev)));
             }
         }

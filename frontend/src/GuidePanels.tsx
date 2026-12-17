@@ -1,4 +1,5 @@
 import { useState, lazy, Suspense, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { WarehouseClock } from "./Automation";
 import type { Page as SchedulePage } from "./modules/Schedules";
 const ScheduleForm = lazy(() =>
@@ -158,7 +159,7 @@ function Tools({ id, close }: { id: string; close: () => void }) {
         <button onClick={close}>{t("Close")}</button>
         <span>
           {t(
-            "Save edits before closing. Use a separate destination for test runs.",
+            "Save here, then review cleaning in the warehouse before publishing. Test only on a separate destination.",
           )}
         </span>
         <a href={"/pipelines/" + id} target="_blank" rel="noopener">
@@ -345,6 +346,9 @@ export function Ready({
               <button onClick={() => edit(r.pipelineId)}>
                 {t("Edit pipeline")}
               </button>
+              <Link to={"/job/"+m.modelId} state={{importPipeline:r.pipelineId,importTable:r.destinationTable}}>
+                {t("Review saved cleaning")}
+              </Link>
               {schedules.data?.canManage &&
                 schedules.data.pipelines.some(
                   (p) => p.id === r.pipelineId && p.deployedVersion,

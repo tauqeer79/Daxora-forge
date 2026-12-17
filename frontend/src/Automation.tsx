@@ -9,6 +9,7 @@ import { t } from "./i18n";
 
 export function Preparation({
   review,
+  importPipeline, importTable, sources,
   path,
   target,
   schema,
@@ -17,6 +18,7 @@ export function Preparation({
   onDirty,
 }: {
   review: Review;
+  importPipeline?:string; importTable?:string; sources:{id:string;path:string}[];
   path: string;
   target: string;
   schema: string;
@@ -91,6 +93,31 @@ export function Preparation({
       await done();
       onDirty(false);
     },
+  });
+  const transfer=useMutation({
+    mutationFn:async()=>{
+      const {design,kinds}=await api<import("./designers/pipelineGraph").Document>("/designer/pipelines/"+importPipeline);
+      const matches=sources.filter(x=>x.path===design.source.objectPath);
+      const load=review.loads.find(l=>l.table===importTable&&l.source===design.source.objectPath);
+      if(matches.length!==1||!load||design.target.table!==importTable||design.branches.length||
+         design.steps.some(s=>kinds.find(k=>k.value===s.kind)?.name!=="Clean"))
+        throw Error(t("Only single-table cleaning pipelines can be copied. Review other operations in the designer."));
+      const key=matches[0].id;
+      const incoming=design.steps.map((s):GuidedClean=>{
+        const column=load.columns.find(c=>c.target===s.columns?.[0]);
+        const letter=["","Upper","Lower","Title"][Number(s.case??0)];
+        const operations=[s.trim?"Trim":"",letter,s.find?"Replace":""].filter(Boolean);
+        if(!column||s.columns?.length!==1||!review.editableText?.[key]?.includes(column.source)||
+           operations.length!==1||!Array.isArray(s.cleanOptions)||s.cleanOptions.length||letter===undefined)
+          throw Error(t("Use one basic cleaning action per descriptive column in each step."));
+        return {id:s.id,source:column.source,enabled:s.enabled,operation:operations[0],
+          find:typeof s.find==="string"?s.find:undefined,replacement:String(s.replaceWith??"")};
+      });
+      if(!incoming.length&&!cleaning[key]?.length)throw Error(t("No saved cleaning steps."));
+      setScope(key);
+      change(choices.map((c,i)=>c.entityId===key&&c.action==="Trim"&&incoming.some(x=>x.source===c.source&&x.operation==="Trim")?false:selected[i]),0,{...cleaning,[key]:incoming});
+      showVisual(true);
+    }
   });
   if (!tables.length) return null;
   const write = (next: GuidedClean[]) =>
@@ -168,6 +195,13 @@ export function Preparation({
     }));
   return (
     <section className="prep">
+      {importPipeline&&<div>
+        <button type="button" disabled={transfer.isPending||save.isPending||edited} onClick={()=>transfer.mutate()}>
+          {t("Copy saved cleaning into review")} · {importTable}
+        </button>
+        <p>{t("Replaces the manual cleaning list for this table. Check the order and save before publishing. Other pipeline settings stay separate.")}</p>
+        {transfer.error&&<p role="alert">{transfer.error.message}</p>}
+      </div>}
       <b>
         {t("Suggested improvements")} ·{" "}
         {selected.filter(Boolean).length +

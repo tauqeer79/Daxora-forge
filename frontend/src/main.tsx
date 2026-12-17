@@ -1062,6 +1062,9 @@ function Details() {
               <Err e={policies.error} />
               {model && policies.data?.canEdit && (
                 <Preparation
+                  importPipeline={guidedState?.importPipeline}
+                  importTable={guidedState?.importTable}
+                  sources={model.entities.map(e=>({id:e.id,path:e.objectPath}))}
                   key={review.data.revision}
                   onDirty={(dirty) => setDirtyReview(dirty ? review.data!.revision : "")}
                   review={review.data}

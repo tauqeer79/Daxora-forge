@@ -45,6 +45,12 @@ public sealed class AdoRowReader : IRowReader
             {
                 var p = cmd.CreateParameter();
                 p.ParameterName = prm.Name;
+                // SqlClient otherwise infers legacy datetime and rounds the boundary to milliseconds.
+                if (p is Microsoft.Data.SqlClient.SqlParameter typed && prm.Value is DateTime)
+                {
+                    typed.SqlDbType = System.Data.SqlDbType.DateTime2;
+                    typed.Scale = 7;
+                }
                 p.Value = prm.Value;
                 cmd.Parameters.Add(p);
             }

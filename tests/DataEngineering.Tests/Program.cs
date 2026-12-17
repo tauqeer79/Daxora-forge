@@ -14190,6 +14190,77 @@ Test("Enterprise isolated signed browser session",async ()=>
     finally { await DropSqlDb(master,name); }
 });
 
+Test("Enterprise SQL Server to PostgreSQL selective payload and deletion inventory",async ()=>
+{
+    if (!CrossDatabaseLocalDb() || Environment.GetEnvironmentVariable("DAXORA_TEST_LOCALDB_INSTANCE") is not {} instance ||
+        !System.Text.RegularExpressions.Regex.IsMatch(instance, "^DxReal_[0-9a-f]{8}$") ||
+        Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {} dir || Psql("show data_directory")?.Trim()!=dir.Replace('\\','/'))
+    {TestCoverage.Omit("Requires isolated SQL Server and PostgreSQL");return;}
+    var master=SqlServerLive()!;
+    var database=await NewSqlDb(master,"dxdelta_");
+    try
+    {
+        foreach(var timed in new[]{false,true})
+        {
+            var sql=SqlServerLive(database)!;
+            var prior=Guid.NewGuid();var next=Guid.NewGuid();
+            var before="dx_release_"+prior.ToString("N");var stage="dx_stage_"+next.ToString("N");
+            var table=timed?"precise":"numbered";
+            string V(int n)=>timed?$"'2026-10-16T09:31:00.00000{n}'":n.ToString();
+            var high=timed?"2026-10-16T09:31:00.0000030":"3";
+            Psql($"""
+                CREATE SCHEMA {before};
+                CREATE TABLE {before}.{table}(site int,line int,charge numeric(14,2),revision {(timed?"timestamp":"bigint")},PRIMARY KEY(site,line));
+                INSERT INTO {before}.{table} VALUES (1,1,12.53,{V(1)}),(1,2,15.51,{V(2)}),(2,1,19.20,{V(3)});
+                """);
+            await SqlExec(sql,$"""
+                CREATE TABLE dbo.{table}(site int,line int,charge decimal(14,2),revision {(timed?"datetime2(6)":"bigint")} NOT NULL, PRIMARY KEY(site,line));
+                INSERT INTO dbo.{table} VALUES(1,1,12.53,{V(1)}),(1,2,16.75,{V(4)}),(3,1,-4.02,{V(5)});
+                """);
+            using var h=await Harness.CreateAsync();
+            var pg=await h.Connections.SaveAsync(PgInput("Private output"));
+            var input=SqlServerInput("Private inventory",database); input.Role=ConnectionRole.Source;
+            var src=await h.Connections.SaveAsync(input);
+            var svc=h.Get<PipelineAppService>();
+            var columns=(await svc.SuggestColumnsAsync(src.Id,"dbo."+table)).Select(c=>c.Mapping).ToList();
+            foreach(var c in columns){ c.IsKey=c.SourceName is "site" or "line";if(c.IsKey)c.Nullable=false; }
+            var design=new PipelineDefinition{Name="Delivery ledger",Source=new(){ConnectionId=src.Id,ObjectPath="dbo."+table},Columns=columns,
+                Target=new(){ConnectionId=pg.Id,Schema=stage,Table=table,WriteMode=WriteMode.Upsert},LoadMode=LoadMode.Incremental,WatermarkColumn="revision"};
+            var pgctx=new ConnectorContext(PgInput("private").Settings,PgTestSecret(),TimeSpan.FromSeconds(60));
+            var sqlctx=new ConnectorContext(input.Settings,null,TimeSpan.FromSeconds(60));
+            Task<long?> Check(Guid id,Guid? last,string? mark)=>new DbSql.PostgresConnector().CheckDeltaFromAsync(
+                new DataEngineering.Connectors.SqlServer.SqlServerConnector(),sqlctx,pgctx,design,id,last,mark,default);
+            Assert.True(await Check(next,prior,high)==3,"three source keys");
+            var p=(await svc.SaveAsync(design)).Pipeline;
+            await h.Get<IWatermarkRepository>().SaveAsync(new PipelineWatermark{PipelineId=p.Id,Column="revision",Type=timed?CanonicalType.DateTime:CanonicalType.Int64,Value=high,RunId=prior});
+            var agent=await InProcessAgents.CreateAsync(h);
+            foreach(int expected in new[]{2,0})
+            {
+                var result=await agent.RunAsync(p.Id);
+                Assert.True(result.Run.Status==RunStatus.Succeeded,RunLog(result));
+                Console.WriteLine($"SQL DELTA {table} expected={expected} read={result.Run.RowsRead} mark={result.Run.WatermarkTo}");
+                Assert.Equal((long)expected,result.Run.RowsRead);
+                Assert.True(await Check(next,null,null)==3,"staged keys and marker equality");
+                Assert.Equal("3|25.26|3",Psql($"select count(*),sum(charge),count(distinct (site,line)) from {stage}.{table};")!.Trim());
+                Assert.Equal("3|47.24",Psql($"select count(*),sum(charge) from {before}.{table};")!.Trim());
+            }
+            await SqlExec(sql,$"INSERT dbo.{table} VALUES(4,2,50,{V(2)})");
+            var late=Guid.NewGuid();design.Target.Schema="dx_stage_"+late.ToString("N");
+            Assert.True(await Check(late,prior,high)==null,"late row must trigger full refresh");
+            await SqlExec(sql,$"DELETE dbo.{table} WHERE site=4;UPDATE dbo.{table} SET revision={V(2)},charge=0 WHERE site=1 and line=1");
+            Assert.True(await Check(late,prior,high)==null,"retrograde revision must trigger full refresh");
+            if(timed)
+            {
+                await SqlExec(sql,$"UPDATE dbo.{table} SET revision={V(1)},charge=12.53 WHERE site=1 and line=1");
+                Assert.True(await Check(late,prior,high)==3,"restored marker is safe");
+                await SqlExec(sql,$"ALTER TABLE dbo.{table} ALTER COLUMN revision datetime2(7) NOT NULL");
+                Assert.True(await Check(late,prior,high)==null,"unrepresentable marker precision must not be truncated");
+            }
+        }
+    }
+    finally{await DropSqlDb(master,database);}
+});
+
 Test("File lease persistence failure leaves work queued and retryable", async () =>
 {
     using var stack = LiveStack.Create();
@@ -14220,9 +14291,15 @@ Test("Clocked multi-format runtime soak", async () =>
     if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is not { Length: > 0 } lab ||
         !int.TryParse(Environment.GetEnvironmentVariable("LAB_WINDOWS"),out var windows) || windows is <1 or >100)
     { TestCoverage.Omit("Requires isolated release lab and explicit number of five-minute windows"); return; }
+    bool durable=Environment.GetEnvironmentVariable("LAB_SQL_SOAK")=="1";
+    if(durable && (!CrossDatabaseLocalDb() || !System.Text.RegularExpressions.Regex.IsMatch(Environment.GetEnvironmentVariable("DAXORA_TEST_LOCALDB_INSTANCE")??"", "^DxReal_[0-9a-f]{8}$"))) throw new InvalidOperationException("Private lab required");
+    var soakDb=durable?await NewSqlDb(SqlServerLive()!,"dxlab_"):null;
+    try
+    {
     using var stack=LiveStack.Create();
     stack.ReleaseLab=Path.GetFullPath(lab);
-    using var h=await Harness.CreateAsync(dataPath:stack.Data);
+    if(soakDb!=null) stack.LabSql=SqlServerLive(soakDb)!;
+    using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
     var destination=await h.Connections.SaveAsync(new ConnectionInput {Name="Depot exports",ConnectorKey="csvexport",Role=ConnectionRole.Destination,Settings=new(){["folder"]="review"}});
     var svc=h.Get<PipelineAppService>();
     var expected=new Dictionary<Guid,(string Table,string[] Rows)>();
@@ -14269,6 +14346,12 @@ Test("Clocked multi-format runtime soak", async () =>
     using var parquet=new MemoryStream();
     await Parquet.Serialization.ParquetSerializer.SerializeAsync(new[]{new LabPallet{Depot="A",Units=7},new LabPallet{Depot="B",Units=6}},parquet);
     await Source("parquet","stock.parquet",parquet.ToArray(),("stock.parquet","Stock",["A,7","B,6"]));
+    if(durable)
+    {
+        var lines=Enumerable.Range(1,10000).Select(i=>$"{i},{i%73}").ToArray();
+        await Source("csv","containers.csv",Encoding.UTF8.GetBytes("Container,Zone\n"+string.Join("\n",lines)+"\n"),("containers.csv","Containers",lines));
+        stack.StartClock();
+    }
     var identities=new[]{(await h.Get<AgentAppService>().RegisterAsync("clock-a")).Token,(await h.Get<AgentAppService>().RegisterAsync("clock-b")).Token};
     await stack.StartWebAsync();
     if (Environment.GetEnvironmentVariable("LAB_CAPTURE")=="1")
@@ -14323,6 +14406,8 @@ Test("Clocked multi-format runtime soak", async () =>
     }
     if (Environment.GetEnvironmentVariable("LAB_CAPTURE")=="1")
         File.Delete(Path.Combine(stack.ReleaseLab, "files.url"));
+    }
+    finally { if(soakDb!=null)await DropSqlDb(SqlServerLive()!,soakDb); }
 });
 
 Test("CSV destination rejects a competing writer and preserves committed bytes on cancellation", async () =>

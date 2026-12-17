@@ -253,8 +253,8 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             throw new ValidationException("Refresh access unavailable.");
         var src=await connectionStore.GetAsync(d.Source.ConnectionId,ct);
         var dst=await connectionStore.GetAsync(job.TargetConnectionId,ct);
-        if(src==null || dst==null || src.ConnectorKey!=dst.ConnectorKey || connectors.Get(src.ConnectorKey) is not IWarehouseDelta engine) return null;
-        return await engine.CheckDeltaAsync(connections.BuildContext(src,TimeSpan.FromMinutes(5)),
+        if(src==null || dst==null || connectors.Get(dst.ConnectorKey) is not IWarehouseDelta engine) return null;
+        return await engine.CheckDeltaFromAsync(connectors.Get(src.ConnectorKey),connections.BuildContext(src,TimeSpan.FromMinutes(5)),
             connections.BuildContext(dst,TimeSpan.FromMinutes(5)),d,job.Id,previous,high,ct);
     }
 

@@ -100,6 +100,8 @@ public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool 
 
 public interface IWarehouseDelta
 {
+    Task<long?> CheckDeltaFromAsync(IConnector sourceProvider, ConnectorContext source, ConnectorContext destination,
+        PipelineDefinition design, Guid job, Guid? baseline, string? after, CancellationToken ct);
     Task<long?> CheckDeltaAsync(ConnectorContext source, ConnectorContext destination, PipelineDefinition design,
         Guid job, Guid? baseline, string? after, CancellationToken ct);
 }

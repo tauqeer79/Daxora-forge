@@ -8,9 +8,15 @@ public sealed partial class PostgresConnector : IWarehouseDelta
 {
     // Only the key and change sequence cross the wire during the inventory scan.
     // Deletions are omitted from a NEW stage. Prior releases are never modified.
-    public async Task<long?> CheckDeltaAsync(ConnectorContext source, ConnectorContext destination,
+    public Task<long?> CheckDeltaAsync(ConnectorContext source, ConnectorContext destination,
+        PipelineDefinition design, Guid job, Guid? baseline, string? after, CancellationToken ct) =>
+        CheckDeltaFromAsync(this,source,destination,design,job,baseline,after,ct);
+
+    public async Task<long?> CheckDeltaFromAsync(IConnector sourceProvider, ConnectorContext source, ConnectorContext destination,
         PipelineDefinition design, Guid job, Guid? baseline, string? after, CancellationToken ct)
     {
+        if (sourceProvider is not (PostgresConnector or SqlServer.SqlServerConnector)) return null;
+        var sqlServer = sourceProvider is SqlServer.SqlServerConnector;
         var keys = design.Columns.Where(c => c.Include && c.IsKey).ToArray();
         if (keys.Length == 0) return null;
         var marker = design.Columns.Single(c => c.Include && c.TargetName == design.WatermarkColumn);
@@ -19,7 +25,9 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         var stage = "dx_stage_" + job.ToString("N");
         if (design.Target.Schema != stage || string.IsNullOrEmpty(schema)) throw new InvalidOperationException("Invalid incremental scope.");
         var output = Dialect.Table(stage, design.Target.Table);
-        await using var input = Open(source);
+        await using System.Data.Common.DbConnection input = sqlServer
+            ? new Microsoft.Data.SqlClient.SqlConnection(SqlServer.SqlServerConnector.BuildConnectionString(source))
+            : Open(source);
         await using var db = (NpgsqlConnection)Open(destination);
         await input.OpenAsync(ct);
         await db.OpenAsync(ct);
@@ -36,15 +44,20 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         await cmd.ExecuteNonQueryAsync(ct);
         await using var read = input.CreateCommand();
         read.CommandTimeout = (int)Math.Max(1,source.Timeout.TotalSeconds);
-        read.CommandText = $"SELECT {string.Join(",",keys.Select(k=>Q(k.SourceName)))}, {Q(marker.SourceName)} FROM {Dialect.Table(schema,name)}";
+        string InputName(string value) => sqlServer ? SqlServer.SqlServerTypes.Quote(value) : Q(value);
+        read.CommandText = $"SELECT {string.Join(",",keys.Select(k=>InputName(k.SourceName)))}, {InputName(marker.SourceName)} FROM {InputName(schema)}.{InputName(name)}";
         long count = 0;
         await using (var reader = await read.ExecuteReaderAsync(ct))
         await using (var copy = await db.BeginBinaryImportAsync($"COPY dx_keys({fields},v) FROM STDIN (FORMAT BINARY)",ct))
         {
             // Readers returning floating point, strings or zoned timestamps must not be coerced into a different grain.
-            if (Enumerable.Range(0,keys.Length).Any(i=>reader.GetDataTypeName(i) is not ("smallint" or "integer" or "bigint")) ||
-                (timestamp ? reader.GetDataTypeName(keys.Length)!="timestamp without time zone" :
-                reader.GetDataTypeName(keys.Length) is not ("smallint" or "integer" or "bigint"))) return null;
+            bool Integer(int i) => reader.GetDataTypeName(i) is "smallint" or "integer" or "int" or "bigint";
+            if (Enumerable.Range(0,keys.Length).Any(i=>!Integer(i)) ||
+                (timestamp ? reader.GetDataTypeName(keys.Length)!=(sqlServer ? "datetime2" : "timestamp without time zone")
+                           : !Integer(keys.Length))) return null;
+            // PostgreSQL cannot preserve the seventh fractional digit of datetime2(7).
+            if (timestamp && sqlServer && System.Data.Common.DbDataReaderExtensions.GetColumnSchema(reader)[keys.Length].NumericScale is not (>=0 and <=6))
+                return null;
             while (await reader.ReadAsync(ct))
             {
                 await copy.StartRowAsync(ct);

@@ -78,7 +78,9 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         if (baseline is Guid previous && after is string high)
         {
             var prior = Dialect.Table("dx_release_"+previous.ToString("N"),design.Target.Table);
-            cmd.CommandText = $"SELECT EXISTS(SELECT 1 FROM dx_keys s LEFT JOIN {prior} p ON {join} WHERE s.v<=CAST(@high AS {markerSql}) AND p.{v} IS DISTINCT FROM s.v)";
+            // Most refreshes have zero retroactive markers. EXISTS can optimize for an early
+            // hit and rescan an unindexed release once per key. Cost the full comparison.
+            cmd.CommandText = $"SELECT COUNT(*) > 0 FROM dx_keys s LEFT JOIN {prior} p ON {join} WHERE s.v<=CAST(@high AS {markerSql}) AND p.{v} IS DISTINCT FROM s.v";
             cmd.Parameters.AddWithValue("high",high);
             if ((bool)(await cmd.ExecuteScalarAsync(ct))!) return null; // retroactive marker: full read
             cmd.Parameters.Clear();

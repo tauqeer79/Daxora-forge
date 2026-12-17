@@ -1855,6 +1855,16 @@ Test("guided trim opt-out survives reload and overrides global trim", async () =
     }
 });
 
+Test("guided model preserves constant descriptive fields by default", async () =>
+{
+    using var h = await Harness.CreateAsync();
+    await h.As(AppRole.DataEngineer);
+    await CsvConnection(h,"Labels",("labels.csv","id,category\n1,Central service point\n2,Central service point\n3,Central service point\n"));
+    var svc=h.Get<ModelAppService>();
+    var model=await svc.CreateAsync("Labels","",[new(MultiFile.Map["labels.csv"],"l","labels.csv")],null,false);
+    Assert.True(model.Entities.Single().Columns.Single(c=>c.SourceName=="category").Include,"Constant labels must be preserved");
+});
+
 Test("guided manual cleaning exports and protected columns", async () =>
 {
     using var h = await Harness.CreateAsync();

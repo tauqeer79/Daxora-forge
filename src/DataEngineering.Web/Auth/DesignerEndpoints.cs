@@ -258,9 +258,7 @@ public static class DesignerEndpoints
         });
         api.MapPost("/designer/models/{id:guid}/preparation/{entity:guid}/preview", async (Guid id, Guid entity, PreparationInput input,
             ModelAppService models, PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct)=>{
-            var plans=await models.ComposePipelinesAsync(id,input.Target,input.Schema,false,null,ct);
-            if((await models.GetAsync(id,ct)).UpdatedAt!=input.Revision) throw new ValidationException("Reload the current review.");
-            var plan=plans.SingleOrDefault(p=>p.Entity.Id==entity && !p.Aggregate) ?? throw new ValidationException("Review the selected table.");
+            var plan=await models.ReviewedPreparationAsync(id,entity,input.Target,input.Schema,input.Revision,ct);
             var design=plan.Design;
             async Task<object> Sample()
             {

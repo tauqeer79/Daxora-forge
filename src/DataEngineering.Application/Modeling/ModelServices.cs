@@ -308,6 +308,17 @@ public sealed class ModelAppService(
         return await ComposeAsync(model, targetConnectionId, schema, includeAggregates, shape, ct);
     }
 
+    public async Task<GeneratedDesign> ReviewedPreparationAsync(Guid id, Guid entity, Guid target,
+        string schema, DateTimeOffset revision, CancellationToken ct)
+    {
+        var (user, model)=await LoadForEditAsync(id,ct);
+        if(model.UpdatedAt!=revision) throw new ValidationException("Reload the current review.");
+        if(model.AiAnalyzedAt.HasValue) await ApplyRecommendationsAsync(model,0.7,true,user.UserName,ct);
+        var plans=await ComposeAsync(model,target,schema,false,null,ct);
+        return plans.SingleOrDefault(p=>p.Entity.Id==entity && !p.Aggregate)
+            ?? throw new ValidationException("Review the selected table.");
+    }
+
     private async Task<List<GeneratedDesign>> ComposeAsync(DataModel model, Guid targetConnectionId, string schema,
         bool includeAggregates, ModelStyle? shape, CancellationToken ct)
     {
@@ -943,7 +954,9 @@ public sealed class ModelAppService(
                 {
                     SourceName = c.Name, FriendlyName = ModelAdvisor.FriendlyName(c.Name), Semantic = sem,
                     MeasurementContext = context, Aggregation = ModelAdvisor.DefaultAggregation(c, sem),
-                    Include = context is not null || sem is ColumnSemantic.Measure or ColumnSemantic.ForeignKey || referenced.Contains(c.Name) || !c.Is(ColumnFlags.Constant) || p.DeclaredSchema?.PrimaryColumns().Contains(c.Name) == true,
+                    // A constant in the observed population can still be necessary for lineage or future loads.
+                    // Exclusion is an explicit design decision, never a profiling side effect.
+                    Include = true,
                     DescriptionSource = string.IsNullOrWhiteSpace(catalogDescription) ? "Profile" : "Catalog",
                     Description = !string.IsNullOrWhiteSpace(catalogDescription) ? catalogDescription : ProfileDescription(c, sem, context, e),
                 });
@@ -1436,7 +1449,11 @@ public sealed class ModelAppService(
                         throw new ValidationException("Check the cleaning operation, column and replacement text.");
                 model.Entities.Single(e=>e.Id==key).Cleaning=ops;
             }
-            await ComposeAsync(model,target,schema,false,null,ct);
+            // Validate against the already composed review. Raw profiles may classify numeric or
+            // ISO text as codes before the reviewed semantic recommendations are applied.
+            if(cleaning.Any(pair=>pair.Value.Any(op=>selected.Any(s=>s.EntityId==pair.Key &&
+                s.Source==op.Source && s.Action!="Trim"))))
+                throw new ValidationException("Remove text steps before converting this column to a date or number.");
         }
         await SaveDesignCoreAsync(model,ct,revision,true);
     }

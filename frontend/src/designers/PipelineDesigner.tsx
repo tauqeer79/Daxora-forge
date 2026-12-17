@@ -34,6 +34,33 @@ type Preview = {
   rejected: number;
   masked: string[];
 };
+type TrimSample = Pick<Preview, "columns" | "rows" | "masked"> & {
+  before: unknown[][];
+  sourceRows: number;
+  beforeRejected: number;
+  afterRejected: number;
+};
+function TrimComparison({ sample }: { sample: TrimSample }) {
+  const paired = sample.beforeRejected === 0 && sample.afterRejected === 0 &&
+    sample.rows.length === sample.sourceRows && sample.before.length === sample.sourceRows;
+  const changed = paired ? sample.rows.filter((row, i) =>
+    row.some((cell, j) => cell !== sample.before[i][j])).length : null;
+  return <>
+    <p>{sample.sourceRows} {t("source rows read")} · {t("Mapping only, before pipeline steps")}</p>
+    {changed !== null && <p>{changed} {t("rows with visible changes")}</p>}
+    {sample.masked.length > 0 && <p>{t("Masked columns")}: {sample.masked.join(", ")}</p>}
+    {([["Before trim", sample.before, sample.beforeRejected], ["After trim", sample.rows, sample.afterRejected]] as const)
+      .map(([label, rows, rejected]) => <div className="designer-table" key={label}>
+        <PagedTable className="data">
+          <caption>{t(label)} · {rejected} {t("rejected")}</caption>
+          <thead><tr>{sample.columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
+          <tbody>{rows.map((row, i) => <tr key={i}>{row.map((cell, j) =>
+            <td key={j} style={{whiteSpace:"pre-wrap"}}>{cell == null ? "NULL" : JSON.stringify(cell)}</td>
+          )}</tr>)}</tbody>
+        </PagedTable>
+      </div>)}
+  </>;
+}
 type History = {
   versions: {
     version: number;
@@ -138,6 +165,8 @@ export function Editor({
   const [toolSearch,setToolSearch]=useState("");
   const [preview, showPreview] = useState<Preview>(),
     [history, showHistory] = useState<History>();
+  const [trimSample, setTrimSample] = useState<TrimSample>();
+  useEffect(() => { setTrimSample(undefined); }, [selected, design, path]);
   const [values, params] = useState<Record<string, string>>({});
   const dirty = base !== design,
     editable = doc.canEdit && !busy;
@@ -772,8 +801,17 @@ export function Editor({
         >
           {t("Preview saved output")}{" "}
         </button>
+        {selected === "source" && doc.canEdit && design.columns.some(c => c.trim) && <>
+          <button disabled={savedOnly} onClick={() => action(async () => {
+            showPreview(undefined);
+            setTrimSample(undefined);
+            setTrimSample(await api<TrimSample>(path + "/compare-trim", "POST"));
+          })}>{t("Compare saved trimming")}</button>
+          {trimSample && !preview && <TrimComparison sample={trimSample} />}
+        </>}
         {preview && (
           <>
+            {selected === "source" && <p>{t("After column mapping")}</p>}
             <p>
               {preview.rows.length} {t("preview rows ·")} {preview.rejected}{" "}
               {t("rejection messages ·")} {preview.sourceRowsRead}{" "}

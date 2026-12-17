@@ -130,10 +130,10 @@ export async function api<T>(
   }
   return r.status === 204 ? (undefined as T) : await r.json();
 }
-export const useJobs = () =>
+export const useJobs = (includeJob?: string) =>
   useQuery({
-    queryKey: ["jobs"],
-    queryFn: () => api<Job[]>("/jobs"),
+    queryKey: includeJob ? ["jobs", includeJob] : ["jobs"],
+    queryFn: () => api<Job[]>(includeJob ? "/jobs?includeJob=" + encodeURIComponent(includeJob) : "/jobs"),
     refetchInterval: (q) =>
       q.state.data?.some((j) => ["Queued", "Running"].includes(j.status))
         ? 2500

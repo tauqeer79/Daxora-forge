@@ -580,6 +580,46 @@ Test("warehouse publication 2 - insurance", () => WarehouseAcceptance.Publish("i
 Test("warehouse publication 4 - purchasing", () => WarehouseAcceptance.Publish("purchasing","receipt",["supplier","depot","article"]));
 Test("warehouse publication 10 - logistics", () => WarehouseAcceptance.Publish("logistics","charge",["carrier","depot","route","customer","contract","zone","vehicle","service","terminal"]));
 
+Test("designer recovery: pinned older job remains owner scoped", async () =>
+{
+    using var h = await Harness.CreateAsync();
+    await h.As(AppRole.DataEngineer);
+    var file = await CsvConnection(h, "checks", ("checks.csv","Key,Value\n1,10\n2,20\n"));
+    var jobs = h.Get<ProfileJobs>();
+    var first = await jobs.SubmitAsync(file.Id, ["checks.csv"], null);
+    var store = h.Get<IProfileJobStore>();
+    for (int i=1; i<=30; i++)
+        await store.SaveAsync(new ProfileJob { OwnerId=first.OwnerId, Submitted=first.Submitted.AddMinutes(i) }, default);
+    var hidden = new ProfileJob { OwnerId=first.OwnerId, CatalogOnly=true };
+    var foreign = new ProfileJob { OwnerId=Guid.NewGuid() };
+    await store.SaveAsync(hidden, default);
+    await store.SaveAsync(foreign, default);
+    var recent = await jobs.MineAsync();
+    Assert.True(recent.Count==30 && recent.All(j=>j.Id!=first.Id),"recent page is bounded");
+    var selected = await jobs.MineAsync(includeJob:first.Id);
+    Assert.True(selected.Count==31 && selected.Single(j=>j.Id==first.Id).OwnerId==first.OwnerId,"old link reopens");
+    foreach (var id in new[]{hidden.Id,foreign.Id,recent[0].Id,Guid.NewGuid()})
+        Assert.True((await jobs.MineAsync(includeJob:id)).Select(j=>j.Id).SequenceEqual(recent.Select(j=>j.Id)),"no duplicate or foreign disclosure");
+});
+
+Test("designer recovery: interrupted Windows run snapshot retains committed history", async () =>
+{
+    if (!OperatingSystem.IsWindows()) { TestCoverage.Omit("Windows ReplaceFile"); return; }
+    using var h = await Harness.CreateAsync();
+    var run = new RunRecord { PipelineId=Guid.NewGuid(), Status=RunStatus.Running };
+    await h.Get<IRunRepository>().SaveAsync(run);
+    var path=Path.Combine(h.Options.MetadataPath,"runs.json");
+    File.Move(path,path+".replacing");
+    await File.WriteAllTextAsync(path+".tmp","[");
+    var recovered=new JsonRunRepository(h.Options);
+    Assert.True((await recovered.GetAsync(run.Id))?.Status==RunStatus.Running,"retain prior image");
+    run.Status=RunStatus.Succeeded;
+    await recovered.SaveAsync(run);
+    Assert.True(File.Exists(path) && !File.Exists(path+".replacing"),"recovery finalized");
+    await File.WriteAllTextAsync(path+".replacing","[]");
+    Assert.True((await new JsonRunRepository(h.Options).GetAsync(run.Id))?.Status==RunStatus.Succeeded,"main snapshot wins");
+});
+
 Test("background profiling survives a disconnected caller and an expired worker lease", async () =>
 {
     using var original = await Harness.CreateAsync();

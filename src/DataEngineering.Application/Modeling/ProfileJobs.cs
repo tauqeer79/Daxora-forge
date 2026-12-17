@@ -219,10 +219,13 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             ?? throw new ValidationException("Discovery result expired. Please refresh.");
     }
 
-    public async Task<IReadOnlyList<ProfileJob>> MineAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<ProfileJob>> MineAsync(CancellationToken ct = default, Guid? includeJob = null)
     {
         var user = await guard.RequireAsync(Permission.ViewPipelines, ct);
-        return await jobs.ListAsync(user.Id, ct);
+        var recent = await jobs.ListAsync(user.Id, ct);
+        if (includeJob is not Guid id || recent.Any(j => j.Id == id)) return recent;
+        var older = await jobs.GetAsync(id, ct);
+        return older is { CatalogOnly: false } && older.OwnerId == user.Id ? [.. recent, older] : recent;
     }
 
     public async Task<PublishedWarehouse> PublicationAsync(Guid id, CancellationToken ct = default)

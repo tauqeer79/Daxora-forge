@@ -657,7 +657,7 @@ function Discover() {
 }
 function Details() {
   const { id } = useParams(),
-    q = useJobs(),
+    q = useJobs(id),
     conn = useConnections(),
     nav = useNavigate();
   const job = q.data?.find((x) => x.id === id);

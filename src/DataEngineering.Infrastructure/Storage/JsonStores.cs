@@ -41,13 +41,17 @@ internal static class Json
     };
 
     /// <summary>Write to a temp file then replace, so a crash never leaves a half-written file.</summary>
-    public static async Task WriteAtomicAsync(string path, string content, CancellationToken ct)
+    public static async Task WriteAtomicAsync(string path, string content, CancellationToken ct, string? rollback = null)
     {
         var tmp = path + ".tmp";
         await File.WriteAllTextAsync(tmp, content, ct);
         // ReplaceFile preserves the target ACL and supports readers sharing DELETE on Windows.
-        if (OperatingSystem.IsWindows() && File.Exists(path)) File.Replace(tmp, path, null);
+        if (OperatingSystem.IsWindows() && File.Exists(path)) File.Replace(tmp, path, rollback);
         else File.Move(tmp, path, overwrite: true);
+        // After activation the main snapshot always wins. Cleanup cannot turn a
+        // committed write into a reported failure.
+        if (rollback is not null)
+            try { File.Delete(rollback); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }
 
@@ -82,6 +86,11 @@ public sealed class JsonCollection<T> where T : class
     private static T Parse(string json) => JsonSerializer.Deserialize<T>(json, Json.Options)!;
     private static string Text(T item) => JsonSerializer.Serialize(item, Json.Options);
 
+    // A Windows host can be killed between ReplaceFile moving the prior image
+    // and installing the new one. Only recover a previously committed run image.
+    private string? RunRollback => OperatingSystem.IsWindows() && typeof(T) == typeof(RunRecord)
+        ? _path + ".replacing" : null;
+
     private async Task<FileStream> OpenSnapshotAsync(CancellationToken ct)
     {
         // Windows ReplaceFile briefly holds the incoming file for writing. Never read a
@@ -109,7 +118,16 @@ public sealed class JsonCollection<T> where T : class
     {
         if (_items is not null) return _items;
         List<T> list = [];
-        if (File.Exists(_path))
+        if (!File.Exists(_path) && RunRollback is { } backup && File.Exists(backup))
+        {
+            // Do not rename the backup under a concurrent reader. An incomplete
+            // .tmp is never evidence of a committed run. Parse failures propagate.
+            await using var prior = new FileStream(backup, FileMode.Open, FileAccess.Read,
+                FileShare.Read | FileShare.Delete, 4096, FileOptions.Asynchronous);
+            list = await JsonSerializer.DeserializeAsync<List<T>>(prior, Json.Options, ct)
+                ?? throw new JsonException("Invalid run recovery snapshot.");
+        }
+        else if (File.Exists(_path))
         {
             // Readers hold the old snapshot. Allow the writer to atomically replace the path on Windows.
             await using var stream = await OpenSnapshotAsync(ct);
@@ -272,7 +290,7 @@ public sealed class JsonCollection<T> where T : class
     {
         try
         {
-            await Json.WriteAtomicAsync(_path, JsonSerializer.Serialize(items.Values.Select(e => e.Item).ToList(), Compact), ct);
+            await Json.WriteAtomicAsync(_path, JsonSerializer.Serialize(items.Values.Select(e => e.Item).ToList(), Compact), ct, RunRollback);
         }
         catch
         {

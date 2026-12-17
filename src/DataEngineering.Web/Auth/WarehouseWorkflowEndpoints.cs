@@ -87,8 +87,8 @@ public static class WarehouseWorkflowEndpoints
             var saved = await pipelines.SaveAsync(definition, ct);
             return Results.Ok(new { id, saved.Version, saved.NewVersion });
         });
-        api.MapGet("/jobs", async (ProfileJobs jobs, CancellationToken ct) =>
-            Results.Ok((await jobs.MineAsync(ct)).Select(Status)));
+        api.MapGet("/jobs", async (ProfileJobs jobs, Guid? includeJob, CancellationToken ct) =>
+            Results.Ok((await jobs.MineAsync(ct, includeJob)).Select(Status)));
         api.MapPost("/discovery", async (Discovery input, ProfileJobs jobs, CancellationToken ct) =>
         {
             if (input.Objects is null) return Results.BadRequest("Select source objects.");

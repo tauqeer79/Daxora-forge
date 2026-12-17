@@ -66,6 +66,24 @@ public static class DesignerEndpoints
             var deployed = await deploy.AutoDeployAsync(saved, "Auto-deployed on save (Development)", ct);
             return Results.Ok(new { saved.Version, saved.NewVersion, deployed, design = await pipelines.GetAsync(id, ct) });
         });
+        api.MapPost("/designer/pipelines/{id:guid}/compare-trim", async (Guid id,
+            PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct) =>
+        {
+            var saved = await pipelines.GetAsync(id, ct);
+            var mapped = System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(
+                System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(saved))!;
+            mapped.Steps.Clear();
+            mapped.Branches.Clear();
+            var before = System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(
+                System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(mapped))!;
+            foreach (var column in before.Columns) column.Trim = false;
+            var (diff, original, trimmed) = await pipelines.CompareSamplesAsync(before, mapped, 20, ct);
+            var (a, maskA) = await sensitive.ApplyAsync(before, original, ct);
+            var (b, maskB) = await sensitive.ApplyAsync(mapped, trimmed, ct);
+            return Results.Ok(new { columns = b.Columns.Select(c => c.Name), before = a.Rows, b.Rows,
+                diff.SourceRows, diff.BeforeRejected, diff.AfterRejected,
+                masked = maskA.Concat(maskB).Distinct() });
+        });
         api.MapPost("/designer/pipelines/{id:guid}/preview", async (Guid id, Guid? branch, int? steps,
             PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct) =>
         {

@@ -174,6 +174,8 @@ public sealed record WarehouseWorkflowReview(int ContractVersion, Guid ModelId, 
     public List<PreparationChoice> Choices {get;init;}=[];
     public Dictionary<Guid,List<string>> EditableText {get;init;}=[];
     public Dictionary<Guid,List<GuidedClean>> Cleaning {get;init;}=[];
+    public Dictionary<Guid,WarehouseGraphBinding> GraphBindings {get;init;}=[];
+    public Dictionary<Guid,string[]> BranchOutputs {get;init;}=[];
     public string Usage {get;init;}="Both";
     public List<SummaryAdvice> Summaries {get;init;}=[];
 }
@@ -586,6 +588,13 @@ public sealed class ModelAppService(
                             r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
                             r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true) { Recursive = r.FromEntityId == r.ToEntityId, ComparedRows=r.Evidence?.ComparedRows, NullRows=r.Evidence?.NullRows, OrphanRows=r.Evidence?.OrphanRows }).ToList()
                 };
+            if(model.GraphBindings.TryGetValue(e.Id,out var binding))
+            {
+                var graph=await GraphVersionAsync(binding,ct);
+                ApplyGraph(model,e,def,graph,binding,cleaningSteps);
+                if(includeAggregates && e.Role==EntityRole.Fact && !def.Steps.SequenceEqual(cleaningSteps))
+                    throw new ValidationException("This edited fact requires a summary branch based on its transformed rows. Disable automatic summaries before publishing.");
+            }
             var advice=e.Role==EntityRole.Fact?SummaryAdvisor.Plan(e,profile,model.Analytics):null;
             results.Add(new(e, def, false){Choices=choices,Advice=advice,EditableText=editableText});
 
@@ -779,9 +788,15 @@ public sealed class ModelAppService(
                 results.Add(new(fact.Entity,calendar,false));
             }
         }
+        if(model.GraphBindings.Keys.Any(id=>!results.Any(r=>!r.Aggregate && r.Entity.Id==id)))
+            throw new ValidationException("The new model would remove a reviewed pipeline. Restore its table or detach the graph.");
+        var outputs=results.SelectMany(r=>r.Design.Branches.Where(b=>b.Enabled).Select(b=>b.Target.Table)
+            .Prepend(r.Design.Target.Table)).ToArray();
+        if(outputs.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=outputs.Length)
+            throw new ValidationException("Each warehouse output needs a distinct table name.");
         var sourcePaths = model.Entities.Where(e => e.ConnectionId == targetConnectionId)
             .Select(e => e.ObjectPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (results.Any(r => sourcePaths.Contains(ConnectorExtensions.JoinObjectPath(schema, r.Design.Target.Table))))
+        if (outputs.Any(table => sourcePaths.Contains(ConnectorExtensions.JoinObjectPath(schema, table))))
             throw new ValidationException("A generated destination overlaps a selected source table. Choose another destination schema.");
         foreach (var generated in results)
         {
@@ -1447,6 +1462,80 @@ public sealed class ModelAppService(
         return n;
     }
 
+    private async Task<PipelineDefinition> GraphVersionAsync(WarehouseGraphBinding pin,CancellationToken ct)
+    {
+        var pipelines=(PipelineAppService)services.GetService(typeof(PipelineAppService))!;
+        await pipelines.GetAsync(pin.PipelineId,ct);
+        var repo=(IPipelineVersionRepository)services.GetService(typeof(IPipelineVersionRepository))!;
+        var version=(await repo.ListAsync(pin.PipelineId,ct)).SingleOrDefault(x=>x.Version==pin.Version && x.Sha256==pin.PackageHash);
+        if(version?.DesignJson==null)throw new ValidationException("The reviewed pipeline version is unavailable. Select a saved version again.");
+        return System.Text.Json.JsonSerializer.Deserialize<PipelineDefinition>(version.DesignJson,Operations.DesignJson.Options)
+            ?? throw new ValidationException("Cannot read the reviewed pipeline version.");
+    }
+
+    public async Task BindGraphAsync(Guid id,Guid entity,DateTimeOffset revision,Guid target,string schema,
+        Guid? pipelineId,int version,CancellationToken ct)
+    {
+        var (user,model)=await LoadForEditAsync(id,ct);
+        if(model.UpdatedAt!=revision)throw new ValidationException("Reload this review before changing its graph.");
+        var e=model.Entities.SingleOrDefault(x=>x.Id==entity)??throw new ValidationException("Choose a current entity.");
+        if(pipelineId is Guid pid)
+        {
+            var svc=(PipelineAppService)services.GetService(typeof(PipelineAppService))!;
+            var current=await svc.GetAsync(pid,ct);
+            if(current.CurrentVersion!=version || version<1)throw new ValidationException("Reload the latest saved pipeline before linking.");
+            var repo=(IPipelineVersionRepository)services.GetService(typeof(IPipelineVersionRepository))!;
+            var v=(await repo.ListAsync(pid,ct)).SingleOrDefault(x=>x.Version==version)
+                ??throw new ValidationException("The pipeline version is unavailable.");
+            model.GraphBindings[entity]=new(pid,version,v.Sha256,e.Cleaning.Select(c=>c.Id).ToArray());
+            await ComposeAsync(model,target,schema,false,null,ct);
+        }
+        else model.GraphBindings.Remove(entity);
+        model.UpdatedAt=DateTimeOffset.UtcNow;
+        await SaveReviewedRevisionAsync(model,revision,ct);
+    }
+
+    internal static void ApplyGraph(DataModel model,ModelEntity entity,PipelineDefinition design,
+        PipelineDefinition saved,WarehouseGraphBinding pin,List<StepDefinition> cleaning)
+    {
+        if(saved.WarehouseSemantics?.ModelId!=model.Id || saved.Source.IsQuery ||
+           saved.Source.ConnectionId!=entity.ConnectionId || saved.Source.ObjectPath!=entity.ObjectPath ||
+           saved.Target.ConnectionId!=design.Target.ConnectionId || saved.Target.Table!=design.Target.Table ||
+           saved.Target.Schema.Length==0 || saved.Inputs.Count!=0)
+            throw new ValidationException("Link a generated detail pipeline for the same source, model and destination.");
+        if(!saved.Columns.Where(c=>c.Include).Select(c=>(c.SourceName,c.TargetName,c.TargetType))
+            .SequenceEqual(design.Columns.Where(c=>c.Include).Select(c=>(c.SourceName,c.TargetName,c.TargetType))))
+            throw new ValidationException("The pipeline mapping differs from the warehouse contract. Align the columns before approval.");
+        if(design.Steps.Any(s=>!cleaning.Contains(s)))
+            throw new ValidationException("Model-generated merges must be reviewed separately before linking a custom graph.");
+        var guided=pin.GuidedSteps.ToHashSet();
+        var edits=cleaning.ToDictionary(c=>c.Id);
+        var steps=saved.Steps.Select(s=>guided.Contains(s.Id)?edits.GetValueOrDefault(s.Id):s).OfType<StepDefinition>().ToList();
+        design.Steps=[..cleaning.Where(c=>!guided.Contains(c.Id)),..steps];
+        design.Branches=saved.Branches;
+        if(design.Branches.Any(b=>b.Enabled) && design.LoadMode!=LoadMode.Full)
+            throw new ValidationException("Branched warehouse outputs require a full refresh so every branch receives all rows.");
+        foreach(var branch in design.Branches)
+        {
+            if(branch.Target.ConnectionId!=design.Target.ConnectionId || branch.Target.WriteMode!=WriteMode.Replace ||
+               string.IsNullOrWhiteSpace(branch.Target.Table))
+                throw new ValidationException("Each warehouse branch must replace a named table on the warehouse connection.");
+            branch.Target.Schema=design.Target.Schema;
+            branch.Target.Reconcile=branch.Target.ReconcileFailOnMismatch=true;
+        }
+        foreach(var op in design.Steps.Concat(design.Branches.SelectMany(b=>b.Steps)))
+            if(op.Other is {BranchId:null} other && other.ConnectionId==design.Target.ConnectionId &&
+               other.ObjectPath.StartsWith(saved.Target.Schema+".",StringComparison.OrdinalIgnoreCase))
+                throw new ValidationException("Use a branch input instead of a prior staging table.");
+        design.RunInDatabase=false;
+        var flow=PipelineAppService.AnalyzeFlow(design);
+        if(!flow.Ok)throw new ValidationException(flow.Errors);
+        var branches=DataEngineering.Compiler.PipelineCompiler.Branches(design,flow,o=>o.ObjectPath);
+        if(branches.Errors.Count>0)throw new ValidationException(branches.Errors);
+        if(design.Columns.Where(c=>c.Include).Any(c=>!flow.Final.Any(x=>x.Name==c.TargetName && x.Type==c.TargetType)))
+            throw new ValidationException("The graph removes or changes a published column. Preserve the detail contract.");
+    }
+
     public async Task SavePreparationAsync(Guid id, DateTimeOffset revision, Guid target, string schema,
         IReadOnlyList<PreparationChoice> selected, CancellationToken ct, Dictionary<Guid,List<GuidedClean>>? cleaning=null)
     {
@@ -1531,6 +1620,8 @@ public sealed class ModelAppService(
                 semantics?.Relationships ?? []) { OperationalAdvice = semantics?.OperationalAdvice };
         }).ToList(), notes, model.QualityConcerns){
             EditableText=plans.Where(p=>!p.Aggregate).ToDictionary(p=>p.Entity.Id,p=>p.EditableText),
+            GraphBindings=model.GraphBindings,
+            BranchOutputs=plans.Where(p=>p.Design.Branches.Any(b=>b.Enabled)).ToDictionary(p=>p.Entity.Id,p=>p.Design.Branches.Where(b=>b.Enabled).Select(b=>b.Target.Table).ToArray()),
             Cleaning=plans.Where(p=>!p.Aggregate).ToDictionary(p=>p.Entity.Id,p=>p.Entity.Cleaning),
             Choices=plans.SelectMany(p=>p.Choices).ToList(),Usage=model.Analytics?.Usage??"Both",
             Summaries=plans.Select(p=>p.Advice).OfType<SummaryAdvice>().ToList()};

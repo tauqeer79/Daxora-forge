@@ -2062,7 +2062,7 @@ Test("review gate: only a unique semantic match with complete technical evidence
 
 Test("semantic measures: unit economics need weights while extended totals and quantities stay additive", async () =>
 {
-    foreach (var name in new[] { "unit_cost", "UnitCost", "UNITCOST", "cost_per_case", "PricePerSeat", "unit fee", "unit_charge", "costPerHour", "unit_amount" })
+    foreach (var name in new[] { "unit_cost", "UnitCost", "UNITCOST", "cost_per_case", "PricePerSeat", "unit fee", "unit_charge", "costPerHour", "unit_amount", "weighted_average", "distinct_buyers", "revenue_ytd", "sales_mtd", "closing_balance", "discount_percentage", "claim_ratio" })
         Assert.True(DataEngineering.Modeling.ModelAdvisor.DefaultAggregation(new ColumnProfile {Name=name},ColumnSemantic.Measure)==AggregationKind.None, name);
     foreach (var name in new[] { "units_moved", "total_cost", "extended_amount", "service_charges" })
         Assert.True(DataEngineering.Modeling.ModelAdvisor.DefaultAggregation(new ColumnProfile {Name=name},ColumnSemantic.Measure)==AggregationKind.Sum, name);

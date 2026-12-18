@@ -6,6 +6,7 @@ namespace DataEngineering.Domain;
 /// </summary>
 public sealed class RunMetrics
 {
+    public List<BranchReceipt> BranchReceipts { get; set; } = [];
     public List<StageMetric> Stages { get; set; } = [];
     /// <summary>Where the rows were transformed: "Agent" or "Destination database".</summary>
     public string ExecutionLocation { get; set; } = "";
@@ -25,6 +26,7 @@ public sealed class RunMetrics
     public long AgentMemoryMb { get; set; }
     public List<string> Warnings { get; set; } = [];
 }
+public sealed record BranchReceipt(Guid Id,long Rows,bool Reconciled,long Rejected=0);
 
 /// <param name="Kind">Prepare, Read, Step, Quality, Load, Branch or Commit.</param>
 /// <param name="Location">Source database, Agent or Destination database.</param>

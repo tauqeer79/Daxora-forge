@@ -280,6 +280,30 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                     Watermark=string.IsNullOrEmpty(table.Watermark)?start:table.Watermark };
             }
             manifests.Add(table);
+            var draft=job.Drafts?.SingleOrDefault(p=>p.Id==table.PipelineId);
+            if(draft!=null && draft.Branches.Any(b=>b.Enabled))
+            {
+                if(job.StagingSchema==null || draft.Target.Schema!=job.StagingSchema)
+                    throw new ValidationException("Branch outputs require an atomic warehouse destination.");
+                var run=(await runs.GetAsync(runId,ct)).Run;
+                var flow=PipelineAppService.AnalyzeFlow(draft);
+                var analysis=DataEngineering.Compiler.PipelineCompiler.Branches(draft,flow,o=>o.ObjectPath);
+                if(analysis.Errors.Count>0)throw new ValidationException(analysis.Errors);
+                foreach(var b in draft.Branches.Where(b=>b.Enabled))
+                {
+                    var receipt=run.Metrics?.BranchReceipts.SingleOrDefault(x=>x.Id==b.Id);
+                    if(receipt?.Reconciled!=true || b.Target.ConnectionId!=job.TargetConnectionId || b.Target.Schema!=job.StagingSchema)
+                        throw new ValidationException($"Missing verified staged output for branch {b.Name}.");
+                    var output=analysis.Ordered.Single(x=>x.Branch.Id==b.Id).Flow.Final;
+                    var semantics=new WarehouseDatasetSemantics(job.GenerationModelId!.Value,b.Name,
+                        $"Derived from {table.DestinationTable}. Do not combine with the detail total.","Derived",
+                        "Review the branch output grain before aggregation",[]);
+                    manifests.Add(new PublishedWarehouseManifest(1,runId,table.PipelineId,table.PipelineVersion,
+                        table.PackageSha256,table.CompletedAt,table.SourceObject,b.Target.Schema,b.Target.Table,semantics,
+                        output.Select(c=>new PublishedWarehouseColumn(c.Name,c.Type.ToString(),c.Nullable,c.Sources,c.Ops)).ToList(),
+                        run.RowsRead,receipt.Rows,receipt.Rejected,null,true){BranchId=b.Id});
+                }
+            }
         }
         if (!job.GeneratedPipelines.ToHashSet().SetEquals(manifests.Select(m => m.PipelineId)))
             throw new ValidationException("The loaded pipelines differ from the approved warehouse.");
@@ -453,7 +477,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                     if ((await models.GetAsync(generationId,work.Token)).UpdatedAt != job.DesignRevision)
                         throw new ValidationException("The model changed since generation was requested. Review the new design.");
                     var composed=await models.ComposePipelinesAsync(generationId,job.TargetConnectionId,job.StagingSchema ?? job.TargetSchema,job.IncludeAggregates,null,work.Token);
-                    if (job.PublishApproved && job.StagingSchema is null && composed.Count > 1)
+                    if (job.PublishApproved && job.StagingSchema is null && (composed.Count > 1 || composed.Any(p=>p.Design.Branches.Any(b=>b.Enabled))))
                         throw new ValidationException("This destination cannot atomically activate the generated tables.");
                     if ((await models.GetAsync(generationId,work.Token)).UpdatedAt != job.DesignRevision)
                         throw new ValidationException("The model changed while drafting pipelines. Review the new design.");

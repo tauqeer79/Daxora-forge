@@ -61,6 +61,8 @@ export type SummaryAdvice = SummarySelection & {
 };
 export type GuidedClean = {id:string;source:string;operation:string;find?:string;replacement?:string;enabled:boolean};
 export type Review = {
+  graphBindings?: Record<string,{pipelineId:string;version:number}>;
+  branchOutputs?: Record<string,string[]>;
   editableText?: Record<string,string[]>;
   cleaning?: Record<string,GuidedClean[]>;
   usage:string;

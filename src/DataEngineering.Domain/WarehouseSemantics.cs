@@ -71,6 +71,7 @@ public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId,
     long RowsRejected, double? QualityScore, bool? Reconciled)
 {
     public long? DeltaWrites { get; init; }
+    public Guid? BranchId { get; init; }
     public string? StartedAfter { get; init; }
     public long QuarantinedRows { get; init; }
     public double? ExecutionSeconds { get; init; }

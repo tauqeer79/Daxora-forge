@@ -13,6 +13,7 @@ public static class DesignerEndpoints
     public sealed record ReadDraft(Guid ConnectionId, string ObjectPath, string? Query, IReadOnlyList<ColumnMapping>? Existing);
     public sealed record ColumnEdit(DateTimeOffset Revision, string Source, string Name, string Description, ColumnSemantic Semantic, AggregationKind Aggregation, bool Include, bool ConfirmedRowAmount = false);
     public sealed record PreparationInput(DateTimeOffset Revision, Guid Target, string Schema,List<PreparationChoice> Selected,Dictionary<Guid,List<GuidedClean>>? Cleaning=null);
+    public sealed record GraphInput(DateTimeOffset Revision,Guid Target,string Schema,Guid? PipelineId,int Version);
     public sealed record WarehousePolicy(DateTimeOffset Revision, ModelStyle Style, WarehouseOrphanPolicy? Orphans, WarehouseTextPolicy? TextPolicy, bool Calendar);
     public sealed record RefreshPolicy(DateTimeOffset Revision, WarehouseRefresh Refresh, string? Watermark, bool KeepHistory);
     public sealed record Revision(DateTimeOffset Expected);
@@ -276,6 +277,10 @@ public static class DesignerEndpoints
         api.MapDelete("/designer/models/{id:guid}", async (Guid id, ModelAppService models, CancellationToken ct) =>
         {
             await models.DeleteAsync(id,ct);
+            return Results.NoContent();
+        });
+        api.MapPut("/designer/models/{id:guid}/graph/{entity:guid}",async(Guid id,Guid entity,GraphInput input,ModelAppService models,CancellationToken ct)=>{
+            await models.BindGraphAsync(id,entity,input.Revision,input.Target,input.Schema,input.PipelineId,input.Version,ct);
             return Results.NoContent();
         });
         api.MapPost("/designer/models/{id:guid}/preparation/{entity:guid}/preview", async (Guid id, Guid entity, PreparationInput input,

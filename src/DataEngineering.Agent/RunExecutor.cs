@@ -477,6 +477,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             }
 
             // Branches run after the main line has streamed (their input rows are in the spools), each into its own destination.
+            var rejectionCounts = new Dictionary<Guid,long>();
             var branchWriters = new List<(IrBranch Branch, ITableWriter Writer, long Rows)>();
             try
             {
@@ -511,7 +512,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
                     foreach (var note in bNotes) state.Info($"Branch {b.Name}: {note}");
                     var bBatch = new List<object?[]>(package.Runtime.BatchSize);
                     long bRows = 0;
-                    await foreach (var row in chain.Run(input.ReadAsync(cancel.Token), Reject, cancel.Token))
+                    await foreach (var row in chain.Run(input.ReadAsync(cancel.Token), r => { rejectionCounts[b.Id] = rejectionCounts.GetValueOrDefault(b.Id) + 1; Reject(r); }, cancel.Token))
                     {
                         bBatch.Add(row);
                         if (bBatch.Count >= package.Runtime.BatchSize) { await bWriter.WriteBatchAsync(bBatch, cancel.Token); bRows += bBatch.Count; bBatch.Clear(); }
@@ -537,6 +538,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
                     try
                     {
                         var bs = await w.CompleteAsync(cancel.Token);
+                        metrics.BranchReceipts.Add(new(b.Id,rows,bs.Reconciliation?.Passed==true,rejectionCounts.GetValueOrDefault(b.Id)));
                         state.Info($"Branch {b.Name}: committed {rows:N0} row(s){(b.Target.WriteMode is WriteMode.Upsert or WriteMode.History ? $" ({bs.Inserted:N0} inserted, {bs.Updated:N0} updated)" : "")}.");
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)

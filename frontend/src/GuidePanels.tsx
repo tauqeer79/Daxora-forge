@@ -337,7 +337,7 @@ export function Ready({
       <details id="warehouse-output">
         <summary>{t("Tables and pipelines")}</summary>
         {rows.map((r) => (
-          <details key={r.pipelineId}>
+          <details key={r.pipelineId+":"+r.destinationTable}>
             <summary>
               {r.destinationTable} · {r.rowsWritten} {t("Published rows")} ·{" "}
               {t(r.reconciled ? "Reconciled" : "Check required")}

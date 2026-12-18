@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 const CleaningCanvas = lazy(() =>
   import("./designers/Canvas").then((m) => ({ default: m.Canvas })),
 );
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, Link } from "react-router-dom";
 import { api, useJobs, type Job, type GuidedClean, type Review } from "./api";
 import { t } from "./i18n";
@@ -125,7 +125,38 @@ export function Preparation({
       showVisual(true);
     }
   });
-  if (!tables.length) return null;
+  const graph=useQuery({
+    queryKey:["review-pipeline",importPipeline],
+    enabled:!!importPipeline,
+    queryFn:()=>api<import("./designers/pipelineGraph").Document>("/designer/pipelines/"+importPipeline),
+  });
+  const candidate=graph.data?.design;
+  const matches=sources.filter(x=>x.path===candidate?.source.objectPath);
+  const bind=useMutation({
+    mutationFn:async({id,detach}:{id:string;detach:boolean})=>{
+      await api(path+"/graph/"+id,"PUT",{revision:review.revision,target,schema,
+        pipelineId:detach?null:importPipeline,version:detach?0:candidate?.currentVersion});
+      await done();
+    },
+  });
+  const linked=Object.entries(review.graphBindings??{});
+  const graphPanel=(importPipeline||linked.length>0)&&<div className="panel">
+    {linked.map(([id,p])=><div key={id}>
+      <strong>{labels[id]} · {t("Linked pipeline")} v{p.version}</strong>
+      <p>{[...(review.branchOutputs?.[id]??[])].join(" · ")}</p>
+      <button type="button" disabled={edited||bind.isPending} onClick={()=>bind.mutate({id,detach:true})}>{t("Detach from next publication")}</button>
+    </div>)}
+    {candidate&&matches.length===1&&<details>
+      <summary>{t("Review saved graph")} · {importTable} · v{candidate.currentVersion}</summary>
+      <p>{t("Review this version before publishing. Later designer saves require another approval.")}</p>
+      {[{name:importTable,steps:candidate.steps},...candidate.branches.filter(b=>b.enabled).map(b=>({name:b.target.table,steps:b.steps}))].map((lane,i)=>
+        <p key={i}><strong>{lane.name}</strong> · {lane.steps.filter(s=>s.enabled).map(s=>s.name).join(" → ")||t("Column mapping")}</p>)}
+      <button type="button" disabled={edited||bind.isPending||save.isPending}
+        onClick={()=>bind.mutate({id:matches[0].id,detach:false})}>{t("Link this version for review")}</button>
+    </details>}
+    {(bind.error||graph.error)&&<p role="alert">{(bind.error??graph.error)?.message}</p>}
+  </div>;
+  if (!tables.length) return graphPanel||null;
   const write = (next: GuidedClean[]) =>
     change(selected, 0, { ...cleaning, [scope]: next });
   const active = ops.find((o) => o.id === focus);
@@ -201,6 +232,7 @@ export function Preparation({
     }));
   return (
     <section className="prep">
+      {graphPanel}
       {importPipeline&&<div>
         <button type="button" disabled={transfer.isPending||save.isPending||edited} onClick={()=>transfer.mutate()}>
           {t("Copy saved cleaning into review")} · {importTable}

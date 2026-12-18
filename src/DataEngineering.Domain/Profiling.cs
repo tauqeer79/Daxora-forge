@@ -255,8 +255,10 @@ public enum WarehouseOrphanPolicy { Defer, Quarantine, Strict, UnknownMember }
 
 public sealed record SummarySelection(Guid EntityId, string[] Dimensions, string[] Levels);
 public sealed record AnalyticalPreferences(string Usage, List<SummarySelection> Selections);
+public sealed record WarehouseGraphBinding(Guid PipelineId, int Version, string PackageHash, Guid[] GuidedSteps);
 public sealed class DataModel
 {
+    public Dictionary<Guid,WarehouseGraphBinding> GraphBindings { get; set; } = [];
     public AnalyticalPreferences? Analytics { get; set; }
     public WarehouseTextPolicy? TextPolicy { get; set; }
     public bool IncludeCalendar { get; set; }

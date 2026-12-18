@@ -103,15 +103,21 @@ export function Preparation({
          design.steps.some(s=>kinds.find(k=>k.value===s.kind)?.name!=="Clean"))
         throw Error(t("Only single-table cleaning pipelines can be copied. Review other operations in the designer."));
       const key=matches[0].id;
-      const incoming=design.steps.map((s):GuidedClean=>{
-        const column=load.columns.find(c=>c.target===s.columns?.[0]);
+      const incoming=design.steps.flatMap((s):GuidedClean[]=>{
         const letter=["","Upper","Lower","Title"][Number(s.case??0)];
-        const operations=[s.trim?"Trim":"",letter,s.find?"Replace":""].filter(Boolean);
-        if(!column||s.columns?.length!==1||!review.editableText?.[key]?.includes(column.source)||
-           operations.length!==1||!Array.isArray(s.cleanOptions)||s.cleanOptions.length||letter===undefined)
-          throw Error(t("Use one basic cleaning action per descriptive column in each step."));
-        return {id:s.id,source:column.source,enabled:s.enabled,operation:operations[0],
-          find:typeof s.find==="string"?s.find:undefined,replacement:String(s.replaceWith??"")};
+        // StepEngine applies each column's trim, replacement and case conversion in this order.
+        const operations=[s.trim?"Trim":"",s.find?"Replace":"",letter].filter(Boolean);
+        if(!s.columns?.length||!operations.length||!Array.isArray(s.cleanOptions)||s.cleanOptions.length||letter===undefined)
+          throw Error(t("Keep advanced cleaning options in the pipeline designer."));
+        return s.columns.flatMap((name,i)=>{
+          const column=load.columns.find(c=>c.target===name);
+          if(!column||!review.editableText?.[key]?.includes(column.source))
+            throw Error(t("Only descriptive text fields can be copied into review."));
+          return operations.map((operation,j)=>({
+            id:i===0&&j===0?s.id:crypto.randomUUID(),source:column.source,enabled:s.enabled,operation,
+            ...(operation==="Replace"?{find:String(s.find),replacement:String(s.replaceWith??"")}:{})
+          }));
+        });
       });
       if(!incoming.length&&!cleaning[key]?.length)throw Error(t("No saved cleaning steps."));
       setScope(key);

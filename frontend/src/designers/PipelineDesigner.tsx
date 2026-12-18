@@ -19,6 +19,7 @@ import { api } from "../api";
 import { Canvas } from "./Canvas";
 import {
   locate,
+  downstream,
   reconnect,
   outputId,
   pipelineGraph,
@@ -28,6 +29,7 @@ import {
 } from "./pipelineGraph";
 
 type Preview = {
+  stats?: { step: string; input: number; output: number; rejected: number }[];
   columns: string[];
   rows: unknown[][];
   sourceRowsRead: number;
@@ -174,6 +176,7 @@ export function Editor({
     () => pipelineGraph(design, doc.kinds),
     [design, doc.kinds],
   );
+  const impact = useMemo(() => downstream(graph, selected), [graph, selected]);
   const stepInfo = locate(design, selected),
     step = stepInfo?.steps[stepInfo.index];
   const lane =
@@ -492,6 +495,13 @@ export function Editor({
         <h2>
           {graph.cards.find((c) => c.id === selected)?.title ?? "Configuration"}
         </h2>
+        {impact.length > 0 && <details>
+          <summary>{t("Downstream dependencies")} · {impact.length}</summary>
+          <p>{t("Draft connections, including disabled paths. Preview to inspect sample counts.")}</p>
+          <ul>{impact.map(c => <li key={c.id}><button type="button" onClick={() => selectNode(c.id)}>
+            {c.kind} · {c.title} {c.detail === "Disabled" ? t("Disabled") : ""}
+          </button></li>)}</ul>
+        </details>}
         {lane && selected === "lane:" + lane.id && (
           <div className="designer-fields">
             <label>
@@ -817,6 +827,15 @@ export function Editor({
               {t("rejection messages ·")} {preview.sourceRowsRead}{" "}
               {t("source rows read")}{" "}
             </p>
+            {!!preview.stats?.length && <details>
+              <summary>{t("Step counts in this sample")}</summary>
+              <PagedTable className="data">
+                <thead><tr>{["Step","Input","Output","Rejected"].map(h => <th key={h}>{t(h)}</th>)}</tr></thead>
+                <tbody>{preview.stats.map((s,i)=><tr key={i}>
+                  <td>{s.step}</td><td>{s.input}</td><td>{s.output}</td><td>{s.rejected}</td>
+                </tr>)}</tbody>
+              </PagedTable>
+            </details>}
             <div className="designer-table">
               <PagedTable className="data">
                 <thead>

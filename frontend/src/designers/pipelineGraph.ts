@@ -164,6 +164,15 @@ export function pipelineGraph(d: Design, kinds: Document["kinds"]) {
   d.branches.forEach((b) => add(b.steps, b.target, b));
   return { cards, links };
 }
+// Trace structural dependencies, including secondary inputs, without executing the draft.
+export function downstream(graph: ReturnType<typeof pipelineGraph>, selected: string) {
+  const network = new dagre.graphlib.Graph({ directed: true });
+  for (const card of graph.cards) network.setNode(card.id, {});
+  for (const edge of graph.links) network.setEdge(edge.source, edge.target);
+  if (!network.hasNode(selected)) return [];
+  const reachable = new Set(dagre.graphlib.alg.preorder(network, [selected]));
+  return graph.cards.filter(c => c.id !== selected && reachable.has(c.id));
+}
 export function locate(d: Design, id: string) {
   for (const lane of [null, ...d.branches]) {
     const steps = lane?.steps ?? d.steps;

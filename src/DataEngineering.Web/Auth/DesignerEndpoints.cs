@@ -93,10 +93,14 @@ public static class DesignerEndpoints
             var count = lane?.Steps.Count ?? design.Steps.Count;
             if (steps < 0 || steps > count) return Results.BadRequest("Choose a step within the selected branch.");
             if (lane is null && steps.HasValue) design.Steps = design.Steps.Take(steps.Value).ToList();
-            var preview = await pipelines.PreviewOutputAsync(design, 20, ct, branch, steps);
+            // The canvas indexes all nodes. The branch execution chain counts only enabled steps.
+            var activeSteps = lane is not null && steps.HasValue
+                ? lane.Steps.Take(steps.Value).Count(s=>s.Enabled) : steps;
+            var preview = await pipelines.PreviewOutputAsync(design, 20, ct, branch, activeSteps);
             var (result, masked) = await sensitive.ApplyAsync(design, preview, ct);
             return Results.Ok(new { columns = result.Columns.Select(c => c.Name), result.Rows, result.SourceRowsRead,
-                rejected = result.Rejections.Count, masked });
+                rejected = result.Rejections.Count, masked,
+                stats = preview.Stats.Select(s=>new {s.Step, input=s.In, output=s.Out, s.Rejected}) });
         });
         api.MapGet("/designer/pipelines/{id:guid}/versions/{version:int}/package", async (Guid id,int version,PipelineAppService pipelines,CancellationToken ct) =>
         {

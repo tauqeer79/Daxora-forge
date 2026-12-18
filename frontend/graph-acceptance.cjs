@@ -22,5 +22,14 @@ assert.match(d.branches[1].steps.find(s=>s.id==="j").other.branchId,/aa01$/);
 assert.throws(()=>link('u','u'),/itself/);
 assert.throws(()=>link('out:x','u'),/different/);
 assert.throws(()=>link('out:x','a'),/lookup/);
-console.log('9 graph assertions passed');
+const {downstream,pipelineGraph}=m.exports;
+const graph=pipelineGraph({source:{objectPath:'events'},target:{table:'main'},steps:[{id:'one'},{id:'two'}],
+  branches:[{id:'fork',afterStep:'one',steps:[],target:{table:'side'}},
+    {id:'merge',steps:[{id:'join',other:{branchId:'fork'}}],target:{table:'joined'}}]},kinds);
+const reach=id=>downstream(graph,id).map(c=>c.id).sort();
+assert.deepEqual(reach('out:fork'),['join','out:merge']);
+assert.deepEqual(reach('two'),['out:main']);
+assert.deepEqual(reach('one'),['join','lane:fork','out:fork','out:main','out:merge','two']);
+assert.deepEqual(reach('out:merge'),[]);
+console.log('13 graph assertions passed');
 

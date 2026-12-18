@@ -313,6 +313,8 @@ export function DataSources({
                 <input
                   type="search"
                   className="connector-search"
+                  placeholder={uiText("Search by database or file type")}
+                  autoComplete="off"
                   value={connectorFilter}
                   onChange={(e) => searchConnectors(e.target.value)}
                 />
@@ -359,7 +361,7 @@ export function DataSources({
             </label>
             <label>
               {uiText("Description")}
-              <input
+              <input placeholder={uiText("Optional")}
                 value={draft.description}
                 onChange={(e) => set({ ...draft, description: e.target.value })}
               />
@@ -511,7 +513,7 @@ export function DataSources({
                 )
               }
             >
-              {uiText("Test connection")}
+              {uiText(action.isPending ? "Working…" : "Test connection")}
             </button>
             {d.key.toLowerCase() === "rest" && (
               <button

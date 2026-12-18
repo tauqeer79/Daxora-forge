@@ -578,10 +578,6 @@ export function NewPipeline() {
             />
           </label>
         </div>
-        <label>
-          {t("Transformation goal")}
-          <textarea value={goal} onChange={(e) => describe(e.target.value)} />
-        </label>
         <div className="toolbar">
           <button
             className="btn primary"
@@ -590,7 +586,15 @@ export function NewPipeline() {
           >
             {t("Map source columns")}
           </button>
+        </div>
+        <details open={!!args.get("goal")}>
+          <summary>{t("Draft with AI")}</summary>
+        <label>
+          {t("Transformation goal")}
+          <textarea value={goal} onChange={(e) => describe(e.target.value)} />
+        </label>
           <button
+            aria-label={t("Draft with AI")}
             disabled={
               a.busy || !goal || !picked.length || !target || !name || !table
             }
@@ -598,7 +602,7 @@ export function NewPipeline() {
           >
             {t("Draft with AI")}
           </button>
-        </div>
+        </details>
       </section>
     </>
   );

@@ -102,6 +102,8 @@ public sealed class WarehouseDeltaAudit
 {
     public string? ControlMeasure { get; set; }
     public List<WarehousePeriodControl>? PeriodControls { get; set; }
+    public Guid? SparseBaseline { get; set; }
+    public bool SparseStage { get; set; }
     public string? FilteredAfter { get; set; }
     public long VerifiedInventoryRows { get; set; }
     public string? Boundary { get; set; }

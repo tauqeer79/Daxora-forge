@@ -325,7 +325,7 @@ function Overview({ all = false }: { all?: boolean }) {
             />
           </label>
         </div>
-        <div className="scroll">
+        {!!matches.length && <div className="scroll">
           <PagedTable>
             <thead>
               <tr>
@@ -359,9 +359,9 @@ function Overview({ all = false }: { all?: boolean }) {
               ))}
             </tbody>
           </PagedTable>
-        </div>
-        {!matches.length && (
-          <p>{t(jobs.isLoading ? "Loading jobs…" : "No matching jobs.")}</p>
+        </div>}
+        {!matches.length && !jobs.error && (
+          <p>{t(jobs.isLoading ? "Loading jobs…" : term ? "No matching jobs." : "Your warehouse runs will appear here.")}</p>
         )}
       </section>
     </>
@@ -726,6 +726,20 @@ function Details() {
       setAgg(usage!=="Detail" && !!refreshed.data?.summaries.some(s=>s.levels.length>0));
     }
   });
+  // Share the editor query. Do not publish a stale plan when the user came here
+  // specifically to review a saved version.
+  const incomingId: string | undefined = guidedState?.importPipeline;
+  const incoming = useQuery({
+    queryKey: ["review-pipeline", incomingId],
+    enabled: !!incomingId,
+    queryFn: () => api<import("./designers/pipelineGraph").Document>("/designer/pipelines/" + incomingId),
+  });
+  const version = incoming.data?.design.currentVersion;
+  const decisionKey = JSON.stringify([id, incomingId, version, review.data?.revision]);
+  const [declined, decline] = useState("");
+  const pendingVersion = !!incomingId && declined !== decisionKey &&
+    (incoming.isFetching || incoming.isError || !Object.values(review.data?.graphBindings ?? {})
+        .some(pin => pin.pipelineId === incomingId && pin.version === version));
   const initializedSummary=useRef("");
   useEffect(()=>{
     const current=review.data;
@@ -1098,11 +1112,19 @@ function Details() {
                   ))}
                 </details>
               )}
+              {pendingVersion && <div className="ux-actions" role="status">
+                <button type="button" onClick={()=>{document.getElementById("saved-graph")?.scrollIntoView({block:"center"});}}>
+                  {t("Review the saved version before publishing")}
+                </button>
+                <button type="button" disabled={incoming.isFetching} onClick={()=>decline(decisionKey)}>
+                  {t("Keep the current plan instead")}
+                </button>
+              </div>}
               <div className="ux-actions">
                 <button
                   className="btn primary"
                   disabled={
-                    !loads.length ||
+                    pendingVersion || !loads.length ||
                     !policies.data ||
                     policies.isError ||
                     dirtyReview === review.data.revision || approve.isPending || analytics.isPending || analytics.isError ||

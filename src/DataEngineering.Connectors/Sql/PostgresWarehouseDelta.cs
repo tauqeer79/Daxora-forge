@@ -34,6 +34,9 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         var native = !sqlServer && audit != null;
         if (!native && audit!=null) audit.FilteredAfter=null;
         var fast=audit?.FilteredAfter is not null;
+        if (audit!=null && (!native || design.LookbackMinutes!=0 || design.Source.IsQuery ||
+            design.Steps.Any(x=>x.Enabled) || design.Branches.Any(x=>x.Enabled) || design.QualityRules.Count!=0))
+            audit.SparseStage=false;
         await using var snapshot = native ? await input.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct) : null;
         await using var tx = await db.BeginTransactionAsync(ct);
         await using var cmd = db.CreateCommand();
@@ -133,13 +136,15 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         var k = string.Join(",",keys.Select(x=>Q(x.TargetName)));
         var join = string.Join(" AND ",keys.Select((x,i)=>$"p.{Q(x.TargetName)}=s.{names[i]}"));
         var v = Q(marker.TargetName);
+        var validatedRelation=output;
         if (baseline is Guid previous && after is string high)
         {
             var prior = Dialect.Table("dx_release_"+previous.ToString("N"),design.Target.Table);
+            if(audit?.SparseStage==true) audit.SparseBaseline=previous;
             if(fast)
             {
                 if(after!=audit!.FilteredAfter || design.LookbackMinutes!=0) return null;
-                cmd.CommandText=$"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT * FROM {prior}; ALTER TABLE {output} ADD PRIMARY KEY ({k})";
+                cmd.CommandText=$"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT * FROM {prior} {(audit.SparseStage ? "WITH NO DATA" : "")}; ALTER TABLE {output} ADD PRIMARY KEY ({k})";
                 await cmd.ExecuteNonQueryAsync(ct);
                 cmd.CommandText=$"SELECT count(*) FROM {output}";
                 audit.StagedRows=(long)(await cmd.ExecuteScalarAsync(ct))!;
@@ -163,7 +168,16 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                     edge.PublishedTarget!=null && edge.TargetSource==rule.Reference.ObjectPath &&
                     edge.DestinationMembers.Select(m=>m.Source).SequenceEqual(rule.Columns) &&
                     edge.Members.Select(m=>m.Target).SequenceEqual(rule.ReferenceColumns))!=true)) return null;
-            cmd.CommandText = $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT p.* FROM {prior} p JOIN dx_keys s ON {join} WHERE NOT EXISTS (SELECT 1 FROM dx_repairs r WHERE {string.Join(" AND ",names.Select(n=>$"r.{n}=s.{n}"))})";
+            // A missing prior key is a delete. Without a tombstone contract a sparse
+            // overlay would resurrect it, so compact the whole snapshot in this case.
+            if(audit?.SparseStage==true)
+            {
+                cmd.CommandText=$"SELECT EXISTS(SELECT 1 FROM {prior} p WHERE NOT EXISTS(SELECT 1 FROM dx_keys s WHERE {join}))";
+                if((bool)(await cmd.ExecuteScalarAsync(ct))!) audit.SparseStage=false;
+            }
+            cmd.CommandText = audit?.SparseStage==true
+                ? $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT * FROM {prior} WITH NO DATA"
+                : $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT p.* FROM {prior} p JOIN dx_keys s ON {join} WHERE NOT EXISTS (SELECT 1 FROM dx_repairs r WHERE {string.Join(" AND ",names.Select(n=>$"r.{n}=s.{n}"))})";
             await cmd.ExecuteNonQueryAsync(ct);
             cmd.CommandText=$"ALTER TABLE {output} ADD PRIMARY KEY ({k})";
             await cmd.ExecuteNonQueryAsync(ct);
@@ -218,7 +232,15 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         else
         {
             var compared=output;
-            if(fast)
+            if(!fast && audit?.SparseStage==true)
+            {
+                if(audit.SparseBaseline is not Guid origin) throw new InvalidOperationException("Missing historical baseline.");
+                var prior=Dialect.Table("dx_release_"+origin.ToString("N"),design.Target.Table);
+                var match=string.Join(" AND ",keys.Select(c=>$"b.{Q(c.TargetName)}=d.{Q(c.TargetName)}"));
+                compared=$"(SELECT b.* FROM {prior} b WHERE NOT EXISTS(SELECT 1 FROM {output} d WHERE {match}) UNION ALL SELECT * FROM {output})";
+                validatedRelation=compared+" verified";
+            }
+            if(fast && !audit!.SparseStage)
             {
                 cmd.Parameters.AddWithValue("cut",audit!.FilteredAfter!);
                 compared=$"(SELECT * FROM {output} WHERE {v}>CAST(@cut AS {markerSql}))";
@@ -243,7 +265,7 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                 async Task<List<WarehousePeriodControl>> Controls(System.Data.Common.DbCommand query,bool target)
                 {
                     string Column(ColumnMapping column)=>Q(target?column.TargetName:column.SourceName);
-                    var relation=target?output:Q(schema)+"."+Q(name);
+                    var relation=target?validatedRelation:Q(schema)+"."+Q(name);
                     var key=string.Join(",",keys.Select(Column));
                     var amount=Column(amounts[0]);
                     query.Parameters.Clear();
@@ -269,7 +291,7 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                 audit.PeriodControls=actual;
             }
         }
-        if(fast)
+        if(fast || (baseline==null && audit?.SparseStage==true))
         {
             cmd.CommandText=$"SELECT count(*) FROM {output}";
             count=(long)(await cmd.ExecuteScalarAsync(ct))!;

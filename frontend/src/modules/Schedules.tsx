@@ -285,7 +285,7 @@ export function SchedulesScreen() {
     <>
       <Heading
         title="Schedules"
-        subtitle="Run a pipeline's deployed version on a timetable. A schedule never starts a run while the previous one is still queued or running."
+        subtitle="Schedule a deployed pipeline. Runs never overlap."
       >
         {q.data?.canManage && !form && (
           <button className="btn primary" onClick={open}>
@@ -438,11 +438,12 @@ export function SchedulesScreen() {
               </PagedTable>
             </div>
           )}
+          <details><summary>{t("How missed runs work")}</summary>
           <p className="muted small">
             {t(
               "The scheduler checks every 20 seconds. If the server was down at a scheduled time, the schedule runs once when it is back, not once per missed time.",
             )}
-          </p>
+          </p></details>
         </section>
       )}
     </>

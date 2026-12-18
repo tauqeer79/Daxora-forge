@@ -168,7 +168,7 @@ export function MonitorHubScreen() {
     <>
       <Heading
         title="Operations"
-        subtitle="Runs, failures, freshness and what needs a person, in one place. Open a tab above for the detail."
+        subtitle="Check failed runs, data freshness and worker availability."
       >
         <button
           className="btn"

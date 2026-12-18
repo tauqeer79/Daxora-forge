@@ -186,7 +186,7 @@ export function QualityScreen() {
     <>
       <Heading
         title="Data Quality"
-        subtitle="Rules each pipeline checks on the rows it writes, the score of every run, and what failed. Rules are edited in the pipeline designer (section 5)."
+        subtitle="Review failed checks and scores by pipeline."
       />
       <ErrorNotice error={q.error} />
       {q.isLoading && <Loading />}
@@ -226,8 +226,9 @@ export function QualityScreen() {
             {!all.length ? (
               <p>
                 {t(
-                  "No pipeline has quality rules yet. Open a pipeline and add rules in section 5; every run then reports a score here.",
-                )}
+                  "Add quality rules to a pipeline to see results here.",
+                )}{" "}
+                <a href="/pipelines">{t("Pipelines")}</a>
               </p>
             ) : (
               <>

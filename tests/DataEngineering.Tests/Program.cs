@@ -14247,6 +14247,86 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
             }
             Console.WriteLine("Overlap: tied timestamp replayed twice, 4 keys total 64.82");
         }
+        if(!timed)
+        {
+            int maximum=int.TryParse(Environment.GetEnvironmentVariable("DX_PATCH_SCALE"),out var limit)?limit:20;
+            foreach(var n in new[]{20,100000,1000000,10000000}.Where(x=>x<=maximum))
+            {
+                var model=Guid.NewGuid();
+                var service="perf_"+model.ToString("N");
+                var duration=new ConnectorContext(PgInput("private").Settings,PgTestSecret(),TimeSpan.FromMinutes(30));
+                Psql($"""
+                    TRUNCATE {source}.issues;
+                    INSERT INTO {source}.issues SELECT 1,1,i,i*0.01,1 FROM generate_series(1,{n}) i;
+                    CREATE INDEX IF NOT EXISTS marker_idx ON {source}.issues(revision);
+                    ANALYZE {source}.issues;
+                    """);
+                string Counters()=>Psql("SELECT pg_current_wal_insert_lsn() - '0/0'::pg_lsn,blks_read,blks_hit,tup_inserted,tup_updated,tup_deleted FROM pg_stat_database WHERE datname=current_database()")!.Trim();
+                var prev=Guid.Empty;
+                var expected=(decimal)n*(n+1)/200m;
+                using var proc=System.Diagnostics.Process.GetCurrentProcess();
+                foreach(var mode in n==20 ? new[]{"initial","recent","quiet","history","delete"} : new[]{"initial","recent","quiet","history"})
+                {
+                    if(mode=="delete") Psql($"DELETE FROM {source}.issues WHERE site=1 AND batch=1 AND line={n+1}");
+                    var sparse=mode!="initial";
+                    if(mode=="recent")Psql($"UPDATE {source}.issues SET charge=charge+2.50,revision=2 WHERE line=2 AND batch=1 AND site=1; INSERT INTO {source}.issues VALUES(1,1,{n+1},12.50,2)");
+                    if(mode=="history")Psql($"UPDATE {source}.issues SET charge=charge+1.25 WHERE site=1 AND batch=1 AND line=1");
+                    var id=Guid.NewGuid();
+                    var layer="dx_stage_"+id.ToString("N");
+                    var d=new PipelineDefinition{Name="Snapshot "+id.ToString("N"),Source=new(){ConnectionId=pg.Id,ObjectPath=source+".issues"},Columns=columns,
+                        Target=new(){ConnectionId=pg.Id,Schema=layer,Table="issues",WriteMode=WriteMode.Upsert},BatchSize=10000,LoadMode=LoadMode.Incremental,WatermarkColumn="revision"};
+                    var cutoff=mode=="recent"?"1":"2";
+                    var patchAudit=new WarehouseDeltaAudit{SparseStage=sparse,FilteredAfter=mode is "history" or "delete"?null:cutoff};
+                    var counters=Counters();
+                    var cpu=proc.TotalProcessorTime;
+                    var timer=System.Diagnostics.Stopwatch.StartNew();
+                    if(mode!="initial")
+                    {
+                        var seen=await engine.CheckDeltaFromAsync(engine,duration,duration,d,id,prev,cutoff,default,patchAudit);
+                        Assert.True(seen==(mode=="delete"?n:mode=="history"?n+1:(mode=="recent"?2:0)),"planning inventory");
+                        if(mode=="delete")
+                        {
+                            Assert.True(!patchAudit.SparseStage,"Deletes must never be shadowed by a sparse version");
+                            Assert.Equal((long)n,patchAudit.StagedRows);
+                            sparse=false;
+                        }
+                        else if(sparse) Assert.Equal(0L,patchAudit.StagedRows);
+                    }
+                    var staged=timer.ElapsedMilliseconds;
+                    var saved=(await svc.SaveAsync(d)).Pipeline;
+                    if(mode!="initial")await h.Get<IWatermarkRepository>().SaveAsync(new PipelineWatermark{PipelineId=saved.Id,Column="revision",Type=CanonicalType.Int64,Value=cutoff,RunId=prev});
+                    var result=await agent.RunAsync(saved.Id);
+                    Assert.True(result.Run.Status==RunStatus.Succeeded,RunLog(result));
+                    Assert.Equal(mode=="initial"?(long)n:mode=="recent"?2L:0L,result.Run.RowsRead);
+                    var loaded=timer.ElapsedMilliseconds;
+                    long count=mode=="initial"?n:(await engine.CheckDeltaFromAsync(engine,duration,duration,d,id,null,null,default,patchAudit))!.Value;
+                    var entry=new PublishedWarehouseManifest(1,result.Run.Id,saved.Id,1,"test",DateTimeOffset.UtcNow,source+".issues",layer,"issues",new(model,"issues","issues","Fact","one issue",[]),[],result.Run.RowsRead,count,0,100,true)
+                        {SnapshotKeys=["site","batch","line"],PatchDepth=sparse?1:0,RecentOnly=mode is "recent" or "quiet",HistoricalRepairRows=patchAudit.RepairedRows,DeltaWrites=result.Run.RowsWritten,StartedAfter=mode=="initial"?null:cutoff,Watermark=mode=="initial"?"1":"2",WatermarkColumn="revision"};
+                    var warehouse=new PublishedWarehouse(1,id,model,id,DateTimeOffset.UtcNow,[entry],[]){PreviousPublicationId=prev==Guid.Empty?null:prev};
+                    var activation=timer.ElapsedMilliseconds;
+                    var receipt=await engine.ActivateAsync(duration,service,warehouse,default);
+                    timer.Stop();proc.Refresh();
+                    var cpuMs=(proc.TotalProcessorTime-cpu).TotalMilliseconds;
+                    var after=Counters();
+                    Console.WriteLine($"PATCH n={n} mode={mode} total={timer.ElapsedMilliseconds} stage={staged} load={loaded-staged} activate={timer.ElapsedMilliseconds-activation} cpu={cpuMs} peak={proc.PeakWorkingSet64} copied={patchAudit.StagedRows} repaired={patchAudit.RepairedRows} read={result.Run.RowsRead} written={result.Run.RowsWritten} start={counters} end={after}");
+                    if(mode=="history")Assert.Equal(1L,patchAudit.RepairedRows);
+                    Assert.Equal(mode is "initial" or "delete"?(long)n:n+1L,receipt.Tables.Single().RowsWritten);
+                    if(sparse) Psql($"TRUNCATE {layer}.issues");
+                    var amount=expected+(mode=="initial"?0:mode=="history"?16.25m:mode=="delete"?3.75m:15m);
+                    Assert.Equal("t",Psql($"SELECT count(*)={(mode is "initial" or "delete"?n:n+1)} AND sum(charge)={amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM {service}.issues;")!.Trim());
+                    if(mode=="recent")Assert.Equal("t",Psql($"SELECT count(*)={n} AND sum(charge)={expected.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM dx_release_{prev:N}.issues;")!.Trim());
+                    if(n==20 && mode=="delete")
+                    {
+                        await engine.RestoreAsync(duration,service,model,prev,id,default);
+                        Assert.Equal("21|18.35",Psql($"SELECT count(*),sum(charge) FROM {service}.issues")!.Trim());
+                        await engine.RestoreAsync(duration,service,model,id,prev,default);
+                        Assert.Equal("20|5.85",Psql($"SELECT count(*),sum(charge) FROM {service}.issues")!.Trim());
+                    }
+                    prev=id;
+                }
+            }
+        }
+
         if(!timed && Environment.GetEnvironmentVariable("DX_LOAD_SCALE")=="1")
         {
             foreach(var n in new[]{100000,1000000,10000000})

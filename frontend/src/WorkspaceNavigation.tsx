@@ -47,6 +47,14 @@ const outside = [
   "/account",
   "/inbox",
 ];
+function menuLabel(group: NavigationGroup, translate: (key: string) => string) {
+  switch (group.key) {
+    case "monitor": return translate("Operations");
+    case "pipelines": return translate("Pipelines");
+    case "data": return translate("Data sources");
+    default: return group.label;
+  }
+}
 const icons = {
   overview: Home,
   data: Database,
@@ -101,9 +109,10 @@ export function WorkspaceNavigation({
       {!dashboardsOnly &&
         item(
           "/workspace",
-          t("Engineering workspace"),
+          t("Warehouses"),
           Layers,
           path === "/workspace",
+          t("Create data warehouse"),
         )}
       {inside ? (
         <>
@@ -139,7 +148,7 @@ export function WorkspaceNavigation({
                 href &&
                 item(
                   href,
-                  g.label,
+                  menuLabel(g, t),
                   icons[g.key as keyof typeof icons] ?? Folder,
                   g === current,
                   g.blurb,
@@ -152,7 +161,7 @@ export function WorkspaceNavigation({
           {item("/projects", t("Projects"), Folder, path === "/projects")}
           {item(
             "/monitor",
-            t("Monitor & Govern"),
+            t("Operations"),
             Shield,
             current?.key === "monitor",
           )}
@@ -177,7 +186,7 @@ export function WorkspaceTabs({ groups }: { groups: NavigationGroup[] }) {
     <nav className="ws-bar" aria-label={g.label}>
       <span className="ws-name" title={g.blurb}>
         <Icon size={15} />
-        {g.label}
+        {menuLabel(g, t)}
       </span>
       <div className="ws-tabs">
         {[...new Set(standard.map((l) => l.group))].map((name) => (

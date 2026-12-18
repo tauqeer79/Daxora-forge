@@ -140,13 +140,14 @@ export function Preparation({
     },
   });
   const linked=Object.entries(review.graphBindings??{});
-  const graphPanel=(importPipeline||linked.length>0)&&<div className="panel">
+  const graphPanel=(importPipeline||linked.length>0)&&<div id="saved-graph" className="panel">
     {linked.map(([id,p])=><div key={id}>
       <strong>{labels[id]} · {t("Linked pipeline")} v{p.version}</strong>
       <p>{[...(review.branchOutputs?.[id]??[])].join(" · ")}</p>
       <button type="button" disabled={edited||bind.isPending} onClick={()=>bind.mutate({id,detach:true})}>{t("Detach from next publication")}</button>
     </div>)}
-    {candidate&&matches.length===1&&<details>
+    {candidate&&matches.length!==1&&<p role="alert">{t("Select a pipeline with one matching source table.")}</p>}
+    {candidate&&matches.length===1&&<details open={!linked.some(([,p])=>p.pipelineId===importPipeline && p.version===candidate.currentVersion)}>
       <summary>{t("Review saved graph")} · {importTable} · v{candidate.currentVersion}</summary>
       <p>{t("Review this version before publishing. Later designer saves require another approval.")}</p>
       {[{name:importTable,steps:candidate.steps},...candidate.branches.filter(b=>b.enabled).map(b=>({name:b.target.table,steps:b.steps}))].map((lane,i)=>

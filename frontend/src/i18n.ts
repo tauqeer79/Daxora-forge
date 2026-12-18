@@ -2,6 +2,20 @@ import operationsArabic from "./modules/operations-ar.json";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 const ar: Record<string, string> = {
+  "Review the saved version before publishing": "راجع الإصدار المحفوظ قبل النشر",
+  "Keep the current plan instead": "الاحتفاظ بالخطة الحالية",
+  "Select a pipeline with one matching source table.": "اختر مسارًا له جدول مصدر مطابق واحد.",
+  "Warehouses": "مستودعات البيانات",
+  "Data sources": "مصادر البيانات",
+  "Your warehouse runs will appear here.": "ستظهر عمليات تشغيل المستودع هنا.",
+  "Review failed checks and scores by pipeline.": "راجع الفحوصات الفاشلة والنتائج لكل مسار.",
+  "Add quality rules to a pipeline to see results here.": "أضف قواعد الجودة إلى مسار لعرض النتائج هنا.",
+  "Check failed runs, data freshness and worker availability.": "راجع عمليات التشغيل الفاشلة وحداثة البيانات وتوفر العمال.",
+  "Schedule a deployed pipeline. Runs never overlap.": "جدول مساراً منشوراً. لا تتداخل عمليات التشغيل.",
+  "How missed runs work": "كيفية معالجة عمليات التشغيل الفائتة",
+  "Search by database or file type": "ابحث باسم قاعدة البيانات أو نوع الملف",
+  "Optional": "اختياري",
+  "Working\u2026": "جارٍ التنفيذ…",
   "Dashboard usage":"استخدام لوحات المعلومات",
   "Detail and summaries":"التفاصيل والملخصات",
   "Fast live dashboards / DirectQuery":"لوحات مباشرة سريعة / DirectQuery",

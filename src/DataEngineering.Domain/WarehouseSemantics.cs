@@ -73,6 +73,8 @@ public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId,
 {
     public string? ControlMeasure { get; init; }
     public IReadOnlyList<WarehousePeriodControl>? PeriodControls { get; init; }
+    public string[] SnapshotKeys { get; init; } = [];
+    public int PatchDepth { get; init; }
     public bool RecentOnly { get; init; }
     public long? HistoricalRepairRows { get; init; }
     public long? StagingCopyRows { get; init; }

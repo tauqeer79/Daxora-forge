@@ -1435,6 +1435,18 @@ public sealed class ModelAppService(
                         ModelAdvisor.DefaultAggregation(evidence,ColumnSemantic.Measure)==AggregationKind.Sum?AggregationKind.Sum:AggregationKind.None;
                     n++;
                 }
+                // A profiled integer can start as an attribute. Promote both fields together
+                // only when independent transaction, context and key evidence agree.
+                if(c.Semantic==ColumnSemantic.Attribute && c.Aggregation==AggregationKind.None &&
+                    profile!=null && evidence!=null && e.WatermarkSource!=c.SourceName &&
+                    !foreign.Contains(c.SourceName) && !primary.Contains(c.SourceName) &&
+                    ModelAdvisor.SupportedFlow(e,profile,c,evidence))
+                {
+                    c.Semantic=ColumnSemantic.Measure;
+                    c.Aggregation=AggregationKind.Sum;
+                    n++;
+                    continue;
+                }
                 var signedPosting = c.Semantic == ColumnSemantic.Measure && profile is not null && evidence is not null &&
                     ModelAdvisor.HasSignedPostingEvidence(e, profile, evidence);
                 if (signedPosting && !c.AggregationReviewed && c.Aggregation != AggregationKind.Sum)
@@ -1518,13 +1530,27 @@ public sealed class ModelAppService(
             throw new ValidationException("Link a generated detail pipeline for the same source, model and destination.");
         var approved = saved.Columns.Where(c => c.Include).Select(c => (c.SourceName,c.TargetName,c.TargetType)).ToArray();
         var proposed = design.Columns.Where(c => c.Include).Select(c => (c.SourceName,c.TargetName,c.TargetType)).ToArray();
-        if (!approved.SequenceEqual(proposed))
+        // A field appended after approval cannot change projections or grouping in a row-local graph.
+        // Keep blocking destructive changes, including key changes with identical names and types.
+        var oldColumns=saved.Columns.Where(c=>c.Include).ToArray();
+        var nextColumns=design.Columns.Where(c=>c.Include).ToArray();
+        var stable=oldColumns.Length<=nextColumns.Length && approved.SequenceEqual(proposed.Take(approved.Length))
+            && oldColumns.Zip(nextColumns).All(pair=>pair.First.IsKey==pair.Second.IsKey &&
+                pair.First.Nullable==pair.Second.Nullable && pair.First.SourceNullable==pair.Second.SourceNullable);
+        var compatible=stable && proposed.Length>approved.Length &&
+            saved.Branches.Count==0 && saved.Inputs.Count==0 &&
+            saved.Steps.All(s=>s.Kind is StepKind.Filter or StepKind.Clean) &&
+            nextColumns.Skip(approved.Length).All(c=>c.SourceNullable==true && c.Nullable && !c.IsKey &&
+                c.SourceCanonical==c.TargetType.Type && c.TargetName!=design.WatermarkColumn &&
+                !saved.Columns.Any(old=>old.SourceName==c.SourceName || old.TargetName==c.TargetName)) &&
+            nextColumns.Select(c=>c.TargetName).Distinct(StringComparer.OrdinalIgnoreCase).Count()==nextColumns.Length;
+        if (!stable || (approved.Length!=proposed.Length && !compatible))
         {
             var added = proposed.Except(approved).Select(c => c.SourceName).Take(3);
             var removed = approved.Except(proposed).Select(c => c.SourceName).Take(3);
             var reason = approved.Length > proposed.Length ? "Missing or changed mappings include " + string.Join(", ",removed)
                 : approved.Length < proposed.Length ? "New or changed mappings include " + string.Join(", ",added)
-                : "Column order, names or types have changed";
+                : "Column order, keys, names, nullability or types have changed";
             throw new ValidationException($"Refresh stopped for {design.Target.Table}. {reason}. " +
                 $"Review the column mappings against pipeline version {pin.Version}, then approve the updated design before retrying.");
         }

@@ -125,7 +125,11 @@ internal static partial class WarehousePublicationStore
                     result.NullRows != edge.NullRows || result.DistinctTuples != edge.DistinctKeys || result.MatchedTuples != edge.MatchedKeys)
                     throw new InvalidOperationException($"Staged relationship changed before activation of {edge.Source}.");
             }
-            var shared = postgres && reuseVerifiedSnapshots
+            var sparse = publication.Tables.Any(t=>t.PatchDepth>0);
+            if(sparse && (!postgres || publication.Tables.Count!=1 || previous?.Tables.Count!=1 ||
+                previous.PublicationId!=publication.PreviousPublicationId || publication.ReferenceChecks.Count!=0))
+                throw new InvalidOperationException("A sparse release requires one independently verified predecessor.");
+            var shared = postgres && !sparse && reuseVerifiedSnapshots
                 ? await VerifiedBackingSnapshotAsync(cmd, stage, previous, publication, quote!, ct)
                 : null;
             foreach (var item in publication.Tables.OrderBy(t => t.DestinationTable, StringComparer.Ordinal))
@@ -135,7 +139,42 @@ internal static partial class WarehousePublicationStore
                 cmd.CommandText = shared is not null ? $"CREATE VIEW {quote(release)}.{name} AS SELECT * FROM {quote(shared)}.{name}"
                     : postgres ? $"CREATE MATERIALIZED VIEW {quote(release)}.{name} AS SELECT * FROM {quote(stage)}.{name}"
                     : $"SELECT * INTO {quote(release)}.{name} FROM {quote(stage)}.{name}";
-                await cmd.ExecuteNonQueryAsync(ct);
+                if(sparse)
+                {
+                    var priorTable = previous!.Tables.Single();
+                    if(item.SnapshotKeys.Length==0 || priorTable.PatchDepth>=8 ||
+                       !item.SnapshotKeys.SequenceEqual(priorTable.SnapshotKeys) || item.StartedAfter!=priorTable.Watermark ||
+                       priorTable.DestinationTable!=item.DestinationTable || priorTable.SourceObject!=item.SourceObject ||
+                       item.RowsWritten!=item.DeltaWrites+(item.HistoricalRepairRows??0) || item.RowsRejected!=0 ||
+                       previous.ReleaseSchema!="dx_release_"+previous.PublicationId.ToString("N"))
+                        throw new InvalidOperationException("The incremental baseline changed. Reconcile the warehouse first.");
+                    // Materialize the patch before exposing it. Later edits to staging cannot affect readers.
+                    var patch=quote(release)+"."+quote("dx_patch_"+publication.PublicationId.ToString("N"));
+                    var basis=quote(previous.ReleaseSchema)+"."+name;
+                    var priorColumns=await ColumnsAsync(cmd,basis,ct);
+                    var patchColumns=await ColumnsAsync(cmd,quote(stage)+"."+name,ct);
+                    if(!priorColumns.SequenceEqual(patchColumns))
+                        throw new InvalidOperationException("The column layout changed. Run a complete reconciliation first.");
+                    var keys=string.Join(",",item.SnapshotKeys.Select(quote));
+                    var match=string.Join(" AND ",item.SnapshotKeys.Select(k=>$"p.{quote(k)}=d.{quote(k)}"));
+                    cmd.CommandText=$"CREATE MATERIALIZED VIEW {patch} AS SELECT * FROM {quote(stage)}.{name}; CREATE UNIQUE INDEX ON {patch} ({keys})";
+                    await cmd.ExecuteNonQueryAsync(ct);
+                    var replaced=await CountAsync($"SELECT count(*) FROM {patch} d WHERE EXISTS (SELECT 1 FROM {basis} p WHERE {match})");
+                    cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE NOT EXISTS (SELECT 1 FROM {patch} d WHERE {match}) UNION ALL SELECT * FROM {patch}";
+                    await cmd.ExecuteNonQueryAsync(ct);
+                    publication=publication with {Tables=[item with {
+                        RowsWritten=checked(priorTable.RowsWritten-replaced+item.RowsWritten), PatchDepth=priorTable.PatchDepth+1 }]};
+                }
+                else
+                {
+                    await cmd.ExecuteNonQueryAsync(ct);
+                    if(postgres && shared==null && item.SnapshotKeys.Length>0)
+                    {
+                        var keys=string.Join(",",item.SnapshotKeys.Select(quote));
+                        cmd.CommandText=$"CREATE UNIQUE INDEX ON {quote(release)}.{name} ({keys})";
+                        await cmd.ExecuteNonQueryAsync(ct);
+                    }
+                }
                 var replace = previous?.Tables.Any(t => t.DestinationTable == item.DestinationTable) == true;
                 var projection = "*";
                 if (replace)

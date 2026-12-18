@@ -288,12 +288,16 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                 var d=job.Drafts!.Single(p=>p.Id==table.PipelineId);
                 var audit=job.DeltaAudits.GetValueOrDefault(table.PipelineId);
                 var complete=await DeltaAsync(job,d,null,null,ct,audit) ?? throw new ValidationException("Incremental validation unavailable.");
-                table=table with { DeltaWrites=table.RowsWritten, RowsWritten=complete, ControlMeasure=audit?.ControlMeasure,PeriodControls=audit?.PeriodControls,RecentOnly=audit?.FilteredAfter!=null, HistoricalRepairRows=audit?.RepairedRows, StagingCopyRows=audit?.StagedRows,
-                    InventoryRowsScanned=job.PlanningInventoryRows.TryGetValue(table.PipelineId,out var scanned) ? scanned+(audit?.FilteredAfter==null ? complete : audit.VerifiedInventoryRows) : null, StartedAfter=start,
+                table=table with { PatchDepth=audit?.SparseStage==true ? 1 : 0, DeltaWrites=table.RowsWritten, RowsWritten=complete, ControlMeasure=audit?.ControlMeasure,PeriodControls=audit?.PeriodControls,RecentOnly=audit?.FilteredAfter!=null, HistoricalRepairRows=audit?.RepairedRows, StagingCopyRows=audit?.StagedRows,
+                    InventoryRowsScanned=job.PlanningInventoryRows.TryGetValue(table.PipelineId,out var scanned) ? scanned+(audit is {SparseStage:true} or {FilteredAfter:not null} ? audit.VerifiedInventoryRows : complete) : null, StartedAfter=start,
                     Watermark=string.IsNullOrEmpty(table.Watermark)?start:table.Watermark };
             }
+            var plan=job.Drafts?.SingleOrDefault(p=>p.Id==table.PipelineId);
+            if(job.Drafts?.Count==1 && plan?.LoadMode==LoadMode.Incremental && plan.Target.WriteMode==WriteMode.Upsert &&
+                plan.WatermarkColumn!=null && !plan.Branches.Any(x=>x.Enabled) && !plan.Steps.Any(x=>x.Enabled))
+                table=table with {SnapshotKeys=plan.Columns.Where(c=>c.Include && c.IsKey).Select(c=>c.TargetName).ToArray()};
             manifests.Add(table);
-            var draft=job.Drafts?.SingleOrDefault(p=>p.Id==table.PipelineId);
+            var draft=plan;
             if(draft!=null && draft.Branches.Any(b=>b.Enabled))
             {
                 if(job.StagingSchema==null || draft.Target.Schema!=job.StagingSchema)
@@ -517,6 +521,12 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                             var prior=previous.Publication.Tables.SingleOrDefault(t=>t.DestinationTable==d.Target.Table &&
                                 t.SourceObject==d.Source.ObjectPath && t.WatermarkColumn==d.WatermarkColumn);
                             var audit=new WarehouseDeltaAudit {
+                                // A downstream step needs the complete stage. Compact dependent graphs normally.
+                                SparseStage=composed.Count==1 && d.Target.WriteMode==WriteMode.Upsert && prior != null &&
+                                    prior.PatchDepth < 8 && d.LookbackMinutes==0 &&
+                                    !d.Source.IsQuery && !d.Branches.Any(x=>x.Enabled) && !d.Steps.Any(x=>x.Enabled) &&
+                                    d.QualityRules.Count==0 && prior.SnapshotKeys.Length>0 &&
+                                    prior.SnapshotKeys.SequenceEqual(d.Columns.Where(c=>c.Include && c.IsKey).Select(c=>c.TargetName)),
                                 FilteredAfter=job.RecentOnly && d.LookbackMinutes==0 ? prior?.Watermark : null
                             };
                             if(prior?.Watermark is string mark &&

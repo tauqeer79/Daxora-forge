@@ -414,22 +414,30 @@ public static class ModelAdvisor
         // An omitted model aggregation is not a veto of a documented monetary flow.
         if(entity.Role!=EntityRole.Fact || entity.FactPattern!=null || column.SemanticReviewed ||
             column.AggregationReviewed || column.AiSemantic!=ColumnSemantic.Measure || column.AiConfidence is not >=.90 ||
-            column.MeasurementContext!=null || column.Aggregation!=AggregationKind.Sum ||
+            column.MeasurementContext!=null ||
+            (column.Aggregation!=AggregationKind.Sum && !(column.Aggregation==AggregationKind.None &&
+                column.Semantic==ColumnSemantic.Attribute && c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 &&
+                column.AiAggregation is AggregationKind.Sum or AggregationKind.None)) ||
             !profile.IsComplete || profile.DeclaredSchema?.PrimaryColumns().Count is not >0 ||
             !entity.Columns.Any(x=>x.Semantic==ColumnSemantic.Date && x.Include) ||
-            c.Type.Type!=CanonicalType.Decimal || DefaultAggregation(c,ColumnSemantic.Measure)!=AggregationKind.Sum)
+            c.Type.Type is not (CanonicalType.Decimal or CanonicalType.Int32 or CanonicalType.Int64) || DefaultAggregation(c,ColumnSemantic.Measure)!=AggregationKind.Sum)
             return false;
         var words=FriendlyName(c.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries);
-        if (words.Any(w=>CurrencyCodes.Value.Contains(w)) &&
+        if (c.Type.Type==CanonicalType.Decimal && words.Any(w=>CurrencyCodes.Value.Contains(w)) &&
             (HasMonetaryLabel(c,words) || HasSignedSumEvidence(c))) return true;
         // Preserve an existing SUM for complete transaction flows when AI omitted
         // its function. Never promote an average or override an explicit decision.
         if (c.NonNull!=profile.RowsScanned || c.NonNull<3 ||
             profile.DeclaredSchema.PrimaryColumns().Contains(c.Name) ||
             profile.DeclaredSchema.ForeignKeys.Any(k=>k.Columns.Any(m=>m.Source==c.Name)) ||
-            entity.Columns.Any(x=>x.MeasurementContext!=null) ||
+            // The compiler always includes every context column in GROUP BY. Unknown
+            // or missing context cannot provide the same guarantee.
+            entity.Columns.Where(x=>x.MeasurementContext!=null).Any(x=>!x.Include ||
+                profile.Columns.SingleOrDefault(field=>field.Name==x.SourceName) is not {} context ||
+                context.NonNull!=profile.RowsScanned || MeasurementContext(context)!=x.MeasurementContext) ||
             !entity.Columns.Any(x=>x.Include && x.Semantic==ColumnSemantic.ForeignKey)) return false;
         var terms=words.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if(c.Type.Type!=CanonicalType.Decimal && !terms.Overlaps(["quantity","units","hours"])) return false;
         return !terms.Overlaps(["forecast","budget","target","limit","remaining","outstanding","estimated","ytd","mtd"]) &&
             (terms.Contains("revenue") || (terms.Overlaps(["amount","quantity","units","hours"]) &&
               terms.Overlaps(["paid","received","billed","sold","shipped","worked","collected","refunded","delivered"])));

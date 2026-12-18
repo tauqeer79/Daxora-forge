@@ -516,10 +516,22 @@ export function Preparation({
           )}
         </>
       )}
+      {!!choices.length && !visual && <details className="review-evidence">
+        <summary>{t("Why these changes?")} · {choices.filter(c=>!c.safe).length} {t("need review")}</summary>
+        <ul>{choices.map(c=><li key={JSON.stringify([c.entityId,c.source,c.action])}>
+          <strong>{labels[c.entityId]}.{c.source}</strong> · {c.affected.toLocaleString()} / {c.checked.toLocaleString()} {t("rows")}
+          <p>{t(c.action==="Trim"
+            ? "Outer spaces were found. Trimming helps equivalent labels group together. Keep spacing if it carries meaning."
+            : c.action==="Date"
+            ? "The checked values match ISO dates. Confirm the calendar meaning before enabling date filters."
+            : "The checked values fit whole numbers. Keep text for codes and identifiers to preserve leading zeros.")}</p>
+          <small>{t(c.safe ? "Eligible for safe selection" : "Requires individual approval")}</small>
+        </li>)}</ul>
+      </details>}
       {choices.map((c, i) =>
         visual && c.entityId !== scope ? null : (
           <label
-            key={c.entityId + c.source}
+            key={JSON.stringify([c.entityId,c.source,c.action])}
             style={
               visual && focus === id(i)
                 ? { outline: "2px solid currentColor" }
@@ -591,9 +603,11 @@ export function Preparation({
 }
 const options = [
   ["Manual", ""],
+  ["Every 15 minutes", "*/15 * * * *"],
   ["Hourly", "0 * * * *"],
   ["Daily", "0 2 * * *"],
   ["Weekly", "0 2 * * 1"],
+  ["Monthly", "0 2 1 * *"],
   ["Custom", "custom"],
 ];
 export function WarehouseClock({ job }: { job: Job }) {
@@ -651,7 +665,8 @@ export function WarehouseClock({ job }: { job: Job }) {
         )}
         <span>{mode === "custom" ? "" : mode ? cron + " UTC" : ""}</span>
         {mode && <details>
-          <summary>{t("Historical verification")}</summary>
+          <summary>{t("Historical verification")} · {historyHours ? historyHours+" "+t("hours") : t("Every refresh")}</summary>
+          {job.historyDue && <p>{t("Next complete check on or after")} {new Date(job.historyDue).toLocaleString()}</p>}
           <label>{t("Check all PostgreSQL keys")}
             <select value={historyHours} onChange={e=>setHistoryHours(Number(e.target.value))}>
               <option value={0}>{t("Every refresh")}</option>
@@ -668,11 +683,12 @@ export function WarehouseClock({ job }: { job: Job }) {
         >
           {t("Save warehouse refresh")}
         </button>
-        <button disabled={action.isPending} onClick={() => action.mutate(true)}>
+        <button title={t("Run a complete check now without changing the saved schedule.")} disabled={action.isPending} onClick={() => action.mutate(true)}>
           {t("Refresh now")}
         </button>
       </div>
-      {action.isSuccess && <p role="status">{t("Refresh settings saved")}</p>}
+      {action.isPending && <p role="status">{t("Submitting request…")}</p>}
+      {action.isSuccess && !action.variables && <p role="status">{t("Refresh settings saved")}</p>}
       {action.error && <p role="alert">{action.error.message}</p>}
     </details>
   );

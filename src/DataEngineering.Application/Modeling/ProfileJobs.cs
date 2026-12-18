@@ -175,6 +175,12 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             {
                 var root=all.Single(x=>x.Id==previous);
                 job.RefreshCron=root.RefreshCron;
+                // A manual run is a complete history check, not a request to reset the policy.
+                job.HistoryHours=root.HistoryHours;
+                job.HistoryDue=root.HistoryDue;
+                if (all.Any(x=>SameWarehouse(x,root) && x.Status is RunStatus.Queued or RunStatus.Running &&
+                    (x.OwnerId!=user.Id || x.PreviousPublicationId!=previous)))
+                    throw new ValidationException("A publication is already using this warehouse. Open its progress before retrying.");
                 if(all.Any(x=>SameWarehouse(x,root) && x.Publication?.ValidatedAt>root.Publication?.ValidatedAt))
                     throw new ValidationException("Open the latest successful version before refreshing.");
             }

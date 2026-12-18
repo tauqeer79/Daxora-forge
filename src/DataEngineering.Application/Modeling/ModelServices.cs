@@ -336,7 +336,7 @@ public sealed class ModelAppService(
     }
 
     private async Task<List<GeneratedDesign>> ComposeAsync(DataModel model, Guid targetConnectionId, string schema,
-        bool includeAggregates, ModelStyle? shape, CancellationToken ct)
+        bool includeAggregates, ModelStyle? shape, CancellationToken ct, bool reviewOnly=false)
     {
         var (absorbed, merges) = ShapePlan(model, shape ?? model.Style);
         shape ??= model.Style;
@@ -592,8 +592,7 @@ public sealed class ModelAppService(
             {
                 var graph=await GraphVersionAsync(binding,ct);
                 ApplyGraph(model,e,def,graph,binding,cleaningSteps);
-                if(includeAggregates && e.Role==EntityRole.Fact && !def.Steps.SequenceEqual(cleaningSteps))
-                    throw new ValidationException("This edited fact requires a summary branch based on its transformed rows. Disable automatic summaries before publishing.");
+
             }
             var advice=e.Role==EntityRole.Fact?SummaryAdvisor.Plan(e,profile,model.Analytics):null;
             results.Add(new(e, def, false){Choices=choices,Advice=advice,EditableText=editableText});
@@ -694,10 +693,22 @@ public sealed class ModelAppService(
                         groupBy.ToArray(),SummaryAdvisor.Rollups(level),lineage,
                         "Alternative to detail. Never union with detail or sibling summaries. Filter only on retained groups. Keep currency and unit contexts separate.",
                         level=="all"?null:NameOf(date!.SourceName),level=="all"?null:bucket) };
-                if(model.Analytics!=null && targetConn?.CanRead==true && targetConn.ConnectorKey=="postgresql" &&
-                    schema.StartsWith("dx_stage_",StringComparison.Ordinal) && model.OrphanPolicy!=WarehouseOrphanPolicy.UnknownMember &&
-                    def.Steps.Count==0 && !def.KeepChangeHistory)
+                var customized=!def.Steps.SequenceEqual(cleaningSteps) && model.GraphBindings.ContainsKey(e.Id);
+                var staged=schema.StartsWith("dx_stage_",StringComparison.Ordinal);
+                if((model.Analytics!=null || customized) && targetConn?.CanRead==true && targetConn.ConnectorKey=="postgresql" &&
+                    (staged || (customized && reviewOnly)) && model.OrphanPolicy!=WarehouseOrphanPolicy.UnknownMember &&
+                    !def.KeepChangeHistory && (customized || def.Steps.SequenceEqual(cleaningSteps)))
+                {
+                    // The committed detail already contains the approved cleaning and any custom steps.
+                    // Keep the original summary untouched if the native planner cannot compile the suffix.
+                    var originalSteps=agg.Steps;
+                    agg.Steps=originalSteps.Skip(cleaningSteps.Count).ToList();
                     SummaryAdvisor.TryStagePushdown(def,agg);
+                    if(!agg.RunInDatabase) agg.Steps=originalSteps;
+                }
+                if(customized && (!agg.RunInDatabase || agg.Source.ConnectionId!=def.Target.ConnectionId ||
+                    agg.Source.ObjectPath!=schema+"."+def.Target.Table))
+                    throw new ValidationException("This edited fact requires a readable PostgreSQL stage and a supported summary. Review the grouping or disable summaries.");
                 results.Add(new(e, agg, true));
                 }
             }
@@ -1612,7 +1623,7 @@ public sealed class ModelAppService(
         var connectionService = (DataEngineering.Application.Connections.ConnectionAppService)services.GetService(typeof(DataEngineering.Application.Connections.ConnectionAppService))!;
         if (!(await connectionService.GetAsync(target, ct)).CanWrite) throw new ValidationException("A writable destination is required.");
         if (model.AiAnalyzedAt.HasValue) await ApplyRecommendationsAsync(model, 0.7, true, user.UserName, ct);
-        var plans = await ComposeAsync(model, target, schema, aggregates, null, ct);
+        var plans = await ComposeAsync(model, target, schema, aggregates, null, ct,reviewOnly:true);
         var (order, notes) = DataEngineering.Application.Operations.ScenarioAppService.Order(plans.Select(p => p.Design).ToList());
         return new(1, id, model.UpdatedAt, model.AiModel, model.Style.ToString(), order.Select(design =>
         {

@@ -29,6 +29,7 @@ export function WarehouseExecution({
     refetchInterval: running ? 5000 : false,
   });
   if (query.error) return <p role="alert">{query.error.message}</p>;
+  if (running && query.isPending) return <p role="status">{t("Checking table progress…")}</p>;
   if (!query.data?.length) return null;
   const complete = query.data.filter((r) => r.status === "Succeeded").length;
   const problems = query.data.filter(
@@ -45,10 +46,12 @@ export function WarehouseExecution({
         value={complete}
       />
       {problems.map((r) => (
-        <p role="alert" key={r.pipelineId}>
-          {r.pipelineName} · {r.error || r.status} · {t("Rows rejected")}{" "}
-          {r.rowsRejected ?? 0}
-        </p>
+        <div role="alert" key={r.pipelineId}>
+          <strong>{r.pipelineName} · {t(r.status)}</strong>
+          {!!r.rowsRejected && <p>{t("Rows rejected")} {r.rowsRejected.toLocaleString()} · {t("Review rejected records before retrying.")}</p>}
+          {r.error && <><p>{r.error}</p>
+            {r.runId && <a href={"/runs/"+r.runId}>{t("Review run details")}</a>}</>}
+        </div>
       ))}
       <details>
         <summary>{t("Execution details")}</summary>

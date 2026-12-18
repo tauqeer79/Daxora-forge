@@ -319,3 +319,11 @@ section.prep label input[type="checkbox"] {
   margin-inline-start: auto;
   color: var(--muted);
 }
+
+.history-receipts dl { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;margin:12px 0 }
+.history-receipts dd { margin:0;font-size:1.13rem;font-weight:650;font-variant-numeric:tabular-nums }
+.history-receipts dt { font-size:.86rem }
+.history-receipts section,.review-evidence li { padding-block:12px;border-bottom:1px solid currentColor }
+.history-notice { border-inline-start:4px solid #bc7800;padding:10px 14px;background:rgba(220,150,20,.1) }
+.review-evidence ul { margin:0;list-style:none;padding:0 }
+.review-evidence li p { margin-block:5px }

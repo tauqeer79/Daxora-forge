@@ -219,25 +219,29 @@ export function Ready({
             connectionId:connection.id,path:job.targetSchema+"."+r.destinationTable
           })}>{r.destinationTable}</a>): <span>{t("A read-enabled warehouse connection is required.")}</span>}
       </div>}
-      {rows
-        .filter((r) => r.deltaWrites != null)
-        .map((r) => (
-          <p
-            key={r.pipelineId}
-            title={t(
-              "Inventory counts include planning and validation scans. Overlap can replay rows already loaded.",
-            )}
-          >
-            <strong>{r.destinationTable}</strong> · {r.rowsRead != null && <>{t("Pipeline rows read")} {r.rowsRead} · </>}
-            {r.inventoryRowsScanned != null && <>{t("Inventory rows scanned")} {r.inventoryRowsScanned} · </>}
-            {r.recentOnly && <strong>{t("Recent changes only. Historical verification pending.")} </strong>}
-            {r.historicalRepairRows != null && r.historicalRepairRows > 0 && <>{t("Historical rows repaired")} {r.historicalRepairRows} · </>}
-            {r.stagingCopyRows != null && <>{t("Rows copied to staging")} {r.stagingCopyRows} · </>}
-            {t("Rows written by upsert")}{" "}
-            {r.deltaWrites} · {t("Published rows")} {r.rowsWritten} ·{" "}
-            {t("Watermark")} {r.startedAfter} → {r.watermark}
-          </p>
-        ))}
+      {rows.some(r=>r.recentOnly) && <p role="status" className="history-notice">
+        <strong>{t("Recent changes only.")}</strong>{" "}
+        {t("Older corrections and deletions are pending a complete check.")}
+        {job.historyDue && <> {t("Next check on or after")} {new Date(job.historyDue).toLocaleString()}</>}
+      </p>}
+      {rows.some(r=>r.deltaWrites!=null) && <details className="history-receipts">
+        <summary>{t("Refresh details")} · {t("Historical rows repaired")} {rows.reduce((total,r)=>total+(r.historicalRepairRows??0),0).toLocaleString()}</summary>
+        {rows.filter(r=>r.deltaWrites!=null).map(r=><section key={r.destinationTable}>
+          <strong>{r.destinationTable}</strong>
+          <dl>
+            {[
+              [t("Pipeline rows read"),r.rowsRead],
+              [t("Inventory rows scanned"),r.inventoryRowsScanned],
+              [t("Rows written by upsert"),r.deltaWrites],
+              [t("Historical rows repaired"),r.historicalRepairRows],
+              [t("Rows copied to staging"),r.stagingCopyRows],
+              [t("Published rows"),r.rowsWritten],
+            ].map(([label,n])=>typeof n==="number" && <div key={String(label)}><dt>{label}</dt><dd>{n.toLocaleString()}</dd></div>)}
+          </dl>
+          <small>{t("Watermark")} {r.startedAfter} → {r.watermark}</small>
+        </section>)}
+        <small>{t("Inventory counts include planning and validation scans. Overlap can replay rows already loaded.")}</small>
+      </details>}
       <h2>
         <CheckCircle2 size={21} /> {t("Ready to use")}
       </h2>

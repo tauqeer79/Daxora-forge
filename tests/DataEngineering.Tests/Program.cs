@@ -14325,7 +14325,12 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                 long previousRows=n;
                 var historicalPasses=0;
                 string? quietBacking=null;
-                var phases=new List<string>{"initial","recent","quiet"};
+                var markerVersion=1;
+                var phases=new List<string>{"initial"};
+                // One insert/update pair and four tied-marker corrections on the same physical
+                // publication. Measure dispersion instead of accepting a single warm-cache result.
+                phases.AddRange(Enumerable.Repeat("recent",5));
+                phases.Add("quiet");
                 if(n==20) phases.AddRange(["quiet","quiet"]);
                 phases.AddRange(Enumerable.Repeat("history",n==20?7:1));
                 if(n==20) phases.Add("delete");
@@ -14333,7 +14338,15 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                 {
                     if(mode=="delete") Psql($"DELETE FROM {source}.issues WHERE site=1 AND batch=1 AND line={n+1}");
                     var sparse=mode!="initial";
-                    if(mode=="recent")Psql($"UPDATE {source}.issues SET charge=charge+2.50,revision=2 WHERE line=2 AND batch=1 AND site=1; INSERT INTO {source}.issues VALUES(1,1,{n+1},12.50,2)");
+                    var previousVersion=markerVersion;
+                    if(mode=="recent")
+                    {
+                        markerVersion++;
+                        if(markerVersion==2)
+                            Psql($"UPDATE {source}.issues SET charge=charge+2.50,revision=2 WHERE line=2 AND batch=1 AND site=1; INSERT INTO {source}.issues VALUES(1,1,{n+1},12.50,2)");
+                        else
+                            Psql($"UPDATE {source}.issues SET charge=charge+CASE WHEN line=2 THEN {(markerVersion%2==1?1:-1)} ELSE 0 END,revision={markerVersion} WHERE site=1 AND batch=1 AND line IN (2,{n+1})");
+                    }
                     if(mode=="history")
                     {
                         if(n==20) Psql($"UPDATE {source}.issues SET label='  Revised  ', caption=chr(9)||'Changed ' WHERE site=1 AND batch=1 AND line=1");
@@ -14344,7 +14357,7 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                     var layer="dx_stage_"+id.ToString("N");
                     var d=new PipelineDefinition{Name="Snapshot "+id.ToString("N"),Source=new(){ConnectionId=pg.Id,ObjectPath=source+".issues"},Columns=testColumns,Steps=transforms,
                         Target=new(){ConnectionId=pg.Id,Schema=layer,Table="issues",WriteMode=WriteMode.Upsert},BatchSize=10000,LoadMode=LoadMode.Incremental,WatermarkColumn="revision"};
-                    var cutoff=mode=="recent"?"1":"2";
+                    var cutoff=previousVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     var patchAudit=new WarehouseDeltaAudit{SparseStage=sparse,FilteredAfter=mode is "history" or "delete"?null:cutoff};
                     var counters=Counters();
                     var cpu=proc.TotalProcessorTime;
@@ -14370,9 +14383,10 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                     var loaded=timer.ElapsedMilliseconds;
                     long count=mode=="initial"?n:(await engine.CheckDeltaFromAsync(engine,duration,duration,d,id,null,null,default,patchAudit))!.Value;
                     var entry=new PublishedWarehouseManifest(1,result.Run.Id,saved.Id,1,"test",DateTimeOffset.UtcNow,source+".issues",layer,"issues",new(model,"issues","issues","Fact","one issue",[]),[],result.Run.RowsRead,count,0,100,true)
-                        {SnapshotKeys=["site","batch","line"],PatchDepth=sparse?1:0,RecentOnly=mode is "recent" or "quiet",HistoricalRepairRows=patchAudit.RepairedRows,DeltaWrites=result.Run.RowsWritten,StartedAfter=mode=="initial"?null:cutoff,Watermark=mode=="initial"?"1":"2",WatermarkColumn="revision"};
+                        {SnapshotKeys=["site","batch","line"],PatchDepth=sparse?1:0,RecentOnly=mode is "recent" or "quiet",HistoricalRepairRows=patchAudit.RepairedRows,DeltaWrites=result.Run.RowsWritten,StartedAfter=mode=="initial"?null:cutoff,Watermark=markerVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),WatermarkColumn="revision"};
                     var warehouse=new PublishedWarehouse(1,id,model,id,DateTimeOffset.UtcNow,[entry],[]){PreviousPublicationId=prev==Guid.Empty?null:prev};
-                    var amount=expected+(mode=="initial"?0:mode=="history" && historicalPasses%2==1?16.25m:mode=="delete"?3.75m:15m);
+                    var priorAmount=previousAmount;
+                    var amount=expected+(mode=="initial"?0:mode=="recent" && markerVersion%2==1?16m:mode=="history" && historicalPasses%2==1?16.25m:mode=="delete"?3.75m:15m);
                     var beforeReady=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                     using var readerStop=new CancellationTokenSource(TimeSpan.FromSeconds(30));
                     async Task CheckReaders()
@@ -14451,7 +14465,11 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                         var node=metrics.GetProperty("Plan");
                         Console.WriteLine($"READ n={n} mode={mode} depth={receipt.Tables.Single().PatchDepth} lookup={predicate.Length>0} planningMs={metrics.GetProperty("Planning Time")} executionMs={metrics.GetProperty("Execution Time")} hits={node.GetProperty("Shared Hit Blocks")} reads={node.GetProperty("Shared Read Blocks")}");
                     }
-                    if(mode=="recent")Assert.Equal("t",Psql($"SELECT count(*)={n} AND sum(charge)={expected.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM dx_release_{prev:N}.issues;")!.Trim());
+                    if(mode=="recent")
+                    {
+                        Assert.Equal("t",Psql($"SELECT count(*)={(markerVersion==2?n:n+1)} AND sum(charge)={priorAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM dx_release_{prev:N}.issues;")!.Trim());
+                        Assert.Equal("2",Psql($"SELECT count(*) FROM {service}.issues WHERE revision={markerVersion} AND line IN (2,{n+1})")!.Trim());
+                    }
                     if(n==20 && mode=="delete")
                     {
                         await engine.RestoreAsync(duration,service,model,prev,id,default);

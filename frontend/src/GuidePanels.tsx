@@ -1,3 +1,4 @@
+import { PagedTable } from "./PagedTable";
 import { useState, lazy, Suspense, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { WarehouseClock } from "./Automation";
@@ -137,6 +138,8 @@ type Manifest = {
     watermark?: string;
     deltaWrites?: number;
     inventoryRowsScanned?: number;
+    controlMeasure?: string;
+    periodControls?: {period:string;rows:number;nonNull:number;total:string|null}[];
     recentOnly?: boolean;
     historicalRepairRows?: number;
     stagingCopyRows?: number;
@@ -238,6 +241,14 @@ export function Ready({
               [t("Published rows"),r.rowsWritten],
             ].map(([label,n])=>typeof n==="number" && <div key={String(label)}><dt>{label}</dt><dd>{n.toLocaleString()}</dd></div>)}
           </dl>
+          {!!r.periodControls?.length && <details>
+            <summary>{t("Verified monthly totals")} · {r.controlMeasure} · {r.periodControls.length}</summary>
+            <div className="table-wrap"><PagedTable><thead><tr>
+              <th>{t("Month")}</th><th>{t("Rows")}</th><th>{t("Non-null values")}</th><th>{t("Total")}</th>
+            </tr></thead><tbody>{r.periodControls.map(p=><tr key={p.period}>
+              <th scope="row">{p.period}</th><td>{p.rows.toLocaleString()}</td><td>{p.nonNull.toLocaleString()}</td><td>{p.total??"—"}</td>
+            </tr>)}</tbody></PagedTable></div>
+          </details>}
           <small>{t("Watermark")} {r.startedAfter} → {r.watermark}</small>
         </section>)}
         <small>{t("Inventory counts include planning and validation scans. Overlap can replay rows already loaded.")}</small>

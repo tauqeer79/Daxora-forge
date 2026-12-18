@@ -100,6 +100,8 @@ public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool 
 
 public sealed class WarehouseDeltaAudit
 {
+    public string? ControlMeasure { get; set; }
+    public List<WarehousePeriodControl>? PeriodControls { get; set; }
     public string? FilteredAfter { get; set; }
     public long VerifiedInventoryRows { get; set; }
     public string? Boundary { get; set; }

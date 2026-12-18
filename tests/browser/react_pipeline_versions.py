@@ -50,7 +50,7 @@ try:
  cmp=get(path+'/comparison?before=1&after=2');ok('Row multiset comparison matches independent fixture expectations',cmp['sourceRows']==2 and cmp['beforeRows']==2 and cmp['afterRows']==1 and cmp['onlyBefore']==1 and cmp['onlyAfter']==0)
  click('Restore earlier version');click('Confirm restore');p.locator('.react-flow__node').first.wait_for();p.wait_for_timeout(500)
  saved=get(path)['design'];ok('Restore creates version 4 and preserves history',saved['currentVersion']==4 and len(saved['steps'])==0 and len(get(path+'/history')['versions'])==4)
- click('Add branch here');p.get_by_label('Branch name').fill('Access branch');click('Configure branch destination');p.get_by_label('Destination table').fill('venue_check');click('Validate');wait('passed compiler validation');click('Save pipeline');wait('Saved version 5')
+ click('Add branch here');p.get_by_label('Branch name').fill('Access branch');click('Configure branch destination');p.get_by_label('Destination table',exact=True).fill('venue_check');click('Validate');wait('passed compiler validation');click('Save pipeline');wait('Saved version 5')
  saved=get(path)['design'];ok('Saved branch records distinct staging target and disabled state',len(saved['branches'])==1 and saved['branches'][0]['target']['table']=='venue_check' and not saved['branches'][0]['enabled'])
  ev['pipeline']=pid;ev['status']='passed'
 finally:

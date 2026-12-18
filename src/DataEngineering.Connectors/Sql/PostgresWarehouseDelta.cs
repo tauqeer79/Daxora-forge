@@ -227,6 +227,48 @@ public sealed partial class PostgresConnector : IWarehouseDelta
             cmd.Parameters.AddWithValue("n",count);
             if ((bool)(await cmd.ExecuteScalarAsync(ct))!) throw new InvalidOperationException("Staging keys, fingerprints or change markers differ from the source. Publication withheld.");
         }
+        // Supplement exact per-key checks with independent native monthly controls. Never
+        // mix currencies, sum snapshots or infer a business date from a technical marker.
+        if(native && !fast && !baseline.HasValue && db.PostgreSqlVersion.Major>=14 &&
+            ((NpgsqlConnection)input).PostgreSqlVersion.Major>=14 &&
+            design.WarehouseSemantics is { Role:"Fact" } fact)
+        {
+            var dates=payload.Where(c=>c.TargetType.Type==CanonicalType.Date && fact.SourceColumns.Any(x=>
+                x.SourceName==c.SourceName && x.DateRole=="CalendarDate")).ToList();
+            var amounts=payload.Where(c=>c.TargetType.Type==CanonicalType.Decimal && fact.SourceColumns.Any(x=>
+                x.SourceName==c.SourceName && x.Role=="Measure" && x.Aggregation=="Sum" &&
+                x.AggregationContextSources.Count==0 && x.MeasurementContext==null)).ToList();
+            if(dates.Count==1 && amounts.Count==1)
+            {
+                async Task<List<WarehousePeriodControl>> Controls(System.Data.Common.DbCommand query,bool target)
+                {
+                    string Column(ColumnMapping column)=>Q(target?column.TargetName:column.SourceName);
+                    var relation=target?output:Q(schema)+"."+Q(name);
+                    var key=string.Join(",",keys.Select(Column));
+                    var amount=Column(amounts[0]);
+                    query.Parameters.Clear();
+                    query.CommandText=$"""
+                        SELECT coalesce(to_char({Column(dates[0])},'YYYY-MM'),'undated') AS period,
+                          count(*), count({amount}),
+                          bit_xor(('x'||substr(encode(sha256(convert_to(ROW({key})::text,'UTF8')),'hex'),1,16))::bit(64))::text,
+                          trim_scale(sum({amount}))::text
+                        FROM {relation} GROUP BY 1
+                        """;
+                    var results=new List<WarehousePeriodControl>();
+                    await using var periods=await query.ExecuteReaderAsync(ct);
+                    while(await periods.ReadAsync(ct))
+                        results.Add(new(periods.GetString(0),periods.GetInt64(1),periods.GetInt64(2),
+                            periods.GetString(3),periods.IsDBNull(4)?null:periods.GetString(4)));
+                    return results.OrderBy(x=>x.Period,StringComparer.Ordinal).ToList();
+                }
+                var expected=await Controls(read,false);
+                var actual=await Controls(cmd,true);
+                if(!expected.SequenceEqual(actual))
+                    throw new InvalidOperationException("Monthly key or amount controls differ. Publication withheld.");
+                audit!.ControlMeasure=amounts[0].TargetName;
+                audit.PeriodControls=actual;
+            }
+        }
         if(fast)
         {
             cmd.CommandText=$"SELECT count(*) FROM {output}";

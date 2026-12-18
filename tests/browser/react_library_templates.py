@@ -43,8 +43,10 @@ try:
   if not p.get_by_role('button',name=re.compile(re.escape(title))).count():
    p.get_by_role('button',name=re.compile('Python',re.I)).first.click()
   p.get_by_role('button',name=re.compile(re.escape(title))).first.wait_for()
+ for x in temps:p.locator('button.chip-btn').filter(has_text=x['title']).first.wait_for()
  expected={x['title'] for x in temps if p.get_by_role('button',name=re.compile(re.escape(x['title']))).count()}
  p.goto(base2+'/library');click('New Sql');p.get_by_text('Snippet templates',exact=True).click()
+ for x in temps:p.get_by_role('button',name=x['title'],exact=True).wait_for(state='visible')
  observed={x['title'] for x in temps if p.get_by_role('button',name=x['title'],exact=True).count()};ok('Original and React offer the same named templates',expected==observed==set(x['title'] for x in temps))
  for temp in temps:
   click(temp['title'])

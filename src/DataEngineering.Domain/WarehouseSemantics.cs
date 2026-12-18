@@ -65,11 +65,14 @@ public sealed record WarehouseRelationship(string TargetSource, IReadOnlyList<Fo
 public sealed record PublishedQualityCheck(string Name, string Kind, string Severity, long Checked, long Failed, bool Passed);
 public sealed record PublishedWarehouseColumn(string Name, string CanonicalType, bool Nullable,
     IReadOnlyList<string> Sources, IReadOnlyList<string> Operations);
+public sealed record WarehousePeriodControl(string Period, long Rows, long NonNull, string KeyChecksum, string? Total);
 public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId, Guid PipelineId, int PipelineVersion,
     string PackageSha256, DateTimeOffset? CompletedAt, string SourceObject, string DestinationSchema, string DestinationTable,
     WarehouseDatasetSemantics Semantics, IReadOnlyList<PublishedWarehouseColumn> OutputColumns, long RowsRead, long RowsWritten,
     long RowsRejected, double? QualityScore, bool? Reconciled)
 {
+    public string? ControlMeasure { get; init; }
+    public IReadOnlyList<WarehousePeriodControl>? PeriodControls { get; init; }
     public bool RecentOnly { get; init; }
     public long? HistoricalRepairRows { get; init; }
     public long? StagingCopyRows { get; init; }

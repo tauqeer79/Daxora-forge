@@ -288,7 +288,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                 var d=job.Drafts!.Single(p=>p.Id==table.PipelineId);
                 var audit=job.DeltaAudits.GetValueOrDefault(table.PipelineId);
                 var complete=await DeltaAsync(job,d,null,null,ct,audit) ?? throw new ValidationException("Incremental validation unavailable.");
-                table=table with { DeltaWrites=table.RowsWritten, RowsWritten=complete, RecentOnly=audit?.FilteredAfter!=null, HistoricalRepairRows=audit?.RepairedRows, StagingCopyRows=audit?.StagedRows,
+                table=table with { DeltaWrites=table.RowsWritten, RowsWritten=complete, ControlMeasure=audit?.ControlMeasure,PeriodControls=audit?.PeriodControls,RecentOnly=audit?.FilteredAfter!=null, HistoricalRepairRows=audit?.RepairedRows, StagingCopyRows=audit?.StagedRows,
                     InventoryRowsScanned=job.PlanningInventoryRows.TryGetValue(table.PipelineId,out var scanned) ? scanned+(audit?.FilteredAfter==null ? complete : audit.VerifiedInventoryRows) : null, StartedAfter=start,
                     Watermark=string.IsNullOrEmpty(table.Watermark)?start:table.Watermark };
             }

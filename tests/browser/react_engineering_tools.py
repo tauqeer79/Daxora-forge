@@ -57,7 +57,7 @@ try:
  p.get_by_role('button',name=col,exact=True).first.wait_for();click(col);p.get_by_label('Column name or text to find').fill('ReviewedVenue');click('Rename column')
  p.get_by_role('button',name='ReviewedVenue',exact=True).first.wait_for();click('Save preparation');wait('Preparation steps saved.')
  saved=get('/designer/pipelines/'+pid)['design'];ok('Undo and persisted preparation emit ordinary rename transformation',len(saved['steps'])==1 and saved['steps'][0]['renames'][0]['to']=='ReviewedVenue')
- screen('/run-forms','Run forms');p.get_by_label('Pipeline').select_option(pid)
+ screen('/run-forms','Run forms');p.get_by_role('combobox',name='Pipeline',exact=True).select_option(pid)
  p.get_by_label('Check label').fill('integration-check');click('Run');p.wait_for_url(re.compile(r'/runs/[a-f0-9-]{36}'))
  deadline=time.monotonic()+80
  while time.monotonic()<deadline:

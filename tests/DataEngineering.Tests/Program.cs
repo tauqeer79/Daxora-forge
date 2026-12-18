@@ -14100,6 +14100,48 @@ Test("Private worker crash on either side of PostgreSQL commit", async () =>
     }
 });
 
+Test("Private PostgreSQL monthly controls reconcile corrected amounts across periods",async () =>
+{
+    if(Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir)
+    {TestCoverage.Omit("Requires explicit private PostgreSQL lab");return;}
+    Assert.Equal(dir.Replace('\\','/').ToLowerInvariant(),Psql("SHOW data_directory;")!.Trim().ToLowerInvariant());
+    var source="audit_"+Guid.NewGuid().ToString("N");
+    var baseline=Guid.NewGuid();var patch=Guid.NewGuid();
+    var prior="dx_release_"+baseline.ToString("N");var stage="dx_stage_"+patch.ToString("N");
+    Psql($"""
+        CREATE SCHEMA {source}; CREATE SCHEMA {prior};
+        CREATE TABLE {source}.ledger(id int primary key, event_date date, net numeric(20,4), rev bigint not null);
+        INSERT INTO {source}.ledger VALUES(1,'2020-05-01',100.1125,1),(2,'2021-09-01',null,2),(3,'2020-05-30',-10.0025,3);
+        CREATE TABLE {prior}.ledger AS SELECT * FROM {source}.ledger;
+        UPDATE {source}.ledger SET event_date='2021-09-30',net=-11.0025 WHERE id=3;
+        """);
+    using var h=await Harness.CreateAsync();
+    var pg=await h.Connections.SaveAsync(PgInput("Monthly controls"));
+    var columns=(await h.Get<PipelineAppService>().SuggestColumnsAsync(pg.Id,source+".ledger")).Select(c=>c.Mapping).ToList();
+    foreach(var c in columns)c.IsKey=c.SourceName=="id";
+    var design=new PipelineDefinition{Source=new(){ConnectionId=pg.Id,ObjectPath=source+".ledger"},Columns=columns,
+        Target=new(){ConnectionId=pg.Id,Schema=stage,Table="ledger",WriteMode=WriteMode.Upsert},
+        LoadMode=LoadMode.Incremental,WatermarkColumn="rev",
+        WarehouseSemantics=new(Guid.NewGuid(),"Ledger","Ledger","Fact","one entry",
+           [new("event_date","Date","","Date","None"){DateRole="CalendarDate"},new("net","Net","","Measure","Sum")])};
+    var pgEngine=new DbSql.PostgresConnector();
+    var ctx=new ConnectorContext(PgInput("private").Settings,PgTestSecret(),TimeSpan.FromSeconds(60));
+    var audit=new WarehouseDeltaAudit();
+    Assert.True(await pgEngine.CheckDeltaFromAsync(pgEngine,ctx,ctx,design,patch,baseline,"3",default,audit)==3,"Inventory");
+    Assert.Equal(1L,audit.RepairedRows);
+    Assert.True(await pgEngine.CheckDeltaFromAsync(pgEngine,ctx,ctx,design,patch,null,null,default,audit)==3,"Verification");
+    Assert.Equal(2,audit.PeriodControls!.Count);
+    Assert.Equal("2020-05",audit.PeriodControls[0].Period);
+    Assert.Equal("100.1125",audit.PeriodControls[0].Total);
+    Assert.Equal("2021-09",audit.PeriodControls[1].Period);
+    Assert.Equal("-11.0025",audit.PeriodControls[1].Total);
+    Assert.Equal(2L,audit.PeriodControls[1].Rows);
+    Assert.Equal(1L,audit.PeriodControls[1].NonNull);
+    Assert.Equal(64,audit.PeriodControls[1].KeyChecksum.Length);
+    Psql($"UPDATE {stage}.ledger SET net=10.00 WHERE id=1;");
+    await Assert.Throws<InvalidOperationException>(()=>pgEngine.CheckDeltaFromAsync(pgEngine,ctx,ctx,design,patch,null,null,default,audit));
+});
+
 Test("Private composite warehouse delta preserves grain and exact timestamp boundaries", async () =>
 {
     if(Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir)

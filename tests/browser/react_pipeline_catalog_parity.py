@@ -59,7 +59,7 @@ try:
   search=page.get_by_placeholder('Search pipelines',exact=True)
   for attempt in range(12):
    search.fill('');search.fill(q)
-   if page.get_by_role('link',name=q,exact=True).count():break
+   if page.get_by_role('link',name=q,exact=True).count() and page.locator('tr').filter(has=page.get_by_role('link',name=q,exact=True)).count()==1 and search.input_value()==q:break
    page.get_by_role('button',name='Expand all',exact=True).click()
    page.wait_for_timeout(600)
   return page.locator('tr').filter(has=page.get_by_role('link',name=q,exact=True)).first
@@ -93,6 +93,7 @@ try:
  viewer=browser.new_context();v=viewer.new_page();v.goto(base2+'/login?returnUrl=/pipelines');v.locator('[name=userName]').fill(username);v.locator('[name=password]').fill(password);v.locator('button[type=submit]').click();v.wait_for_url(re.compile('/pipelines'))
  for classic in (True,False):
   v.goto(base2+'/pipelines'+('?classic=1' if classic else ''));row=find_row(v,name);row.wait_for()
+  row.get_by_role('link',name='View',exact=True).wait_for(state='visible')
   ok(('Classic' if classic else 'React')+' viewer can open shared design and cannot edit, run or delete',row.get_by_role('link',name='View',exact=True).is_visible() and row.get_by_role('button').count()==0 and v.get_by_role('link',name='New pipeline',exact=True).count()==0)
  forbidden_page=viewer.request.get(base2+page_route,max_redirects=0)
  ok('Viewer protected page keeps access-denied redirect',forbidden_page.status in (302,303,307) and urlsplit(forbidden_page.headers['location']).path=='/access-denied')

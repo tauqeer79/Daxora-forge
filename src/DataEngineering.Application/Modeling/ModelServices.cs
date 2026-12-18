@@ -790,10 +790,12 @@ public sealed class ModelAppService(
         }
         if(model.GraphBindings.Keys.Any(id=>!results.Any(r=>!r.Aggregate && r.Entity.Id==id)))
             throw new ValidationException("The new model would remove a reviewed pipeline. Restore its table or detach the graph.");
-        var outputs=results.SelectMany(r=>r.Design.Branches.Where(b=>b.Enabled).Select(b=>b.Target.Table)
-            .Prepend(r.Design.Target.Table)).ToArray();
-        if(outputs.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=outputs.Length)
-            throw new ValidationException("Each warehouse output needs a distinct table name.");
+        // Calendar pipelines may intentionally maintain one conformed dimension.
+        // A custom branch uses Replace, so it must always own its output exclusively.
+        var outputs=results.Select(r=>r.Design.Target.Table).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach(var branch in results.SelectMany(r=>r.Design.Branches).Where(b=>b.Enabled))
+            if(!outputs.Add(branch.Target.Table))
+                throw new ValidationException("Each branch needs a distinct warehouse table name.");
         var sourcePaths = model.Entities.Where(e => e.ConnectionId == targetConnectionId)
             .Select(e => e.ObjectPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (outputs.Any(table => sourcePaths.Contains(ConnectorExtensions.JoinObjectPath(schema, table))))

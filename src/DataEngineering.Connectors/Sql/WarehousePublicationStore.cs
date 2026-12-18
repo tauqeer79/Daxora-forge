@@ -178,7 +178,11 @@ internal static partial class WarehousePublicationStore
                         var keys=string.Join(",",item.SnapshotKeys.Select(quote));
                         var match=string.Join(" AND ",item.SnapshotKeys.Select(k=>$"p.{quote(k)}=d.{quote(k)}"));
                         var incoming=quote(stage)+"."+name;
-                        var replaced=await CountAsync($"SELECT count(*) FROM {incoming} d WHERE EXISTS (SELECT 1 FROM {basis} p WHERE {match})");
+                        // An uncorrelated semi-join over a UNION ALL release can scan the
+                        // entire fact even for two keys. Preserve indexed per-key probes on
+                        // small deltas only. Let PostgreSQL plan bulk batches normally.
+                        var probe=item.RowsWritten<=10_000 ? " OFFSET 0" : "";
+                        var replaced=await CountAsync($"SELECT count(*) FROM {incoming} d WHERE EXISTS (SELECT 1 FROM {basis} p WHERE {match}{probe})");
                         // Rebuild only a small overlay. The previous version and its index remain
                         // independent for rollback. Keep larger overlays on the bounded chain.
                         var baseVersion=previous.PublicationId;

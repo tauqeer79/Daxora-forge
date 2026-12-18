@@ -113,11 +113,19 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             var load = package.Pipeline.Load;
             IrColumn? wmCol = null;
             object? wmAfter = null;
+            object? checkpointFloor = null;
             if (load.Mode == "Incremental")
             {
                 wmCol = package.Transformations.Columns.FirstOrDefault(c => c.TargetName == load.WatermarkColumn)
                         ?? throw new RunFailedException($"Watermark column {load.WatermarkColumn} is not in the package.");
                 if (!string.IsNullOrEmpty(lease.Watermark)) wmAfter = Watermarks.Parse(lease.Watermark, wmCol.TargetType.Type);
+                if (load.LookbackMinutes > 0 && wmAfter is DateTime high)
+                {
+                    checkpointFloor = high;
+                    var overlap = TimeSpan.FromMinutes(load.LookbackMinutes);
+                    wmAfter = high.Ticks <= overlap.Ticks ? null : high.Subtract(overlap);
+                    state.Info($"Replaying {load.LookbackMinutes} minutes by key. Checkpoint floor: {lease.Watermark}.");
+                }
             }
             // A text watermark is not pushed to a database (its text comparison can differ from the typed one and skip rows);
             // an API's own "changed since" parameter is used, since the API decides what changed and every row is re-checked here.
@@ -151,7 +159,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             await using var reader = await sourceConnector.OpenReaderAsync(source, package.Pipeline.Source.ObjectPath, readOptions, cancel.Token);
             Stage(inDb ? "Check the source schema" : "Open the source query", "Prepare", SourceDb);
             metrics.ExecutionLocation = inDb ? DestinationDb : Agent;
-            metrics.PushedFilter = inDb ? null : readOptions.Where ?? (reader.FilterPushedDown && wmCol is not null ? $"{wmCol.SourceName} > {lease.Watermark}" : null);
+            metrics.PushedFilter = inDb ? null : readOptions.Where ?? (reader.FilterPushedDown && wmCol is not null ? $"{wmCol.SourceName} > {Watermarks.Format(wmAfter)}" : null);
             metrics.BatchSize = package.Runtime.BatchSize;
             var changes = reader as IChangeReader;
             if (changeTracking && changes is null) throw new RunFailedException($"Connector {package.Pipeline.Source.ConnectorKey} does not support change tracking.");
@@ -175,7 +183,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             if (wmCol is not null)
                 state.Info(wmAfter is null ? $"Incremental: first load, every row is read; watermark {wmCol.TargetName} starts now."
                     : reader.FilterPushedDown ? $"Incremental: source filtered on {wmCol.SourceName} > {lease.Watermark} (pushed down)."
-                    : $"Incremental: {wmCol.TargetName} > {lease.Watermark} filtered on the agent (this source is read in full).");
+                    : $"Incremental: {wmCol.TargetName} > {Watermarks.Format(wmAfter)} filtered on the agent (this source is read in full).");
             var opIndex = -1;
             int[] deleteKeyIndex = [];
             var deletes = new List<object?[]>();
@@ -209,7 +217,7 @@ public sealed class RunExecutor(ControlPlaneClient client, IOptions<AgentOptions
             if (partition && partIndex < 0) throw new RunFailedException($"Partition column {lease.PartitionColumn} is not mapped in version {package.Manifest.Version}.");
             long outside = 0;
             if (partition) state.Info($"{(lease.Params?.ContainsKey("open_from") == true ? "Rolling aggregate refresh" : "Backfill partition")}: {lease.PartitionColumn} from {lease.PartitionFrom:yyyy-MM-dd HH:mm} up to (not including) {lease.PartitionTo:yyyy-MM-dd HH:mm}.");
-            object? wmMax = null;
+            object? wmMax = checkpointFloor;
             long skipped = 0;
             var samples = 0;
 

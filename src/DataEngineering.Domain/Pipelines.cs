@@ -183,6 +183,7 @@ public sealed class PipelineDefinition
     public string StreamPausedReason { get; set; } = "";
 
     /// <summary>Target column name used as the watermark for incremental loads (a date/time or number column).</summary>
+    public int LookbackMinutes { get; set; }
     public string? WatermarkColumn { get; set; }
     /// <summary>When the watermark was last reset (UTC ticks): destination ledger commits before it are not used to resume.</summary>
     public long WatermarkResetEpoch { get; set; }

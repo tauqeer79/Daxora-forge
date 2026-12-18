@@ -136,6 +136,7 @@ type Manifest = {
     startedAfter?: string;
     watermark?: string;
     deltaWrites?: number;
+    inventoryRowsScanned?: number;
     outputColumns: {
       name: string;
       canonicalType: string;
@@ -221,10 +222,12 @@ export function Ready({
           <p
             key={r.pipelineId}
             title={t(
-              "The full key and revision list is checked separately for deletions.",
+              "Inventory counts include planning and validation scans. Overlap can replay rows already loaded.",
             )}
           >
-            <strong>{r.destinationTable}</strong> · {t("Changed rows loaded")}{" "}
+            <strong>{r.destinationTable}</strong> · {r.rowsRead != null && <>{t("Pipeline rows read")} {r.rowsRead} · </>}
+            {r.inventoryRowsScanned != null && <>{t("Inventory rows scanned")} {r.inventoryRowsScanned} · </>}
+            {t("Rows written by upsert")}{" "}
             {r.deltaWrites} · {t("Published rows")} {r.rowsWritten} ·{" "}
             {t("Watermark")} {r.startedAfter} → {r.watermark}
           </p>

@@ -1515,6 +1515,10 @@ public sealed class ModelAppService(
         var steps=saved.Steps.Select(s=>guided.Contains(s.Id)?edits.GetValueOrDefault(s.Id):s).OfType<StepDefinition>().ToList();
         design.Steps=[..cleaning.Where(c=>!guided.Contains(c.Id)),..steps];
         design.Branches=saved.Branches;
+        if(saved.LookbackMinutes!=0 && (design.LoadMode!=LoadMode.Incremental ||
+            saved.WatermarkColumn!=design.WatermarkColumn || design.Target.WriteMode!=WriteMode.Upsert))
+            throw new ValidationException("Restore the approved incremental watermark and Upsert before linking.");
+        design.LookbackMinutes=saved.LookbackMinutes;
         if(design.Branches.Any(b=>b.Enabled) && design.LoadMode!=LoadMode.Full)
             throw new ValidationException("Branched warehouse outputs require a full refresh so every branch receives all rows.");
         foreach(var branch in design.Branches)

@@ -51,7 +51,7 @@ public sealed record IrTarget(
 public sealed record IrStep(string Id, string Kind, string Name, IReadOnlyList<string> DependsOn);
 
 /// <summary>Mode "Full" or "Incremental". Incremental names the target watermark column; Upsert names the key columns.</summary>
-public sealed record IrLoadPolicy(string Mode, string? WatermarkColumn = null, IReadOnlyList<string>? KeyColumns = null, bool ChangeHistory = false);
+public sealed record IrLoadPolicy(string Mode, string? WatermarkColumn = null, IReadOnlyList<string>? KeyColumns = null, bool ChangeHistory = false, int LookbackMinutes = 0);
 
 /// <summary>pipeline.json</summary>
 public sealed record IrPipeline(

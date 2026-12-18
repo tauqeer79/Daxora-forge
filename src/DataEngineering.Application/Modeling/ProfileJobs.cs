@@ -51,6 +51,7 @@ public sealed class ProfileJob
     public string Progress { get; set; } = "";
     public DateTimeOffset? NextCheck { get; set; }
     public List<PipelineDefinition>? Drafts { get; set; }
+    public Dictionary<Guid,long> PlanningInventoryRows { get; set; }=[];
     public Dictionary<Guid,string> DeltaStarts { get; set; } = [];
     public List<Guid> GeneratedPipelines { get; init; } = [];
     public Guid? AnalysisModelId { get; init; }
@@ -276,7 +277,8 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             {
                 var d=job.Drafts!.Single(p=>p.Id==table.PipelineId);
                 var complete=await DeltaAsync(job,d,null,null,ct) ?? throw new ValidationException("Incremental validation unavailable.");
-                table=table with { DeltaWrites=table.RowsWritten, RowsWritten=complete, StartedAfter=start,
+                table=table with { DeltaWrites=table.RowsWritten, RowsWritten=complete,
+                    InventoryRowsScanned=job.PlanningInventoryRows.TryGetValue(table.PipelineId,out var scanned) ? scanned+complete : null, StartedAfter=start,
                     Watermark=string.IsNullOrEmpty(table.Watermark)?start:table.Watermark };
             }
             manifests.Add(table);
@@ -482,6 +484,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                     if ((await models.GetAsync(generationId,work.Token)).UpdatedAt != job.DesignRevision)
                         throw new ValidationException("The model changed while drafting pipelines. Review the new design.");
                     var starts=new Dictionary<Guid,string>();
+                    var inventory=new Dictionary<Guid,long>();
                     if(job.PreviousPublicationId is Guid previousId && job.StagingSchema!=null)
                     {
                         var previous=await jobs.GetAsync(previousId,work.Token);
@@ -496,11 +499,14 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                             var prior=previous.Publication.Tables.SingleOrDefault(t=>t.DestinationTable==d.Target.Table &&
                                 t.SourceObject==d.Source.ObjectPath && t.WatermarkColumn==d.WatermarkColumn);
                             if(prior?.Watermark is string mark &&
-                               await DeltaAsync(job,d,previousId,mark,work.Token)!=null)
+                               await DeltaAsync(job,d,previousId,mark,work.Token) is long scanned)
+                            {
                                 starts[d.Id]=mark;
+                                inventory[d.Id]=scanned;
+                            }
                         }
                     }
-                    await Update(j=> { j.DeltaStarts=starts; j.Drafts=composed.Select(d=>d.Design).ToList(); j.Status=RunStatus.Queued; j.LeaseUntil=null; j.Attempts=0; },ct);
+                    await Update(j=> { j.PlanningInventoryRows=inventory; j.DeltaStarts=starts; j.Drafts=composed.Select(d=>d.Design).ToList(); j.Status=RunStatus.Queued; j.LeaseUntil=null; j.Attempts=0; },ct);
                     return true;
                 }
                 if (job.GeneratedPipelines.Count < job.Drafts.Count)

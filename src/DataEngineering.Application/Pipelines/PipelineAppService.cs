@@ -401,6 +401,7 @@ public sealed class PipelineAppService(
         p.RunInDatabase = input.RunInDatabase;
         p.PartitionColumn = string.IsNullOrWhiteSpace(input.PartitionColumn) ? null : input.PartitionColumn.Trim();
         p.LoadMode = input.LoadMode;
+        p.LookbackMinutes = input.LookbackMinutes;
         p.KeepChangeHistory = input.LoadMode == LoadMode.ChangeTracking && input.KeepChangeHistory;
         p.WatermarkColumn = input.LoadMode == LoadMode.Incremental ? input.WatermarkColumn?.Trim()
             : input.LoadMode == LoadMode.ChangeTracking ? ChangeTrackingInfo.VersionColumn : null;

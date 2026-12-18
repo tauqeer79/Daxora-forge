@@ -573,6 +573,7 @@ export function Editor({
                   onChange={(e) =>
                     edit((d) => {
                       d.loadMode = Number(e.target.value);
+                      if (doc.loadModes[d.loadMode] !== "Incremental") d.lookbackMinutes = 0;
                     })
                   }
                 >
@@ -595,6 +596,14 @@ export function Editor({
                   }
                 />
               </label>
+              {doc.loadModes[design.loadMode] === "Incremental" && (
+                <label title={t("Replay recent timestamp changes by key. Requires Upsert and agent execution. Zero disables replay.")}>
+                  {t("Lookback (minutes)")}
+                  <input type="number" min={0} max={525600} disabled={!editable}
+                    value={design.lookbackMinutes ?? 0}
+                    onChange={(e) => edit((d) => { d.lookbackMinutes = Number(e.target.value); })} />
+                </label>
+              )}
             </div>
             <MappingDetails
               design={design}

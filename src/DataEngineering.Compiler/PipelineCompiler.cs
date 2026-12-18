@@ -101,6 +101,11 @@ public static class PipelineCompiler
                     errors.Add($"Key column '{k}' must not allow nulls.");
             }
         }
+        if (d.LookbackMinutes != 0 && (d.LookbackMinutes is < 0 or > 525600 ||
+            d.LoadMode != LoadMode.Incremental || d.Target.WriteMode != WriteMode.Upsert ||
+            !included.Any(c=>c.IsKey) || d.RunInDatabase ||
+            !included.Any(c=>c.TargetName==d.WatermarkColumn && c.TargetType.Type==CanonicalType.DateTime)))
+            errors.Add("Lookback requires a timestamp watermark, a keyed Upsert and agent execution (1 to 525600 minutes).");
         if (d.LoadMode == LoadMode.Incremental)
         {
             var wm = included.FirstOrDefault(c => string.Equals(c.TargetName.Trim(), d.WatermarkColumn?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -226,7 +231,7 @@ public static class PipelineCompiler
 
         var keys = WriteModes.UsesKey(d.Target.WriteMode) ? KeyColumns(d) : null;
         var load = d.LoadMode == LoadMode.Incremental
-            ? new IrLoadPolicy("Incremental", columns.First(c => string.Equals(c.TargetName, d.WatermarkColumn!.Trim(), StringComparison.OrdinalIgnoreCase)).TargetName, keys)
+            ? new IrLoadPolicy("Incremental", columns.First(c => string.Equals(c.TargetName, d.WatermarkColumn!.Trim(), StringComparison.OrdinalIgnoreCase)).TargetName, keys, LookbackMinutes: d.LookbackMinutes)
             : d.LoadMode == LoadMode.ChangeTracking ? new IrLoadPolicy("ChangeTracking", ChangeTrackingInfo.VersionColumn, keys, d.KeepChangeHistory)
             : new IrLoadPolicy("Full", null, keys);
         var pipeline = new IrPipeline(d.Id, d.Name.Trim(), input.Version, source, target, steps, load) { CaptureWarehouseSchema = d.WarehouseSemantics is not null, RequireAccountedRows = d.WarehouseSemantics is not null };
@@ -312,7 +317,7 @@ public static class PipelineCompiler
     public static string DesignHash(PipelineDefinition d, RuntimeSettings runtime)
     {
         var design = new { d.Name, d.Source, Columns = d.Columns.Where(c => c.Include), d.Target, Batch = d.BatchSize ?? runtime.DefaultBatchSize, runtime.CommandTimeoutSeconds,
-            d.LoadMode, d.WatermarkColumn, runtime.MaxRetries, runtime.RetryDelaySeconds, d.Steps,
+            d.LoadMode, d.WatermarkColumn, d.LookbackMinutes, runtime.MaxRetries, runtime.RetryDelaySeconds, d.Steps,
             Quality = d.QualityRules.Count == 0 ? null : d.QualityRules, Drift = d.DriftPolicy == DriftPolicy.FailOnBreaking ? null : d.DriftPolicy.ToString() };
         var hash = PackageSerializer.Sha256(JsonSerializer.SerializeToUtf8Bytes(design, PackageSerializer.Json));
         // Added in 1.20: only designs that opt in get a different hash, so existing pipelines are not re-versioned.

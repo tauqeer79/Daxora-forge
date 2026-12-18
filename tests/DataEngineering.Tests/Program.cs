@@ -14144,11 +14144,59 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
             Assert.Equal("3|33.01",Psql($"select count(*),sum(charge) from {before}.issues;")!.Trim());
             Console.WriteLine($"Timestamp={timed} read={run.Run.RowsRead} mark={run.Run.WatermarkTo} total=47.57");
         }
+        // Corrections with no change to revision must invalidate both staging and the baseline.
+        Psql($"UPDATE {source}.issues SET charge=charge+0.01 WHERE site=1 AND line=1;");
+        await Assert.Throws<InvalidOperationException>(()=>engine.CheckDeltaAsync(ctx,ctx,design,next,null,null,default));
+        var repair = Guid.NewGuid();
+        design.Target.Schema="dx_stage_"+repair.ToString("N");
+        Assert.True(await engine.CheckDeltaAsync(ctx,ctx,design,repair,prior,high,default)==null,"Historical amount changed without a marker");
+        Psql($"UPDATE {source}.issues SET charge=charge-0.01 WHERE site=1 AND line=1;");
+        design.Target.Schema=stage;
+        Assert.True(await engine.CheckDeltaAsync(ctx,ctx,design,next,null,null,default)==3,"Restored inventory");
         Psql($"INSERT INTO {source}.issues VALUES (3,1,1,10,{V(2)});");
         await Assert.Throws<InvalidOperationException>(()=>engine.CheckDeltaAsync(ctx,ctx,design,next,null,null,default));
         var late=Guid.NewGuid();
         design.Target.Schema="dx_stage_"+late.ToString("N");
         Assert.True(await engine.CheckDeltaAsync(ctx,ctx,design,late,prior,high,default)==null,"Late key must force full read");
+        if(timed)
+        {
+            Psql($"DELETE FROM {source}.issues WHERE site=3;");
+            var overlap=await svc.GetAsync(p.Id);
+            overlap.LookbackMinutes=1;
+            overlap.RunInDatabase=false;
+            var updated=(await svc.SaveAsync(overlap)).Pipeline;
+            Assert.Equal(1,(await svc.GetAsync(p.Id)).LookbackMinutes);
+            if(updated.DeployedVersion!=updated.CurrentVersion) await h.Get<DeploymentAppService>().DeployAsync(p.Id,updated.CurrentVersion,"Replay window");
+            Psql($"INSERT INTO {source}.issues VALUES(4,1,1,17.25,{V(5)});");
+            for(int replay=0;replay<2;replay++)
+            {
+                var load=await agent.RunAsync(p.Id);
+                Assert.True(load.Run.Status==RunStatus.Succeeded,RunLog(load));
+                Assert.Equal(4L,load.Run.RowsRead);
+                Assert.Equal("4|64.82",Psql($"select count(*),sum(charge) from {stage}.issues;")!.Trim());
+                Assert.Equal("2026-12-15T11:30:00.0000050",(await h.Get<IWatermarkRepository>().GetAsync(p.Id))?.Value);
+            }
+            Console.WriteLine("Overlap: tied timestamp replayed twice, 4 keys total 64.82");
+        }
+        if(!timed && Environment.GetEnvironmentVariable("DX_SCALE_INVENTORY")=="1")
+        {
+            foreach(var n in new[]{100000,1000000,10000000})
+            {
+                var id=Guid.NewGuid();
+                design.Target.Schema="dx_stage_"+id.ToString("N");
+                Psql($"""
+                    TRUNCATE {source}.issues;
+                    INSERT INTO {source}.issues SELECT 1,1,i,i*0.01,1 FROM generate_series(1,{n}) i;
+                    CREATE SCHEMA {design.Target.Schema};
+                    CREATE TABLE {design.Target.Schema}.issues AS SELECT * FROM {source}.issues;
+                    """);
+                var sw=System.Diagnostics.Stopwatch.StartNew();
+                var duration=new ConnectorContext(PgInput("private").Settings,PgTestSecret(),TimeSpan.FromMinutes(15));
+                Assert.True(await engine.CheckDeltaAsync(duration,duration,design,id,null,null,default)==n,"Scale inventory");
+                Console.WriteLine($"CHECK inventory={n} payload=0 writes=0 elapsedMs={sw.ElapsedMilliseconds} processPeak={System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64}");
+                Psql($"DROP TABLE {design.Target.Schema}.issues; DROP SCHEMA {design.Target.Schema};");
+            }
+        }
     }
 });
 

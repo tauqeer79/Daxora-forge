@@ -52,6 +52,7 @@ export type Design = {
   source: { objectPath: string; connectionId: string; query?: string | null };
   target: Target;
   loadMode: number;
+  lookbackMinutes?: number;
   watermarkColumn: string | null;
   steps: Step[];
   branches: Lane[];

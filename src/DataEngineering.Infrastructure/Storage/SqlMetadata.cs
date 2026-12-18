@@ -148,10 +148,21 @@ public sealed class SqlMetadataStore(string connectionString)
     /// </summary>
     public async Task<List<string>> QueryAsync(string collection, string where, string orderBy, int skip, int? take, CancellationToken ct, params (string, object?)[] args)
     {
-        await using var db = await OpenAsync(ct);
         var sql = $"SELECT id, json FROM {T(collection)} WHERE tenant_id = @tenant AND ({where}) ORDER BY {orderBy}" +
                   (take is { } t ? $" OFFSET {Math.Max(0, skip)} ROWS FETCH NEXT {Math.Max(0, t)} ROWS ONLY" : skip > 0 ? $" OFFSET {skip} ROWS" : "");
-        return (await ReadAsync(db, null, sql, ct, [Tenant, .. args])).Select(x => x.Json).ToList();
+        // A deadlock can be reported while consuming a page, after ExecuteReader.
+        // Retry the whole read with its original tenant, discarding any partial page.
+        // Never retry transactional claims or writes here.
+        var parameters = new (string,object?)[] { Tenant }.Concat(args).ToArray();
+        var retry=SqlConfigurableRetryFactory.CreateFixedRetryProvider(new SqlRetryLogicOption
+        {
+            NumberOfTries=3, DeltaTime=TimeSpan.FromMilliseconds(125), TransientErrors=[1205]
+        });
+        return await retry.ExecuteAsync(this,async () =>
+        {
+            await using var db=await OpenAsync(ct);
+            return (await ReadAsync(db,null,sql,ct,parameters)).Select(x=>x.Json).ToList();
+        },ct);
     }
 
     public async Task<int> CountAsync(string collection, string where, CancellationToken ct, params (string, object?)[] args)

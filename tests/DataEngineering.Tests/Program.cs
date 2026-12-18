@@ -14468,6 +14468,15 @@ Test("Enterprise SQL independent worker survives a stopped control plane",async 
         stack.ReleaseLab=lab; stack.LabSql=SqlServerLive(name)!;
         var stores=new[]{new SqlMetadataStore(stack.LabSql!),new SqlMetadataStore(stack.LabSql!)};
         var startup=await Task.WhenAll(Enumerable.Range(0,8).Select(i=>stores[i%2].ListAsync("runs",default)));
+        // Exercise the same paged read used for run history while two stores compete.
+        // Include a cancelled read so retry cannot suppress cancellation.
+        using(var cancelled = new CancellationTokenSource())
+        {
+            cancelled.Cancel();
+            await Assert.Throws<OperationCanceledException>(()=>stores[0].QueryAsync("runs","1=1","id",0,10,cancelled.Token));
+        }
+        var pages=await Task.WhenAll(Enumerable.Range(0,8).Select(i=>stores[i%2].QueryAsync("runs","1=1","id",0,10,default)));
+        Assert.True(pages.All(page=>page.Count==0),"Concurrent empty history pages");
         Assert.True(startup.All(x=>x.Count==0),"all readers see initialized SQL schema");
         using var h=await Harness.CreateAsync(dataPath:stack.Data,labSql:stack.LabSql);
         using var peer=await Harness.CreateAsync(false,dataPath:stack.Data,labSql:stack.LabSql);

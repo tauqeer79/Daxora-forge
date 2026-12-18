@@ -2065,6 +2065,14 @@ Test("review gate: only a unique semantic match with complete technical evidence
     var profiles=new Dictionary<Guid,ObjectProfile>{{source.Id,Make("visit","station",24)},{target.Id,Make("site_key","site_key",4)}};
     bool Ok()=>DataEngineering.Modeling.ModelAdvisor.VerifiedReference(model,link,profiles);
     Assert.True(Ok(),"verified repeated reference");
+    model.CompositeCandidates.Add(new("visits","regions", [new("zone","zone"),new("area","area")],24,0,4,4,false));
+    Assert.True(Ok(),"unrelated composite must not suppress a verified independent reference");
+    model.CompositeCandidates.Add(new("visits","regions", [new("zone","zone"),new("station","site")],24,0,4,4,false));
+    Assert.False(Ok(),"overlapping tuple must block the single-column join");
+    model.CompositeCandidates.RemoveAt(1);
+    model.CompositeCandidates.Add(new("visits","sites", [new("zone","zone"),new("area","area")],24,0,4,4,false));
+    Assert.False(Ok(),"competing grain to the same parent");
+    model.CompositeCandidates.Clear();
     ev.OrphanRows=1;Assert.False(Ok(),"orphan");ev.OrphanRows=0;
     ev.Matched=3;Assert.False(Ok(),"rounded coverage");ev.Matched=4;
     profiles[source.Id].IsComplete=false;Assert.False(Ok(),"sample");profiles[source.Id].IsComplete=true;
@@ -6390,6 +6398,14 @@ Test("rolling aggregates: periods, week starts, the midnight hand-over, PARAM an
     Assert.Equal(null, Expression.Compile("PARAM('missing')", schema).Evaluate([thu], ctx));
 
     // Day grain through a midnight: the last run before midnight leaves the day open; the first run after it recomputes it once more; then it is final.
+    var dubaiBefore=new DateTimeOffset(2026,12,18,19,52,0,TimeSpan.Zero);
+    foreach(var minutes in new[]{0,7,8,16})
+    {
+        var local=AggPeriods.LocalNow("Asia/Dubai",dubaiBefore.AddMinutes(minutes));
+        var bounds=AggPeriods.Range(AggGrain.Day,WeekStart.Monday,local,new DateTime(2026,12,18),0);
+        Assert.Equal(new DateTime(2026,12,18),bounds.Item1);
+        Assert.Equal(new DateTime(2026,12,minutes<8?19:20),bounds.Item2);
+    }
     var r1 = AggPeriods.Range(AggGrain.Day, WeekStart.Monday, new DateTime(2025, 10, 8, 23, 50, 0), null, 0);
     Assert.True(r1.From == AggPeriods.Beginning && r1.To == new DateTime(2025, 10, 9) && r1.OpenFrom == new DateTime(2025, 10, 8), "first run builds history");
     var final1 = r1.OpenFrom;
@@ -6527,10 +6543,14 @@ Test("rolling aggregates service: validation, generated pipelines per grain, ref
     Assert.True(dayState.State.FinalThrough == today && dayState.NextFrom == today && dayState.NextTo == today.AddDays(1) && dayState.State.LastRows == 11, $"{dayState.State.FinalThrough} {dayState.NextFrom}");
     Assert.True(view.Grains.Single(g => g.Grain == AggGrain.Week).NextFrom == AggPeriods.Start(AggGrain.Week, WeekStart.Monday, today), "week to date");
 
-    // Next refresh (15 minutes later) only reads today; a failed refresh leaves the final mark alone.
-    Assert.Equal(3, await svc.TickAsync(DateTimeOffset.UtcNow.AddMinutes(16)));
+    // Keep the last unfinalized day even when the simulated tick crosses Dubai midnight.
+    var nextTick=DateTimeOffset.UtcNow.AddMinutes(16);
+    var expectedEnd=nextTick.ToOffset(TimeSpan.FromHours(4)).Date.AddDays(1);
+    Assert.Equal(3, await svc.TickAsync(nextTick));
     var next = (await h.Get<IRunRepository>().ListAsync()).Where(r => r.PipelineId == daily.Id).MaxBy(r => r.QueuedAt)!;
-    Assert.True(next.PartitionFrom == today && next.PartitionTo == today.AddDays(1), $"{next.PartitionFrom} {next.PartitionTo}");
+    Assert.Equal(nextTick,next.QueuedAt);
+    Assert.Equal(today,next.PartitionFrom!.Value);
+    Assert.Equal(expectedEnd,next.PartitionTo!.Value);
     for (var i = 0; i < 3; i++)
     {
         var lease = (await gw.LeaseAsync(agent))!;

@@ -209,7 +209,10 @@ public static class ModelAdvisor
            !parent.Columns.Any(c=>c.Include && c.SourceName==pk && c.Semantic==ColumnSemantic.Identifier)) return false;
         return !model.Relationships.Any(r=>r.Id!=edge.Id && r.Status!=RelationshipStatus.Rejected &&
             r.FromEntityId==child.Id && (r.FromColumn==edge.FromColumn || r.JoinColumns.Any(m=>m.Source==edge.FromColumn))) &&
-            !model.CompositeCandidates.Any(c=>c.Source==child.ObjectPath && c.Status!=RelationshipStatus.Rejected);
+            // A composite to a different parent does not compete with this field unless
+            // it consumes the same source column. Never split a competing tuple.
+            !model.CompositeCandidates.Any(c=>c.Source==child.ObjectPath && c.Status!=RelationshipStatus.Rejected &&
+                (c.Target==parent.ObjectPath || c.Columns.Any(m=>m.Source==edge.FromColumn)));
     }
     public static (EntityRole Role, string Reason) SuggestRole(ObjectProfile p, int outgoing, int incoming)
     {

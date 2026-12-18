@@ -1348,9 +1348,11 @@ public sealed class ModelAppService(
         string approvedBy, CancellationToken ct)
     {
         var n = 0;
+        var evidenceByEntity = new Dictionary<Guid,ObjectProfile>();
         foreach (var e in model.Entities)
         {
             var profile = await profiles.GetAsync(e.ProfileId, ct);
+            if (profile!=null) evidenceByEntity[e.Id]=profile;
             if (e.AiConfidence >= minConfidence)
             {
                 if (!e.RoleReviewed && e.AiRole is { } role && role != e.Role) { e.Role = role; e.RoleReason = $"AI ({e.AiConfidence:P0}): {e.AiReasoning}"; n++; }
@@ -1431,7 +1433,8 @@ public sealed class ModelAppService(
                 n++;
             }
             foreach (var edge in model.Relationships.Where(r => r.Status == RelationshipStatus.Proposed &&
-                r.Evidence is { Exact: true, Sufficient: true, Coverage: 1, Matched: > 0, DeclaredConstraint: not null }))
+                (r.Evidence is { Exact: true, Sufficient: true, Coverage: 1, Matched: > 0, DeclaredConstraint: not null } ||
+                 ModelAdvisor.VerifiedReference(model,r,evidenceByEntity))))
             {
                 var source = model.Entities.Single(e => e.Id == edge.FromEntityId).ObjectPath;
                 var target = model.Entities.Single(e => e.Id == edge.ToEntityId).ObjectPath;

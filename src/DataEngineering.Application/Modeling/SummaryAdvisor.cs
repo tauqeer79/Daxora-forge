@@ -84,7 +84,7 @@ public static class SummaryAdvisor
         var available=included.Where(x=>x.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Attribute or ColumnSemantic.Code or ColumnSemantic.Flag)
             .Select(x=>x.SourceName).Where(x=>!required.Contains(x) && p.TryGetValue(x,out var c) && !c.Unique && !c.DistinctCapped &&
                 !c.Is(ColumnFlags.Sensitive) && c.Distinct>1 && c.Distinct<=Math.Min(1000,rows/3) && c.MaxLength is not >100)
-            .OrderBy(x=>p[x].Distinct).ToArray();
+            .OrderBy(x=>p[x].Distinct).ThenBy(x=>x,StringComparer.Ordinal).ToArray();
         var dims=saved?.Dimensions??available.Take(1).ToArray();
         if(dims.Any(x=>!available.Contains(x)) || dims.Distinct().Count()!=dims.Length)
             throw new ValidationException("The selected summary dimensions are no longer available. Review your choices.");
@@ -122,8 +122,8 @@ public static class SummaryAdvisor
         var options=(date==null?new[]{"all"}:Calendar).Select(Option).ToArray();
         var selected=usage=="Detail"?null:options.Where(x=>x.Reduction>=(usage=="Import"?90:60) && rows>=20)
             .OrderBy(x=>x.Level==(usage=="Live"?"day":"month")?0:1).FirstOrDefault();
-        if(selected!=null)options=options.Select(o=>o==selected?o with {Recommended=true}:o).ToArray();
         string[] levels=usage=="Detail"?[]:saved?.Levels??(selected==null?[]:[selected.Level]);
+        options=options.Select(o=>o with {Recommended=levels.Contains(o.Level)}).ToArray();
         if(levels.Distinct().Count()!=levels.Length || levels.Any(l=>!options.Any(x=>x.Level==l)))
             throw new ValidationException("Choose valid, distinct summary periods.");
         return new(entity.Id,entity.ObjectPath,entity.FriendlyName,rows,full,date,available,dims,required,

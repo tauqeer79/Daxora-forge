@@ -107,10 +107,13 @@ internal static partial class WarehousePublicationStore
             cmd.CommandText = postgres ? $"SELECT COUNT(*) FROM {physical}" : $"SELECT COUNT_BIG(*) FROM {physical} WITH (TABLOCK,HOLDLOCK)";
             if (Convert.ToInt64(await cmd.ExecuteScalarAsync(ct)) != t.RowsWritten)
                 throw new WarehouseVersionConflict($"The retained snapshot row count changed for {t.DestinationTable}.");
-            if (!(await ColumnsAsync(cmd, serving, ct)).SequenceEqual(await ColumnsAsync(cmd, physical, ct)))
+            var currentColumns=await ColumnsAsync(cmd, serving, ct);
+            var retainedColumns=await ColumnsAsync(cmd, physical, ct);
+            if (currentColumns.Count!=retainedColumns.Count || currentColumns.Except(retainedColumns).Any())
                 throw new WarehouseVersionConflict($"Rollback would change the published columns of {t.DestinationTable}.");
-            cmd.CommandText = postgres ? $"CREATE OR REPLACE VIEW {serving} AS SELECT * FROM {physical}"
-                : $"ALTER VIEW {serving} AS SELECT * FROM {physical} UNION ALL SELECT * FROM {physical} WHERE 1=0";
+            var projection=string.Join(", ",currentColumns.Select(c=>quote(c.Name!)));
+            cmd.CommandText = postgres ? $"CREATE OR REPLACE VIEW {serving} AS SELECT {projection} FROM {physical}"
+                : $"ALTER VIEW {serving} AS SELECT {projection} FROM {physical} UNION ALL SELECT {projection} FROM {physical} WHERE 1=0";
             await cmd.ExecuteNonQueryAsync(ct);
         }
         SetParameter(cmd, "expected", expectedActive);

@@ -137,18 +137,21 @@ internal static partial class WarehousePublicationStore
                     : $"SELECT * INTO {quote(release)}.{name} FROM {quote(stage)}.{name}";
                 await cmd.ExecuteNonQueryAsync(ct);
                 var replace = previous?.Tables.Any(t => t.DestinationTable == item.DestinationTable) == true;
+                var projection = "*";
                 if (replace)
                 {
                     var existing = await ColumnsAsync(cmd, quote(servingSchema) + "." + name, ct);
                     var replacement = await ColumnsAsync(cmd, quote(release) + "." + name, ct);
-                    if (replacement.Count < existing.Count || !existing.SequenceEqual(replacement.Take(existing.Count)))
+                    if (replacement.Count < existing.Count || existing.Except(replacement).Any())
                         throw new InvalidOperationException($"The replacement changes published column names or types for {item.DestinationTable}.");
+                    // Preserve serving view ordinals even if the compiler inserts a SUM before Row_Count.
+                    projection = string.Join(", ", existing.Concat(replacement.Except(existing)).Select(c=>quote(c.Name!)));
                 }
                 var action = replace ? (postgres ? "CREATE OR REPLACE" : "ALTER") : "CREATE";
-                cmd.CommandText = $"{action} VIEW {quote(servingSchema)}.{name} AS SELECT * FROM {quote(release)}.{name}";
+                cmd.CommandText = $"{action} VIEW {quote(servingSchema)}.{name} AS SELECT {projection} FROM {quote(release)}.{name}";
                 // SQL Server simple views permit write-through. A UNION projection is read-only
                 // and preserves every snapshot row, including legitimate identical transactions.
-                if (!postgres) cmd.CommandText += $" UNION ALL SELECT * FROM {quote(release)}.{name} WHERE 1=0";
+                if (!postgres) cmd.CommandText += $" UNION ALL SELECT {projection} FROM {quote(release)}.{name} WHERE 1=0";
                 await cmd.ExecuteNonQueryAsync(ct);
             }
             string PathAt(string path) => path.StartsWith(stage + ".", StringComparison.Ordinal) ? servingSchema + path[stage.Length..] : path;

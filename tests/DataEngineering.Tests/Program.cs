@@ -126,12 +126,13 @@ Test("PostgreSQL warehouse activation rolls back both views on second-table inco
     async Task Exec(string sql) { await using var command = new Npgsql.NpgsqlCommand(sql, db); await command.ExecuteNonQueryAsync(); }
     async Task<int> Value(string sql) { await using var command = new Npgsql.NpgsqlCommand(sql, db); return Convert.ToInt32(await command.ExecuteScalarAsync()); }
     var fixtures = new List<string> { service };
-    async Task<PublishedWarehouse> Stage(int value, bool incompatible)
+    async Task<PublishedWarehouse> Stage(int value, bool incompatible, bool extra=false)
     {
         var id = Guid.NewGuid();
         var stage = "dx_stage_" + id.ToString("N");
         fixtures.Add(stage); fixtures.Add("dx_release_" + id.ToString("N"));
-        await Exec($"CREATE SCHEMA {stage}; CREATE TABLE {stage}.a AS SELECT {value} AS amount; CREATE TABLE {stage}.b AS SELECT {value}::{(incompatible ? "text" : "integer")} AS amount");
+        var added = extra ? "123.45::numeric(14,2) AS sum_receipts, " : "";
+        await Exec($"CREATE SCHEMA {stage}; CREATE TABLE {stage}.a AS SELECT {added}{value} AS amount; CREATE TABLE {stage}.b AS SELECT {value}::{(incompatible ? "text" : "integer")} AS amount");
         var tables = new[] {"a","b"}.Select(t => new PublishedWarehouseManifest(1, Guid.NewGuid(), Guid.NewGuid(), 1, "test", DateTimeOffset.UtcNow,
             t, stage, t, new(model,t,t,"Fact","one row",[]),[],1,1,0,100,true)).ToList();
         return new(1,id,model,id,DateTimeOffset.UtcNow,tables,[]);
@@ -205,6 +206,18 @@ Test("PostgreSQL warehouse activation rolls back both views on second-table inco
         Assert.True(versions.Single(v=>v.Id==first.PublicationId).StorageBytes==0,"Retired snapshot storage released");
         Assert.Equal(60,await Value($"SELECT a.amount+b.amount FROM {service}.a a CROSS JOIN {service}.b b"));
         await Assert.Throws<WarehouseVersionConflict>(()=>app.RestoreAsync(context,service,model,first.PublicationId,third.PublicationId,default));
+
+        var expanded=await Stage(42,false,true);
+        await app.ActivateAsync(context,service,expanded,default);
+        Assert.Equal(1,await Value($"SELECT ordinal_position FROM information_schema.columns WHERE table_schema='{service}' AND table_name='a' AND column_name='amount'"));
+        Assert.Equal(12345,await Value($"SELECT (sum_receipts*100)::int FROM {service}.a WHERE amount=42"));
+        var revised=await Stage(57,false,true);
+        await app.ActivateAsync(context,service,revised,default);
+        await app.RestoreAsync(context,service,model,expanded.PublicationId,revised.PublicationId,default);
+        Assert.Equal(42,await Value($"SELECT amount FROM {service}.a WHERE sum_receipts=123.45"));
+        var dropping=await Stage(73,false);
+        await Assert.Throws<InvalidOperationException>(()=>app.ActivateAsync(context,service,dropping,default));
+        Assert.Equal(42,await Value($"SELECT amount FROM {service}.a WHERE sum_receipts=123.45"));
 
     }
     finally { foreach (var schema in fixtures) await Exec($"DROP SCHEMA IF EXISTS {schema} CASCADE"); }
@@ -2000,6 +2013,41 @@ Test("model generator creates load and aggregate pipelines", async () =>
     Assert.True(DataEngineering.Modeling.ModelAdvisor.SuggestHistory(profile, EntityRole.Dimension, ["Sales"]) is null, "one change date: no evidence of edits");
 });
 
+
+Test("review gate: only a unique semantic match with complete technical evidence can pass", () =>
+{
+    var source=new ModelEntity { Role=EntityRole.Fact, ObjectPath="visits", Columns=[
+        new(){SourceName="station",Semantic=ColumnSemantic.ForeignKey},
+        new(){SourceName="day",Semantic=ColumnSemantic.Date}] };
+    var target=new ModelEntity { Role=EntityRole.Dimension,ObjectPath="sites",
+        Columns=[new(){SourceName="site_key",Semantic=ColumnSemantic.Identifier}] };
+    var ev=new RelationshipEvidence { Exact=true,TypeCompatible=true,ToUnique=true,
+        Cardinality=Cardinality.ManyToOne,Matched=4,FromDistinct=4,Coverage=1 };
+    var link=new ModelRelationship {FromEntityId=source.Id,ToEntityId=target.Id,FromColumn="station",
+        ToColumn="site_key",Evidence=ev,AiConfidence=.97,AiReasoning="Visits reference service locations."};
+    var model=new DataModel {Entities=[source,target],Relationships=[link]};
+    ObjectProfile Make(string key,string col,int n)=>new(){IsComplete=true,RowsScanned=n,
+        DeclaredSchema=new([], [new("pk",true,true,false,false,null,[new(key,1,false)])],[]),
+        Columns=[new(){Name=col,NonNull=n,Distinct=4,Unique=n==4}]};
+    var profiles=new Dictionary<Guid,ObjectProfile>{{source.Id,Make("visit","station",24)},{target.Id,Make("site_key","site_key",4)}};
+    bool Ok()=>DataEngineering.Modeling.ModelAdvisor.VerifiedReference(model,link,profiles);
+    Assert.True(Ok(),"verified repeated reference");
+    ev.OrphanRows=1;Assert.False(Ok(),"orphan");ev.OrphanRows=0;
+    ev.Matched=3;Assert.False(Ok(),"rounded coverage");ev.Matched=4;
+    profiles[source.Id].IsComplete=false;Assert.False(Ok(),"sample");profiles[source.Id].IsComplete=true;
+    link.AiConfidence=.7;Assert.False(Ok(),"weak interpretation");link.AiConfidence=.97;
+    profiles[target.Id].Columns[0].Distinct=3;Assert.False(Ok(),"duplicate parent");profiles[target.Id].Columns[0].Distinct=4;
+    model.Relationships.Add(new(){FromEntityId=source.Id,FromColumn="station"});
+    Assert.False(Ok(),"competing interpretation");
+    var measure=new ModelColumn{SourceName="amount_refunded",Semantic=ColumnSemantic.Measure,AiSemantic=ColumnSemantic.Measure,
+        AiConfidence=.99,Aggregation=AggregationKind.Sum};
+    var cp=new ColumnProfile{Name=measure.SourceName,NonNull=24,Type=new ColumnType(CanonicalType.Decimal)};
+    bool Flow()=>DataEngineering.Modeling.ModelAdvisor.SupportedFlow(source,profiles[source.Id],measure,cp);
+    Assert.True(Flow(),"approved flow retained");
+    foreach(var unsafeName in new[]{"forecast_revenue","unit_price","opening_balance","refund_rate","quantity_remaining"})
+    { cp.Name=measure.SourceName=unsafeName;Assert.False(Flow(),unsafeName); }
+    return Task.CompletedTask;
+});
 
 Test("semantic measures: unit economics need weights while extended totals and quantities stay additive", async () =>
 {

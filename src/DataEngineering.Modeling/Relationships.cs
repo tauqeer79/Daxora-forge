@@ -180,6 +180,37 @@ public static class RelationshipFinder
 /// <summary>Rule-based roles and model style, shown as the baseline the AI can refine.</summary>
 public static class ModelAdvisor
 {
+    public static bool VerifiedReference(DataModel model, ModelRelationship edge,
+        IReadOnlyDictionary<Guid,ObjectProfile> profiles)
+    {
+        if (edge.Status!=RelationshipStatus.Proposed || edge.Origin==RelationshipOrigin.Manual ||
+            edge.JoinColumns.Count>1 || edge.AiConfidence is not (>=.95 and <=1) ||
+            string.IsNullOrWhiteSpace(edge.AiReasoning) ||
+            edge.Evidence is not { DeclaredConstraint:null, Exact:true, TypeCompatible:true,
+                AmbiguousIdentity:false, ToUnique:true, FromUnique:false, Cardinality:Cardinality.ManyToOne,
+                Coverage:1, FromDistinct:>=3, Orphans:0, FromNullPct:0 } ev ||
+            ev.Matched!=ev.FromDistinct || ev.OrphanRows is >0 || ev.NullRows is >0) return false;
+        var child=model.Entities.SingleOrDefault(x=>x.Id==edge.FromEntityId);
+        var parent=model.Entities.SingleOrDefault(x=>x.Id==edge.ToEntityId);
+        if(child?.Role!=EntityRole.Fact || parent?.Role is not (EntityRole.Dimension or EntityRole.Reference) ||
+           !profiles.TryGetValue(child.Id,out var f) || !profiles.TryGetValue(parent.Id,out var d) ||
+           !f.IsComplete || !d.IsComplete || f.RowsScanned<=ev.Matched ||
+           d.DeclaredSchema?.PrimaryColumns() is not [var pk] || pk!=edge.ToColumn ||
+           f.DeclaredSchema?.PrimaryColumns().Count is not >0 ||
+           f.DeclaredSchema.PrimaryColumns().Contains(edge.FromColumn) ||
+           f.DeclaredSchema.ForeignKeys.Any(k=>k.Columns.Any(c=>c.Source==edge.FromColumn))) return false;
+        var fk=f.Columns.SingleOrDefault(x=>x.Name==edge.FromColumn);
+        var key=d.Columns.SingleOrDefault(x=>x.Name==pk);
+        if(fk==null || key==null || fk.DistinctCapped || key.DistinctCapped || !key.Unique ||
+           fk.Type.Type!=key.Type.Type || fk.NonNull!=f.RowsScanned ||
+           fk.Distinct!=ev.Matched || key.NonNull!=d.RowsScanned || key.Distinct!=d.RowsScanned ||
+           !child.Columns.Any(c=>c.Include && c.SourceName==edge.FromColumn &&
+               (c.Semantic==ColumnSemantic.ForeignKey || (!c.SemanticReviewed && c.AiSemantic==ColumnSemantic.ForeignKey && c.AiConfidence>=.95))) ||
+           !parent.Columns.Any(c=>c.Include && c.SourceName==pk && c.Semantic==ColumnSemantic.Identifier)) return false;
+        return !model.Relationships.Any(r=>r.Id!=edge.Id && r.Status!=RelationshipStatus.Rejected &&
+            r.FromEntityId==child.Id && (r.FromColumn==edge.FromColumn || r.JoinColumns.Any(m=>m.Source==edge.FromColumn))) &&
+            !model.CompositeCandidates.Any(c=>c.Source==child.ObjectPath && c.Status!=RelationshipStatus.Rejected);
+    }
     public static (EntityRole Role, string Reason) SuggestRole(ObjectProfile p, int outgoing, int incoming)
     {
         var declaredKeys = p.DeclaredSchema?.PrimaryColumns() ?? [];
@@ -389,8 +420,19 @@ public static class ModelAdvisor
             c.Type.Type!=CanonicalType.Decimal || DefaultAggregation(c,ColumnSemantic.Measure)!=AggregationKind.Sum)
             return false;
         var words=FriendlyName(c.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries);
-        return words.Any(w=>CurrencyCodes.Value.Contains(w)) &&
-            (HasMonetaryLabel(c,words) || HasSignedSumEvidence(c));
+        if (words.Any(w=>CurrencyCodes.Value.Contains(w)) &&
+            (HasMonetaryLabel(c,words) || HasSignedSumEvidence(c))) return true;
+        // Preserve an existing SUM for complete transaction flows when AI omitted
+        // its function. Never promote an average or override an explicit decision.
+        if (c.NonNull!=profile.RowsScanned || c.NonNull<3 ||
+            profile.DeclaredSchema.PrimaryColumns().Contains(c.Name) ||
+            profile.DeclaredSchema.ForeignKeys.Any(k=>k.Columns.Any(m=>m.Source==c.Name)) ||
+            entity.Columns.Any(x=>x.MeasurementContext!=null) ||
+            !entity.Columns.Any(x=>x.Include && x.Semantic==ColumnSemantic.ForeignKey)) return false;
+        var terms=words.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return !terms.Overlaps(["forecast","budget","target","limit","remaining","outstanding","estimated","ytd","mtd"]) &&
+            (terms.Contains("revenue") || (terms.Overlaps(["amount","quantity","units","hours"]) &&
+              terms.Overlaps(["paid","received","billed","sold","shipped","worked","collected","refunded","delivered"])));
     }
 
     public static AggregationKind DefaultAggregation(ColumnProfile c, ColumnSemantic s) => s switch

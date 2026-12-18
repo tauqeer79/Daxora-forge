@@ -100,7 +100,11 @@ public sealed class JsonCollection<T> where T : class
             ct.ThrowIfCancellationRequested();
             try
             {
-                return new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
+                // ReplaceFile can temporarily lock either name. Prefer the live
+                // snapshot on every retry, including when the backup disappears.
+                var candidate = attempt >= 2 && !File.Exists(_path) &&
+                    RunRollback is { } backup && File.Exists(backup) ? backup : _path;
+                return new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
                     4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
             }
             // LoadAsync already observed the snapshot. A concurrent ReplaceFile can
@@ -118,21 +122,13 @@ public sealed class JsonCollection<T> where T : class
     {
         if (_items is not null) return _items;
         List<T> list = [];
-        if (!File.Exists(_path) && RunRollback is { } backup && File.Exists(backup))
-        {
-            // Do not rename the backup under a concurrent reader. An incomplete
-            // .tmp is never evidence of a committed run. Parse failures propagate.
-            await using var prior = new FileStream(backup, FileMode.Open, FileAccess.Read,
-                FileShare.Read | FileShare.Delete, 4096, FileOptions.Asynchronous);
-            list = await JsonSerializer.DeserializeAsync<List<T>>(prior, Json.Options, ct)
-                ?? throw new JsonException("Invalid run recovery snapshot.");
-        }
-        else if (File.Exists(_path))
+        if (File.Exists(_path) || (RunRollback is { } backup && File.Exists(backup)))
         {
             // Readers hold the old snapshot. Allow the writer to atomically replace the path on Windows.
             await using var stream = await OpenSnapshotAsync(ct);
             using var reader = new StreamReader(stream);
-            list = JsonSerializer.Deserialize<List<T>>(await reader.ReadToEndAsync(ct), Json.Options) ?? [];
+            list = JsonSerializer.Deserialize<List<T>>(await reader.ReadToEndAsync(ct), Json.Options)
+                ?? (RunRollback is null ? [] : throw new JsonException("Invalid run snapshot."));
         }
         _items = list.ToDictionary(_key, x => new Entry(x));
         return _items;

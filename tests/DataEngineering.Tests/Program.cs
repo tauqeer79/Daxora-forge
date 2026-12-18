@@ -631,6 +631,17 @@ Test("designer recovery: interrupted Windows run snapshot retains committed hist
     Assert.True(File.Exists(path) && !File.Exists(path+".replacing"),"recovery finalized");
     await File.WriteAllTextAsync(path+".replacing","[]");
     Assert.True((await new JsonRunRepository(h.Options).GetAsync(run.Id))?.Status==RunStatus.Succeeded,"main snapshot wins");
+    File.Delete(path+".replacing");
+    File.Move(path,path+".replacing");
+    Task<RunRecord?> pending;
+    using (var locked = File.Open(path+".replacing",FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+    {
+        pending = new JsonRunRepository(h.Options).GetAsync(run.Id);
+        await Task.Delay(90);
+        Assert.False(pending.IsCompleted,"locked rollback must not become an empty collection");
+    }
+    File.Move(path+".replacing",path);
+    Assert.True((await pending)?.Status==RunStatus.Succeeded,"retry must reopen the installed image");
 });
 
 Test("background profiling survives a disconnected caller and an expired worker lease", async () =>
@@ -11167,8 +11178,17 @@ Test("failure: the web server is down while an agent finishes a load; the result
 
         // The agent carries on and commits while the web app is down.
         until = DateTime.UtcNow.AddMinutes(4);
-        while (await SqlCount(cs, "dbo.Loaded") < 1_500_000)
+        while (true)
         {
+            try
+            {
+                if (await SqlCount(cs, "dbo.Loaded") >= 1_500_000) break;
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 1222 && DateTime.UtcNow < until)
+            {
+                // A committed read may block on the writer. Retry only the probe,
+                // never the load, within the original four-minute deadline.
+            }
             Assert.True(DateTime.UtcNow < until && !agent.HasExited, "the load did not finish while the web app was down:\n" + stack.Tail());
             await Task.Delay(1000);
         }

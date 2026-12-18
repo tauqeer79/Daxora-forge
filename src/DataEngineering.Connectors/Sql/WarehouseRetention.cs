@@ -146,7 +146,7 @@ internal static partial class WarehousePublicationStore
                 var objectType = postgres ? (receipt.SharedSnapshotSchema is null && t.PatchDepth==0 ? "MATERIALIZED VIEW" : "VIEW") : "TABLE";
                 cmd.CommandText = $"DROP {objectType} {quote(release)}.{quote(t.DestinationTable)}";
                 await cmd.ExecuteNonQueryAsync(ct);
-                if(postgres && t.PatchDepth>0)
+                if(postgres && t.PatchDepth>0 && receipt.SharedSnapshotSchema is null)
                 {
                     cmd.CommandText=$"DROP MATERIALIZED VIEW {quote(release)}.{quote("dx_patch_"+target.ToString("N"))}";
                     await cmd.ExecuteNonQueryAsync(ct);

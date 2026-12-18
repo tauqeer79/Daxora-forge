@@ -1974,6 +1974,28 @@ Test("guided manual cleaning exports and protected columns", async () =>
         catch(ValidationException){rejected=true;}
         Assert.True(rejected,"Invalid operation must be blocked");
     }
+    var draft=(await svc.GeneratePipelinesAsync(model.Id,target.Id,"dw",false)).Single().Pipeline;
+    var edited=draft.Steps.Single(s=>s.Id==opId);
+    edited.Trim=false;
+    edited.Find=edited.ReplaceWith=null;
+    edited.Case=TextCase.Upper;
+    var published=(await h.Get<PipelineAppService>().SaveAsync(draft)).Pipeline;
+    var beforeLink=await svc.ReviewWarehouseAsync(model.Id,target.Id,"dw",false,default);
+    await svc.BindGraphAsync(model.Id,key,beforeLink.Revision,target.Id,"dw",published.Id,published.CurrentVersion,default);
+    var linked=await svc.ReviewWarehouseAsync(model.Id,target.Id,"dw",false,default);
+    Assert.Equal("Upper",linked.Cleaning[key].Single().Operation);
+    await svc.SavePreparationAsync(model.Id,linked.Revision,target.Id,"dw",[],default,
+        new(){[key]=[new GuidedClean(opId,"emirate","Lower")]});
+    var rebuilt=(await svc.GeneratePipelinesAsync(model.Id,target.Id,"dw",false)).Single().Pipeline;
+    Assert.Equal(TextCase.Lower,rebuilt.Steps.Single(s=>s.Id==opId).Case);
+    using var replay=await InProcessAgents.CreateAsync(h);
+    var outcome=await replay.RunAsync(rebuilt.Id);
+    Assert.True(outcome.Run.Status==RunStatus.Succeeded,outcome.Run.Error);
+    var finalRows=File.ReadAllLines(Directory.GetFiles(replay.Work,"*.csv",SearchOption.AllDirectories)
+        .Single(p=>Path.GetDirectoryName(p)!.EndsWith("out",StringComparison.OrdinalIgnoreCase))).Skip(1).ToArray();
+    Assert.Equal(22,finalRows.Length);
+    Assert.Equal(14,finalRows.Count(r=>r.Contains("  central distribution office  ")));
+
 });
 
 Test("model generator creates load and aggregate pipelines", async () =>
@@ -14261,19 +14283,46 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                     CREATE INDEX IF NOT EXISTS marker_idx ON {source}.issues(revision);
                     ANALYZE {source}.issues;
                     """);
+                var testColumns=columns.ToList();
+                var transforms=new List<StepDefinition>();
+                if(n==20)
+                {
+                    Psql($"""
+                        ALTER TABLE {source}.issues ADD COLUMN label text, ADD COLUMN caption text;
+                        UPDATE {source}.issues SET label=chr(160)||'North'||chr(9),caption='   ';
+                        """);
+                    testColumns.Add(new ColumnMapping {SourceName="label",TargetName="label",Include=true,Nullable=true,
+                        SourceCanonical=CanonicalType.String,TargetType=new(CanonicalType.String),Trim=false});
+                    testColumns.Add(new ColumnMapping {SourceName="caption",TargetName="caption",Include=true,Nullable=true,
+                        SourceCanonical=CanonicalType.String,TargetType=new(CanonicalType.String),Trim=true});
+                    transforms.Add(new StepDefinition {Kind=StepKind.Clean,Name="Trim label",Trim=true,Columns=["label"]});
+                }
                 string Counters()=>Psql("SELECT pg_current_wal_insert_lsn() - '0/0'::pg_lsn,blks_read,blks_hit,tup_inserted,tup_updated,tup_deleted FROM pg_stat_database WHERE datname=current_database()")!.Trim();
                 var prev=Guid.Empty;
                 var expected=(decimal)n*(n+1)/200m;
                 using var proc=System.Diagnostics.Process.GetCurrentProcess();
-                foreach(var mode in n==20 ? new[]{"initial","recent","quiet","history","delete"} : new[]{"initial","recent","quiet","history"})
+                decimal previousAmount=expected;
+                long previousRows=n;
+                var historicalPasses=0;
+                string? quietBacking=null;
+                var phases=new List<string>{"initial","recent","quiet"};
+                if(n==20) phases.AddRange(["quiet","quiet"]);
+                phases.AddRange(Enumerable.Repeat("history",n==20?7:1));
+                if(n==20) phases.Add("delete");
+                foreach(var mode in phases)
                 {
                     if(mode=="delete") Psql($"DELETE FROM {source}.issues WHERE site=1 AND batch=1 AND line={n+1}");
                     var sparse=mode!="initial";
                     if(mode=="recent")Psql($"UPDATE {source}.issues SET charge=charge+2.50,revision=2 WHERE line=2 AND batch=1 AND site=1; INSERT INTO {source}.issues VALUES(1,1,{n+1},12.50,2)");
-                    if(mode=="history")Psql($"UPDATE {source}.issues SET charge=charge+1.25 WHERE site=1 AND batch=1 AND line=1");
+                    if(mode=="history")
+                    {
+                        if(n==20) Psql($"UPDATE {source}.issues SET label='  Revised  ', caption=chr(9)||'Changed ' WHERE site=1 AND batch=1 AND line=1");
+                        historicalPasses++;
+                        Psql($"UPDATE {source}.issues SET charge=charge{(historicalPasses%2==1?"+":"-")}1.25 WHERE site=1 AND batch=1 AND line=1");
+                    }
                     var id=Guid.NewGuid();
                     var layer="dx_stage_"+id.ToString("N");
-                    var d=new PipelineDefinition{Name="Snapshot "+id.ToString("N"),Source=new(){ConnectionId=pg.Id,ObjectPath=source+".issues"},Columns=columns,
+                    var d=new PipelineDefinition{Name="Snapshot "+id.ToString("N"),Source=new(){ConnectionId=pg.Id,ObjectPath=source+".issues"},Columns=testColumns,Steps=transforms,
                         Target=new(){ConnectionId=pg.Id,Schema=layer,Table="issues",WriteMode=WriteMode.Upsert},BatchSize=10000,LoadMode=LoadMode.Incremental,WatermarkColumn="revision"};
                     var cutoff=mode=="recent"?"1":"2";
                     var patchAudit=new WarehouseDeltaAudit{SparseStage=sparse,FilteredAfter=mode is "history" or "delete"?null:cutoff};
@@ -14303,17 +14352,85 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                     var entry=new PublishedWarehouseManifest(1,result.Run.Id,saved.Id,1,"test",DateTimeOffset.UtcNow,source+".issues",layer,"issues",new(model,"issues","issues","Fact","one issue",[]),[],result.Run.RowsRead,count,0,100,true)
                         {SnapshotKeys=["site","batch","line"],PatchDepth=sparse?1:0,RecentOnly=mode is "recent" or "quiet",HistoricalRepairRows=patchAudit.RepairedRows,DeltaWrites=result.Run.RowsWritten,StartedAfter=mode=="initial"?null:cutoff,Watermark=mode=="initial"?"1":"2",WatermarkColumn="revision"};
                     var warehouse=new PublishedWarehouse(1,id,model,id,DateTimeOffset.UtcNow,[entry],[]){PreviousPublicationId=prev==Guid.Empty?null:prev};
+                    var amount=expected+(mode=="initial"?0:mode=="history" && historicalPasses%2==1?16.25m:mode=="delete"?3.75m:15m);
+                    var beforeReady=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    using var readerStop=new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                    async Task CheckReaders()
+                    {
+                        if(n!=20 || mode=="initial") return;
+                        try
+                        {
+                            await using var db=new Npgsql.NpgsqlConnection(new Npgsql.NpgsqlConnectionStringBuilder {
+                                Host="127.0.0.1",Port=int.Parse(Environment.GetEnvironmentVariable("PG_TEST_PORT")!),
+                                Database="postgres",Username="postgres",Password=PgTestSecret() }.ConnectionString);
+                            await db.OpenAsync(readerStop.Token);
+                            await using var probe=new Npgsql.NpgsqlCommand($"SELECT count(*),sum(charge) FROM {service}.issues",db);
+                            var reads=0;
+                            while(true)
+                            {
+                                await using var rows=await probe.ExecuteReaderAsync();
+                                Assert.True(await rows.ReadAsync(),"Published view missing during activation");
+                                var countNow=rows.GetInt64(0);
+                                var totalNow=rows.GetDecimal(1);
+                                var oldView=countNow==previousRows && totalNow==previousAmount;
+                                var newView=countNow==(mode=="delete"?n:n+1) && totalNow==amount;
+                                Assert.True(reads==0?oldView:oldView||newView,"Partial or mixed publication");
+                                reads++;
+                                beforeReady.TrySetResult();
+                                if(readerStop.IsCancellationRequested)
+                                {
+                                    Console.WriteLine($"READER mode={mode} probes={reads}");
+                                    break;
+                                }
+                                await Task.Delay(2);
+                            }
+                        }
+                        catch(Exception error) { beforeReady.TrySetException(error); throw; }
+                    }
+                    var probeTask=CheckReaders();
+                    if(n==20 && mode!="initial") await beforeReady.Task.WaitAsync(TimeSpan.FromSeconds(15));
                     var activation=timer.ElapsedMilliseconds;
-                    var receipt=await engine.ActivateAsync(duration,service,warehouse,default);
+                    PublishedWarehouse receipt;
+                    try { receipt=await engine.ActivateAsync(duration,service,warehouse,default); }
+                    finally { readerStop.Cancel(); await probeTask; }
+                    previousAmount=amount;
+                    previousRows=receipt.Tables.Single().RowsWritten;
                     timer.Stop();proc.Refresh();
                     var cpuMs=(proc.TotalProcessorTime-cpu).TotalMilliseconds;
                     var after=Counters();
                     Console.WriteLine($"PATCH n={n} mode={mode} total={timer.ElapsedMilliseconds} stage={staged} load={loaded-staged} activate={timer.ElapsedMilliseconds-activation} cpu={cpuMs} peak={proc.PeakWorkingSet64} copied={patchAudit.StagedRows} repaired={patchAudit.RepairedRows} read={result.Run.RowsRead} written={result.Run.RowsWritten} start={counters} end={after}");
                     if(mode=="history")Assert.Equal(1L,patchAudit.RepairedRows);
                     Assert.Equal(mode is "initial" or "delete"?(long)n:n+1L,receipt.Tables.Single().RowsWritten);
+                    Assert.Equal(sparse ? 1 : 0,receipt.Tables.Single().PatchDepth);
+                    if(sparse)
+                    {
+                        Assert.Equal(mode=="history"?3L:2L,receipt.Tables.Single().PatchRows!.Value);
+                        Assert.Equal("1",Psql($"SELECT count(*) FROM {service}.issues WHERE site=1 AND batch=1 AND line={n+1} AND charge=12.50")!.Trim());
+                    }
+                    if(mode=="quiet")
+                    {
+                        quietBacking ??= "dx_release_"+prev.ToString("N");
+                        Assert.Equal(quietBacking,receipt.SharedSnapshotSchema);
+                        Assert.Equal("0",Psql($"SELECT count(*) FROM pg_matviews WHERE schemaname='dx_release_{id:N}'")!.Trim());
+                    }
                     if(sparse) Psql($"TRUNCATE {layer}.issues");
-                    var amount=expected+(mode=="initial"?0:mode=="history"?16.25m:mode=="delete"?3.75m:15m);
+
                     Assert.Equal("t",Psql($"SELECT count(*)={(mode is "initial" or "delete"?n:n+1)} AND sum(charge)={amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM {service}.issues;")!.Trim());
+                    if(n==20)
+                    {
+                        Assert.Equal("North|t",Psql($"SELECT label,caption IS NULL FROM {service}.issues WHERE line=2")!.Trim());
+                        if(historicalPasses>0)
+                            Assert.Equal("Revised|Changed",Psql($"SELECT label,caption FROM {service}.issues WHERE line=1")!.Trim());
+                    }
+                    foreach(var predicate in new[]{""," WHERE site=1 AND batch=1 AND line=1"})
+                    {
+                        var sql="SELECT sum(charge) FROM "+service+".issues"+predicate;
+                        var plan=Psql($"EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) {sql}")!;
+                        using var trace=System.Text.Json.JsonDocument.Parse(plan);
+                        var metrics=trace.RootElement[0];
+                        var node=metrics.GetProperty("Plan");
+                        Console.WriteLine($"READ n={n} mode={mode} depth={receipt.Tables.Single().PatchDepth} lookup={predicate.Length>0} planningMs={metrics.GetProperty("Planning Time")} executionMs={metrics.GetProperty("Execution Time")} hits={node.GetProperty("Shared Hit Blocks")} reads={node.GetProperty("Shared Read Blocks")}");
+                    }
                     if(mode=="recent")Assert.Equal("t",Psql($"SELECT count(*)={n} AND sum(charge)={expected.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM dx_release_{prev:N}.issues;")!.Trim());
                     if(n==20 && mode=="delete")
                     {
@@ -14324,6 +14441,8 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                     }
                     prev=id;
                 }
+                if(n==20) Psql($"ALTER TABLE {source}.issues DROP COLUMN label, DROP COLUMN caption");
+
             }
         }
 

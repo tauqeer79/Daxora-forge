@@ -40,6 +40,11 @@ import {
 } from "@tanstack/react-query";
 import {
   Activity,
+  AlertCircle,
+  Table2,
+  Wand2,
+  ClipboardCheck,
+  SlidersHorizontal,
   ArrowRight,
   Blocks,
   CheckCircle2,
@@ -85,19 +90,21 @@ function SavedPlan({id,index}:{id:string;index:number}) {
 }
 import dagre from "@dagrejs/dagre";
 function Stages({ step }: { step: number }) {
+  const icons = [Database, Table2, Wand2, ClipboardCheck, Layers];
   return (
     <ol className="ux-stages" aria-label={t("Warehouse progress")}>
       {["Connect", "Select tables", "Analyze", "Review", "Publish"].map(
-        (label, i) => (
-          <li
+        (label, i) => {
+          const Icon = i < step ? CheckCircle2 : icons[i];
+          return <li
             key={label}
             aria-current={i === step ? "step" : undefined}
             className={i < step ? "ux-done" : ""}
           >
-            <span>{i < step ? "✓" : i + 1}</span>
+            <span><Icon size={16} aria-hidden="true" /></span>
             {t(label)}
-          </li>
-        ),
+          </li>;
+        },
       )}
     </ol>
   );
@@ -284,7 +291,13 @@ function Overview({ all = false }: { all?: boolean }) {
         </Link>
       </div>
       <Err e={jobs.error ?? conn.error} />
-      {!all && (
+      {!all && !jobs.isLoading && !jobs.error && !list.length ? (
+        <section className="panel ux-intro">
+          <h2>{t("Build your first warehouse")}</h2>
+          <p>{t("Choose your data and where to save it. Review the plan before anything is published.")}</p>
+          <Stages step={0} />
+        </section>
+      ) : !all && (
         <div className="kpis">
           {[
             [Database, "Connections", conn.data?.length],
@@ -312,7 +325,7 @@ function Overview({ all = false }: { all?: boolean }) {
           })}
         </div>
       )}
-      <section className="panel">
+      {(all || !!list.length || jobs.isLoading) && <section className="panel">
         <div className="toolbar">
           <h2>{t(all ? "All jobs" : "Recent activity")}</h2>
           <label className="search">
@@ -363,7 +376,7 @@ function Overview({ all = false }: { all?: boolean }) {
         {!matches.length && !jobs.error && (
           <p>{t(jobs.isLoading ? "Loading jobs…" : term ? "No matching jobs." : "Your warehouse runs will appear here.")}</p>
         )}
-      </section>
+      </section>}
     </>
   );
 }
@@ -384,8 +397,7 @@ function Connections() {
           {t("Manage connections")} <ExternalLink size={15} />
         </a>
       </div>
-      <Err e={q.error ?? test.error} />
-      {test.data && <p role="status">{test.data.message}</p>}
+      <Err e={q.error} />
       <div className="workspace-cards">
         {q.data?.map((c) => (
           <section className="panel" key={c.id}>
@@ -398,8 +410,16 @@ function Connections() {
                 .join(" / ")}
             </p>
             <button disabled={test.isPending} onClick={() => test.mutate(c.id)}>
-              {t("Test connection")}
+              {t(test.isPending && test.variables === c.id ? "Testing connection…" : "Test connection")}
             </button>
+            {test.variables === c.id && (test.data || test.error) && (
+              <div className="ux-connection-result" role={test.data?.success ? "status" : "alert"}>
+                {test.data?.success ? <CheckCircle2 size={18}/> : <AlertCircle size={18}/>}
+                <div><strong>{t(test.data?.success ? "Connected" : "Connection failed")}</strong>
+                  <div>{test.error?.message || test.data?.message}</div>
+                </div>
+              </div>
+            )}
           </section>
         ))}
       </div>
@@ -441,6 +461,8 @@ function Discover() {
     objects.data?.objects.filter((o) =>
       o.path.toLowerCase().includes(term.toLowerCase()),
     ) ?? [];
+  const selectedPaths = new Set(selected);
+  const matched = shown.filter(o => selectedPaths.has(o.path)).length;
   const run = useMutation({
     mutationFn: () =>
       api<Job>("/discovery", "POST", {
@@ -466,7 +488,7 @@ function Discover() {
       <div className="page-head">
         <h1>{t("Create data warehouse")}</h1>
         <button aria-pressed={advanced} onClick={() => mode(!advanced)}>
-          {t(advanced ? "Guided mode" : "Advanced engineering")}
+          <SlidersHorizontal size={16} /> {t(advanced ? "Guided mode" : "Advanced engineering")}
         </button>
       </div>
       <Stages step={ready && !slot ? 1 : 0} />
@@ -590,7 +612,7 @@ function Discover() {
             )}
             <button
               type="button"
-              disabled={!shown.length}
+              disabled={!shown.length || matched === shown.length}
               onClick={() =>
                 pick([...new Set([...selected, ...shown.map((o) => o.path)])])
               }
@@ -608,12 +630,14 @@ function Discover() {
             >
               {t("Clear selection")}
             </button>
+            {term && <button type="button" onClick={() => search("")}>{t("Show all tables")}</button>}
+            {term && !shown.length && !objects.isFetching && <p role="status">{t("No matching tables")}</p>}
             <div className="objects">
               {shown.map((o) => (
                 <label key={o.path}>
                   <input
                     type="checkbox"
-                    checked={selected.includes(o.path)}
+                    checked={selectedPaths.has(o.path)}
                     onChange={(e) =>
                       pick(
                         e.target.checked
@@ -626,10 +650,11 @@ function Discover() {
                 </label>
               ))}
             </div>
-            <p>
+            <p role="status">
               {objects.isFetching
                 ? t("Reading catalog…")
                 : selected.length + " " + t("selected")}
+              {selected.length > matched && <strong> · {selected.length - matched} {t("outside this filter")}</strong>}
             </p>
           </section>
         )}
@@ -638,6 +663,7 @@ function Discover() {
           <label className="check"><input type="checkbox" checked={wantForecast} onChange={e=>requestForecast(e.target.checked)}/>{t("Plan a forecast after publication")}</label>
         </div>}
         <Err e={q.error ?? objects.error ?? run.error} />
+        {ready && (!name.trim() || !schema.trim()) && <p role="alert">{t("Enter a workflow name and destination schema in Warehouse settings.")}</p>}
         {ready && (
           <button
             className="btn primary"

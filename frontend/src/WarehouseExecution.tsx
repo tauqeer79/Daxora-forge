@@ -49,8 +49,8 @@ export function WarehouseExecution({
         <div role="alert" key={r.pipelineId}>
           <strong>{r.pipelineName} · {t(r.status)}</strong>
           {!!r.rowsRejected && <p>{t("Rows rejected")} {r.rowsRejected.toLocaleString()} · {t("Review rejected records before retrying.")}</p>}
-          {r.error && <><p>{r.error}</p>
-            {r.runId && <a href={"/runs/"+r.runId}>{t("Review run details")}</a>}</>}
+          {r.error && <p>{r.error}</p>}
+            {r.runId && <a href={"/runs/"+r.runId}>{t("Review run details")}</a>}
         </div>
       ))}
       <details>

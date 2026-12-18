@@ -252,7 +252,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
     private async Task<long?> DeltaAsync(ProfileJob job, PipelineDefinition d, Guid? previous, string? high, CancellationToken ct, WarehouseDeltaAudit? audit=null)
     {
         if(job.StagingSchema is null || d.LoadMode!=LoadMode.Incremental || d.Target.WriteMode!=WriteMode.Upsert ||
-           d.Steps.Any(s=>s.Enabled) || !d.Columns.Any(c=>c.Include && c.IsKey) || d.WatermarkColumn is null) return null;
+           !WarehouseDeltaAudit.CanCompareTrimSteps(d) || !d.Columns.Any(c=>c.Include && c.IsKey) || d.WatermarkColumn is null) return null;
         var keys=d.Columns.Where(c=>c.Include && c.IsKey).ToArray();
         var marker=d.Columns.Single(c=>c.Include && c.TargetName==d.WatermarkColumn);
         if(keys.Contains(marker) || keys.Any(k=>k.TargetType.Type is not (CanonicalType.Int32 or CanonicalType.Int64)) ||
@@ -268,6 +268,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         var src=await connectionStore.GetAsync(d.Source.ConnectionId,ct);
         var dst=await connectionStore.GetAsync(job.TargetConnectionId,ct);
         if(src==null || dst==null || connectors.Get(dst.ConnectorKey) is not IWarehouseDelta engine) return null;
+        if(d.Steps.Any(s=>s.Enabled) && (src.ConnectorKey!="postgresql" || dst.ConnectorKey!="postgresql")) return null;
         return await engine.CheckDeltaFromAsync(connectors.Get(src.ConnectorKey),connections.BuildContext(src,TimeSpan.FromMinutes(5)),
             connections.BuildContext(dst,TimeSpan.FromMinutes(5)),d,job.Id,previous,high,ct,audit);
     }
@@ -524,7 +525,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                                 // A downstream step needs the complete stage. Compact dependent graphs normally.
                                 SparseStage=composed.Count==1 && d.Target.WriteMode==WriteMode.Upsert && prior != null &&
                                     prior.PatchDepth < 8 && d.LookbackMinutes==0 &&
-                                    !d.Source.IsQuery && !d.Branches.Any(x=>x.Enabled) && !d.Steps.Any(x=>x.Enabled) &&
+                                    !d.Source.IsQuery && !d.Branches.Any(x=>x.Enabled) && WarehouseDeltaAudit.CanCompareTrimSteps(d) &&
                                     d.QualityRules.Count==0 && prior.SnapshotKeys.Length>0 &&
                                     prior.SnapshotKeys.SequenceEqual(d.Columns.Where(c=>c.Include && c.IsKey).Select(c=>c.TargetName)),
                                 FilteredAfter=job.RecentOnly && d.LookbackMinutes==0 ? prior?.Watermark : null

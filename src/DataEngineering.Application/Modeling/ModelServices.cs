@@ -1512,7 +1512,32 @@ public sealed class ModelAppService(
             var repo=(IPipelineVersionRepository)services.GetService(typeof(IPipelineVersionRepository))!;
             var v=(await repo.ListAsync(pid,ct)).SingleOrDefault(x=>x.Version==version)
                 ??throw new ValidationException("The pipeline version is unavailable.");
-            model.GraphBindings[entity]=new(pid,version,v.Sha256,e.Cleaning.Select(c=>c.Id).ToArray());
+            // Relinking explicitly chooses the saved revision. Read its supported cleans back
+            // into the checklist before composing, or a stale checkbox can undo an editor change.
+            var binding=new WarehouseGraphBinding(pid,version,v.Sha256,[]);
+            var saved=await GraphVersionAsync(binding,ct);
+            model.GraphBindings.Remove(entity);
+            var plan=(await ComposeAsync(model,target,schema,false,null,ct)).Single(p=>p.Entity.Id==entity && !p.Aggregate);
+            var synced=new List<GuidedClean>();
+            foreach(var step in saved.Steps)
+            {
+                // Combined operations, derived columns and side branches stay in the visual graph.
+                if(step.Kind!=StepKind.Clean || step.GroupId!=null || step.Columns.Count!=1 ||
+                   step.CleanOptions.Count!=0 || step.Id==Guid.Empty || synced.Count>=100) continue;
+                var field=saved.Columns.SingleOrDefault(c=>c.Include && c.TargetName==step.Columns[0]);
+                if(field==null || !plan.EditableText.Contains(field.SourceName)) continue;
+                var op=(step.Trim,step.Case,step.Find) switch {
+                    (true,TextCase.None,null)=>"Trim",
+                    (false,TextCase.Upper,null)=>"Upper",
+                    (false,TextCase.Lower,null)=>"Lower",
+                    (false,TextCase.Title,null)=>"Title",
+                    (false,TextCase.None,{Length:>0 and <=256}) when step.ReplaceWith is {Length:<=256}=>"Replace",
+                    _=>null
+                };
+                if(op!=null) synced.Add(new(step.Id,field.SourceName,op,step.Find,op=="Replace"?step.ReplaceWith:null,step.Enabled));
+            }
+            e.Cleaning=synced;
+            model.GraphBindings[entity]=binding with {GuidedSteps=synced.Select(c=>c.Id).ToArray()};
             await ComposeAsync(model,target,schema,false,null,ct);
         }
         else model.GraphBindings.Remove(entity);

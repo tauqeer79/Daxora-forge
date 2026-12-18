@@ -6,6 +6,11 @@ namespace DataEngineering.Connectors.Sql;
 
 public sealed partial class PostgresConnector : IWarehouseDelta
 {
+    // Use the same Unicode whitespace set as String.Trim. Only runtime-provided
+    // whitespace code points go into this expression, never customer text.
+    private static readonly string TrimCharactersSql = string.Join("||",
+        Enumerable.Range(0,char.MaxValue+1).Where(i=>char.IsWhiteSpace((char)i)).Select(i=>$"chr({i})"));
+
     // PostgreSQL also sends a SHA-256 digest of unchanged-grain values. No raw payload in the inventory.
     // Deletions are omitted from a NEW stage. Prior releases are never modified.
     public Task<long?> CheckDeltaAsync(ConnectorContext source, ConnectorContext destination,
@@ -17,6 +22,9 @@ public sealed partial class PostgresConnector : IWarehouseDelta
     {
         if (sourceProvider is not (PostgresConnector or SqlServer.SqlServerConnector)) return null;
         var sqlServer = sourceProvider is SqlServer.SqlServerConnector;
+        var enabled=design.Steps.Where(s=>s.Enabled).ToArray();
+        if(enabled.Length>0 && (sqlServer || !WarehouseDeltaAudit.CanCompareTrimSteps(design))) return null;
+        var trimSteps=enabled.SelectMany(s=>s.Columns).ToHashSet(StringComparer.Ordinal);
         var keys = design.Columns.Where(c => c.Include && c.IsKey).ToArray();
         if (keys.Length == 0) return null;
         var marker = design.Columns.Single(c => c.Include && c.TargetName == design.WatermarkColumn);
@@ -35,7 +43,7 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         if (!native && audit!=null) audit.FilteredAfter=null;
         var fast=audit?.FilteredAfter is not null;
         if (audit!=null && (!native || design.LookbackMinutes!=0 || design.Source.IsQuery ||
-            design.Steps.Any(x=>x.Enabled) || design.Branches.Any(x=>x.Enabled) || design.QualityRules.Count!=0))
+            design.Branches.Any(x=>x.Enabled) || design.QualityRules.Count!=0))
             audit.SparseStage=false;
         await using var snapshot = native ? await input.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct) : null;
         await using var tx = await db.BeginTransactionAsync(ct);
@@ -56,11 +64,30 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                 c.SourceCanonical != c.TargetType.Type ||
                 c.TargetType.Type is not (CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Boolean
                     or CanonicalType.Decimal or CanonicalType.Date or CanonicalType.DateTime or CanonicalType.String) ||
-                (c.TargetType.Type == CanonicalType.String && c.Trim)))) return null;
+                (c.TargetType.Type == CanonicalType.String && c.Trim && (!c.Nullable || c.Format!=null))))) return null;
+        var trims=payload.Any(c=>c.TargetType.Type==CanonicalType.String && (c.Trim || trimSteps.Contains(c.TargetName)));
+        if(trims)
+        {
+            if(!native) return null;
+            await using var encoding=input.CreateCommand();
+            encoding.Transaction=snapshot;
+            encoding.CommandText="SHOW server_encoding";
+            if((string?)await encoding.ExecuteScalarAsync(ct)!="UTF8") return null;
+        }
+        string Project(ColumnMapping c,string prefix)
+        {
+            var raw=prefix+Q(c.SourceName);
+            if(c.TargetType.Type!=CanonicalType.String) return raw;
+            // Mapping converts empty text to null. A later Clean step instead preserves
+            // the empty string when trimming a non-empty whitespace-only input.
+            if(c.Trim) return $"NULLIF(btrim({raw},{TrimCharactersSql}) COLLATE \"C\",'')";
+            if(trimSteps.Contains(c.TargetName)) return $"btrim(NULLIF({raw} COLLATE \"C\",''),{TrimCharactersSql})";
+            return raw;
+        }
         string Digest(bool target)
         {
             var values = payload.Select(c => {
-                var value = target ? "p." + Q(c.TargetName) : Q(c.SourceName);
+                var value = target ? "p." + Q(c.TargetName) : Project(c,"");
                 return c.TargetType.Type == CanonicalType.Decimal ? $"trim_scale({value})" : value;
             });
             return $"sha256(convert_to(to_jsonb(ROW({string.Join(",",values)}))::text,'UTF8'))";
@@ -158,7 +185,7 @@ public sealed partial class PostgresConnector : IWarehouseDelta
             cmd.CommandText="SELECT count(*) FROM dx_repairs";
             var repairs=(long)(await cmd.ExecuteScalarAsync(ct))!;
             cmd.Parameters.Clear();
-            if (repairs!=0 && (!native || design.Steps.Any(x=>x.Enabled) || design.Branches.Any(x=>x.Enabled)
+            if (repairs!=0 && (!native || design.Branches.Any(x=>x.Enabled)
                 || design.Source.IsQuery || design.LookbackMinutes!=0)) return null;
             // Only generated relationship checks reverified on the complete staged output
             // can be carried over. New keys or changed references go through the full engine.
@@ -191,7 +218,7 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                 // No source writes. Bind integer tuple values in bounded batches and transfer
                 // native JSON text so decimal values never round-trip through a floating type.
                 var mapped=design.Columns.Where(c=>c.Include).ToArray();
-                var projection=string.Join(",",mapped.Select(c=>$"a.{Q(c.SourceName)} AS {Q(c.TargetName)}"));
+                var projection=string.Join(",",mapped.Select(c=>$"{Project(c,"a.")} AS {Q(c.TargetName)}"));
                 var targets=string.Join(",",mapped.Select(c=>Q(c.TargetName)));
                 var ranges=string.Join(",",names.Select(n=>$"@{n}::bigint[]"));
                 var match=string.Join(" AND ",keys.Select((c,i)=>$"a.{Q(c.SourceName)}=r.{names[i]}"));

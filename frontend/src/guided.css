@@ -327,3 +327,19 @@ section.prep label input[type="checkbox"] {
 .history-notice { border-inline-start:4px solid #bc7800;padding:10px 14px;background:rgba(220,150,20,.1) }
 .review-evidence ul { margin:0;list-style:none;padding:0 }
 .review-evidence li p { margin-block:5px }
+
+.ux-intro .ux-stages { margin-block: 1.5rem 0; }
+.ux-connection-result {
+  display: flex;
+  gap: .6rem;
+  margin-top: 1rem;
+  padding: .8rem;
+  border-inline-start: 4px solid #16966d;
+  background: color-mix(in srgb, #16966d 9%, transparent);
+  overflow-wrap: anywhere;
+}
+.ux-connection-result > svg { flex-shrink: 0; }
+.ux-connection-result[role="alert"] {
+  border-color: #d04a34;
+  background: color-mix(in srgb, #d04a34 10%, transparent);
+}

@@ -125,6 +125,9 @@ internal static partial class WarehousePublicationStore
                     result.NullRows != edge.NullRows || result.DistinctTuples != edge.DistinctKeys || result.MatchedTuples != edge.MatchedKeys)
                     throw new InvalidOperationException($"Staged relationship changed before activation of {edge.Source}.");
             }
+            // Never accept physical lineage from a caller, including replays of a prior plan.
+            publication=publication with {Tables=publication.Tables.Select(t=>t with {
+                PatchBaseVersion=null, PatchRows=null }).ToList()};
             var sparse = publication.Tables.Any(t=>t.PatchDepth>0);
             if(sparse && (!postgres || publication.Tables.Count!=1 || previous?.Tables.Count!=1 ||
                 previous.PublicationId!=publication.PreviousPublicationId || publication.ReferenceChecks.Count!=0))
@@ -155,15 +158,55 @@ internal static partial class WarehousePublicationStore
                     var patchColumns=await ColumnsAsync(cmd,quote(stage)+"."+name,ct);
                     if(!priorColumns.SequenceEqual(patchColumns))
                         throw new InvalidOperationException("The column layout changed. Run a complete reconciliation first.");
-                    var keys=string.Join(",",item.SnapshotKeys.Select(quote));
-                    var match=string.Join(" AND ",item.SnapshotKeys.Select(k=>$"p.{quote(k)}=d.{quote(k)}"));
-                    cmd.CommandText=$"CREATE MATERIALIZED VIEW {patch} AS SELECT * FROM {quote(stage)}.{name}; CREATE UNIQUE INDEX ON {patch} ({keys})";
-                    await cmd.ExecuteNonQueryAsync(ct);
-                    var replaced=await CountAsync($"SELECT count(*) FROM {patch} d WHERE EXISTS (SELECT 1 FROM {basis} p WHERE {match})");
-                    cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE NOT EXISTS (SELECT 1 FROM {patch} d WHERE {match}) UNION ALL SELECT * FROM {patch}";
-                    await cmd.ExecuteNonQueryAsync(ct);
-                    publication=publication with {Tables=[item with {
-                        RowsWritten=checked(priorTable.RowsWritten-replaced+item.RowsWritten), PatchDepth=priorTable.PatchDepth+1 }]};
+                    // A validated empty patch has the same contents as its immutable parent.
+                    // Anchor repeated quiet releases directly to the backing version, without
+                    // adding empty anti-joins or consuming the patch budget.
+                    if(item.RowsWritten==0)
+                    {
+                        shared=previous.SharedSnapshotSchema ?? previous.ReleaseSchema;
+                        if(!shared.StartsWith("dx_release_",StringComparison.Ordinal) ||
+                           !Guid.TryParseExact(shared["dx_release_".Length..],"N",out _))
+                            throw new InvalidOperationException("Invalid backing release.");
+                        cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT * FROM {quote(shared)}.{name}";
+                        await cmd.ExecuteNonQueryAsync(ct);
+                        publication=publication with {Tables=[item with {
+                            RowsWritten=priorTable.RowsWritten, PatchDepth=priorTable.PatchDepth,
+                            PatchBaseVersion=priorTable.PatchBaseVersion, PatchRows=priorTable.PatchRows }]};
+                    }
+                    else
+                    {
+                        var keys=string.Join(",",item.SnapshotKeys.Select(quote));
+                        var match=string.Join(" AND ",item.SnapshotKeys.Select(k=>$"p.{quote(k)}=d.{quote(k)}"));
+                        var incoming=quote(stage)+"."+name;
+                        var replaced=await CountAsync($"SELECT count(*) FROM {incoming} d WHERE EXISTS (SELECT 1 FROM {basis} p WHERE {match})");
+                        // Rebuild only a small overlay. The previous version and its index remain
+                        // independent for rollback. Keep larger overlays on the bounded chain.
+                        var baseVersion=previous.PublicationId;
+                        var depth=priorTable.PatchDepth+1;
+                        var patchSql=$"SELECT * FROM {incoming}";
+                        const int maxOverlayRows=50_000;
+                        if(priorTable.PatchBaseVersion is Guid root && priorTable.PatchRows is >0 and <=maxOverlayRows &&
+                           item.RowsWritten<=maxOverlayRows && priorTable.PatchDepth>0)
+                        {
+                            var owner=previous.SharedSnapshotSchema ?? previous.ReleaseSchema;
+                            if(!owner.StartsWith("dx_release_",StringComparison.Ordinal) ||
+                               !Guid.TryParseExact(owner["dx_release_".Length..],"N",out var patchOwner))
+                                throw new InvalidOperationException("Invalid patch owner.");
+                            var oldPatch=quote(owner)+"."+quote("dx_patch_"+patchOwner.ToString("N"));
+                            patchSql+=$" UNION ALL SELECT p.* FROM {oldPatch} p WHERE NOT EXISTS (SELECT 1 FROM {incoming} d WHERE {match})";
+                            baseVersion=root;
+                            depth=priorTable.PatchDepth;
+                            basis=quote("dx_release_"+root.ToString("N"))+"."+name;
+                        }
+                        cmd.CommandText=$"CREATE MATERIALIZED VIEW {patch} AS {patchSql}; CREATE UNIQUE INDEX ON {patch} ({keys})";
+                        await cmd.ExecuteNonQueryAsync(ct);
+                        var patchRows=depth==priorTable.PatchDepth ? await CountAsync($"SELECT count(*) FROM {patch}") : item.RowsWritten;
+                        cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE NOT EXISTS (SELECT 1 FROM {patch} d WHERE {match}) UNION ALL SELECT * FROM {patch}";
+                        await cmd.ExecuteNonQueryAsync(ct);
+                        publication=publication with {Tables=[item with {
+                            RowsWritten=checked(priorTable.RowsWritten-replaced+item.RowsWritten),
+                            PatchDepth=depth, PatchRows=patchRows, PatchBaseVersion=baseVersion }]};
+                    }
                 }
                 else
                 {

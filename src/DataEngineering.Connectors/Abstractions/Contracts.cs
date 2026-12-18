@@ -100,6 +100,15 @@ public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool 
 
 public sealed class WarehouseDeltaAudit
 {
+    // A trim is row-local and idempotent. Do not admit arbitrary text transformations,
+    // key mutations, unknown mappings or a clean operation on every column.
+    public static bool CanCompareTrimSteps(PipelineDefinition design) =>
+        design.Steps.Where(s=>s.Enabled).All(s=>
+            s.Kind==StepKind.Clean && s.Trim && s.Case==TextCase.None && s.CleanOptions.Count==0 &&
+            string.IsNullOrEmpty(s.Find) && s.Columns.Count>0 &&
+            s.Columns.All(name=>design.Columns.Any(c=>c.Include && !c.IsKey && c.TargetName==name &&
+                name!=design.WatermarkColumn && c.SourceCanonical==CanonicalType.String &&
+                c.TargetType.Type==CanonicalType.String && c.Nullable && c.Format==null)));
     public string? ControlMeasure { get; set; }
     public List<WarehousePeriodControl>? PeriodControls { get; set; }
     public Guid? SparseBaseline { get; set; }

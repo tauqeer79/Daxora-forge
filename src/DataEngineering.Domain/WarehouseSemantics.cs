@@ -75,6 +75,9 @@ public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId,
     public IReadOnlyList<WarehousePeriodControl>? PeriodControls { get; init; }
     public string[] SnapshotKeys { get; init; } = [];
     public int PatchDepth { get; init; }
+    // Set only by the publisher. Older receipts continue to use the bounded view chain.
+    public Guid? PatchBaseVersion { get; init; }
+    public long? PatchRows { get; init; }
     public bool RecentOnly { get; init; }
     public long? HistoricalRepairRows { get; init; }
     public long? StagingCopyRows { get; init; }

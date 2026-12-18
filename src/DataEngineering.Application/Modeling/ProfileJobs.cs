@@ -39,6 +39,9 @@ public sealed class ProfileJob
     public Guid TargetConnectionId { get; init; }
     public string TargetSchema { get; init; } = "";
     public string? RefreshCron { get; set; }
+    public int HistoryHours { get; set; }
+    public DateTimeOffset? HistoryDue { get; set; }
+    public bool RecentOnly { get; set; }
     public DateTimeOffset? RefreshDue { get; set; }
     public DateTimeOffset? ScheduledFor { get; init; }
     public bool IncludeAggregates { get; init; }
@@ -51,6 +54,7 @@ public sealed class ProfileJob
     public string Progress { get; set; } = "";
     public DateTimeOffset? NextCheck { get; set; }
     public List<PipelineDefinition>? Drafts { get; set; }
+    public Dictionary<Guid,WarehouseDeltaAudit> DeltaAudits { get; set; }=[];
     public Dictionary<Guid,long> PlanningInventoryRows { get; set; }=[];
     public Dictionary<Guid,string> DeltaStarts { get; set; } = [];
     public List<Guid> GeneratedPipelines { get; init; } = [];
@@ -239,7 +243,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         return publication;
     }
 
-    private async Task<long?> DeltaAsync(ProfileJob job, PipelineDefinition d, Guid? previous, string? high, CancellationToken ct)
+    private async Task<long?> DeltaAsync(ProfileJob job, PipelineDefinition d, Guid? previous, string? high, CancellationToken ct, WarehouseDeltaAudit? audit=null)
     {
         if(job.StagingSchema is null || d.LoadMode!=LoadMode.Incremental || d.Target.WriteMode!=WriteMode.Upsert ||
            d.Steps.Any(s=>s.Enabled) || !d.Columns.Any(c=>c.Include && c.IsKey) || d.WatermarkColumn is null) return null;
@@ -259,7 +263,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         var dst=await connectionStore.GetAsync(job.TargetConnectionId,ct);
         if(src==null || dst==null || connectors.Get(dst.ConnectorKey) is not IWarehouseDelta engine) return null;
         return await engine.CheckDeltaFromAsync(connectors.Get(src.ConnectorKey),connections.BuildContext(src,TimeSpan.FromMinutes(5)),
-            connections.BuildContext(dst,TimeSpan.FromMinutes(5)),d,job.Id,previous,high,ct);
+            connections.BuildContext(dst,TimeSpan.FromMinutes(5)),d,job.Id,previous,high,ct,audit);
     }
 
     private async Task<PublishedWarehouse> VerifyPublicationAsync(ProfileJob job, ScenarioExecution execution, CancellationToken ct)
@@ -276,9 +280,10 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             if(job.DeltaStarts.TryGetValue(table.PipelineId,out var start))
             {
                 var d=job.Drafts!.Single(p=>p.Id==table.PipelineId);
-                var complete=await DeltaAsync(job,d,null,null,ct) ?? throw new ValidationException("Incremental validation unavailable.");
-                table=table with { DeltaWrites=table.RowsWritten, RowsWritten=complete,
-                    InventoryRowsScanned=job.PlanningInventoryRows.TryGetValue(table.PipelineId,out var scanned) ? scanned+complete : null, StartedAfter=start,
+                var audit=job.DeltaAudits.GetValueOrDefault(table.PipelineId);
+                var complete=await DeltaAsync(job,d,null,null,ct,audit) ?? throw new ValidationException("Incremental validation unavailable.");
+                table=table with { DeltaWrites=table.RowsWritten, RowsWritten=complete, RecentOnly=audit?.FilteredAfter!=null, HistoricalRepairRows=audit?.RepairedRows, StagingCopyRows=audit?.StagedRows,
+                    InventoryRowsScanned=job.PlanningInventoryRows.TryGetValue(table.PipelineId,out var scanned) ? scanned+(audit?.FilteredAfter==null ? complete : audit.VerifiedInventoryRows) : null, StartedAfter=start,
                     Watermark=string.IsNullOrEmpty(table.Watermark)?start:table.Watermark };
             }
             manifests.Add(table);
@@ -372,11 +377,12 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
         a.PublishApproved && b.PublishApproved && a.TargetConnectionId == b.TargetConnectionId &&
         string.Equals(a.TargetSchema,b.TargetSchema,StringComparison.OrdinalIgnoreCase);
 
-    public async Task<ProfileJob> ScheduleAsync(Guid id, string? expression, CancellationToken ct)
+    public async Task<ProfileJob> ScheduleAsync(Guid id, string? expression, CancellationToken ct,int historyHours=0)
     {
         var user = await guard.RequireAsync(Permission.ManageSchedules,ct);
         await guard.RequireAsync(Permission.ManagePipelines,ct);
         await guard.RequireAsync(Permission.RunPipelines,ct);
+        if(historyHours is <0 or >168) throw new ValidationException("Choose 0 to 168 hours between complete checks.");
         var due=NextRefresh(expression,DateTimeOffset.UtcNow);
         return (await jobs.ChangeAsync(all=>{
             var root=all.SingleOrDefault(x=>x.Id==id && x.OwnerId==user.Id && x.Status==RunStatus.Succeeded && x.Publication!=null && x.StagingSchema!=null && x.PublishApproved)
@@ -386,6 +392,9 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                 throw new ValidationException("Wait for any running publication and open the latest successful version.");
             root.RefreshCron=due.HasValue ? expression : null;
             root.RefreshDue=due;
+            if(root.HistoryHours!=historyHours || !due.HasValue)
+                root.HistoryDue=due.HasValue && historyHours>0 ? DateTimeOffset.UtcNow : null;
+            root.HistoryHours=due.HasValue ? historyHours : 0;
             return root;
         },ct))!;
     }
@@ -403,6 +412,8 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
             if(!due.HasValue || due>now) continue;
             var id=Guid.NewGuid();
             return new ProfileJob { WorkerPool=root.WorkerPool,Id=id, OwnerId=root.OwnerId, PreviousPublicationId=root.Id,
+                HistoryHours=root.HistoryHours,HistoryDue=root.HistoryDue,
+                RecentOnly=root.HistoryHours>0 && root.HistoryDue>now,
                 ScheduledFor=now, RefreshCron=root.RefreshCron, GenerationModelId=root.GenerationModelId,
                 TargetConnectionId=root.TargetConnectionId, TargetSchema=root.TargetSchema,
                 IncludeAggregates=root.IncludeAggregates, DesignRevision=root.DesignRevision,
@@ -483,6 +494,7 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                         throw new ValidationException("This destination cannot atomically activate the generated tables.");
                     if ((await models.GetAsync(generationId,work.Token)).UpdatedAt != job.DesignRevision)
                         throw new ValidationException("The model changed while drafting pipelines. Review the new design.");
+                    var audits=new Dictionary<Guid,WarehouseDeltaAudit>();
                     var starts=new Dictionary<Guid,string>();
                     var inventory=new Dictionary<Guid,long>();
                     if(job.PreviousPublicationId is Guid previousId && job.StagingSchema!=null)
@@ -498,15 +510,19 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                             var d=plan.Design;
                             var prior=previous.Publication.Tables.SingleOrDefault(t=>t.DestinationTable==d.Target.Table &&
                                 t.SourceObject==d.Source.ObjectPath && t.WatermarkColumn==d.WatermarkColumn);
+                            var audit=new WarehouseDeltaAudit {
+                                FilteredAfter=job.RecentOnly && d.LookbackMinutes==0 ? prior?.Watermark : null
+                            };
                             if(prior?.Watermark is string mark &&
-                               await DeltaAsync(job,d,previousId,mark,work.Token) is long scanned)
+                               await DeltaAsync(job,d,previousId,mark,work.Token,audit) is long scanned)
                             {
                                 starts[d.Id]=mark;
                                 inventory[d.Id]=scanned;
+                                audits[d.Id]=audit;
                             }
                         }
                     }
-                    await Update(j=> { j.PlanningInventoryRows=inventory; j.DeltaStarts=starts; j.Drafts=composed.Select(d=>d.Design).ToList(); j.Status=RunStatus.Queued; j.LeaseUntil=null; j.Attempts=0; },ct);
+                    await Update(j=> { j.DeltaAudits=audits; j.PlanningInventoryRows=inventory; j.DeltaStarts=starts; j.Drafts=composed.Select(d=>d.Design).ToList(); j.Status=RunStatus.Queued; j.LeaseUntil=null; j.Attempts=0; },ct);
                     return true;
                 }
                 if (job.GeneratedPipelines.Count < job.Drafts.Count)
@@ -561,7 +577,8 @@ public sealed class ProfileJobs(IProfileJobStore jobs, ProfilingAppService profi
                         await Update(j => { j.ActivationStarted = true; j.Progress = "Activating verified warehouse"; }, work.Token) is null)
                         throw new OperationCanceledException("Approval was cancelled before activation.", work.Token);
                     var verified = await VerifyPublicationAsync(job, execution, work.Token);
-                    await Update(j => { j.RefreshDue=NextRefresh(j.RefreshCron,DateTimeOffset.UtcNow); j.Publication = verified; j.ModelId = generationId; j.Status = RunStatus.Succeeded;
+                    await Update(j => { if(j.HistoryHours>0 && !j.RecentOnly) j.HistoryDue=DateTimeOffset.UtcNow.AddHours(j.HistoryHours);
+                        j.RefreshDue=NextRefresh(j.RefreshCron,DateTimeOffset.UtcNow); j.Publication = verified; j.ModelId = generationId; j.Status = RunStatus.Succeeded;
                         j.Progress = "Warehouse verified and published"; j.Drafts = null; j.Error = ""; j.LeaseUntil = null; }, ct);
                     return true;
                 }

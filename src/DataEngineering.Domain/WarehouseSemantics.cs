@@ -70,6 +70,9 @@ public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId,
     WarehouseDatasetSemantics Semantics, IReadOnlyList<PublishedWarehouseColumn> OutputColumns, long RowsRead, long RowsWritten,
     long RowsRejected, double? QualityScore, bool? Reconciled)
 {
+    public bool RecentOnly { get; init; }
+    public long? HistoricalRepairRows { get; init; }
+    public long? StagingCopyRows { get; init; }
     public long? InventoryRowsScanned { get; init; }
     public long? DeltaWrites { get; init; }
     public Guid? BranchId { get; init; }

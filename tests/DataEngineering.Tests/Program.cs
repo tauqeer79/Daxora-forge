@@ -14158,6 +14158,33 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
         var late=Guid.NewGuid();
         design.Target.Schema="dx_stage_"+late.ToString("N");
         Assert.True(await engine.CheckDeltaAsync(ctx,ctx,design,late,prior,high,default)==null,"Late key must force full read");
+        var recent=new WarehouseDeltaAudit{FilteredAfter=high};
+        var quick=Guid.NewGuid();
+        design.Target.Schema="dx_stage_"+quick.ToString("N");
+        Assert.True(await engine.CheckDeltaFromAsync(engine,ctx,ctx,design,quick,prior,high,default,recent)==2,"Only two newer source rows in bounded inventory");
+        Assert.Equal(3L,recent.StagedRows);
+        Assert.Equal(0L,recent.RepairedRows);
+        Psql($"INSERT INTO {design.Target.Schema}.issues SELECT * FROM {source}.issues WHERE revision>{V(3)} ON CONFLICT(site,batch,line) DO UPDATE SET charge=excluded.charge,revision=excluded.revision;");
+        Assert.True(await engine.CheckDeltaFromAsync(engine,ctx,ctx,design,quick,null,null,default,recent)==4,"Older delete deferred until complete verification");
+        Assert.Equal(2L,recent.VerifiedInventoryRows);
+        Psql($"UPDATE {source}.issues SET charge=15.50 WHERE site=1 AND line=2;");
+        await Assert.Throws<InvalidOperationException>(()=>engine.CheckDeltaFromAsync(engine,ctx,ctx,design,quick,null,null,default,recent));
+        Psql($"UPDATE {source}.issues SET charge=15.49 WHERE site=1 AND line=2;");
+        design.Target.Schema=stage;
+        // Repair an old amount and a late tuple against a frozen release without touching its marker.
+        var audit=new WarehouseDeltaAudit();
+        var patch=Guid.NewGuid();
+        design.Target.Schema="dx_stage_"+patch.ToString("N");
+        Psql($"UPDATE {source}.issues SET charge=10.75 WHERE site=1 AND line=1;");
+        Assert.True(await engine.CheckDeltaFromAsync(engine,ctx,ctx,design,patch,prior,high,default,audit)==4,"Repair inventory");
+        Assert.Equal(2L,audit.RepairedRows);
+        Assert.Equal(1L,audit.StagedRows);
+        Assert.Equal("3|31.76",Psql($"select count(*),sum(charge) from {design.Target.Schema}.issues;")!.Trim());
+        Assert.Equal("3|33.01",Psql($"select count(*),sum(charge) from {before}.issues;")!.Trim());
+        Psql($"UPDATE {source}.issues SET charge=10 WHERE site=1 AND line=1;");
+        await Assert.Throws<InvalidOperationException>(()=>engine.CheckDeltaFromAsync(engine,ctx,ctx,design,patch,null,null,default,audit));
+        Console.WriteLine($"REPAIR timestamp={timed} rows={audit.RepairedRows} copied={audit.StagedRows} boundary={audit.Boundary?.Length}");
+        design.Target.Schema=stage;
         if(timed)
         {
             Psql($"DELETE FROM {source}.issues WHERE site=3;");
@@ -14177,6 +14204,62 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                 Assert.Equal("2026-12-15T11:30:00.0000050",(await h.Get<IWatermarkRepository>().GetAsync(p.Id))?.Value);
             }
             Console.WriteLine("Overlap: tied timestamp replayed twice, 4 keys total 64.82");
+        }
+        if(!timed && Environment.GetEnvironmentVariable("DX_LOAD_SCALE")=="1")
+        {
+            foreach(var n in new[]{100000,1000000,10000000})
+            {
+                var releaseId=Guid.NewGuid();
+                var release="dx_release_"+releaseId.ToString("N");
+                var id=Guid.NewGuid();
+                var layer="dx_stage_"+id.ToString("N");
+                Psql($"""
+                    TRUNCATE {source}.issues;
+                    INSERT INTO {source}.issues SELECT 1,1,i,i*0.01,1 FROM generate_series(1,{n}) i;
+                    CREATE SCHEMA {release};
+                    CREATE SCHEMA {layer};
+                    """);
+                PipelineDefinition Load(string schemaName)=>new() {Name="Historical load "+schemaName,
+                    Source=new(){ConnectionId=pg.Id,ObjectPath=source+".issues"},Columns=columns,
+                    Target=new(){ConnectionId=pg.Id,Schema=schemaName,Table="issues",WriteMode=WriteMode.Upsert},
+                    BatchSize=10000,LoadMode=LoadMode.Incremental,WatermarkColumn="revision"};
+                var first=(await svc.SaveAsync(Load(release))).Pipeline;
+                using var proc=System.Diagnostics.Process.GetCurrentProcess();
+                var cpu=proc.TotalProcessorTime;
+                var timer=System.Diagnostics.Stopwatch.StartNew();
+                var initial=await agent.RunAsync(first.Id);
+                Assert.True(initial.Run.Status==RunStatus.Succeeded,RunLog(initial));
+                Assert.Equal((long)n,initial.Run.RowsRead);
+                Assert.Equal((long)n,initial.Run.RowsWritten);
+                var initialMs=timer.ElapsedMilliseconds;
+                var initialCpu=(proc.TotalProcessorTime-cpu).TotalMilliseconds;
+                var expected=(decimal)n*(n+1)/200m;
+                Assert.True(Psql($"SELECT count(*)={n} AND sum(charge)={expected.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM {release}.issues;")!.Trim()=="t","Initial total");
+                Console.WriteLine($"LOAD n={n} elapsed={initialMs} cpu={initialCpu} peak={proc.PeakWorkingSet64} read={initial.Run.RowsRead} written={initial.Run.RowsWritten}");
+                Psql($"UPDATE {source}.issues SET charge=charge+1.25 WHERE line=1;UPDATE {source}.issues SET charge=charge+2.50,revision=2 WHERE line=2;");
+                var delta=Load(layer);
+                var receipt=new WarehouseDeltaAudit();
+                var duration=new ConnectorContext(PgInput("private").Settings,PgTestSecret(),TimeSpan.FromMinutes(30));
+                cpu=proc.TotalProcessorTime;
+                timer.Restart();
+                Assert.True(await engine.CheckDeltaFromAsync(engine,duration,duration,delta,id,releaseId,"1",default,receipt)==n,"Inventory count");
+                var staged=timer.ElapsedMilliseconds;
+                Assert.Equal(1L,receipt.RepairedRows);
+                Assert.Equal((long)n-1,receipt.StagedRows);
+                var revised=(await svc.SaveAsync(delta)).Pipeline;
+                await h.Get<IWatermarkRepository>().SaveAsync(new PipelineWatermark{PipelineId=revised.Id,Column="revision",Type=CanonicalType.Int64,Value="1",RunId=releaseId});
+                var changed=await agent.RunAsync(revised.Id);
+                Assert.True(changed.Run.Status==RunStatus.Succeeded,RunLog(changed));
+                Assert.Equal(1L,changed.Run.RowsRead);
+                Assert.Equal(1L,changed.Run.RowsWritten);
+                var loaded=timer.ElapsedMilliseconds;
+                Assert.True(await engine.CheckDeltaFromAsync(engine,duration,duration,delta,id,null,null,default,receipt)==n,"Final check");
+                timer.Stop();proc.Refresh();
+                Console.WriteLine($"DELTA n={n} elapsed={timer.ElapsedMilliseconds} cpu={(proc.TotalProcessorTime-cpu).TotalMilliseconds} peak={proc.PeakWorkingSet64} stagedMs={staged} agentMs={loaded-staged} inventory={2*n} repair={receipt.RepairedRows} copied={receipt.StagedRows} read={changed.Run.RowsRead} written={changed.Run.RowsWritten}");
+                Assert.Equal("t",Psql($"SELECT count(*)={n} AND sum(charge)={(expected+3.75m).ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM {layer}.issues;")!.Trim());
+                Assert.Equal("t",Psql($"SELECT count(*)={n} AND sum(charge)={expected.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM {release}.issues;")!.Trim());
+                Console.WriteLine($"CONTROL n={n} new={expected+3.75m} previous={expected}");
+            }
         }
         if(!timed && Environment.GetEnvironmentVariable("DX_SCALE_INVENTORY")=="1")
         {

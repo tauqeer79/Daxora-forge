@@ -158,3 +158,6 @@ Reuse the version repository, compiler branch validation, runtime spools, writer
 
 ### Incremental reconciliation
 PostgreSQL 13+ supplies SHA-256, JSONB row encoding and numeric normalization. Npgsql binary COPY streams keys, change markers and same-grain payload digests to a temporary table. Only comparable PostgreSQL payloads participate. Unsupported mappings fall back to a full read. SQL Server retains marker and key inventory only. Timestamp replay uses the existing keyed Upsert and checkpoint path.
+
+### Bounded historical repair and independent history checks
+PostgreSQL repeatable-read snapshots, Npgsql typed array parameters, JSONB record population, SHA-256 and staged verification implement historical replay for compatible integer keys. Non-generated quality rules and changes to checked references require the full pipeline. The recent-only schedule defers deletes and equal-marker corrections until the next full check. No new execution engine or dependency.

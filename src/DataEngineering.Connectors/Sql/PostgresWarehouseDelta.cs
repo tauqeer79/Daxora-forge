@@ -13,7 +13,7 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         CheckDeltaFromAsync(this,source,destination,design,job,baseline,after,ct);
 
     public async Task<long?> CheckDeltaFromAsync(IConnector sourceProvider, ConnectorContext source, ConnectorContext destination,
-        PipelineDefinition design, Guid job, Guid? baseline, string? after, CancellationToken ct)
+        PipelineDefinition design, Guid job, Guid? baseline, string? after, CancellationToken ct, WarehouseDeltaAudit? audit = null)
     {
         if (sourceProvider is not (PostgresConnector or SqlServer.SqlServerConnector)) return null;
         var sqlServer = sourceProvider is SqlServer.SqlServerConnector;
@@ -31,6 +31,10 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         await using var db = (NpgsqlConnection)Open(destination);
         await input.OpenAsync(ct);
         await db.OpenAsync(ct);
+        var native = !sqlServer && audit != null;
+        if (!native && audit!=null) audit.FilteredAfter=null;
+        var fast=audit?.FilteredAfter is not null;
+        await using var snapshot = native ? await input.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct) : null;
         await using var tx = await db.BeginTransactionAsync(ct);
         await using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
@@ -68,6 +72,19 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         read.CommandTimeout = (int)Math.Max(1,source.Timeout.TotalSeconds);
         string InputName(string value) => sqlServer ? SqlServer.SqlServerTypes.Quote(value) : Q(value);
         read.CommandText = $"SELECT {string.Join(",",keys.Select(k=>InputName(k.SourceName)))}, {InputName(marker.SourceName)}{digestRead} FROM {InputName(schema)}.{InputName(name)}";
+        // A stable ordered inventory binds the staged result to this source snapshot.
+        // A later version is retried rather than mixed into the reviewed release.
+        using var hash = native ? System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256) : null;
+        if (native)
+        {
+            read.Transaction = snapshot;
+            if(fast)
+            {
+                read.CommandText += $" WHERE {Q(marker.SourceName)}>CAST(@cut AS {markerSql})";
+                read.Parameters.Add(new NpgsqlParameter("cut",audit!.FilteredAfter!));
+            }
+            read.CommandText += " ORDER BY " + string.Join(",",keys.Select(c=>Q(c.SourceName)));
+        }
         long count = 0;
         await using (var reader = await read.ExecuteReaderAsync(ct))
         await using (var copy = await db.BeginBinaryImportAsync($"COPY dx_keys({fields},v{digestField}) FROM STDIN (FORMAT BINARY)",ct))
@@ -86,14 +103,32 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                 for(var i=0;i<=keys.Length;i++)
                 {
                     if(reader.IsDBNull(i)) throw new InvalidOperationException("Incremental keys and change markers must be populated.");
+                    if (hash != null)
+                    {
+                        var scalar = i==keys.Length && timestamp ? reader.GetDateTime(i).Ticks : Convert.ToInt64(reader.GetValue(i));
+                        hash.AppendData(BitConverter.GetBytes(System.Net.IPAddress.HostToNetworkOrder(scalar)));
+                    }
                     if(i==keys.Length && timestamp)
                         await copy.WriteAsync(reader.GetDateTime(i), NpgsqlTypes.NpgsqlDbType.Timestamp,ct);
                     else await copy.WriteAsync(Convert.ToInt64(reader.GetValue(i)),NpgsqlTypes.NpgsqlDbType.Bigint,ct);
                 }
                 count++;
-                if (fingerprint) await copy.WriteAsync(reader.GetFieldValue<byte[]>(keys.Length+1), NpgsqlTypes.NpgsqlDbType.Bytea, ct);
+                if (fingerprint)
+                {
+                    var signature=reader.GetFieldValue<byte[]>(keys.Length+1);
+                    hash?.AppendData(signature);
+                    await copy.WriteAsync(signature, NpgsqlTypes.NpgsqlDbType.Bytea, ct);
+                }
             }
             await copy.CompleteAsync(ct);
+        }
+        if (hash != null)
+        {
+            audit!.VerifiedInventoryRows=count;
+            var signature=Convert.ToHexString(hash.GetHashAndReset());
+            if (audit!.Boundary is string expected && expected!=signature)
+                throw new InvalidOperationException("The source changed during extraction. Retry from the last published version.");
+            audit.Boundary=signature;
         }
         var k = string.Join(",",keys.Select(x=>Q(x.TargetName)));
         var join = string.Join(" AND ",keys.Select((x,i)=>$"p.{Q(x.TargetName)}=s.{names[i]}"));
@@ -101,20 +136,101 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         if (baseline is Guid previous && after is string high)
         {
             var prior = Dialect.Table("dx_release_"+previous.ToString("N"),design.Target.Table);
-            // Most refreshes have zero retroactive markers. EXISTS can optimize for an early
-            // hit and rescan an unindexed release once per key. Cost the full comparison.
-            cmd.CommandText = $"SELECT COUNT(*) > 0 FROM dx_keys s LEFT JOIN {prior} p ON {join} WHERE s.v<=CAST(@high AS {markerSql}) AND (p.{v} IS DISTINCT FROM s.v{digestMismatch})";
+            if(fast)
+            {
+                if(after!=audit!.FilteredAfter || design.LookbackMinutes!=0) return null;
+                cmd.CommandText=$"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT * FROM {prior}; ALTER TABLE {output} ADD PRIMARY KEY ({k})";
+                await cmd.ExecuteNonQueryAsync(ct);
+                cmd.CommandText=$"SELECT count(*) FROM {output}";
+                audit.StagedRows=(long)(await cmd.ExecuteScalarAsync(ct))!;
+                await tx.CommitAsync(ct);
+                return count;
+            }
+            var mismatch=$"s.v<=CAST(@high AS {markerSql}) AND (p.{v} IS DISTINCT FROM s.v{digestMismatch})";
             cmd.Parameters.AddWithValue("high",high);
-            if ((bool)(await cmd.ExecuteScalarAsync(ct))!) return null; // retroactive marker: full read
-            cmd.Parameters.Clear();
-            cmd.CommandText = $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT p.* FROM {prior} p JOIN dx_keys s ON {join}; ALTER TABLE {output} ADD PRIMARY KEY ({k})";
+            cmd.CommandText=$"CREATE TEMP TABLE dx_repairs ON COMMIT DROP AS SELECT s.* FROM dx_keys s LEFT JOIN {prior} p ON {join} WHERE {mismatch}";
             await cmd.ExecuteNonQueryAsync(ct);
+            cmd.CommandText="SELECT count(*) FROM dx_repairs";
+            var repairs=(long)(await cmd.ExecuteScalarAsync(ct))!;
+            cmd.Parameters.Clear();
+            if (repairs!=0 && (!native || design.Steps.Any(x=>x.Enabled) || design.Branches.Any(x=>x.Enabled)
+                || design.Source.IsQuery || design.LookbackMinutes!=0)) return null;
+            // Only generated relationship checks reverified on the complete staged output
+            // can be carried over. New keys or changed references go through the full engine.
+            if(repairs>0 && design.QualityRules.Any(rule=>
+                rule.Kind!=QualityRuleKind.ReferenceExists || rule.Reference==null ||
+                rule.Columns.Count==0 || design.WarehouseSemantics?.Relationships.Any(edge=>
+                    edge.PublishedTarget!=null && edge.TargetSource==rule.Reference.ObjectPath &&
+                    edge.DestinationMembers.Select(m=>m.Source).SequenceEqual(rule.Columns) &&
+                    edge.Members.Select(m=>m.Target).SequenceEqual(rule.ReferenceColumns))!=true)) return null;
+            cmd.CommandText = $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT p.* FROM {prior} p JOIN dx_keys s ON {join} WHERE NOT EXISTS (SELECT 1 FROM dx_repairs r WHERE {string.Join(" AND ",names.Select(n=>$"r.{n}=s.{n}"))})";
+            await cmd.ExecuteNonQueryAsync(ct);
+            cmd.CommandText=$"ALTER TABLE {output} ADD PRIMARY KEY ({k})";
+            await cmd.ExecuteNonQueryAsync(ct);
+            if (audit!=null)
+            {
+                cmd.CommandText=$"SELECT count(*) FROM {output}";
+                audit.StagedRows=(long)(await cmd.ExecuteScalarAsync(ct))!;
+            }
+            if (repairs>0)
+            {
+                // No source writes. Bind integer tuple values in bounded batches and transfer
+                // native JSON text so decimal values never round-trip through a floating type.
+                var mapped=design.Columns.Where(c=>c.Include).ToArray();
+                var projection=string.Join(",",mapped.Select(c=>$"a.{Q(c.SourceName)} AS {Q(c.TargetName)}"));
+                var targets=string.Join(",",mapped.Select(c=>Q(c.TargetName)));
+                var ranges=string.Join(",",names.Select(n=>$"@{n}::bigint[]"));
+                var match=string.Join(" AND ",keys.Select((c,i)=>$"a.{Q(c.SourceName)}=r.{names[i]}"));
+                read.CommandText=$"SELECT row_to_json(t)::text FROM (SELECT {projection} FROM {InputName(schema)}.{InputName(name)} a JOIN unnest({ranges}) r({fields}) ON {match}) t";
+                cmd.CommandText=$"DECLARE repair_cursor CURSOR FOR SELECT {fields} FROM dx_repairs";
+                await cmd.ExecuteNonQueryAsync(ct);
+                while(audit!.RepairedRows<repairs)
+                {
+                    var ids=names.Select(_=>new List<long>()).ToArray();
+                    cmd.CommandText="FETCH FORWARD 256 FROM repair_cursor";
+                    await using(var batch=await cmd.ExecuteReaderAsync(ct))
+                        while(await batch.ReadAsync(ct))
+                            for(var i=0;i<ids.Length;i++) ids[i].Add(batch.GetInt64(i));
+                    if(ids[0].Count==0) throw new InvalidOperationException("Incomplete repair inventory.");
+                    read.Parameters.Clear();
+                    for(int i=0;i<ids.Length;i++) read.Parameters.Add(new NpgsqlParameter(names[i],ids[i].ToArray()));
+                    var rows=new List<string>();
+                    await using(var batch=await read.ExecuteReaderAsync(ct))
+                        while(await batch.ReadAsync(ct)) rows.Add(batch.GetString(0));
+                    if(rows.Count!=ids[0].Count) throw new InvalidOperationException("Source repair keys are not unique and complete.");
+                    cmd.CommandText=$"INSERT INTO {output} ({targets}) SELECT {targets} FROM jsonb_populate_recordset(NULL::{output},CAST(@rows AS jsonb))";
+                    cmd.Parameters.AddWithValue("rows","["+string.Join(",",rows)+"]");
+                    var written=await cmd.ExecuteNonQueryAsync(ct);
+                    if(written!=rows.Count) throw new InvalidOperationException("Incomplete historical repair.");
+                    audit.RepairedRows+=written;
+                    cmd.Parameters.Clear();
+                }
+                if (design.QualityRules.Count>0)
+                {
+                    var changed=string.Join(" OR ",design.QualityRules.SelectMany(r=>r.Columns).Distinct()
+                        .Select(c=>$"n.{Q(c)} IS DISTINCT FROM p.{Q(c)}"));
+                    var repairedJoin=string.Join(" AND ",keys.Select((x,i)=>$"n.{Q(x.TargetName)}=s.{names[i]}"));
+                    cmd.CommandText=$"SELECT EXISTS(SELECT 1 FROM dx_repairs s JOIN {output} n ON {repairedJoin} LEFT JOIN {prior} p ON {join} WHERE p.{Q(keys[0].TargetName)} IS NULL OR {changed})";
+                    if ((bool)(await cmd.ExecuteScalarAsync(ct))!) return null;
+                }
+            }
         }
         else
         {
-            cmd.CommandText = $"SELECT EXISTS(SELECT 1 FROM dx_keys s FULL JOIN {output} p ON {join} WHERE s.k0 IS NULL OR p.{Q(keys[0].TargetName)} IS NULL OR s.v IS DISTINCT FROM p.{v}{digestMismatch}) OR (SELECT count(*) FROM {output})<>@n";
+            var compared=output;
+            if(fast)
+            {
+                cmd.Parameters.AddWithValue("cut",audit!.FilteredAfter!);
+                compared=$"(SELECT * FROM {output} WHERE {v}>CAST(@cut AS {markerSql}))";
+            }
+            cmd.CommandText = $"SELECT EXISTS(SELECT 1 FROM dx_keys s FULL JOIN {compared} p ON {join} WHERE s.k0 IS NULL OR p.{Q(keys[0].TargetName)} IS NULL OR s.v IS DISTINCT FROM p.{v}{digestMismatch}) OR (SELECT count(*) FROM {compared} checked_rows)<>@n";
             cmd.Parameters.AddWithValue("n",count);
             if ((bool)(await cmd.ExecuteScalarAsync(ct))!) throw new InvalidOperationException("Staging keys, fingerprints or change markers differ from the source. Publication withheld.");
+        }
+        if(fast)
+        {
+            cmd.CommandText=$"SELECT count(*) FROM {output}";
+            count=(long)(await cmd.ExecuteScalarAsync(ct))!;
         }
         await tx.CommitAsync(ct);
         return count;

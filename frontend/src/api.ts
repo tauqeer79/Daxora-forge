@@ -9,6 +9,8 @@ export type Connection = {
   canWrite: boolean;
 };
 export type Job = {
+  historyHours?: number;
+  historyDue?: string;
   refreshCron?: string;
   refreshDue?: string;
   scheduledFor?: string;

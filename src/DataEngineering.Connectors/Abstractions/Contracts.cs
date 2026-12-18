@@ -98,10 +98,19 @@ public sealed record CatalogObject(
 public sealed record DiscoveryResult(IReadOnlyList<CatalogObject> Objects, bool Truncated, string? Note = null);
 
 
+public sealed class WarehouseDeltaAudit
+{
+    public string? FilteredAfter { get; set; }
+    public long VerifiedInventoryRows { get; set; }
+    public string? Boundary { get; set; }
+    public long RepairedRows { get; set; }
+    public long StagedRows { get; set; }
+}
+
 public interface IWarehouseDelta
 {
     Task<long?> CheckDeltaFromAsync(IConnector sourceProvider, ConnectorContext source, ConnectorContext destination,
-        PipelineDefinition design, Guid job, Guid? baseline, string? after, CancellationToken ct);
+        PipelineDefinition design, Guid job, Guid? baseline, string? after, CancellationToken ct, WarehouseDeltaAudit? audit = null);
     Task<long?> CheckDeltaAsync(ConnectorContext source, ConnectorContext destination, PipelineDefinition design,
         Guid job, Guid? baseline, string? after, CancellationToken ct);
 }

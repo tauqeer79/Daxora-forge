@@ -604,13 +604,14 @@ export function WarehouseClock({ job }: { job: Job }) {
   const [mode, choose] = useState(
     options.find(([, v]) => v === (job.refreshCron || ""))?.[1] ?? "custom",
   );
+  const [historyHours, setHistoryHours] = useState(job.historyHours ?? 0);
   const [custom, change] = useState(job.refreshCron ?? "");
   const cron = mode === "custom" ? custom.trim() : mode;
   const action = useMutation({
     mutationFn: async (run: boolean) => {
       const j = run
         ? await api<Job>(base + "/refresh", "POST")
-        : await api<Job>(base + "/schedule", "PUT", { cron: cron || null });
+        : await api<Job>(base + "/schedule", "PUT", { cron: cron || null, historyHours });
       await cache.invalidateQueries({ queryKey: ["jobs"] });
       if (run) nav("/job/" + j.id);
     },
@@ -649,6 +650,18 @@ export function WarehouseClock({ job }: { job: Job }) {
           </label>
         )}
         <span>{mode === "custom" ? "" : mode ? cron + " UTC" : ""}</span>
+        {mode && <details>
+          <summary>{t("Historical verification")}</summary>
+          <label>{t("Check all PostgreSQL keys")}
+            <select value={historyHours} onChange={e=>setHistoryHours(Number(e.target.value))}>
+              <option value={0}>{t("Every refresh")}</option>
+              <option value={1}>{t("Hourly")}</option>
+              <option value={24}>{t("Daily")}</option>
+              <option value={168}>{t("Weekly")}</option>
+            </select>
+          </label>
+          {historyHours>0 && <p role="alert">{t("Between complete checks, only newer markers are read. Deletions, tied timestamps and older corrections can be delayed until the next complete check.")}</p>}
+        </details>}
         <button
           disabled={action.isPending || (mode === "custom" && !cron)}
           onClick={() => action.mutate(false)}

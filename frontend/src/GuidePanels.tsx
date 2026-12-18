@@ -137,6 +137,9 @@ type Manifest = {
     watermark?: string;
     deltaWrites?: number;
     inventoryRowsScanned?: number;
+    recentOnly?: boolean;
+    historicalRepairRows?: number;
+    stagingCopyRows?: number;
     outputColumns: {
       name: string;
       canonicalType: string;
@@ -227,6 +230,9 @@ export function Ready({
           >
             <strong>{r.destinationTable}</strong> · {r.rowsRead != null && <>{t("Pipeline rows read")} {r.rowsRead} · </>}
             {r.inventoryRowsScanned != null && <>{t("Inventory rows scanned")} {r.inventoryRowsScanned} · </>}
+            {r.recentOnly && <strong>{t("Recent changes only. Historical verification pending.")} </strong>}
+            {r.historicalRepairRows != null && r.historicalRepairRows > 0 && <>{t("Historical rows repaired")} {r.historicalRepairRows} · </>}
+            {r.stagingCopyRows != null && <>{t("Rows copied to staging")} {r.stagingCopyRows} · </>}
             {t("Rows written by upsert")}{" "}
             {r.deltaWrites} · {t("Published rows")} {r.rowsWritten} ·{" "}
             {t("Watermark")} {r.startedAfter} → {r.watermark}

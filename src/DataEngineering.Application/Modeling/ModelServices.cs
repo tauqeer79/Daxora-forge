@@ -1516,9 +1516,18 @@ public sealed class ModelAppService(
            saved.Target.ConnectionId!=design.Target.ConnectionId || saved.Target.Table!=design.Target.Table ||
            saved.Target.Schema.Length==0 || saved.Inputs.Count!=0)
             throw new ValidationException("Link a generated detail pipeline for the same source, model and destination.");
-        if(!saved.Columns.Where(c=>c.Include).Select(c=>(c.SourceName,c.TargetName,c.TargetType))
-            .SequenceEqual(design.Columns.Where(c=>c.Include).Select(c=>(c.SourceName,c.TargetName,c.TargetType))))
-            throw new ValidationException("The pipeline mapping differs from the warehouse contract. Align the columns before approval.");
+        var approved = saved.Columns.Where(c => c.Include).Select(c => (c.SourceName,c.TargetName,c.TargetType)).ToArray();
+        var proposed = design.Columns.Where(c => c.Include).Select(c => (c.SourceName,c.TargetName,c.TargetType)).ToArray();
+        if (!approved.SequenceEqual(proposed))
+        {
+            var added = proposed.Except(approved).Select(c => c.SourceName).Take(3);
+            var removed = approved.Except(proposed).Select(c => c.SourceName).Take(3);
+            var reason = approved.Length > proposed.Length ? "Missing or changed mappings include " + string.Join(", ",removed)
+                : approved.Length < proposed.Length ? "New or changed mappings include " + string.Join(", ",added)
+                : "Column order, names or types have changed";
+            throw new ValidationException($"Refresh stopped for {design.Target.Table}. {reason}. " +
+                $"Review the column mappings against pipeline version {pin.Version}, then approve the updated design before retrying.");
+        }
         if(design.Steps.Any(s=>!cleaning.Contains(s)))
             throw new ValidationException("Model-generated merges must be reviewed separately before linking a custom graph.");
         var guided=pin.GuidedSteps.ToHashSet();

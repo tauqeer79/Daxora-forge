@@ -240,7 +240,7 @@ internal static partial class WarehousePublicationStore
                         // Only a flattened patch contains every change since its immutable root.
                         var partitions=depth==1 ? priorTable.BasePartitions : 0;
                         var compacted=partitions>0 && patchRows<=512
-                            ? await CompactPartitionsAsync(cmd,quote,release,name,basis,patch,keys,match,partitions,ct) : 0;
+                            ? await CompactPartitionsAsync(cmd,quote,release,name,basis,patch,keys,keep,partitions,ct) : 0;
                         if(compacted==0)
                         {
                             cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE {keep} UNION ALL SELECT * FROM {patch}";

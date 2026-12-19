@@ -18,7 +18,7 @@ internal static partial class WarehousePublicationStore
     }
 
     private static async Task<int> CompactPartitionsAsync(DbCommand cmd,Func<string,string> q,
-        string release,string table,string basis,string patch,string keys,string match,int count,CancellationToken ct)
+        string release,string table,string basis,string patch,string keys,string keep,int count,CancellationToken ct)
     {
         if(count is not (16 or 64)) throw new InvalidOperationException("Unknown partition layout.");
         // Let PostgreSQL route composite keys using the same operator classes as the parent.
@@ -44,7 +44,7 @@ internal static partial class WarehousePublicationStore
         // Index before activation. A duplicate, timeout or DDL failure rolls back the entire release.
         cmd.CommandText=$"""
             CREATE MATERIALIZED VIEW {compact} AS
-              SELECT p.* FROM ({moved}) p WHERE NOT EXISTS (SELECT 1 FROM {patch} d WHERE {match})
+              SELECT p.* FROM ({moved}) p WHERE {keep}
               UNION ALL SELECT * FROM {patch};
             CREATE UNIQUE INDEX ON {compact} ({keys});
             ANALYZE {compact};

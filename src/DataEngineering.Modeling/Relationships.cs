@@ -433,19 +433,25 @@ public static class ModelAdvisor
 
     public static bool SupportedFlow(ModelEntity entity,ObjectProfile profile,ModelColumn column,ColumnProfile c)
     {
+        // Fractional event quantities need the same complete key, date and context
+        // evidence as integer flows. Do not generalize to prices or monetary labels.
+        var fractional = c.Type.Type==CanonicalType.Decimal && column.Semantic==ColumnSemantic.Measure &&
+            column.AiConfidence>=.95 && c.Distinct>0 && c.Distinct<c.NonNull &&
+            FriendlyName(c.Name).ToLowerInvariant().Split(' ',StringSplitOptions.RemoveEmptyEntries)
+                is ["hours" or "units" or "quantity", "worked" or "billed" or "shipped" or "received" or "delivered" or "sold"];
         // An omitted model aggregation is not a veto of a documented monetary flow.
         if(entity.Role!=EntityRole.Fact || entity.FactPattern!=null || column.SemanticReviewed ||
             column.AggregationReviewed || column.AiSemantic!=ColumnSemantic.Measure || column.AiConfidence is not >=.90 ||
             column.MeasurementContext!=null ||
             (column.Aggregation!=AggregationKind.Sum && !(column.Aggregation==AggregationKind.None &&
-                (column.Semantic==ColumnSemantic.Attribute || (column.Semantic==ColumnSemantic.Measure && column.AiAggregation is AggregationKind.Sum or AggregationKind.None)) && c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 &&
+                (column.Semantic==ColumnSemantic.Attribute || (column.Semantic==ColumnSemantic.Measure && column.AiAggregation is AggregationKind.Sum or AggregationKind.None)) && (fractional || c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64) &&
                 column.AiAggregation is AggregationKind.Sum or AggregationKind.None)) ||
             !profile.IsComplete || profile.DeclaredSchema?.PrimaryColumns().Count is not >0 ||
             !entity.Columns.Any(x=>x.Semantic==ColumnSemantic.Date && x.Include) ||
             c.Type.Type is not (CanonicalType.Decimal or CanonicalType.Int32 or CanonicalType.Int64) || DefaultAggregation(c,ColumnSemantic.Measure)!=AggregationKind.Sum)
             return false;
         var words=FriendlyName(c.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries);
-        if (c.Type.Type==CanonicalType.Decimal && words.Any(w=>CurrencyCodes.Value.Contains(w)) &&
+        if (!fractional && c.Type.Type==CanonicalType.Decimal && words.Any(w=>CurrencyCodes.Value.Contains(w)) &&
             (HasMonetaryLabel(c,words) || HasSignedSumEvidence(c))) return true;
         // Preserve an existing SUM for complete transaction flows when AI omitted
         // its function. Never promote an average or override an explicit decision.

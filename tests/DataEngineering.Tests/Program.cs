@@ -2085,6 +2085,19 @@ Test("review gate: only a unique semantic match with complete technical evidence
     var cp=new ColumnProfile{Name=measure.SourceName,NonNull=24,Type=new ColumnType(CanonicalType.Decimal)};
     bool Flow()=>DataEngineering.Modeling.ModelAdvisor.SupportedFlow(source,profiles[source.Id],measure,cp);
     Assert.True(Flow(),"approved flow retained");
+    measure.Aggregation=AggregationKind.None; measure.AiAggregation=AggregationKind.None;
+    cp.Distinct=4;
+    foreach(var field in new[]{"hours_worked","quantity_shipped","UnitsReceived"})
+    {
+        cp.Name=measure.SourceName=field;
+        Assert.True(Flow(),field);
+        measure.AggregationReviewed=true; Assert.False(Flow(),"explicit decision"); measure.AggregationReviewed=false;
+        cp.NonNull=23; Assert.False(Flow(),"missing observation"); cp.NonNull=24;
+        measure.AiAggregation=AggregationKind.Avg; Assert.False(Flow(),"contradictory hint"); measure.AiAggregation=AggregationKind.None;
+    }
+    foreach(var field in new[]{"avg_hours_worked","hours_worked_ytd","unit_price","quantity_remaining","hours_per_unit"})
+    { cp.Name=measure.SourceName=field; Assert.False(Flow(),field); }
+    measure.Aggregation=AggregationKind.Sum;
     foreach(var unsafeName in new[]{"forecast_revenue","unit_price","opening_balance","refund_rate","quantity_remaining"})
     { cp.Name=measure.SourceName=unsafeName;Assert.False(Flow(),unsafeName); }
     cp.Type=new ColumnType(CanonicalType.Int32);cp.Distinct=5;

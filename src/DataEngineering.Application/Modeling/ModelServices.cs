@@ -710,7 +710,7 @@ public sealed class ModelAppService(
                 var customized=!def.Steps.SequenceEqual(cleaningSteps) && model.GraphBindings.ContainsKey(e.Id);
                 var staged=schema.StartsWith("dx_stage_",StringComparison.Ordinal);
                 if((model.Analytics!=null || customized) && targetConn?.CanRead==true && targetConn.ConnectorKey=="postgresql" &&
-                    (staged || (customized && reviewOnly)) && model.OrphanPolicy!=WarehouseOrphanPolicy.UnknownMember &&
+                    (staged || ((customized || formulas.Length>0) && reviewOnly)) && model.OrphanPolicy!=WarehouseOrphanPolicy.UnknownMember &&
                     !def.KeepChangeHistory && (customized || def.Steps.SequenceEqual(cleaningSteps)))
                 {
                     // The committed detail already contains the approved cleaning and any custom steps.
@@ -1686,7 +1686,17 @@ public sealed class ModelAppService(
             if(selection.Formulas==null || selection.Formulas.Any(f=>f==null) ||
                 (selection.Formulas.Length>0 && (input.Usage=="Detail" || selection.Levels.Length==0)))
                 throw new ValidationException("Choose a summary level before approving calculations.");
-            SummaryAdvisor.Plan(fact,await profiles.GetAsync(fact.ProfileId,ct),input);
+            var profile=await profiles.GetAsync(fact.ProfileId,ct);
+            var advice=SummaryAdvisor.Plan(fact,profile,input);
+            var outputs=new HashSet<string>(StringComparer.OrdinalIgnoreCase){"Row_Count"};
+            foreach(var f in selection.Formulas)
+            {
+                if(!outputs.Add(f.Output) || !(f.Distinct?advice.DistinctInputs:advice.NumericInputs).Contains(f.Value)
+                    || (f.Snapshot && f.By!=advice.Date) || (!f.Snapshot && !f.Distinct && !advice.NumericInputs.Contains(f.By)))
+                    throw new ValidationException("Choose distinct output names and fields from this fact.");
+                try { f.Validate(name=>profile!.Columns.Single(c=>c.Name==name).Type.Type); }
+                catch(InvalidOperationException ex){ throw new ValidationException(ex.Message); }
+            }
         }
         model.Analytics=input;
         model.UpdatedAt=DateTimeOffset.UtcNow;

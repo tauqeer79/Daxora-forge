@@ -15249,7 +15249,17 @@ Test("Analytical publication with changing groups and period rollups",async ()=>
                 Assert.Equal(map.Measures.Single(m=>m.Source=="fare").Identity,
                     origin.Semantics.SourceColumns.Single(c=>c.SourceName=="fare").MeasureIdentity);
                 Console.WriteLine($"PLAN {map.TimeLevel} {map.Execution}");
-                Assert.True(map.Execution=="PostgreSQL staged INSERT SELECT","expected local grouping");
+                if(i==0)
+                {
+                    Assert.True(map.Execution=="PostgreSQL staged INSERT SELECT","expected local grouping");
+                    Assert.True(map.PriorSnapshot==null,"initial grouping must not reuse prior data");
+                }
+                else
+                {
+                    Assert.Equal("PostgreSQL affected groups (full detail comparison)",map.Execution);
+                    var prior=previous.Publication!;
+                    Assert.Equal(prior.SharedSnapshotSchema??prior.ReleaseSchema,"dx_release_"+map.PriorSnapshot!.Value.ToString("N"));
+                }
                 var amount=map.Measures.Single(m=>m.Source=="fare");
                 Assert.True(!map.Measures.Any(m=>m.Source=="commission_pct"),"percent must not sum");
                 var view=dest+"."+Q(t.DestinationTable);

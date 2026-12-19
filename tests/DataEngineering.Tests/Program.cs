@@ -2047,6 +2047,23 @@ Test("model generator creates load and aggregate pipelines", async () =>
 });
 
 
+Test("manifest cardinality distinguishes child uniqueness from current coverage", () =>
+{
+    var r=new ModelRelationship{FromColumn="ref",ToColumn="id",Evidence=new(){Cardinality=Cardinality.OneToOne,DeclaredConstraint="fk"}};
+    var schema=new DeclaredSchema([],[],[new("fk","parent",false,false,[new("ref","id")])]);
+    string Result()=>DataEngineering.Modeling.ModelAdvisor.PublishedCardinality(r,schema);
+    Assert.Equal("ManyToOne",Result());
+    schema.Indexes.Add(new("filtered",false,true,false,false,"active",[new("ref",1,false)]));
+    schema.Indexes.Add(new("larger",false,true,false,false,null,[new("ref",1,false),new("region",2,false)]));
+    Assert.Equal("ManyToOne",Result());
+    var pair=new ModelRelationship{Evidence=r.Evidence,JoinColumns=[new("region","area"),new("ref","id")]};
+    Assert.Equal("OneToOne",DataEngineering.Modeling.ModelAdvisor.PublishedCardinality(pair,schema));
+    schema.Indexes.Add(new("unique",false,true,false,false,null,[new("ref",1,false),new("text",0,true)]));
+    Assert.Equal("OneToOne",Result());
+    Assert.True(r.Evidence.Cardinality==Cardinality.OneToOne,"retain measured evidence");
+    return Task.CompletedTask;
+});
+
 Test("review gate: only a unique semantic match with complete technical evidence can pass", () =>
 {
     var source=new ModelEntity { Role=EntityRole.Fact, ObjectPath="visits", Columns=[

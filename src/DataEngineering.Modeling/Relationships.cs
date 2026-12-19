@@ -307,6 +307,28 @@ public static class ModelAdvisor
         : (c.MaxLength ?? 0) > 200 ? ColumnSemantic.Text
         : ColumnSemantic.Attribute;
 
+    // A unique sample is not a uniqueness constraint. An enforced child key
+    // (including a unique subset of a composite reference) bounds future fan-out.
+    public static string PublishedCardinality(ModelRelationship link, DeclaredSchema? schema)
+    {
+        var observed = link.Evidence?.Cardinality;
+        if (observed != Cardinality.OneToOne || schema == null)
+            return observed?.ToString() ?? "Unknown";
+        IReadOnlyList<ForeignKeyMember> members = link.JoinColumns.Count > 0
+            ? link.JoinColumns : [new(link.FromColumn, link.ToColumn)];
+        if (link.Evidence?.DeclaredConstraint == null && !schema.ForeignKeys.Any(f =>
+                !f.Disabled && !f.Untrusted && f.Columns.SequenceEqual(members)))
+            return observed.Value.ToString();
+        var child = members.Select(m => m.Source).ToHashSet(StringComparer.Ordinal);
+        var constrained = schema.Indexes.Where(i => !i.Disabled && (i.Primary || i.Unique || i.UniqueConstraint)
+            && string.IsNullOrWhiteSpace(i.Filter)).Any(i =>
+        {
+            var key = i.Columns.Where(c => !c.Included).ToArray();
+            return key.Length > 0 && key.All(c => c.Ordinal > 0 && child.Contains(c.Name));
+        });
+        return (constrained ? Cardinality.OneToOne : Cardinality.ManyToOne).ToString();
+    }
+
     public static string? CandidateWatermark(ObjectProfile profile)
     {
         var candidates = profile.Columns.Where(c => c.NonNull > 1 && c.Nulls == 0 && c.Distinct > 1 &&

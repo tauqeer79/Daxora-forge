@@ -602,7 +602,7 @@ public sealed class ModelAppService(
                     OperationalAdvice=e.OperationalAdvice, CatalogNote=profile?.CatalogNote, DescriptionSource = e.DescriptionSource, ProfileFindings=e.ProfileFindings, FactPattern=e.FactPattern, FactPatternEvidence=e.FactPatternEvidence, DeclaredSourceKey = primaryColumns, OrphanPolicy = model.OrphanPolicy,
                     Relationships = DesignRelationships(model).Where(r => r.Status == RelationshipStatus.Accepted && r.FromEntityId == e.Id)
                         .Select(r => new WarehouseRelationship(model.Entities.Single(x => x.Id == r.ToEntityId).ObjectPath,
-                            r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
+                            r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], ModelAdvisor.PublishedCardinality(r,profile?.DeclaredSchema),
                             r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true) { Recursive = r.FromEntityId == r.ToEntityId, ComparedRows=r.Evidence?.ComparedRows, NullRows=r.Evidence?.NullRows, OrphanRows=r.Evidence?.OrphanRows }).ToList()
                 };
             referenceMembers.UnionWith(def.WarehouseSemantics.Relationships.SelectMany(r=>r.Members.Select(m=>m.Source)));

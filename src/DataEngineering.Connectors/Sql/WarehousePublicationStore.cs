@@ -203,7 +203,7 @@ internal static partial class WarehousePublicationStore
                             depth=priorTable.PatchDepth;
                             basis=quote("dx_release_"+root.ToString("N"))+"."+name;
                         }
-                        cmd.CommandText=$"CREATE MATERIALIZED VIEW {patch} AS {patchSql}; CREATE UNIQUE INDEX ON {patch} ({keys})";
+                        cmd.CommandText=$"CREATE MATERIALIZED VIEW {patch} AS {patchSql}; CREATE UNIQUE INDEX ON {patch} ({keys}); ANALYZE {patch}";
                         await cmd.ExecuteNonQueryAsync(ct);
                         var patchRows=depth==priorTable.PatchDepth ? await CountAsync($"SELECT count(*) FROM {patch}") : item.RowsWritten;
                         var keep=$"NOT EXISTS (SELECT 1 FROM {patch} d WHERE {match})";
@@ -247,6 +247,18 @@ internal static partial class WarehousePublicationStore
                 else
                 {
                     await cmd.ExecuteNonQueryAsync(ct);
+                    if(postgres && shared==null && item.Semantics.Summary is {} summary)
+                    {
+                        // Only index a physical summary on its existing calendar bucket.
+                        // Never add indexes to an active release or a shared view.
+                        if(item.RowsWritten>=10000 && summary.PeriodColumn is {} period && summary.Dimensions.Contains(period))
+                        {
+                            cmd.CommandText=$"CREATE INDEX ON {quote(release)}.{name} ({quote(period)})";
+                            await cmd.ExecuteNonQueryAsync(ct);
+                        }
+                        cmd.CommandText=$"ANALYZE {quote(release)}.{name}";
+                        await cmd.ExecuteNonQueryAsync(ct);
+                    }
                     if(postgres && shared==null && item.SnapshotKeys.Length>0)
                     {
                         var keys=string.Join(",",item.SnapshotKeys.Select(quote));

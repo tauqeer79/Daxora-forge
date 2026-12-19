@@ -2091,6 +2091,11 @@ Test("review gate: only a unique semantic match with complete technical evidence
     measure.Aggregation=AggregationKind.None;measure.AiAggregation=AggregationKind.Sum;
     cp.Name=measure.SourceName="parcels_shipped";
     Assert.True(Flow(),"counted transaction component");
+    measure.AiAggregation=AggregationKind.None;
+    source.Columns.Add(new ModelColumn{SourceName="gross_amount",Include=true,Semantic=ColumnSemantic.Measure,Aggregation=AggregationKind.Sum});
+    Assert.True(Flow(),"corroborated count alongside transaction value");
+    measure.AiConfidence=.91;Assert.False(Flow(),"weak evidence cannot fill an omitted aggregation");
+    measure.AiConfidence=.99;
     cp.Distinct=24;Assert.False(Flow(),"unique values need review");
     cp.Distinct=5;measure.AggregationReviewed=true;Assert.False(Flow(),"respect review");
     return Task.CompletedTask;

@@ -419,7 +419,7 @@ public static class ModelAdvisor
             column.AggregationReviewed || column.AiSemantic!=ColumnSemantic.Measure || column.AiConfidence is not >=.90 ||
             column.MeasurementContext!=null ||
             (column.Aggregation!=AggregationKind.Sum && !(column.Aggregation==AggregationKind.None &&
-                (column.Semantic==ColumnSemantic.Attribute || (column.Semantic==ColumnSemantic.Measure && column.AiAggregation==AggregationKind.Sum)) && c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 &&
+                (column.Semantic==ColumnSemantic.Attribute || (column.Semantic==ColumnSemantic.Measure && column.AiAggregation is AggregationKind.Sum or AggregationKind.None)) && c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 &&
                 column.AiAggregation is AggregationKind.Sum or AggregationKind.None)) ||
             !profile.IsComplete || profile.DeclaredSchema?.PrimaryColumns().Count is not >0 ||
             !entity.Columns.Any(x=>x.Semantic==ColumnSemantic.Date && x.Include) ||
@@ -443,7 +443,9 @@ public static class ModelAdvisor
         // A counted event can be named for the thing sold rather than "units".
         // Require transaction evidence above and a repeated, non-key count.
         if(c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 &&
-            column.AiAggregation==AggregationKind.Sum && c.Distinct>0 && c.Distinct<c.NonNull && words.Length==2 &&
+            (column.AiAggregation==AggregationKind.Sum || (column.AiAggregation==AggregationKind.None && column.AiConfidence>=.95 &&
+             entity.Columns.Any(x=>x.Include && x.Semantic==ColumnSemantic.Measure && x.Aggregation==AggregationKind.Sum && x.SourceName!=c.Name))) &&
+            c.Distinct>0 && c.Distinct<c.NonNull && words.Length==2 &&
             (words[0].EndsWith("s",StringComparison.OrdinalIgnoreCase) || terms.Contains("count")) &&
             !terms.Overlaps(["status","class","process","address","series","days","years","months","weeks","business","basis","cumulative","distinct"]) &&
             new[]{"sold","received","shipped","delivered","refunded","processed"}.Contains(words[1],StringComparer.OrdinalIgnoreCase))

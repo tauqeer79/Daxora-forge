@@ -695,8 +695,21 @@ public sealed class ModelAppService(
                     if(groupBy.Concat(aggs.Select(a=>a.Output)).Append("Row_Count").Contains(mapped.Output,StringComparer.OrdinalIgnoreCase))
                         throw new ValidationException("Choose a unique calculated measure name.");
                     aggs.Add(new AggregateSpec(mapped.Output,AggregateFunction.Calculated,mapped.Value){Calculation=mapped});
+                    // Bind only validated physical sums from the same fact and grain.
+                    // A ratio is never itself additive. Missing components forbid roll-up.
+                    string? SumOf(string? input)=>lineage.FirstOrDefault(x=>x.Function=="Sum" && x.DetailColumn==input)?.Output;
+                    // Formula SQL excludes incomplete pairs. Independent sums are equivalent
+                    // only when neither input can be null, including on future refreshes.
+                    bool ratio=mapped.Kind is CalculationKind.Ratio or CalculationKind.Percentage &&
+                        included.Any(x=>x.SourceName==formula.Value && !x.Nullable) &&
+                        included.Any(x=>x.SourceName==formula.By && !x.Nullable);
+                    var numerator=ratio?SumOf(mapped.Value):null;
+                    var denominator=ratio?SumOf(mapped.By):null;
+                    var rule=numerator!=null && denominator!=null
+                        ? (mapped.Kind==CalculationKind.Percentage?"100 * ":"")+"SUM(numerator) / NULLIF(SUM(denominator),0)"
+                        : "Exact grain only. Recompute from detail.";
                     lineage.Add(new SummaryMeasure($"{e.ConnectionId:N}/{e.ObjectPath}/{formula.Output}",formula.Value,
-                        mapped.Output,mapped.Kind.ToString(),"Exact grain only. Recompute from detail.",DetailColumn:mapped.Value){Calculation=mapped});
+                        mapped.Output,mapped.Kind.ToString(),rule,numerator,denominator,mapped.Value){Calculation=mapped});
                 }
                 aggs.Add(new AggregateSpec("Row_Count", AggregateFunction.Count, null));
                 lineage.Add(new($"{e.ConnectionId:N}/{e.ObjectPath}/#rows","*","Row_Count","Count","Sum"));

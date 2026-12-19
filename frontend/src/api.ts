@@ -55,8 +55,10 @@ export type Load = {
     aggregation: string;
   };
 };
-export type SummarySelection = {entityId:string; dimensions:string[]; levels:string[]};
+export type Formula = {output:string;kind:string;value:string;by?:string|null};
+export type SummarySelection = {formulas?:Formula[];entityId:string; dimensions:string[]; levels:string[]};
 export type SummaryAdvice = SummarySelection & {
+  numericInputs?:string[]; distinctInputs?:string[];
   source:string; name:string; rows:number; complete:boolean; date?:string;
   available:string[]; required:string[]; excluded:string[]; reason:string;
   options:{level:string;groups:number|null;bytes:number|null;reduction:number|null;evidence:string;recommended:boolean}[];

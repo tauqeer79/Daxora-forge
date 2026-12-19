@@ -20,7 +20,10 @@ public sealed record WarehouseProfileFinding(string Kind, IReadOnlyList<string> 
 public sealed record WarehouseOperationalAdvice(string Refresh, string RefreshReason, string Preparation, string Aggregation);
 
 public sealed record SummaryMeasure(string Identity,string Source,string Output,string Function,string Rollup,
-    string? Numerator=null,string? Denominator=null,string? DetailColumn=null);
+    string? Numerator=null,string? Denominator=null,string? DetailColumn=null)
+{
+    public MeasureFormula? Calculation {get;init;}
+}
 public sealed record SummaryMapping(int Version,string DetailTable,string DetailGrain,string TimeLevel,
     IReadOnlyList<string> Dimensions,IReadOnlyList<string> FilterColumns,IReadOnlyList<string> ValidRollups,
     IReadOnlyList<SummaryMeasure> Measures,string Limitation,string? DetailDate=null,string? PeriodColumn=null,string? DetailSource=null,string Execution="Pipeline")

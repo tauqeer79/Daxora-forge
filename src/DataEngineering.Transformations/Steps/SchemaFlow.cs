@@ -387,6 +387,17 @@ public static class SchemaFlow
                         input = Find(a.Column);
                         if (input is null) continue;
                     }
+                    if(a.Function==AggregateFunction.Calculated)
+                    {
+                        if(a.Calculation is not {} calc || calc.Value!=a.Column || calc.Output!=a.Output)
+                        { errors.Add("Invalid measure binding."); continue; }
+                        try { calc.Validate(n=>Find(n)?.Type.Type ?? throw new InvalidOperationException("Measure input missing.")); }
+                        catch(InvalidOperationException ex){errors.Add(ex.Message);continue;}
+                        var other=calc.By==null?null:Find(calc.By);
+                        output.Add(new FlowColumn(a.Output,calc.Distinct?new(CanonicalType.Int64):calc.Snapshot?input!.Type:new(CanonicalType.Decimal,Precision:38,Scale:10),
+                            !calc.Distinct,[.. input!.Sources,.. other?.Sources??[]],[calc.Kind.ToString()]));
+                        continue;
+                    }
                     var t = AggregateType(a.Function, input?.Type, errors, a.Output);
                     output.Add(new FlowColumn(a.Output.Trim(), t, a.Function is not (AggregateFunction.Count or AggregateFunction.CountDistinct),
                         input?.Sources ?? [], [.. input?.Ops ?? [], $"{FunctionSql(a.Function)}({a.Column ?? "*"})"]));

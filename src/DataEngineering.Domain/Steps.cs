@@ -41,7 +41,7 @@ public enum AiTask { Sentiment, Classify, Language, Summarize, Standardize, Extr
 
 public enum AiOnFailure { LeaveEmpty, RejectRow }
 
-public enum AggregateFunction { Sum, Count, CountDistinct, Avg, Min, Max }
+public enum AggregateFunction { Sum, Count, CountDistinct, Avg, Min, Max, Calculated }
 
 public enum JoinType { Left, Inner }
 
@@ -55,7 +55,10 @@ public sealed record ConvertSpec(string Column, ColumnType Type, string? Format 
 
 public sealed record SortKey(string Column, bool Descending = false);
 
-public sealed record AggregateSpec(string Output, AggregateFunction Function, string? Column);
+public sealed record AggregateSpec(string Output, AggregateFunction Function, string? Column)
+{
+    public MeasureFormula? Calculation {get;init;}
+}
 
 public sealed record KeyPair(string Left, string Right);
 

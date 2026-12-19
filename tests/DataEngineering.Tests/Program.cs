@@ -14184,6 +14184,60 @@ Test("Private PostgreSQL monthly controls reconcile corrected amounts across per
     await Assert.Throws<InvalidOperationException>(()=>pgEngine.CheckDeltaFromAsync(pgEngine,ctx,ctx,design,patch,null,null,default,audit));
 });
 
+Test("Private typed measures reconcile separate currencies and snapshot series",async ()=>
+{
+    if(Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir)
+    {TestCoverage.Omit("Requires explicit private PostgreSQL lab");return;}
+    Assert.Equal(dir.Replace('\\','/').ToLowerInvariant(),Psql("SHOW data_directory;")!.Trim().ToLowerInvariant());
+    var uid=Guid.NewGuid();
+    var schema="math_"+uid.ToString("N");
+    ColumnMapping Field(string n,CanonicalType type=CanonicalType.Int32)=>new(){
+        SourceName=n,TargetName=n,SourceType=type.ToString(),SourceCanonical=type,Trim=false,
+        TargetType=type==CanonicalType.Decimal?new(type,null,18,2):new(type)};
+    AggregateSpec Calc(string name,CalculationKind kind,string value,string? by=null)=>
+        new(name,AggregateFunction.Calculated,value){Calculation=new(name,kind,value,by)};
+    string Compile(string table,List<ColumnMapping> fields,List<string> keys,List<AggregateSpec> metrics)
+    {
+        var pipeline=new PipelineDefinition{Name="Approved metrics",RunInDatabase=true,
+            Source=new(){ConnectionId=uid,ObjectPath=schema+"."+table},
+            Target=new(){ConnectionId=uid,Schema=schema,Table="out_"+table,WriteMode=WriteMode.Replace},
+            Columns=fields,Steps=[new(){Kind=StepKind.Aggregate,Columns=keys,Aggregates=metrics}]};
+        var plan=PipelineCompiler.InDatabase(pipeline,"postgresql","postgresql");
+        Assert.True(plan.Ok,string.Join(" | ",plan.Reasons));
+        Assert.True(!PipelineCompiler.InDatabase(pipeline,"sqlserver","sqlserver").Ok,"Unsupported formula must fail closed");
+        return plan.Plan!.Select;
+    }
+    var pay=Compile("payments",[Field("currency"),Field("buyer"),Field("amount",CanonicalType.Decimal),Field("qty"),Field("pct")],
+        ["currency"],[new("revenue",AggregateFunction.Sum,"amount"),new("volume",AggregateFunction.Sum,"qty"),
+        new("records",AggregateFunction.Count,null),Calc("buyers",CalculationKind.ExactDistinct,"buyer"),
+        Calc("price",CalculationKind.Ratio,"amount","qty"),Calc("discount",CalculationKind.WeightedPercentage,"pct","amount")]);
+    var balance=Compile("levels",[Field("site"),Field("observed",CanonicalType.Date),Field("balance")],
+        ["site"],[Calc("opening",CalculationKind.Opening,"balance","observed"),Calc("closing",CalculationKind.Closing,"balance","observed")]);
+    var independent=Compile("haul",[Field("route"),Field("distance"),Field("charge"),Field("capacity")],
+        ["route"],[Calc("weighted",CalculationKind.WeightedMean,"charge","distance"),Calc("use_pct",CalculationKind.Percentage,"distance","capacity")]);
+    var output=Psql($"""
+        BEGIN;
+        CREATE SCHEMA {schema};
+        SET LOCAL search_path TO {schema},pg_catalog;
+        CREATE TABLE payments AS SELECT k%2 currency,401+k%31 buyer,
+            ((150+10*(k%3))*(k%7+1)/100.0)::numeric(18,2) amount,k%7+1 qty,k%8 pct FROM generate_series(0,239) k;
+        CREATE TABLE levels AS SELECT k%8 site,date '2026-04-01'+(k/8)*7 observed,1000-k balance FROM generate_series(0,79) k;
+        CREATE TABLE haul(route int,distance int,charge int,capacity int);
+        INSERT INTO haul VALUES(1,2,9,5),(1,8,4,15),(2,0,12,0);
+        CREATE TABLE results AS {pay};
+        CREATE TABLE snapshots AS {balance};
+        CREATE TABLE traffic AS {independent};
+        SELECT 'PAY',currency,revenue,volume,records,buyers,round(price,6),round(discount,6) FROM results ORDER BY currency;
+        SELECT 'STOCK',sum(opening)::int,sum(closing)::int FROM snapshots;
+        SELECT 'HAUL',route,weighted::int,use_pct::int FROM traffic ORDER BY route;
+        ROLLBACK;
+        """)!;
+    Console.WriteLine(output);
+    foreach(var row in new[]{"PAY|0|762.80|477|120|31|1.599161|3.040115","PAY|1|765.10|478|120|31|1.600628|3.996471",
+        "STOCK|7972|7396","HAUL|1|5|50","HAUL|2||"})
+        Assert.True(output.Split('\n').Contains(row),"Missing "+row);
+    await Task.CompletedTask;
+});
 Test("Private composite warehouse delta preserves grain and exact timestamp boundaries", async () =>
 {
     if(Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir)

@@ -670,6 +670,20 @@ public sealed class ModelAppService(
                         AggregationKind.CountDistinct=>"Exact grain only", AggregationKind.Count=>"Sum",_=>operation.ToString()
                     },sum,count,col));
                 }
+                var formulas=model.Analytics?.Selections.SingleOrDefault(s=>s.EntityId==e.Id)?.Formulas??[];
+                foreach(var formula in formulas)
+                {
+                    string Physical(string source)=>included.SingleOrDefault(i=>i.SourceName==source)?.TargetName
+                        ??throw new ValidationException("A measure input is missing from the approved fact.");
+                    var mapped=formula with {Value=Physical(formula.Value),By=formula.By==null?null:Physical(formula.By)};
+                    try {mapped.Validate(n=>included.Single(i=>i.TargetName==n).TargetType.Type);}
+                    catch(InvalidOperationException ex){throw new ValidationException(ex.Message);}
+                    if(groupBy.Concat(aggs.Select(a=>a.Output)).Append("Row_Count").Contains(mapped.Output,StringComparer.OrdinalIgnoreCase))
+                        throw new ValidationException("Choose a unique calculated measure name.");
+                    aggs.Add(new AggregateSpec(mapped.Output,AggregateFunction.Calculated,mapped.Value){Calculation=mapped});
+                    lineage.Add(new SummaryMeasure($"{e.ConnectionId:N}/{e.ObjectPath}/{formula.Output}",formula.Value,
+                        mapped.Output,mapped.Kind.ToString(),"Exact grain only. Recompute from detail.",DetailColumn:mapped.Value){Calculation=mapped});
+                }
                 aggs.Add(new AggregateSpec("Row_Count", AggregateFunction.Count, null));
                 lineage.Add(new($"{e.ConnectionId:N}/{e.ObjectPath}/#rows","*","Row_Count","Count","Sum"));
                 steps.Add(new StepDefinition { Kind = StepKind.Aggregate, Name = level=="all" ? "Aggregate" : bucket+" aggregate", Columns = groupBy, Aggregates = aggs });
@@ -706,6 +720,8 @@ public sealed class ModelAppService(
                     SummaryAdvisor.TryStagePushdown(def,agg);
                     if(!agg.RunInDatabase) agg.Steps=originalSteps;
                 }
+                if(formulas.Length>0 && !agg.RunInDatabase)
+                    throw new ValidationException("Calculated measures require a PostgreSQL staged summary. Review the destination and selected steps.");
                 if(customized && (!agg.RunInDatabase || agg.Source.ConnectionId!=def.Target.ConnectionId ||
                     agg.Source.ObjectPath!=schema+"."+def.Target.Table))
                     throw new ValidationException("This edited fact requires a readable PostgreSQL stage and a supported summary. Review the grouping or disable summaries.");
@@ -1667,6 +1683,9 @@ public sealed class ModelAppService(
         {
             var fact=model.Entities.Single(e=>e.Id==selection.EntityId);
             if(fact.Role!=EntityRole.Fact)throw new ValidationException("Only facts can be summarized.");
+            if(selection.Formulas==null || selection.Formulas.Any(f=>f==null) ||
+                (selection.Formulas.Length>0 && (input.Usage=="Detail" || selection.Levels.Length==0)))
+                throw new ValidationException("Choose a summary level before approving calculations.");
             SummaryAdvisor.Plan(fact,await profiles.GetAsync(fact.ProfileId,ct),input);
         }
         model.Analytics=input;

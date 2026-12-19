@@ -299,6 +299,8 @@ public sealed class StepEngine
             case StepKind.Sort:
                 return SortRows(input, st, s.SortKeys.Select(k => (Ix(k.Column), k.Descending)).ToArray(), ct);
             case StepKind.Aggregate:
+                if(s.Aggregates.Any(a=>a.Function==AggregateFunction.Calculated))
+                    throw new InvalidOperationException("Calculated measures require PostgreSQL in-database execution.");
                 return AggregateRows(input, st, s.Columns.Select(Ix).ToArray(),
                     s.Aggregates.Select(a => (a.Function, string.IsNullOrEmpty(a.Column) ? -1 : Ix(a.Column))).ToArray(), outCols, s.PreserveKeyText, ct);
             case StepKind.Lookup:

@@ -772,7 +772,7 @@ function Details() {
     if(!guidedState?.wantSummaries || !current || initializedSummary.current===current.modelId ||
        analytics.isPending || current.usage==="Detail" || !current.summaries?.some(s=>s.levels.length))return;
     initializedSummary.current=current.modelId;
-    analytics.mutate({usage:current.usage,selections:current.summaries.map(({entityId,dimensions,levels})=>({entityId,dimensions,levels}))});
+    analytics.mutate({usage:current.usage,selections:current.summaries.map(({entityId,dimensions,levels,formulas})=>({entityId,dimensions,levels,formulas}))});
   },[guidedState?.wantSummaries,review.data]);
   const [dirtyReview, setDirtyReview] = useState("");
   const approve = useMutation({

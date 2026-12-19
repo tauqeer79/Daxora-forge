@@ -303,6 +303,7 @@ public static class InDatabasePlanner
                         var textArg = a.Column is not null && IsText(a.Column);
                         string? sql = a.Function switch
                         {
+                            AggregateFunction.Calculated when d==DbDialect.PostgreSql => a.Calculation?.PostgreSql(Col),
                             AggregateFunction.Count => col is null ? (Ss ? "COUNT_BIG(*)" : "COUNT(*)") : (Ss ? $"COUNT_BIG({col})" : $"COUNT({col})"),
                             AggregateFunction.CountDistinct when !(Ss && textArg) => Ss ? $"COUNT_BIG(DISTINCT {col})" : $"COUNT(DISTINCT {col})",
                             AggregateFunction.Sum => outCols.First(o => o.Name == a.Output).Type.Type == CanonicalType.Int64 ? $"SUM(CAST({col} AS bigint))" : $"SUM({col})",

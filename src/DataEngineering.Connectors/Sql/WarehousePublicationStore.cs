@@ -205,7 +205,32 @@ internal static partial class WarehousePublicationStore
                         cmd.CommandText=$"CREATE MATERIALIZED VIEW {patch} AS {patchSql}; CREATE UNIQUE INDEX ON {patch} ({keys})";
                         await cmd.ExecuteNonQueryAsync(ct);
                         var patchRows=depth==priorTable.PatchDepth ? await CountAsync($"SELECT count(*) FROM {patch}") : item.RowsWritten;
-                        cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE NOT EXISTS (SELECT 1 FROM {patch} d WHERE {match}) UNION ALL SELECT * FROM {patch}";
+                        var keep=$"NOT EXISTS (SELECT 1 FROM {patch} d WHERE {match})";
+                        // A tiny immutable integer patch can use a parallel-safe filter instead
+                        // of probing a hash table for every detail row. Never inline text keys.
+                        if(patchRows is >0 and <=4 && item.SnapshotKeys.Length<=4 &&
+                           item.SnapshotKeys.All(k=>patchColumns.Any(c=>c.Name==k && c.Type is "integer" or "smallint" or "bigint")))
+                        {
+                            cmd.CommandText=$"SELECT {keys} FROM {patch} LIMIT 5";
+                            var exclusions=new List<string>();
+                            await using(var rows=await cmd.ExecuteReaderAsync(ct))
+                            {
+                                while(await rows.ReadAsync(ct))
+                                {
+                                    var different=new List<string>();
+                                    for(int i=0;i<rows.FieldCount;i++)
+                                    {
+                                        var value=Convert.ToInt64(rows.GetValue(i),System.Globalization.CultureInfo.InvariantCulture);
+                                        var key="p."+quote(item.SnapshotKeys[i]);
+                                        different.Add($"({key} IS NULL OR {key} <> {value.ToString(System.Globalization.CultureInfo.InvariantCulture)})");
+                                    }
+                                    exclusions.Add("("+string.Join(" OR ",different)+")");
+                                }
+                            }
+                            if(exclusions.Count!=patchRows) throw new InvalidOperationException("Patch cardinality changed before activation.");
+                            keep=string.Join(" AND ",exclusions);
+                        }
+                        cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE {keep} UNION ALL SELECT * FROM {patch}";
                         await cmd.ExecuteNonQueryAsync(ct);
                         publication=publication with {Tables=[item with {
                             RowsWritten=checked(priorTable.RowsWritten-replaced+item.RowsWritten),

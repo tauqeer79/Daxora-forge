@@ -5,7 +5,12 @@ namespace DataEngineering.Application.Modeling;
 
 public sealed record SummaryOption(string Level,long? Groups,long? Bytes,double? Reduction,string Evidence,bool Recommended);
 public sealed record SummaryAdvice(Guid EntityId,string Source,string Name,long Rows,bool Complete,string? Date,
-    string[] Available,string[] Dimensions,string[] Required,string[] Excluded,SummaryOption[] Options,string[] Levels,string Reason);
+    string[] Available,string[] Dimensions,string[] Required,string[] Excluded,SummaryOption[] Options,string[] Levels,string Reason)
+{
+    public MeasureFormula[] Formulas {get;init;}=[];
+    public string[] NumericInputs {get;init;}=[];
+    public string[] DistinctInputs {get;init;}=[];
+}
 
 /// <summary>Plans only. Uses the existing profiled columns, ordered pair sets and pipeline mappings.</summary>
 public static class SummaryAdvisor
@@ -95,10 +100,20 @@ public static class SummaryAdvisor
         if(full && keys.Length==2 && profile!.PairSignatures.FirstOrDefault(s=>s.NonNullRows==rows &&
             ((s.First==keys[0] && s.Second==keys[1]) || (s.First==keys[1] && s.Second==keys[0]))) is {} pair)
             joint=pair.Forward.Distinct().LongCount();
+        // An upper bound is safe for recommending reduction even if dimensions correlate.
+        var bounded=false;
+        if(full && joint==null && keys.Length>0 && keys.All(x=>p.TryGetValue(x,out var field) &&
+            !field.DistinctCapped && field.NonNull+field.Nulls==rows && (field.Distinct>0 || field.Nulls==rows)))
+        {
+            joint=1;
+            foreach(var key in keys)
+                joint=(long)Math.Min(rows,(decimal)joint.Value*(p[key].Distinct+(p[key].Nulls>0?1:0)));
+            bounded=true;
+        }
         SummaryOption Option(string level)
         {
             long? groups=joint;
-            var proof=keys.Length==2?"Observed joint hashes":"Profiled distinct groups";
+            var proof=bounded?"Upper bound from complete marginal counts":keys.Length==2?"Observed joint hashes":"Profiled distinct groups";
             if(level!="all")
             {
                 groups=null;
@@ -111,7 +126,7 @@ public static class SummaryAdvisor
                         "week"=>(int)(v.Date.Ticks/TimeSpan.TicksPerDay/7),
                         "month"=>v.Year*12+v.Month-1, "quarter"=>v.Year*4+(v.Month-1)/3,_=>v.Year };
                     groups=(long)Math.Min(rows,(decimal)joint.Value*(Period(b)-Period(a)+1+(c.Nulls>0?1:0)));
-                    proof="Upper bound from date span and profiled groups";
+                    proof=bounded?"Upper bound from date span and marginal counts":"Upper bound from date span and profiled groups";
                 }
             }
             if(groups==null)proof="Insufficient full-profile evidence";
@@ -128,6 +143,14 @@ public static class SummaryAdvisor
             throw new ValidationException("Choose valid, distinct summary periods.");
         return new(entity.Id,entity.ObjectPath,entity.FriendlyName,rows,full,date,available,dims,required,
             included.Select(x=>x.SourceName).Except(keys).Where(x=>x!=date).ToArray(),options,levels,
-            usage=="Detail"?"Keep detail only.":selected==null?"Keep detail unless a useful reduction can be verified.":"Keep detail for drill-through. Each summary adds one grouped refresh.");
+            usage=="Detail"?"Keep detail only.":selected==null?"Keep detail unless a useful reduction can be verified.":"Keep detail for drill-through. Each summary adds one grouped refresh.")
+        {
+            Formulas=saved?.Formulas??[],
+            NumericInputs=included.Where(c=>c.Semantic is not (ColumnSemantic.Identifier or ColumnSemantic.ForeignKey) &&
+                p.TryGetValue(c.SourceName,out var input) && input.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal)
+                .Select(c=>c.SourceName).ToArray(),
+            DistinctInputs=included.Where(c=>c.Semantic is ColumnSemantic.Identifier or ColumnSemantic.ForeignKey or ColumnSemantic.Code)
+                .Select(c=>c.SourceName).ToArray()
+        };
     }
 }

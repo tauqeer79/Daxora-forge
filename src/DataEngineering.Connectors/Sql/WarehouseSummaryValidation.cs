@@ -42,6 +42,12 @@ internal static partial class WarehousePublicationStore
         foreach(var m in map.Measures)
         {
             var input=m.DetailColumn==null?"*":q(m.DetailColumn);
+            if(m.Calculation is {} formula)
+            {
+                if(!pg || formula.Output!=m.Output || formula.Kind.ToString()!=m.Function)
+                    throw new InvalidOperationException("Invalid calculated measure metadata.");
+                expected.Add(formula.PostgreSql(q));actual.Add(q(m.Output));continue;
+            }
             if(m.Function=="Avg")
             {
                 if(m.Numerator==null || m.Denominator==null)throw new InvalidOperationException("Missing average components.");

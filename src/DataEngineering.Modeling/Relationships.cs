@@ -322,6 +322,25 @@ public static class ModelAdvisor
         decimal.TryParse(c.Min, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var low) && low < 0 &&
         decimal.TryParse(c.Max, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var high) && high > 0;
 
+    // A reviewed exact event grain can exist without any dimension tables.
+    // Preserve a submitted SUM only. Never infer one from signed values alone.
+    public static bool PreserveReviewedFlow(ModelEntity entity, ObjectProfile profile, ModelColumn field, ColumnProfile observed)
+    {
+        if (!entity.GrainReviewed || entity.Role != EntityRole.Fact || entity.FactPattern != null ||
+            field.Semantic != ColumnSemantic.Measure || field.Aggregation != AggregationKind.Sum ||
+            field.MeasurementContext != null || field.AiSemantic != ColumnSemantic.Measure ||
+            field.AiAggregation is not AggregationKind.None || field.SourceName != observed.Name ||
+            !profile.IsComplete || observed.Type.Type != CanonicalType.Decimal ||
+            observed.NonNull != profile.RowsScanned || observed.NonNull < 3 ||
+            !HasSignedSumEvidence(observed) || profile.DeclaredSchema is not {} schema)
+            return false;
+        var key = schema.PrimaryColumns();
+        return key.Count == 1 && key[0] == entity.Grain && key[0] != observed.Name &&
+            !schema.ForeignKeys.Any(f => f.Columns.Any(m => m.Source == observed.Name)) &&
+            entity.Columns.Any(c => c.Include && c.Semantic == ColumnSemantic.Date) &&
+            entity.Columns.All(c => c.MeasurementContext == null || c.Include);
+    }
+
     public static bool HasSignedPostingEvidence(ModelEntity entity, ObjectProfile profile, ColumnProfile column)
     {
         // Restrict the default to signed monetary flows at a declared transaction grain.

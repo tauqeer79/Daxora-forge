@@ -2085,6 +2085,14 @@ Test("review gate: only a unique semantic match with complete technical evidence
     var cp=new ColumnProfile{Name=measure.SourceName,NonNull=24,Type=new ColumnType(CanonicalType.Decimal)};
     bool Flow()=>DataEngineering.Modeling.ModelAdvisor.SupportedFlow(source,profiles[source.Id],measure,cp);
     Assert.True(Flow(),"approved flow retained");
+    source.GrainReviewed=true; source.Grain="visit"; cp.Min="-5"; cp.Max="10";
+    measure.AiAggregation=AggregationKind.None;
+    bool Keep()=>DataEngineering.Modeling.ModelAdvisor.PreserveReviewedFlow(source,profiles[source.Id],measure,cp);
+    Assert.True(Keep(),"reviewed exact event grain");
+    source.Grain="month"; Assert.False(Keep(),"unmatched grain"); source.Grain="visit";
+    cp.Name=measure.SourceName="closing_balance"; Assert.False(Keep(),"no snapshot total");
+    cp.Name=measure.SourceName="amount_refunded";
+    source.GrainReviewed=false; Assert.False(Keep(),"unreviewed grain");
     measure.Aggregation=AggregationKind.None; measure.AiAggregation=AggregationKind.None;
     cp.Distinct=4;
     foreach(var field in new[]{"hours_worked","quantity_shipped","UnitsReceived"})

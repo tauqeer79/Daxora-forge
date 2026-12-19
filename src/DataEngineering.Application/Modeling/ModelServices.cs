@@ -1516,7 +1516,8 @@ public sealed class ModelAppService(
                 if (c.Semantic is ColumnSemantic.ForeignKey or ColumnSemantic.Identifier || c.MeasurementContext is not null ||
                     signedPosting || (c.Semantic == ColumnSemantic.Measure && c.Aggregation == AggregationKind.None) ||
                     (profile!=null && evidence!=null && c.AiAggregation==AggregationKind.None &&
-                        ModelAdvisor.SupportedFlow(e,profile,c,evidence))) continue;
+                        (ModelAdvisor.SupportedFlow(e,profile,c,evidence) ||
+                         ModelAdvisor.PreserveReviewedFlow(e,profile,c,evidence)))) continue;
                 if (!c.SemanticReviewed && c.AiSemantic is { } s && s != c.Semantic) { c.Semantic = s; n++; }
                 // Changing a non-additive measure to SUM requires an explicit grain and unit decision.
                 if (!c.AggregationReviewed && c.AiAggregation is { } a && a != c.Aggregation && a != AggregationKind.Sum) { c.Aggregation = a; n++; }

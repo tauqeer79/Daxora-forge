@@ -10,7 +10,7 @@ export function SummaryCard({review,enabled,busy,onDisable,save}:Props){
   const count=selections.reduce((n,s)=>n+s.levels.length,0);
   const only=usage==="SummaryOnly";
   const [confirmLoss,ask]=useState(false);
-  const useful=summaries.some(s=>s.complete && s.rows>=20 && s.options.some(o=>(o.reduction??0)>=(usage==="Import"?90:60)));
+  const useful=summaries.some(s=>!!s.preferredLevel);
   function choose(next:string){
     ask(false);
     if(next==="SummaryOnly"){ask(true);return;}
@@ -54,7 +54,7 @@ export function SummaryCard({review,enabled,busy,onDisable,save}:Props){
         {s.options.map(o=><label key={o.level} className="check" title={t(o.evidence)}>
           <input type="checkbox" disabled={only && s.levels.length===1 && s.levels.includes(o.level)} checked={s.levels.includes(o.level)} onChange={()=>toggle(s.entityId,"levels",o.level)}/>
           {t(o.level)} {s.date} · {o.groups==null?t("Size unknown"):t("Estimated rows")+" ≤ "+o.groups.toLocaleString()+" · "+o.reduction+"% "+t("reduction")+" · ~"+Math.ceil((o.bytes??0)/1024)+" KiB"}
-          {o.recommended?" · "+t("Recommended"):""}
+          {o.level===s.preferredLevel?" · "+t("Recommended"):""}
         </label>)}
         {!only&&<p>{t("Use detail for other filters and drill-through.")}</p>}
         {s.levels.length>0 && <Calculations key={JSON.stringify(s.formulas)} advice={s} change={formulas=>save({usage,selections:selections.map(item=>item.entityId===s.entityId?{...item,formulas}:item)})}/>}

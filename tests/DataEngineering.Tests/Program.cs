@@ -14184,6 +14184,20 @@ Test("Private PostgreSQL monthly controls reconcile corrected amounts across per
     await Assert.Throws<InvalidOperationException>(()=>pgEngine.CheckDeltaFromAsync(pgEngine,ctx,ctx,design,patch,null,null,default,audit));
 });
 
+Test("Physical summaries require useful net reduction and known cardinality",()=>
+{
+    bool Worth(string mode,long rows,long bytes,long? groups,long? size,double? reduction)=>
+        DataEngineering.Application.Modeling.SummaryAdvisor.WorthMaterializing(mode,rows,bytes,
+            new("month",groups,size,reduction,"fixture",false));
+    Assert.True(!Worth("Both",30,1200,2,160,93),"Tiny tables should stay detailed");
+    Assert.True(!Worth("Live",10000,400000,null,null,null),"Unmeasured groups");
+    Assert.True(!Worth("Detail",10000,400000,10,800,99),"Detail preference");
+    Assert.True(!Worth("Both",10000,400000,1200,390000,88),"Wide summary erases savings");
+    Assert.True(Worth("Live",10000,400000,1500,90000,85),"High reuse");
+    Assert.True(!Worth("Import",10000,400000,1500,90000,85),"Import reduction");
+    return Task.CompletedTask;
+});
+
 Test("Warehouse output boundaries preserve validation and protect detail",async ()=>
 {
     var id=Guid.NewGuid();

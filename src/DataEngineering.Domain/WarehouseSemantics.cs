@@ -2,6 +2,9 @@ namespace DataEngineering.Domain;
 
 public sealed record WarehouseSourceColumn(string SourceName, string BusinessName, string Description, string Role, string Aggregation)
 {
+    public string? PhysicalName {get;init;}
+    public string? PhysicalType {get;init;}
+    public string? RollupConstraint {get;init;}
     public string? DescriptionSource { get; init; }
     public string? TextPreparation { get; init; }
     public long? ObservedPaddedRows { get; init; }

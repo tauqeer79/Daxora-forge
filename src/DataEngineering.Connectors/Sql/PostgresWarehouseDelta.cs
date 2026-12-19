@@ -272,7 +272,10 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                 cmd.Parameters.AddWithValue("cut",audit!.FilteredAfter!);
                 compared=$"(SELECT * FROM {output} WHERE {v}>CAST(@cut AS {markerSql}))";
             }
-            cmd.CommandText = $"SELECT EXISTS(SELECT 1 FROM dx_keys s FULL JOIN {compared} p ON {join} WHERE s.k0 IS NULL OR p.{Q(keys[0].TargetName)} IS NULL OR s.v IS DISTINCT FROM p.{v}{digestMismatch}) OR (SELECT count(*) FROM {compared} checked_rows)<>@n";
+            // Count the same joined stream as the mismatch check. Any unmatched
+            // member fails independently. With no misses, each unique inventory
+            // key must account for exactly one destination record.
+            cmd.CommandText = $"SELECT count(*)<>@n OR count(*) FILTER (WHERE s.k0 IS NULL OR p.{Q(keys[0].TargetName)} IS NULL OR s.v IS DISTINCT FROM p.{v}{digestMismatch})>0 FROM dx_keys s FULL JOIN {compared} p ON {join}";
             cmd.Parameters.AddWithValue("n",count);
             if ((bool)(await cmd.ExecuteScalarAsync(ct))!) throw new InvalidOperationException("Staging keys, fingerprints or change markers differ from the source. Publication withheld.");
         }

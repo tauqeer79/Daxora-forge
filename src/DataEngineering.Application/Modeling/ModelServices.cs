@@ -579,6 +579,12 @@ public sealed class ModelAppService(
             def.WarehouseSemantics = new(model.Id, e.FriendlyName, e.Description, e.Role.ToString(), e.Grain,
                 e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
                     c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext, DescriptionSource=c.DescriptionSource,
+                    PhysicalName=columns.FirstOrDefault(x=>x.Include && x.SourceName==c.SourceName)?.TargetName,
+                    PhysicalType=columns.FirstOrDefault(x=>x.Include && x.SourceName==c.SourceName)?.TargetType.ToString(),
+                    RollupConstraint=c.Semantic!=ColumnSemantic.Measure?null:
+                        c.Aggregation==AggregationKind.Sum && e.FactPattern?.Contains("snapshot",StringComparison.OrdinalIgnoreCase)!=true
+                        ?"Add only at compatible grain within matching currency and unit contexts."
+                        :"Recompute from detail at the requested grain. Do not sum across periods.",
                     CurrencyCodeHint = ModelAdvisor.CurrencyCodeHint(profile?.Columns.FirstOrDefault(p => p.Name == c.SourceName), c.Semantic),
                     MeasureIdentity = c.Semantic == ColumnSemantic.Measure ? $"{e.ConnectionId:N}/{e.ObjectPath}/{c.SourceName}" : null,
                     AggregationContextSources = c.Semantic == ColumnSemantic.Measure ? aggregationContexts : [],
@@ -710,6 +716,9 @@ public sealed class ModelAppService(
                 };
                 agg.QualityRules = def.QualityRules.ToList();
                 agg.WarehouseSemantics = def.WarehouseSemantics with { Role = "Aggregate",
+                    SemanticCandidates=[],
+                    SourceColumns=def.WarehouseSemantics.SourceColumns.Select(c=>groupBy.Contains(c.PhysicalName??"")?c:
+                        c with {PhysicalName=null,PhysicalType=null}).ToList(),
                     Grain = groupBy.Count == 0 ? "one summary row" : "one row per " + string.Join(" + ", groupBy),
                     Summary=new SummaryMapping(1,def.Target.Table,def.WarehouseSemantics.Grain,level,groupBy.ToArray(),
                         groupBy.ToArray(),SummaryAdvisor.Rollups(level),lineage,

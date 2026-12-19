@@ -7,6 +7,8 @@ public sealed record SummaryOption(string Level,long? Groups,long? Bytes,double?
 public sealed record SummaryAdvice(Guid EntityId,string Source,string Name,long Rows,bool Complete,string? Date,
     string[] Available,string[] Dimensions,string[] Required,string[] Excluded,SummaryOption[] Options,string[] Levels,string Reason)
 {
+    public string? PreferredLevel {get;init;}
+    public long EstimatedDetailBytes {get;init;}
     public MeasureFormula[] SuggestedMeasures {get;init;}=[];
     public MeasureFormula[] Formulas {get;init;}=[];
     public string[] NumericInputs {get;init;}=[];
@@ -16,6 +18,17 @@ public sealed record SummaryAdvice(Guid EntityId,string Source,string Name,long 
 /// <summary>Plans only. Uses the existing profiled columns, ordered pair sets and pipeline mappings.</summary>
 public static class SummaryAdvisor
 {
+    // Policy estimates bytes avoided between refreshes, not observed query counts.
+    // Reserve one detail read for refresh plus the estimated summary write.
+    public static bool WorthMaterializing(string usage,long rows,long detailBytes,SummaryOption option)
+    {
+        if(usage=="Detail" || option.Groups is not long groups || groups<=0 || groups>=rows ||
+           option.Bytes is not long bytes || bytes<=0 || detailBytes<=0 ||
+           option.Reduction is not double reduction || reduction<(usage=="Import"?90:60)) return false;
+        int scans=usage switch {"Live"=>12,"Import"=>2,_=>4};
+        decimal net=scans*((decimal)detailBytes-bytes)-detailBytes-bytes;
+        return net>=8192; // at least one database page of net savings
+    }
     public static readonly string[] Usages=["Live","Import","Detail","Both","SummaryOnly","Custom"];
     public static readonly string[] Calendar=["day","week","month","quarter","year"];
     public static string[] Rollups(string level)=>level switch {
@@ -144,11 +157,17 @@ public static class SummaryAdvisor
             }
             if(groups==null)proof="Insufficient full-profile evidence";
             double? reduction=rows>0 && groups.HasValue?Math.Round(100d*(rows-groups.Value)/rows,2):null;
-            var bytes=groups*(32L+24*keys.Length+16*included.Count(x=>x.Semantic==ColumnSemantic.Measure));
+            long? bytes=groups is long size?(long)Math.Min(long.MaxValue,
+                (decimal)size*(32L+24L*keys.Length+16L*included.Count(x=>x.Semantic==ColumnSemantic.Measure))):null;
             return new(level,groups,bytes,reduction,proof,false);
         }
         var options=(date==null?new[]{"all"}:Calendar).Select(Option).ToArray();
-        var selected=usage=="Detail"?null:options.Where(x=>x.Reduction>=(usage=="Import"?90:60) && rows>=20)
+        // Use narrow projected reads rather than counting large unused descriptions.
+        var width=16L+8L*keys.Length+(date==null?0:8)+
+            16L*included.Count(c=>c.Semantic==ColumnSemantic.Measure && c.Aggregation!=AggregationKind.None);
+        var detailBytes=(long)Math.Min(long.MaxValue,(decimal)rows*width);
+        var selected=usage=="Detail"?null:options.Where(x=>full &&
+            !string.IsNullOrWhiteSpace(entity.Grain) && WorthMaterializing(usage,rows,detailBytes,x))
             .OrderBy(x=>x.Level==(usage=="Live"?"day":"month")?0:1).FirstOrDefault();
         string[] levels=usage=="Detail"?[]:saved?.Levels??(selected==null?[]:[selected.Level]);
         options=options.Select(o=>o with {Recommended=levels.Contains(o.Level)}).ToArray();
@@ -158,6 +177,7 @@ public static class SummaryAdvisor
             included.Select(x=>x.SourceName).Except(keys).Where(x=>x!=date).ToArray(),options,levels,
             usage=="Detail"?"Keep detail only.":selected==null?"Keep detail unless a useful reduction can be verified.":"Keep detail for drill-through. Each summary adds one grouped refresh.")
         {
+            PreferredLevel=selected?.Level,EstimatedDetailBytes=detailBytes,
             Formulas=saved?.Formulas??[],
             NumericInputs=included.Where(c=>c.Semantic is not (ColumnSemantic.Identifier or ColumnSemantic.ForeignKey) &&
                 p.TryGetValue(c.SourceName,out var input) && input.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 or CanonicalType.Decimal)

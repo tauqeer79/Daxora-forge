@@ -436,7 +436,7 @@ public static class ModelAdvisor
         // Fractional event quantities need the same complete key, date and context
         // evidence as integer flows. Do not generalize to prices or monetary labels.
         var fractional = c.Type.Type==CanonicalType.Decimal && column.Semantic==ColumnSemantic.Measure &&
-            column.AiConfidence>=.95 && c.Distinct>0 && c.Distinct<c.NonNull &&
+            (column.AiAggregation==AggregationKind.Sum || column.AiConfidence>=.95) && c.Distinct>0 && c.Distinct<c.NonNull &&
             FriendlyName(c.Name).ToLowerInvariant().Split(' ',StringSplitOptions.RemoveEmptyEntries)
                 is ["hours" or "units" or "quantity", "worked" or "billed" or "shipped" or "received" or "delivered" or "sold"];
         // An omitted model aggregation is not a veto of a documented monetary flow.

@@ -2091,6 +2091,11 @@ Test("review gate: only a unique semantic match with complete technical evidence
     {
         cp.Name=measure.SourceName=field;
         Assert.True(Flow(),field);
+        measure.AiConfidence=.90;
+        Assert.False(Flow(),"an omitted recommendation needs stronger evidence");
+        measure.AiAggregation=AggregationKind.Sum; Assert.True(Flow(),"confirmed fractional flow");
+        measure.AiConfidence=.89; Assert.False(Flow(),"weak interpretation");
+        measure.AiConfidence=.99; measure.AiAggregation=AggregationKind.None;
         measure.AggregationReviewed=true; Assert.False(Flow(),"explicit decision"); measure.AggregationReviewed=false;
         cp.NonNull=23; Assert.False(Flow(),"missing observation"); cp.NonNull=24;
         measure.AiAggregation=AggregationKind.Avg; Assert.False(Flow(),"contradictory hint"); measure.AiAggregation=AggregationKind.None;

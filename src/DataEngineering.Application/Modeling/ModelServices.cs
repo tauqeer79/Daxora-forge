@@ -718,7 +718,7 @@ public sealed class ModelAppService(
                     var originalSteps=agg.Steps;
                     agg.Steps=originalSteps.Skip(cleaningSteps.Count).ToList();
                     SummaryAdvisor.TryStagePushdown(def,agg);
-                    if(!agg.RunInDatabase) agg.Steps=originalSteps;
+                    if(!agg.RunInDatabase && agg.WarehouseSemantics?.Summary?.DetailSource==null) agg.Steps=originalSteps;
                 }
                 if(formulas.Length>0 && !agg.RunInDatabase)
                     throw new ValidationException("Calculated measures require a PostgreSQL staged summary. Review the destination and selected steps.");
@@ -1288,6 +1288,7 @@ public sealed class ModelAppService(
         // Each completed analysis replaces its own evidence; never offer omitted suggestions from an earlier run.
         foreach (var entity in model.Entities)
         {
+            entity.SuggestedMeasures=[];
             entity.OperationalAdvice = null;
             entity.AiRole = null; entity.AiName = entity.AiGrain = entity.AiDescription = entity.AiReasoning = null;
             entity.AiConfidence = null;
@@ -1301,6 +1302,7 @@ public sealed class ModelAppService(
         foreach (var t in ai.Tables)
         {
             var e = byPath[t.Object];
+            e.SuggestedMeasures=t.SuggestedMeasures;
             e.OperationalAdvice = t.OperationalAdvice;
             e.AiRole = Enum.Parse<EntityRole>(t.Role);
             e.AiName = t.BusinessName.Length > 0 ? t.BusinessName : null;

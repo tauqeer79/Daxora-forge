@@ -54,6 +54,10 @@ function Calculations({advice:s,change}:{advice:SummaryAdvice;change:(items:Form
     <p>{t("PostgreSQL only. Recalculate from detail when changing the grouping.")}</p>
     {items.map((item,i)=><p key={item.output}>{item.output} · {item.kind} ({item.value}{item.by?", "+item.by:""})
       <button type="button" onClick={()=>change(items.filter((_,j)=>i!==j))}>{t("Remove")}</button></p>)}
+    {s.suggestedMeasures?.map(m=><p key={m.output}>
+      <button type="button" onClick={()=>change([...items,m])}>{t("Include")} {m.output.replaceAll("_"," ")}</button>
+      {" "}{m.kind} ({m.value}{m.by?", "+m.by:""})
+    </p>)}
     <label>{t("Calculation")}<select value={kind} onChange={e=>{setKind(e.target.value);setValue("");setBy("")}}>
       {["Ratio","Percentage","WeightedMean","WeightedPercentage","ExactDistinct","Opening","Closing"].map(k=><option key={k} value={k}>{t(k.replace(/([a-z])([A-Z])/g,"$1 $2"))}</option>)}
     </select></label>

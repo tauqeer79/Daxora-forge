@@ -48,6 +48,7 @@ public sealed record DataIntelligencePackage(
 
 public sealed record AiTable(string Object, string BusinessName, string Role, string Grain, string Description, double Confidence, string Reasoning)
 {
+    public MeasureFormula[] SuggestedMeasures {get;init;}=[];
     public WarehouseOperationalAdvice? OperationalAdvice { get; init; }
 }
 

@@ -7,6 +7,7 @@ public sealed record SummaryOption(string Level,long? Groups,long? Bytes,double?
 public sealed record SummaryAdvice(Guid EntityId,string Source,string Name,long Rows,bool Complete,string? Date,
     string[] Available,string[] Dimensions,string[] Required,string[] Excluded,SummaryOption[] Options,string[] Levels,string Reason)
 {
+    public MeasureFormula[] SuggestedMeasures {get;init;}=[];
     public MeasureFormula[] Formulas {get;init;}=[];
     public string[] NumericInputs {get;init;}=[];
     public string[] DistinctInputs {get;init;}=[];
@@ -41,6 +42,18 @@ public static class SummaryAdvisor
         summary.QualityRules=[];
         if(!DataEngineering.Compiler.PipelineCompiler.InDatabase(summary,"postgresql","postgresql").Ok)
         {
+            // The ordinary engine can consume the same validated stage when
+            // native compilation declines a function (for example AVG). Reference
+            // checks belong on detail rows, before group keys disappear.
+            if(summary.WarehouseSemantics?.Summary is {} map &&
+                detail.Target.Schema.StartsWith("dx_stage_",StringComparison.Ordinal) &&
+                rules.Count>0 && rules.All(r=>r.Kind==QualityRuleKind.ReferenceExists) &&
+                !summary.Steps.SelectMany(s=>s.Aggregates).Any(a=>a.Function==AggregateFunction.Calculated))
+            {
+                summary.WarehouseSemantics=summary.WarehouseSemantics with {Summary=map with {
+                    DetailSource=original.ObjectPath,Execution="Staged detail pipeline"}};
+                return;
+            }
             summary.Source=original;summary.Columns=mappings;summary.QualityRules=rules;
             return;
         }
@@ -141,7 +154,7 @@ public static class SummaryAdvisor
         options=options.Select(o=>o with {Recommended=levels.Contains(o.Level)}).ToArray();
         if(levels.Distinct().Count()!=levels.Length || levels.Any(l=>!options.Any(x=>x.Level==l)))
             throw new ValidationException("Choose valid, distinct summary periods.");
-        return new(entity.Id,entity.ObjectPath,entity.FriendlyName,rows,full,date,available,dims,required,
+        var advice=new SummaryAdvice(entity.Id,entity.ObjectPath,entity.FriendlyName,rows,full,date,available,dims,required,
             included.Select(x=>x.SourceName).Except(keys).Where(x=>x!=date).ToArray(),options,levels,
             usage=="Detail"?"Keep detail only.":selected==null?"Keep detail unless a useful reduction can be verified.":"Keep detail for drill-through. Each summary adds one grouped refresh.")
         {
@@ -152,5 +165,10 @@ public static class SummaryAdvisor
             DistinctInputs=included.Where(c=>c.Semantic is ColumnSemantic.Identifier or ColumnSemantic.ForeignKey or ColumnSemantic.Code)
                 .Select(c=>c.SourceName).ToArray()
         };
+        return advice with {SuggestedMeasures=entity.SuggestedMeasures.Where(f=>
+            (f.Distinct?advice.DistinctInputs:advice.NumericInputs).Contains(f.Value) &&
+            (f.Distinct || (f.Snapshot?f.By==advice.Date:advice.NumericInputs.Contains(f.By))) &&
+            !advice.Formulas.Any(saved=>saved.Output.Equals(f.Output,StringComparison.OrdinalIgnoreCase) ||
+                saved.Kind==f.Kind && saved.Value==f.Value && saved.By==f.By)).ToArray()};
     }
 }

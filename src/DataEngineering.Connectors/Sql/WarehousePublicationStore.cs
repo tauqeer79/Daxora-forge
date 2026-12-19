@@ -212,23 +212,29 @@ internal static partial class WarehousePublicationStore
                            item.SnapshotKeys.All(k=>patchColumns.Any(c=>c.Name==k && c.Type is "integer" or "smallint" or "bigint")))
                         {
                             cmd.CommandText=$"SELECT {keys} FROM {patch} LIMIT 5";
-                            var exclusions=new List<string>();
+                            var values=item.SnapshotKeys.Select(_=>new SortedSet<long>()).ToArray();
+                            int observed=0;
                             await using(var rows=await cmd.ExecuteReaderAsync(ct))
                             {
                                 while(await rows.ReadAsync(ct))
                                 {
-                                    var different=new List<string>();
+                                    observed++;
                                     for(int i=0;i<rows.FieldCount;i++)
-                                    {
-                                        var value=Convert.ToInt64(rows.GetValue(i),System.Globalization.CultureInfo.InvariantCulture);
-                                        var key="p."+quote(item.SnapshotKeys[i]);
-                                        different.Add($"({key} IS NULL OR {key} <> {value.ToString(System.Globalization.CultureInfo.InvariantCulture)})");
-                                    }
-                                    exclusions.Add("("+string.Join(" OR ",different)+")");
+                                        values[i].Add(Convert.ToInt64(rows.GetValue(i),System.Globalization.CultureInfo.InvariantCulture));
                                 }
                             }
-                            if(exclusions.Count!=patchRows) throw new InvalidOperationException("Patch cardinality changed before activation.");
-                            keep=string.Join(" AND ",exclusions);
+                            if(observed!=patchRows) throw new InvalidOperationException("Patch cardinality changed before activation.");
+                            // Only factor a single varying axis. Independent IN lists over
+                            // several varying axes would also remove untouched cross-pairs.
+                            if(values.Count(set=>set.Count>1)<=1)
+                            {
+                                var axes=Enumerable.Range(0,values.Length).OrderByDescending(i=>values[i].Count);
+                                var terms=axes.Select(i=>{
+                                    var literals=values[i].Select(v=>v.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                                    return $"p.{quote(item.SnapshotKeys[i])} NOT IN ({string.Join(",",literals)})";
+                                });
+                                keep="("+string.Join(" OR ",terms.Concat(item.SnapshotKeys.Select(k=>$"p.{quote(k)} IS NULL")))+")";
+                            }
                         }
                         cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE {keep} UNION ALL SELECT * FROM {patch}";
                         await cmd.ExecuteNonQueryAsync(ct);

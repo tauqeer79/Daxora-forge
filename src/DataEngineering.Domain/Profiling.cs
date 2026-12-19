@@ -211,6 +211,7 @@ public sealed class ModelEntity
     public string Description { get; set; } = "";
     public string DescriptionSource { get; set; } = "";
     public string? AiDescription { get; set; }
+    public MeasureFormula[] SuggestedMeasures {get;set;}=[];
     public WarehouseOperationalAdvice? OperationalAdvice { get; set; }
     public List<WarehouseProfileFinding> ProfileFindings { get; set; } = [];
     public string? FactPattern { get; set; }

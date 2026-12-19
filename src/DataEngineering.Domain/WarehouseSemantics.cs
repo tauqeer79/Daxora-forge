@@ -2,6 +2,13 @@ namespace DataEngineering.Domain;
 
 public sealed record WarehouseSourceColumn(string SourceName, string BusinessName, string Description, string Role, string Aggregation)
 {
+    // Discovery preserves potential references. Export only supported roles to BI.
+    public WarehouseSourceColumn ForPublication(IReadOnlySet<string> referenceMembers, bool reviewed)
+    {
+        if (Role!=nameof(ColumnSemantic.ForeignKey) || reviewed || referenceMembers.Contains(SourceName)) return this;
+        return this with {Role=nameof(ColumnSemantic.Attribute),
+            Description=DescriptionSource=="Profile" ? $"{BusinessName}. No approved reference is available." : Description};
+    }
     public string? PhysicalName {get;init;}
     public string? PhysicalType {get;init;}
     public string? RollupConstraint {get;init;}

@@ -579,6 +579,9 @@ public sealed class ModelAppService(
             if (e.Columns.Any(c => c.Include && c.Semantic == ColumnSemantic.Measure) &&
                 aggregationContexts.Any(source => !columns.Any(c => c.Include && c.SourceName == source)))
                 throw new ValidationException("Include the unit, currency and snapshot date fields needed to interpret the selected measures.");
+            var referenceMembers=(profile?.DeclaredSchema?.ForeignKeys ?? [])
+                .SelectMany(f=>f.Columns.Select(pair=>pair.Source)).ToHashSet(StringComparer.Ordinal);
+            var reviewedRoles=e.Columns.Where(c=>c.SemanticReviewed).Select(c=>c.SourceName).ToHashSet(StringComparer.Ordinal);
             def.WarehouseSemantics = new(model.Id, e.FriendlyName, e.Description, e.Role.ToString(), e.Grain,
                 e.Columns.Where(c => c.Include).Select(c => new WarehouseSourceColumn(c.SourceName, c.FriendlyName,
                     c.Description, c.Semantic.ToString(), c.Aggregation.ToString()) { MeasurementContext = c.MeasurementContext, DescriptionSource=c.DescriptionSource,
@@ -602,6 +605,11 @@ public sealed class ModelAppService(
                             r.JoinColumns.Count > 0 ? r.JoinColumns : [new(r.FromColumn, r.ToColumn)], r.Evidence?.Cardinality.ToString() ?? "Unknown",
                             r.Evidence?.FromDistinct, r.Evidence?.Matched, r.Evidence?.Exact == true) { Recursive = r.FromEntityId == r.ToEntityId, ComparedRows=r.Evidence?.ComparedRows, NullRows=r.Evidence?.NullRows, OrphanRows=r.Evidence?.OrphanRows }).ToList()
                 };
+            referenceMembers.UnionWith(def.WarehouseSemantics.Relationships.SelectMany(r=>r.Members.Select(m=>m.Source)));
+            def.WarehouseSemantics=def.WarehouseSemantics with {
+                SourceColumns=def.WarehouseSemantics.SourceColumns
+                    .Select(c=>c.ForPublication(referenceMembers,reviewedRoles.Contains(c.SourceName))).ToList()
+            };
             if(model.GraphBindings.TryGetValue(e.Id,out var binding))
             {
                 var graph=await GraphVersionAsync(binding,ct);

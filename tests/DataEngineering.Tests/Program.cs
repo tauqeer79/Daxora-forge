@@ -2585,6 +2585,20 @@ static Frame Synthetic(int n, int seed)
     return Frame.FromRows(["id", "x1", "x2", "region", "y", "buy", "day"], rows);
 }
 
+Test("Publication separates proposed references from approved composite members", () =>
+{
+    var members=new HashSet<string>{"tenant","site"};
+    var candidate=new WarehouseSourceColumn("category","Category","candidate reference","ForeignKey","None"){DescriptionSource="Profile"};
+    var exported=candidate.ForPublication(members,false);
+    Assert.Equal("Attribute",exported.Role);
+    Assert.False(exported.Description.Contains("candidate reference"),"stale description");
+    Assert.Equal("ForeignKey",candidate.ForPublication(members,true).Role);
+    foreach(var name in members)
+        Assert.Equal("ForeignKey",(candidate with {SourceName=name}).ForPublication(members,false).Role);
+    Assert.Equal("Measure",(candidate with {Role="Measure"}).ForPublication(members,false).Role);
+    return Task.CompletedTask;
+});
+
 Test("Descriptive labels require value evidence and preserve unique keys and references", () =>
 {
     var schema = new DeclaredSchema([], [new("pk", true, true, true, false, null, [new("id", 1, false)])], []);

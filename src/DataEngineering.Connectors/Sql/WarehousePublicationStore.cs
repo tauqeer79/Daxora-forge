@@ -125,6 +125,7 @@ internal static partial class WarehousePublicationStore
                     result.NullRows != edge.NullRows || result.DistinctTuples != edge.DistinctKeys || result.MatchedTuples != edge.MatchedKeys)
                     throw new InvalidOperationException($"Staged relationship changed before activation of {edge.Source}.");
             }
+            publication=publication.ServingProjection(previous);
             // Never accept physical lineage from a caller, including replays of a prior plan.
             publication=publication with {Tables=publication.Tables.Select(t=>t with {
                 PatchBaseVersion=null, PatchRows=null }).ToList()};

@@ -16,7 +16,7 @@ public sealed record SummaryAdvice(Guid EntityId,string Source,string Name,long 
 /// <summary>Plans only. Uses the existing profiled columns, ordered pair sets and pipeline mappings.</summary>
 public static class SummaryAdvisor
 {
-    public static readonly string[] Usages=["Live","Import","Detail","Both"];
+    public static readonly string[] Usages=["Live","Import","Detail","Both","SummaryOnly","Custom"];
     public static readonly string[] Calendar=["day","week","month","quarter","year"];
     public static string[] Rollups(string level)=>level switch {
         "day"=>Calendar, "month"=>["month","quarter","year"], "quarter"=>["quarter","year"], _=>[level] };

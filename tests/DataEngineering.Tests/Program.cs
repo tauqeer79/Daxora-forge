@@ -14184,6 +14184,26 @@ Test("Private PostgreSQL monthly controls reconcile corrected amounts across per
     await Assert.Throws<InvalidOperationException>(()=>pgEngine.CheckDeltaFromAsync(pgEngine,ctx,ctx,design,patch,null,null,default,audit));
 });
 
+Test("Warehouse output boundaries preserve validation and protect detail",async ()=>
+{
+    var id=Guid.NewGuid();
+    var fact=new WarehouseDatasetSemantics(id,"Bookings","","Fact","ticket",[]){SummaryOnlyApproved=true};
+    var summary=fact with {Role="Aggregate",Summary=new SummaryMapping(1,"Tickets","ticket","month",[],[],[],[new("rows","*","Rows","Count","Sum")],"")};
+    PublishedWarehouseManifest Entry(string table, WarehouseDatasetSemantics definition)=>
+        new(1,id,id,1,"",null,"source","stage",table,definition,[],10,10,0,null,true);
+    var detail=Entry("Tickets",fact);
+    var monthly=Entry("Monthly",summary);
+    var plan=new PublishedWarehouse(1,id,id,id,DateTimeOffset.UtcNow,[detail,monthly],[]);
+    var served=plan.ServingProjection(null);
+    Assert.True(served.SummaryOnly && served.Tables.Single().DestinationTable=="Monthly","only approved summary exposed");
+    Assert.Equal(2,plan.Tables.Count);
+    Assert.Equal(1,plan.ServingProjection(served).Tables.Count);
+    await Assert.Throws<InvalidOperationException>(()=>Task.FromResult(plan.ServingProjection(plan)));
+    await Assert.Throws<InvalidOperationException>(()=>Task.FromResult((plan with {Tables=[detail]}).ServingProjection(null)));
+    await Assert.Throws<InvalidOperationException>(()=>Task.FromResult((plan with {Tables=[detail with {Semantics=fact with {SummaryOnlyApproved=false}},monthly]}).ServingProjection(null)));
+    var ordinary=plan with {Tables=[detail with {Semantics=fact with {SummaryOnlyApproved=false}}]};
+    Assert.True(ReferenceEquals(ordinary,ordinary.ServingProjection(null)),"detail preserved");
+});
 Test("Private typed measures reconcile separate currencies and snapshot series",async ()=>
 {
     if(Environment.GetEnvironmentVariable("PG_TEST_PORT") is null || Environment.GetEnvironmentVariable("PG_LAB_DIRECTORY") is not {Length:>0} dir)

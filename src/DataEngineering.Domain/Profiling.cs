@@ -258,7 +258,10 @@ public sealed record SummarySelection(Guid EntityId, string[] Dimensions, string
 {
     public MeasureFormula[] Formulas {get;init;}=[];
 }
-public sealed record AnalyticalPreferences(string Usage, List<SummarySelection> Selections);
+public sealed record AnalyticalPreferences(string Usage, List<SummarySelection> Selections)
+{
+    public bool ApproveDetailLoss {get;init;}
+}
 public sealed record WarehouseGraphBinding(Guid PipelineId, int Version, string PackageHash, Guid[] GuidedSteps);
 public sealed class DataModel
 {

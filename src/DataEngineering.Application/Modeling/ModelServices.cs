@@ -338,6 +338,11 @@ public sealed class ModelAppService(
     private async Task<List<GeneratedDesign>> ComposeAsync(DataModel model, Guid targetConnectionId, string schema,
         bool includeAggregates, ModelStyle? shape, CancellationToken ct, bool reviewOnly=false)
     {
+        bool summaryOnly=model.Analytics?.Usage=="SummaryOnly";
+        if(summaryOnly && model.Analytics?.ApproveDetailLoss!=true)
+            throw new ValidationException("Confirm that individual records will not be published.");
+        if(summaryOnly && !reviewOnly && (!includeAggregates || !schema.StartsWith("dx_stage_",StringComparison.Ordinal)))
+            throw new ValidationException("Summary-only output requires an approved atomic warehouse publication.");
         var (absorbed, merges) = ShapePlan(model, shape ?? model.Style);
         shape ??= model.Style;
         var connRepo = (IConnectionRepository)services.GetService(typeof(IConnectionRepository))!;
@@ -595,6 +600,9 @@ public sealed class ModelAppService(
 
             }
             var advice=e.Role==EntityRole.Fact?SummaryAdvisor.Plan(e,profile,model.Analytics):null;
+            def.WarehouseSemantics=def.WarehouseSemantics! with {
+                SemanticCandidates=advice?.SuggestedMeasures??[],
+                SummaryOnlyApproved=summaryOnly };
             results.Add(new(e, def, false){Choices=choices,Advice=advice,EditableText=editableText});
 
             if (includeAggregates && e.Role == EntityRole.Fact)
@@ -1699,6 +1707,13 @@ public sealed class ModelAppService(
                 try { f.Validate(name=>profile!.Columns.Single(c=>c.Name==name).Type.Type); }
                 catch(InvalidOperationException ex){ throw new ValidationException(ex.Message); }
             }
+        }
+        if(input.Usage=="SummaryOnly")
+        {
+            if(!input.ApproveDetailLoss) throw new ValidationException("Confirm the loss of drill-through before publishing summaries alone.");
+            var facts=model.Entities.Where(e=>e.Role==EntityRole.Fact).ToList();
+            if(facts.Count==0 || facts.Any(e=>!input.Selections.Any(s=>s.EntityId==e.Id && s.Levels.Length>0)))
+                throw new ValidationException("Select at least one summary for every fact.");
         }
         model.Analytics=input;
         model.UpdatedAt=DateTimeOffset.UtcNow;

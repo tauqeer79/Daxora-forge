@@ -43,6 +43,11 @@ public sealed record WarehouseDatasetSemantics(Guid ModelId, string BusinessName
     public IReadOnlyList<WarehouseProfileFinding> ProfileFindings { get; init; } = [];
     public AnalyticalSourcePolicy? SourcePolicy { get; init; }
     public SummaryMapping? Summary { get; init; }
+    // Candidate operands use source names. Consumers must resolve the published mappings
+    // and grain before evaluation. These definitions never trigger physical execution.
+    public int SemanticVersion {get;init;}=2;
+    public IReadOnlyList<MeasureFormula> SemanticCandidates {get;init;}=[];
+    public bool SummaryOnlyApproved {get;init;}
     public string? FactPattern { get; init; }
     public string? FactPatternEvidence { get; init; }
     public ConstraintCatalogCoverage SourceConstraintCoverage { get; init; }
@@ -104,6 +109,29 @@ public sealed record PublishedWarehouse(int ContractVersion, Guid PublicationId,
     DateTimeOffset ValidatedAt, IReadOnlyList<PublishedWarehouseManifest> Tables,
     IReadOnlyList<PublishedReferenceCheck> ReferenceChecks)
 {
+    public bool SummaryOnly {get;init;}
+
+    // Called only AFTER locked staging reconciliation. Never use this filtered
+    // manifest to skip a detail validation or to retire a previous detail table.
+    public PublishedWarehouse ServingProjection(PublishedWarehouse? previous)
+    {
+        if(!Tables.Any(t=>t.Semantics.SummaryOnlyApproved))return this;
+        if(Tables.Any(t=>!t.Semantics.SummaryOnlyApproved || t.PatchDepth!=0))
+            throw new InvalidOperationException("A summary-only release needs one consistent full staged plan.");
+        var summaries=Tables.Where(t=>t.Semantics.Summary!=null).ToArray();
+        if(summaries.Length==0 || Tables.Where(t=>t.Semantics.Role=="Fact").Any(f=>
+            !summaries.Any(s=>s.Semantics.Summary!.DetailTable==f.DestinationTable)))
+            throw new InvalidOperationException("Every fact requires a verified summary before excluding detail.");
+        var names=summaries.Select(s=>s.DestinationTable).ToHashSet(StringComparer.Ordinal);
+        if(previous!=null && (!previous.SummaryOnly || previous.Tables.Any(t=>!names.Contains(t.DestinationTable))))
+            throw new InvalidOperationException("Choose a new schema. Existing detail cannot be retired automatically.");
+        return this with {SummaryOnly=true,ReferenceChecks=[],Tables=summaries.Select(t=>t with {
+            Semantics=t.Semantics with {Relationships=[],SemanticCandidates=[],
+                SourcePolicy=t.Semantics.SourcePolicy is {} policy?policy with {
+                    AlternativeTables=policy.AlternativeTables.Where(names.Contains).ToArray(),RelatedFacts=[]}:null,
+                Summary=t.Semantics.Summary! with {Limitation="Summary only. Detail lineage is not a drill-through target. Use retained dimensions only. Never add alternative summaries."}
+            }}).ToArray()};
+    }
     public DateTimeOffset? RequestedAt { get; init; }
     public Guid? PreviousPublicationId { get; init; }
     public string? ReleaseSchema { get; init; }

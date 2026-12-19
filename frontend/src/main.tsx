@@ -746,7 +746,7 @@ function Details() {
   const analytics = useMutation({
     mutationFn: async ({usage,selections}:{usage:string;selections:SummarySelection[]}) => {
       const current=review.data!;
-      await api("/models/"+current.modelId+"/analytics","PUT",{revision:current.revision,preferences:{usage,selections}});
+      await api("/models/"+current.modelId+"/analytics","PUT",{revision:current.revision,preferences:{usage,selections,approveDetailLoss:usage==="SummaryOnly"}});
       await client.invalidateQueries({queryKey:["review",current.modelId],refetchType:"none"});
       const refreshed=await review.refetch({throwOnError:true});
       setAgg(usage!=="Detail" && !!refreshed.data?.summaries.some(s=>s.levels.length>0));
@@ -769,6 +769,7 @@ function Details() {
   const initializedSummary=useRef("");
   useEffect(()=>{
     const current=review.data;
+    if(current?.usage==="SummaryOnly" && !agg){setAgg(true);return;}
     if(!guidedState?.wantSummaries || !current || initializedSummary.current===current.modelId ||
        analytics.isPending || current.usage==="Detail" || !current.summaries?.some(s=>s.levels.length))return;
     initializedSummary.current=current.modelId;
@@ -781,7 +782,7 @@ function Details() {
         revision: review.data!.revision,
         target,
         schema: ns,
-        aggregates: agg,
+        aggregates: review.data!.usage==="SummaryOnly" || agg,
       }),
     onSuccess: (j) => {
       client.invalidateQueries({ queryKey: ["jobs"] });
@@ -976,7 +977,7 @@ function Details() {
             <summary>
               {t("Destination")} ·{" "}
               {conn.data?.find((c) => c.id === target)?.name} / {ns} ·{" "}
-              {t(agg ? "Include aggregates" : "No aggregate tables")}
+              {t(review.data?.usage==="SummaryOnly"?"Summaries only":agg ? "Include aggregates" : "No aggregate tables")}
             </summary>
             <section className="panel grid">
               <label>
@@ -1042,7 +1043,7 @@ function Details() {
                     {t("Aggregation")}{" "}
                     <Hint text="Summary tables group compatible measures. Review the grain before enabling them." />
                   </b>{" "}
-                  {t(agg ? "Include aggregates" : "No aggregate tables")}
+                  {t(review.data?.usage==="SummaryOnly"?"Summaries only":agg ? "Include aggregates" : "No aggregate tables")}
                 </div>
               </div>
               {(issues.length > 0 || proposals.length > 0) && (

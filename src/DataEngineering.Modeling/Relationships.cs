@@ -349,6 +349,25 @@ public static class ModelAdvisor
         return suffix?.ToLowerInvariant() is "title" or "caption" or "label" or "description" or "name";
     }
 
+    // The profiler counts trimmed values. A complete set of singletons proves
+    // no two original labels collapse. Never infer safety from a top-five sample.
+    public static bool SafeUniqueLabel(ColumnProfile c, ObjectProfile profile)
+    {
+        var schema=profile.DeclaredSchema;
+        if(!profile.IsComplete || schema==null || schema.PrimaryColumns().Count==0 ||
+            schema.PrimaryColumns().Contains(c.Name) || c.NonNull<3 || c.NonNull!=profile.RowsScanned ||
+            c.PaddedTextRows==0 || c.BlankTextRows!=0 || c.TopValues.Count!=c.NonNull ||
+            c.Is(ColumnFlags.Sensitive) || c.Type.Type!=CanonicalType.String ||
+            schema.Indexes.Any(i=>i.Unique && i.Columns.Any(k=>k.Name==c.Name && !k.Included)) ||
+            schema.ForeignKeys.Any(f=>f.Columns.Any(k=>k.Source==c.Name))) return false;
+        var words=FriendlyName(c.Name).Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        if(words.Any(w=>new[]{"login","user","account","code","key","id","file","host","domain","system","machine"}.Contains(w,StringComparer.OrdinalIgnoreCase)))
+            return false;
+        return c.TopValues.All(v=>v.Count==1 && v.Value.Length>=3 && v.Value.All(char.IsLetter) &&
+            !v.Value.All(char.IsUpper)) &&
+            c.TopValues.Select(v=>v.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count()==c.NonNull;
+    }
+
     public static bool HasDescriptiveTextEvidence(ColumnProfile column, DeclaredSchema? schema)
     {
         if (schema is null || schema.PrimaryColumns().Count == 0 || column.Type.Type != CanonicalType.String ||

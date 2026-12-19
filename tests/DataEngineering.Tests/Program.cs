@@ -2598,6 +2598,17 @@ Test("Descriptive labels require value evidence and preserve unique keys and ref
     Assert.True(!Review(false,false) && !Review(true,true),"protect weak evidence and key members");
     profile.IsComplete=false;Assert.True(!Review(true,false),"sample alone cannot change a key");
     profile.IsComplete=true;col.SemanticReviewed=true;Assert.True(!Review(true,false),"manual role wins");
+    var words=new ColumnProfile{Name="variety_label",Type=new ColumnType(CanonicalType.String),NonNull=3,
+        PaddedTextRows=2,TopValues=[new("Birch",1),new("Cedar",1),new("Aspen",1)]};
+    var full=new ObjectProfile{DeclaredSchema=schema,IsComplete=true,RowsScanned=3};
+    bool Safe()=>DataEngineering.Modeling.ModelAdvisor.SafeUniqueLabel(words,full);
+    Assert.True(Safe(),"all labels have singleton counts");
+    words.TopValues[2]=new("BIRCH",1);Assert.False(Safe(),"case collision");
+    words.TopValues[2]=new("Cedar",2);Assert.False(Safe(),"trim collision");
+    words.TopValues[2]=new("L02",1);Assert.False(Safe(),"code");
+    words.TopValues[2]=new("Aspen",1);full.IsComplete=false;Assert.False(Safe(),"sample");
+    full.IsComplete=true;words.Name="user_name";Assert.False(Safe(),"login");
+    words.Name="id";Assert.False(Safe(),"declared key");
     bool Descriptive() => DataEngineering.Modeling.ModelAdvisor.HasDescriptiveTextEvidence(label, schema);
     Assert.Equal(true, Descriptive());
     schema.ForeignKeys.Add(new("ref", "gallery", false, false, [new(label.Name,"name")]));

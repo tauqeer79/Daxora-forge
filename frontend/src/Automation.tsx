@@ -1,3 +1,4 @@
+import { ListChecks, Workflow, ShieldCheck } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 const CleaningCanvas = lazy(() =>
   import("./designers/Canvas").then((m) => ({ default: m.Canvas })),
@@ -242,7 +243,7 @@ export function Preparation({
         {transfer.error&&<p role="alert">{transfer.error.message}</p>}
       </div>}
       <b>
-        {t("Suggested improvements")} ·{" "}
+        <ListChecks size={17} aria-hidden="true" /> {t("Suggested improvements")} ·{" "}
         {selected.filter(Boolean).length +
           manual.filter((o) => o.enabled).length}{" "}
         / {choices.length + manual.length}
@@ -253,7 +254,7 @@ export function Preparation({
           disabled={save.isPending}
           onClick={() => change(choices.map((c, i) => c.safe || selected[i]))}
         >
-          {t("Select all safe")}
+          <ShieldCheck size={16} aria-hidden="true" /> {t("Select all safe")}
         </button>
         <button
           type="button"
@@ -279,7 +280,7 @@ export function Preparation({
         aria-expanded={visual}
         onClick={() => showVisual(!visual)}
       >
-        {t(visual ? "Return to checklist" : "Open in Visual Editor")}
+        <Workflow size={16} aria-hidden="true" /> {t(visual ? "Return to checklist" : "Open in Visual Editor")}
       </button>
       <button
         type="button"
@@ -570,7 +571,7 @@ export function Preparation({
             >
               {t(
                 selected[i] !== c.approved
-                  ? "Unsaved"
+                  ? c.safe && selected[i] ? "Safe · selected" : "Unsaved"
                   : c.approved
                     ? "Approved for next run"
                     : c.safe
@@ -583,7 +584,7 @@ export function Preparation({
       )}
       <p>
         {t(
-          "Selected changes apply only after saving. Unchecked fields keep their original values.",
+          "Apply the selected changes or leave fields unchecked to keep their values.",
         )}
       </p>
       <button

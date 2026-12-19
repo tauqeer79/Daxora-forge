@@ -417,6 +417,9 @@ public sealed class ModelAppService(
                     var manualLabel=observed!=null && (observed.Is(ColumnFlags.Identifier) || observed.Is(ColumnFlags.PrimaryKeyCandidate)) &&
                         !ModelAdvisor.HasDescriptiveTextEvidence(observed,profile?.DeclaredSchema) &&
                         ReviewableLabel(model,e,mc,profile!,observed);
+                    // A reviewable label has already passed the independent key,
+                    // AI confidence, semantic role and relationship checks above.
+                    var evidencedTrim=manualLabel && ModelAdvisor.SafeUniqueLabel(observed!,profile!);
                     if (manualLabel) m.Trim=false;
                     if(!protectedField && !manualLabel && mc.MeasurementContext is null &&
                         mc.Semantic is ColumnSemantic.Attribute or ColumnSemantic.Text &&
@@ -438,7 +441,7 @@ public sealed class ModelAppService(
                     if(option!=null)
                     {
                         choices.Add(new(e.Id,m.SourceName,option,option=="Trim"?observed!.PaddedTextRows:observed!.NonNull,
-                            profile!.RowsScanned,mc.ApprovedPreparation==option,option=="Trim" && !manualLabel,mc.DeclinedPreparation==option));
+                            profile!.RowsScanned,mc.ApprovedPreparation==option,option=="Trim" && (!manualLabel || evidencedTrim),mc.DeclinedPreparation==option));
                     }
                     if(mc.DeclinedPreparation=="Trim") m.Trim=false;
                     if(mc.ApprovedPreparation!=null)

@@ -1645,6 +1645,21 @@ public sealed class ModelAppService(
         var steps=saved.Steps.Select(s=>guided.Contains(s.Id)?edits.GetValueOrDefault(s.Id):s).OfType<StepDefinition>().ToList();
         design.Steps=[..cleaning.Where(c=>!guided.Contains(c.Id)),..steps];
         design.Branches=saved.Branches;
+        // Model-owned references are regenerated against the current approved source.
+        // Never import arbitrary SQL or a new connection through a pinned graph.
+        foreach(var rule in saved.QualityRules.Where(r=>r.Enabled))
+        {
+            if(rule.Kind==QualityRuleKind.ReferenceExists && design.QualityRules.Any(r=>
+                r.Kind==rule.Kind && r.Name==rule.Name && r.Columns.SequenceEqual(rule.Columns) &&
+                r.Reference?.ConnectionId==rule.Reference?.ConnectionId &&
+                r.Reference?.ObjectPath==rule.Reference?.ObjectPath &&
+                r.ReferenceColumns.SequenceEqual(rule.ReferenceColumns) && r.Severity==rule.Severity))
+                continue;
+            if(rule.Kind is QualityRuleKind.SqlCheck or QualityRuleKind.ReferenceExists ||
+               design.QualityRules.Any(r=>r.Id==rule.Id))
+                throw new ValidationException($"Review quality rule '{rule.Name}' before linking. External checks and conflicting rules require separate approval.");
+            design.QualityRules.Add(rule);
+        }
         if(saved.LookbackMinutes!=0 && (design.LoadMode!=LoadMode.Incremental ||
             saved.WatermarkColumn!=design.WatermarkColumn || design.Target.WriteMode!=WriteMode.Upsert))
             throw new ValidationException("Restore the approved incremental watermark and Upsert before linking.");

@@ -130,6 +130,7 @@ type Manifest = {
     rowsWritten: number;
     rowsRead: number;
     rowsRejected: number;
+    quarantinedRows?: number;
     reconciled: boolean;
     loadMode: string;
     qualityScore: number | null;
@@ -209,6 +210,7 @@ export function Ready({
   const plans =
     schedules.data?.items.filter((s) => ids.has(s.pipelineId) && s.enabled) ??
     [];
+  const quarantined = rows.reduce((n, r) => n + (r.quarantinedRows ?? 0), 0);
   const rejected = rows.reduce((n, r) => n + (r.rowsRejected || 0), 0);
   const reconciled = rows.filter((r) => r.reconciled).length;
   const schemas = [...new Set(rows.map((r) => r.destinationSchema))].join(", ");
@@ -275,7 +277,9 @@ export function Ready({
       </div>
       {(rejected > 0 || reconciled !== rows.length) && (
         <p role="alert">
-          {t("Review rejected rows or incomplete reconciliation before use.")}
+          {reconciled === rows.length && quarantined === rejected && rejected > 0
+            ? t("All rejected rows were quarantined. Review them before use.")
+            : t("Review rejected rows or incomplete reconciliation before use.")}
         </p>
       )}
       <p>

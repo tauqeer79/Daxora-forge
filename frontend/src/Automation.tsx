@@ -482,7 +482,8 @@ export function Preparation({
           >
             {t("Preview saved changes")}
           </button>
-          {preview.error && <p role="alert">{preview.error.message}</p>}
+          {edited && <p role="status">{t("Draft changes. Save to preview this version.")}</p>}
+          {!edited && preview.error && <p role="alert">{preview.error.message}</p>}
           {preview.data && preview.variables === scope && !edited && (
             <div style={{ overflow: "auto" }}>
               <p>

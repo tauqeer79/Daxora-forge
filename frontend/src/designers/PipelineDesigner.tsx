@@ -805,6 +805,9 @@ export function Editor({
       </div>
       <details className="panel pipeline-preview">
         <summary>{t("Data preview")}</summary>
+        {dirty || creating
+          ? <p role="status">{t("Draft changes. Save to preview this version.")}</p>
+          : <p>{t("Saved sample only. Check the run for final rejections and quarantine.")}</p>}
         <button
           disabled={savedOnly}
           onClick={() =>
@@ -828,7 +831,7 @@ export function Editor({
           })}>{t("Compare saved trimming")}</button>
           {trimSample && !preview && <TrimComparison sample={trimSample} />}
         </>}
-        {preview && (
+        {!dirty && !creating && preview && (
           <>
             {selected === "source" && <p>{t("After column mapping")}</p>}
             <p>

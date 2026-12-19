@@ -34,7 +34,7 @@ internal static class WarehouseProgressEndpoints
                 var result = steps?.GetValueOrDefault(i + 1);
                 var run = result?.RunId is {} runId ? await runs.GetAsync(runId, ct) : active.GetValueOrDefault(step.PipelineId);
                 items.Add(new { step.PipelineName, step.PipelineId, runId = run?.Id, status = run?.Status.ToString() ?? result?.Outcome ?? "Pending",
-                    currentStep = run?.CurrentStep, rowsRead = run?.RowsRead, rowsWritten = run?.RowsWritten, rowsRejected = run?.RowsRejected, startedAt = run?.StartedAt, endedAt = run?.EndedAt, error = run?.Error });
+                    currentStep = run?.CurrentStep, rowsRead = run?.RowsRead, rowsWritten = run?.RowsWritten, rowsRejected = run?.RowsRejected, quarantinedRows = run?.Metrics?.QuarantinedRows, startedAt = run?.StartedAt, endedAt = run?.EndedAt, error = run?.Error });
             }
             return Results.Ok(items);
         });

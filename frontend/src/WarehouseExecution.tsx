@@ -12,6 +12,7 @@ type Row = {
   rowsRead: number | null;
   rowsWritten: number | null;
   rowsRejected: number | null;
+  quarantinedRows: number | null;
   startedAt: string | null;
   endedAt: string | null;
   error: string | null;
@@ -48,7 +49,7 @@ export function WarehouseExecution({
       {problems.map((r) => (
         <div role="alert" key={r.pipelineId}>
           <strong>{r.pipelineName} · {t(r.status)}</strong>
-          {!!r.rowsRejected && <p>{t("Rows rejected")} {r.rowsRejected.toLocaleString()} · {t("Review rejected records before retrying.")}</p>}
+          {!!r.rowsRejected && <p>{t("Rows rejected")} {r.rowsRejected.toLocaleString()} · {r.quarantinedRows === r.rowsRejected ? t("All rejected rows were quarantined. Review them before use.") : t("Review rejected records before retrying.")}</p>}
           {r.error && <p>{r.error}</p>}
             {r.runId && <a href={"/runs/"+r.runId}>{t("Review run details")}</a>}
         </div>
@@ -66,6 +67,7 @@ export function WarehouseExecution({
                   "Rows read",
                   "Rows written",
                   "Rows rejected",
+                  "Of which quarantined",
                   "Duration",
                 ].map((c) => (
                   <th key={c}>{t(c)}</th>
@@ -89,6 +91,7 @@ export function WarehouseExecution({
                   <td>{r.rowsRead ?? "—"}</td>
                   <td>{r.rowsWritten ?? "—"}</td>
                   <td>{r.rowsRejected ?? "—"}</td>
+                  <td>{r.quarantinedRows ?? "—"}</td>
                   <td>
                     {r.startedAt && r.endedAt
                       ? (

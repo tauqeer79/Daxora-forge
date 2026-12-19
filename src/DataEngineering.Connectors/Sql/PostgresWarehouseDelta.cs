@@ -86,6 +86,13 @@ public sealed partial class PostgresConnector : IWarehouseDelta
         }
         string Digest(bool target)
         {
+            // A single decimal needs no JSON record construction. Both ends
+            // canonicalize scale and distinguish SQL NULL from any number.
+            if (payload.Length == 1 && payload[0].TargetType.Type == CanonicalType.Decimal)
+            {
+                var scalar = target ? "p." + Q(payload[0].TargetName) : Project(payload[0],"");
+                return $"sha256(convert_to(coalesce(trim_scale({scalar})::text,'null'),'UTF8'))";
+            }
             var values = payload.Select(c => {
                 var value = target ? "p." + Q(c.TargetName) : Project(c,"");
                 return c.TargetType.Type == CanonicalType.Decimal ? $"trim_scale({value})" : value;
@@ -127,8 +134,18 @@ public sealed partial class PostgresConnector : IWarehouseDelta
             // PostgreSQL cannot preserve the seventh fractional digit of datetime2(7).
             if (timestamp && sqlServer && System.Data.Common.DbDataReaderExtensions.GetColumnSchema(reader)[keys.Length].NumericScale is not (>=0 and <=6))
                 return null;
+            // Batch the same canonical boundary bytes. Avoid one allocation
+            // and one hash provider call per key field on large inventories.
+            var recordSize = (keys.Length + 1) * sizeof(long) + (fingerprint ? 32 : 0);
+            var buffer = hash == null ? Array.Empty<byte>() : new byte[Math.Max(65536, recordSize)];
+            int used = 0;
             while (await reader.ReadAsync(ct))
             {
+                if (hash != null && used + recordSize > buffer.Length)
+                {
+                    hash.AppendData(buffer,0,used);
+                    used=0;
+                }
                 await copy.StartRowAsync(ct);
                 for(var i=0;i<=keys.Length;i++)
                 {
@@ -136,7 +153,8 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                     if (hash != null)
                     {
                         var scalar = i==keys.Length && timestamp ? reader.GetDateTime(i).Ticks : Convert.ToInt64(reader.GetValue(i));
-                        hash.AppendData(BitConverter.GetBytes(System.Net.IPAddress.HostToNetworkOrder(scalar)));
+                        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(buffer.AsSpan(used),scalar);
+                        used += sizeof(long);
                     }
                     if(i==keys.Length && timestamp)
                         await copy.WriteAsync(reader.GetDateTime(i), NpgsqlTypes.NpgsqlDbType.Timestamp,ct);
@@ -146,10 +164,16 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                 if (fingerprint)
                 {
                     var signature=reader.GetFieldValue<byte[]>(keys.Length+1);
-                    hash?.AppendData(signature);
+                    if (hash != null)
+                    {
+                        if (signature.Length != 32) throw new InvalidOperationException("Unexpected inventory signature size.");
+                        signature.CopyTo(buffer,used);
+                        used += signature.Length;
+                    }
                     await copy.WriteAsync(signature, NpgsqlTypes.NpgsqlDbType.Bytea, ct);
                 }
             }
+            if (used > 0) hash!.AppendData(buffer,0,used);
             await copy.CompleteAsync(ct);
         }
         if (hash != null)

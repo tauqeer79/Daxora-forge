@@ -9,6 +9,7 @@ public sealed record SummaryAdvice(Guid EntityId,string Source,string Name,long 
 {
     public string? PreferredLevel {get;init;}
     public long EstimatedDetailBytes {get;init;}
+    public string[] SumInputs {get;init;}=[];
     public MeasureFormula[] SuggestedMeasures {get;init;}=[];
     public MeasureFormula[] Formulas {get;init;}=[];
     public string[] NumericInputs {get;init;}=[];
@@ -177,6 +178,8 @@ public static class SummaryAdvisor
             included.Select(x=>x.SourceName).Except(keys).Where(x=>x!=date).ToArray(),options,levels,
             usage=="Detail"?"Keep detail only.":selected==null?"Keep detail unless a useful reduction can be verified.":"Keep detail for drill-through. Each summary adds one grouped refresh.")
         {
+            SumInputs=included.Where(c=>c.Semantic==ColumnSemantic.Measure && c.Aggregation==AggregationKind.Sum)
+                .Select(c=>c.SourceName).Except(keys).ToArray(),
             PreferredLevel=selected?.Level,EstimatedDetailBytes=detailBytes,
             Formulas=saved?.Formulas??[],
             NumericInputs=included.Where(c=>c.Semantic is not (ColumnSemantic.Identifier or ColumnSemantic.ForeignKey) &&

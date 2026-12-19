@@ -1472,7 +1472,7 @@ public sealed class ModelAppService(
                 }
                 // A profiled integer can start as an attribute. Promote both fields together
                 // only when independent transaction, context and key evidence agree.
-                if(c.Semantic==ColumnSemantic.Attribute && c.Aggregation==AggregationKind.None &&
+                if(c.Semantic is ColumnSemantic.Attribute or ColumnSemantic.Measure && c.Aggregation==AggregationKind.None &&
                     profile!=null && evidence!=null && e.WatermarkSource!=c.SourceName &&
                     !foreign.Contains(c.SourceName) && !primary.Contains(c.SourceName) &&
                     ModelAdvisor.SupportedFlow(e,profile,c,evidence))

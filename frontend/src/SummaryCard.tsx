@@ -32,10 +32,22 @@ export function SummaryCard({review,enabled,busy,onDisable,save}:Props){
         </optgroup>
       </select>
     </label>
+    <small>{t(usage==="Detail"?"Keep every record for flexible analysis.":only?"Publish grouped totals without the original rows.":usage==="Custom"?"Choose periods, groupings and optional calculations.":"Keep every record and add selected totals for dashboards.")}</small>
     {selections.some(s=>s.formulas?.length)&&<small>{t("Remove saved calculations before changing dashboard usage")}</small>}
     <p>{t(useful?"Recommended: keep detail and add summaries for repeated dashboard totals.":"Recommended: keep detail until a useful reduction is verified.")}</p>
     {(confirmLoss||only)&&<div role="alert">
       <strong>{t("Summaries only")}</strong> · {t("No individual records, dimension tables or drill-through will be published. Use a new schema. Source data stays intact.")}
+      <p>{t("Keep detail if you need to check a single transaction, change the grouping or calculate distinct customers later.")}</p>
+      {summaries.map(s=>{
+        const missing=s.excluded.filter(x=>!s.sumInputs?.includes(x));
+        return <section key={s.entityId}>
+          <strong>{s.name}</strong>
+          <div>{t("Periods")}: {s.levels.join(", ")||"—"} · {t("Available filters")}: {[...new Set([...s.required,...s.dimensions])].join(", ")||"—"}</div>
+          <div>{t("Planned totals")}: {["Row count",...s.sumInputs??[]].join(", ")}</div>
+          {missing.length>0&&<div>{t("Unavailable as detail filters")}: {missing.join(", ")}</div>}
+          {!!missing.some(x=>s.numericInputs?.includes(x))&&<strong>{t("Some numeric fields have no planned sum. Keep detail if you need their original values.")}</strong>}
+        </section>
+      })}
       {confirmLoss&&<>
         {selections.some(s=>!s.levels.length)&&<p>{t("Choose a summary period for every fact first.")}</p>}
         <button type="button" disabled={selections.some(s=>!s.levels.length)} onClick={()=>{ask(false);save({usage:"SummaryOnly",selections})}}>{t("I approve excluding detail")}</button>

@@ -180,8 +180,17 @@ public sealed partial class PostgresConnector : IWarehouseDelta
             }
             var mismatch=$"s.v<=CAST(@high AS {markerSql}) AND (p.{v} IS DISTINCT FROM s.v{digestMismatch})";
             cmd.Parameters.AddWithValue("high",high);
-            cmd.CommandText=$"CREATE TEMP TABLE dx_repairs ON COMMIT DROP AS SELECT s.* FROM dx_keys s LEFT JOIN {prior} p ON {join} WHERE {mismatch}";
+            // Inventory keys are non-null. A null source key in this full join
+            // identifies a deletion and must force compaction, never a repair lookup.
+            cmd.CommandText=$"ANALYZE dx_keys; CREATE TEMP TABLE dx_repairs ON COMMIT DROP AS SELECT s.* FROM dx_keys s FULL JOIN {prior} p ON {join} WHERE s.k0 IS NULL OR ({mismatch})";
             await cmd.ExecuteNonQueryAsync(ct);
+            cmd.CommandText="SELECT EXISTS(SELECT 1 FROM dx_repairs WHERE k0 IS NULL)";
+            if((bool)(await cmd.ExecuteScalarAsync(ct))!)
+            {
+                if(audit!=null) audit.SparseStage=false;
+                cmd.CommandText="DELETE FROM dx_repairs WHERE k0 IS NULL";
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
             cmd.CommandText="SELECT count(*) FROM dx_repairs";
             var repairs=(long)(await cmd.ExecuteScalarAsync(ct))!;
             cmd.Parameters.Clear();
@@ -195,13 +204,6 @@ public sealed partial class PostgresConnector : IWarehouseDelta
                     edge.PublishedTarget!=null && edge.TargetSource==rule.Reference.ObjectPath &&
                     edge.DestinationMembers.Select(m=>m.Source).SequenceEqual(rule.Columns) &&
                     edge.Members.Select(m=>m.Target).SequenceEqual(rule.ReferenceColumns))!=true)) return null;
-            // A missing prior key is a delete. Without a tombstone contract a sparse
-            // overlay would resurrect it, so compact the whole snapshot in this case.
-            if(audit?.SparseStage==true)
-            {
-                cmd.CommandText=$"SELECT EXISTS(SELECT 1 FROM {prior} p WHERE NOT EXISTS(SELECT 1 FROM dx_keys s WHERE {join}))";
-                if((bool)(await cmd.ExecuteScalarAsync(ct))!) audit.SparseStage=false;
-            }
             cmd.CommandText = audit?.SparseStage==true
                 ? $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT * FROM {prior} WITH NO DATA"
                 : $"CREATE SCHEMA IF NOT EXISTS {Q(stage)}; CREATE TABLE {output} AS SELECT p.* FROM {prior} p JOIN dx_keys s ON {join} WHERE NOT EXISTS (SELECT 1 FROM dx_repairs r WHERE {string.Join(" AND ",names.Select(n=>$"r.{n}=s.{n}"))})";

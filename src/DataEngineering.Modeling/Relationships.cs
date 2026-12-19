@@ -419,7 +419,7 @@ public static class ModelAdvisor
             column.AggregationReviewed || column.AiSemantic!=ColumnSemantic.Measure || column.AiConfidence is not >=.90 ||
             column.MeasurementContext!=null ||
             (column.Aggregation!=AggregationKind.Sum && !(column.Aggregation==AggregationKind.None &&
-                column.Semantic==ColumnSemantic.Attribute && c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 &&
+                (column.Semantic==ColumnSemantic.Attribute || (column.Semantic==ColumnSemantic.Measure && column.AiAggregation==AggregationKind.Sum)) && c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 &&
                 column.AiAggregation is AggregationKind.Sum or AggregationKind.None)) ||
             !profile.IsComplete || profile.DeclaredSchema?.PrimaryColumns().Count is not >0 ||
             !entity.Columns.Any(x=>x.Semantic==ColumnSemantic.Date && x.Include) ||
@@ -440,6 +440,14 @@ public static class ModelAdvisor
                 context.NonNull!=profile.RowsScanned || MeasurementContext(context)!=x.MeasurementContext) ||
             !entity.Columns.Any(x=>x.Include && x.Semantic==ColumnSemantic.ForeignKey)) return false;
         var terms=words.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // A counted event can be named for the thing sold rather than "units".
+        // Require transaction evidence above and a repeated, non-key count.
+        if(c.Type.Type is CanonicalType.Int32 or CanonicalType.Int64 &&
+            column.AiAggregation==AggregationKind.Sum && c.Distinct>0 && c.Distinct<c.NonNull && words.Length==2 &&
+            (words[0].EndsWith("s",StringComparison.OrdinalIgnoreCase) || terms.Contains("count")) &&
+            !terms.Overlaps(["status","class","process","address","series","days","years","months","weeks","business","basis","cumulative","distinct"]) &&
+            new[]{"sold","received","shipped","delivered","refunded","processed"}.Contains(words[1],StringComparer.OrdinalIgnoreCase))
+            return true;
         if(c.Type.Type!=CanonicalType.Decimal && !terms.Overlaps(["quantity","units","hours"])) return false;
         return !terms.Overlaps(["forecast","budget","target","limit","remaining","outstanding","estimated","ytd","mtd"]) &&
             (terms.Contains("revenue") || (terms.Overlaps(["amount","quantity","units","hours"]) &&

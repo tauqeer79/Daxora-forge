@@ -2087,6 +2087,12 @@ Test("review gate: only a unique semantic match with complete technical evidence
     Assert.True(Flow(),"approved flow retained");
     foreach(var unsafeName in new[]{"forecast_revenue","unit_price","opening_balance","refund_rate","quantity_remaining"})
     { cp.Name=measure.SourceName=unsafeName;Assert.False(Flow(),unsafeName); }
+    cp.Type=new ColumnType(CanonicalType.Int32);cp.Distinct=5;
+    measure.Aggregation=AggregationKind.None;measure.AiAggregation=AggregationKind.Sum;
+    cp.Name=measure.SourceName="parcels_shipped";
+    Assert.True(Flow(),"counted transaction component");
+    cp.Distinct=24;Assert.False(Flow(),"unique values need review");
+    cp.Distinct=5;measure.AggregationReviewed=true;Assert.False(Flow(),"respect review");
     return Task.CompletedTask;
 });
 

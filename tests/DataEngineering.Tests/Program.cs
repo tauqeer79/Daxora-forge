@@ -14560,6 +14560,15 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                     if(mode=="history")Assert.Equal(1L,patchAudit.RepairedRows);
                     Assert.Equal(mode is "initial" or "delete"?(long)n:n+1L,receipt.Tables.Single().RowsWritten);
                     Assert.Equal(sparse ? 1 : 0,receipt.Tables.Single().PatchDepth);
+                    var physical=receipt.Tables.Single();
+                    if(n>=100000)
+                    {
+                        Assert.Equal(n>=5000000?64:16,physical.BasePartitions);
+                        if(mode is "recent" or "history")
+                            Assert.True(physical.CompactedPartitions is >0 and <=3,"only touched partitions rebuilt");
+                        if(mode=="quiet")Assert.Equal(0,physical.CompactedPartitions);
+                        Console.WriteLine($"PARTITIONS n={n} mode={mode} total={physical.BasePartitions} compact={physical.CompactedPartitions}");
+                    }
                     if(sparse)
                     {
                         Assert.Equal(mode=="history"?3L:2L,receipt.Tables.Single().PatchRows!.Value);
@@ -14593,6 +14602,19 @@ Test("Private composite warehouse delta preserves grain and exact timestamp boun
                     {
                         Assert.Equal("t",Psql($"SELECT count(*)={(markerVersion==2?n:n+1)} AND sum(charge)={priorAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM dx_release_{prev:N}.issues;")!.Trim());
                         Assert.Equal("2",Psql($"SELECT count(*) FROM {service}.issues WHERE revision={markerVersion} AND line IN (2,{n+1})")!.Trim());
+                    }
+                    if(n>=100000)
+                    {
+                        Assert.Equal("NO",Psql($"SELECT is_updatable FROM information_schema.views WHERE table_schema='{service}' AND table_name='issues'")!.Trim());
+                        if(n==100000 && mode=="recent" && markerVersion==2)
+                        {
+                            await engine.RestoreAsync(duration,service,model,prev,id,default);
+                            Assert.Equal("NO",Psql($"SELECT is_updatable FROM information_schema.views WHERE table_schema='{service}' AND table_name='issues'")!.Trim());
+                            Assert.Equal("t",Psql($"SELECT count(*)={n} AND sum(charge)={expected.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM {service}.issues")!.Trim());
+                            await engine.RestoreAsync(duration,service,model,id,prev,default);
+                            Assert.Equal("t",Psql($"SELECT count(*)={n+1} AND sum(charge)={amount.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM {service}.issues")!.Trim());
+                            Console.WriteLine("PARTITION_ROLLBACK read-only parent and compacted release reconciled");
+                        }
                     }
                     if(n==20 && mode=="delete")
                     {

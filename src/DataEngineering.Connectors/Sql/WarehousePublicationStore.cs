@@ -128,7 +128,7 @@ internal static partial class WarehousePublicationStore
             publication=publication.ServingProjection(previous);
             // Never accept physical lineage from a caller, including replays of a prior plan.
             publication=publication with {Tables=publication.Tables.Select(t=>t with {
-                PatchBaseVersion=null, PatchRows=null }).ToList()};
+                PatchBaseVersion=null, PatchRows=null, BasePartitions=0, CompactedPartitions=0 }).ToList()};
             var sparse = publication.Tables.Any(t=>t.PatchDepth>0);
             if(sparse && (!postgres || publication.Tables.Count!=1 || previous?.Tables.Count!=1 ||
                 previous.PublicationId!=publication.PreviousPublicationId || publication.ReferenceChecks.Count!=0))
@@ -172,7 +172,7 @@ internal static partial class WarehousePublicationStore
                         await cmd.ExecuteNonQueryAsync(ct);
                         publication=publication with {Tables=[item with {
                             RowsWritten=priorTable.RowsWritten, PatchDepth=priorTable.PatchDepth,
-                            PatchBaseVersion=priorTable.PatchBaseVersion, PatchRows=priorTable.PatchRows }]};
+                            PatchBaseVersion=priorTable.PatchBaseVersion, PatchRows=priorTable.PatchRows, BasePartitions=priorTable.BasePartitions }]};
                     }
                     else
                     {
@@ -237,16 +237,38 @@ internal static partial class WarehousePublicationStore
                                 keep="("+string.Join(" OR ",terms.Concat(item.SnapshotKeys.Select(k=>$"p.{quote(k)} IS NULL")))+")";
                             }
                         }
-                        cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE {keep} UNION ALL SELECT * FROM {patch}";
-                        await cmd.ExecuteNonQueryAsync(ct);
+                        // Only a flattened patch contains every change since its immutable root.
+                        var partitions=depth==1 ? priorTable.BasePartitions : 0;
+                        var compacted=partitions>0 && patchRows<=512
+                            ? await CompactPartitionsAsync(cmd,quote,release,name,basis,patch,keys,match,partitions,ct) : 0;
+                        if(compacted==0)
+                        {
+                            cmd.CommandText=$"CREATE VIEW {quote(release)}.{name} AS SELECT p.* FROM {basis} p WHERE {keep} UNION ALL SELECT * FROM {patch}";
+                            await cmd.ExecuteNonQueryAsync(ct);
+                        }
                         publication=publication with {Tables=[item with {
                             RowsWritten=checked(priorTable.RowsWritten-replaced+item.RowsWritten),
-                            PatchDepth=depth, PatchRows=patchRows, PatchBaseVersion=baseVersion }]};
+                            PatchDepth=depth, PatchRows=patchRows, PatchBaseVersion=baseVersion, BasePartitions=partitions, CompactedPartitions=compacted }]};
                     }
                 }
                 else
                 {
-                    await cmd.ExecuteNonQueryAsync(ct);
+                    var createSnapshot=cmd.CommandText;
+                    int partitions=0;
+                    if(postgres && shared==null && publication.Tables.Count==1 && item.RowsWritten>=100_000 &&
+                        item.SnapshotKeys.Length is >0 and <=4 && item.Semantics.Summary==null && int.TryParse(db.ServerVersion.Split('.')[0],out var version) && version>=14)
+                    {
+                        var source=quote(stage)+"."+name;
+                        var layout=await ColumnsAsync(cmd,source,ct);
+                        if(item.SnapshotKeys.All(k=>layout.Any(c=>c.Name==k && c.Type is "integer" or "smallint" or "bigint")))
+                        {
+                            partitions=item.RowsWritten>=5_000_000?64:16;
+                            await BuildPartitionedSnapshotAsync(cmd,quote,release,name,source,
+                                string.Join(",",item.SnapshotKeys.Select(quote)),partitions,ct);
+                            publication=publication with {Tables=[item with {BasePartitions=partitions}]};
+                        }
+                    }
+                    if(partitions==0) { cmd.CommandText=createSnapshot; await cmd.ExecuteNonQueryAsync(ct); }
                     if(postgres && shared==null && item.Semantics.Summary is {} summary)
                     {
                         // Only index a physical summary on its existing calendar bucket.
@@ -279,6 +301,10 @@ internal static partial class WarehousePublicationStore
                 }
                 var action = replace ? (postgres ? "CREATE OR REPLACE" : "ALTER") : "CREATE";
                 cmd.CommandText = $"{action} VIEW {quote(servingSchema)}.{name} AS SELECT {projection} FROM {quote(release)}.{name}";
+                // A partitioned parent is writable, unlike the previous materialized snapshot.
+                // An empty UNION arm prevents DML via serving views, including quiet aliases.
+                if(postgres && publication.Tables.Count==1 && publication.Tables[0].BasePartitions>0 && publication.Tables[0].PatchDepth==0)
+                    cmd.CommandText+=$" UNION ALL SELECT {projection} FROM {quote(release)}.{name} WHERE FALSE";
                 // SQL Server simple views permit write-through. A UNION projection is read-only
                 // and preserves every snapshot row, including legitimate identical transactions.
                 if (!postgres) cmd.CommandText += $" UNION ALL SELECT {projection} FROM {quote(release)}.{name} WHERE 1=0";

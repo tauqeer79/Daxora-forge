@@ -96,6 +96,9 @@ public sealed record PublishedWarehouseManifest(int ContractVersion, Guid RunId,
     // Set only by the publisher. Older receipts continue to use the bounded view chain.
     public Guid? PatchBaseVersion { get; init; }
     public long? PatchRows { get; init; }
+    // Physical lineage is assigned only by the transactional publisher.
+    public int BasePartitions { get; init; }
+    public int CompactedPartitions { get; init; }
     public bool RecentOnly { get; init; }
     public long? HistoricalRepairRows { get; init; }
     public long? StagingCopyRows { get; init; }

@@ -114,6 +114,8 @@ internal static partial class WarehousePublicationStore
             var projection=string.Join(", ",currentColumns.Select(c=>quote(c.Name!)));
             cmd.CommandText = postgres ? $"CREATE OR REPLACE VIEW {serving} AS SELECT {projection} FROM {physical}"
                 : $"ALTER VIEW {serving} AS SELECT {projection} FROM {physical} UNION ALL SELECT {projection} FROM {physical} WHERE 1=0";
+            if(postgres && t.BasePartitions>0 && t.PatchDepth==0)
+                cmd.CommandText+=$" UNION ALL SELECT {projection} FROM {physical} WHERE FALSE";
             await cmd.ExecuteNonQueryAsync(ct);
         }
         SetParameter(cmd, "expected", expectedActive);

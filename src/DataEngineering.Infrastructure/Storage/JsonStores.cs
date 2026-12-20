@@ -87,8 +87,9 @@ public sealed class JsonCollection<T> where T : class
     private static string Text(T item) => JsonSerializer.Serialize(item, Json.Options);
 
     // A Windows host can be killed between ReplaceFile moving the prior image
-    // and installing the new one. Only recover a previously committed run image.
-    private string? RunRollback => OperatingSystem.IsWindows() && typeof(T) == typeof(RunRecord)
+    // and installing the new one. Recover only a committed image, never the incoming temp file. Agent heartbeats
+    // rewrite the registration list too. Losing it rejects every outstanding completion.
+    private string? SnapshotRollback => OperatingSystem.IsWindows() && (typeof(T) == typeof(RunRecord) || typeof(T) == typeof(RuntimeAgent))
         ? _path + ".replacing" : null;
 
     private async Task<FileStream> OpenSnapshotAsync(CancellationToken ct)
@@ -103,7 +104,7 @@ public sealed class JsonCollection<T> where T : class
                 // ReplaceFile can temporarily lock either name. Prefer the live
                 // snapshot on every retry, including when the backup disappears.
                 var candidate = attempt >= 2 && !File.Exists(_path) &&
-                    RunRollback is { } backup && File.Exists(backup) ? backup : _path;
+                    SnapshotRollback is { } backup && File.Exists(backup) ? backup : _path;
                 return new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
                     4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
             }
@@ -122,13 +123,13 @@ public sealed class JsonCollection<T> where T : class
     {
         if (_items is not null) return _items;
         List<T> list = [];
-        if (File.Exists(_path) || (RunRollback is { } backup && File.Exists(backup)))
+        if (File.Exists(_path) || (SnapshotRollback is { } backup && File.Exists(backup)))
         {
             // Readers hold the old snapshot. Allow the writer to atomically replace the path on Windows.
             await using var stream = await OpenSnapshotAsync(ct);
             using var reader = new StreamReader(stream);
             list = JsonSerializer.Deserialize<List<T>>(await reader.ReadToEndAsync(ct), Json.Options)
-                ?? (RunRollback is null ? [] : throw new JsonException("Invalid run snapshot."));
+                ?? (SnapshotRollback is null ? [] : throw new JsonException("Invalid metadata snapshot."));
         }
         _items = list.ToDictionary(_key, x => new Entry(x));
         return _items;
@@ -286,7 +287,7 @@ public sealed class JsonCollection<T> where T : class
     {
         try
         {
-            await Json.WriteAtomicAsync(_path, JsonSerializer.Serialize(items.Values.Select(e => e.Item).ToList(), Compact), ct, RunRollback);
+            await Json.WriteAtomicAsync(_path, JsonSerializer.Serialize(items.Values.Select(e => e.Item).ToList(), Compact), ct, SnapshotRollback);
         }
         catch
         {

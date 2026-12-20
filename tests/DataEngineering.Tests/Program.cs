@@ -615,6 +615,27 @@ Test("designer recovery: pinned older job remains owner scoped", async () =>
         Assert.True((await jobs.MineAsync(includeJob:id)).Select(j=>j.Id).SequenceEqual(recent.Select(j=>j.Id)),"no duplicate or foreign disclosure");
 });
 
+Test("agent recovery: interrupted registration snapshot keeps the last committed token and respects revocation", async () =>
+{
+    if (!OperatingSystem.IsWindows()) { TestCoverage.Omit("Windows ReplaceFile"); return; }
+    using var h = await Harness.CreateAsync();
+    var agent = new RuntimeAgent { Name = "recovery", TokenHash = Guid.NewGuid().ToString("N") };
+    var path = Path.Combine(h.Options.MetadataPath, "agents.json");
+    await new JsonAgentRepository(h.Options).SaveAsync(agent);
+    File.Move(path, path + ".replacing");
+    await File.WriteAllTextAsync(path + ".tmp", "[");
+    var recovered = new JsonAgentRepository(h.Options);
+    Assert.True((await recovered.GetAsync(agent.Id))?.TokenHash == agent.TokenHash, "committed registration must survive");
+    var old = await File.ReadAllTextAsync(path + ".replacing");
+    await recovered.UpdateAsync(agent.Id, a => a.IsRevoked = true);
+    await File.WriteAllTextAsync(path + ".replacing", old);
+    Assert.True((await new JsonAgentRepository(h.Options).GetAsync(agent.Id))?.IsRevoked == true, "live revocation wins");
+    File.Delete(path + ".replacing");
+    File.Move(path, path + ".replacing");
+    await File.WriteAllTextAsync(path + ".tmp", old);
+    Assert.True((await new JsonAgentRepository(h.Options).GetAsync(agent.Id))?.IsRevoked == true, "never accept uncommitted registration");
+});
+
 Test("designer recovery: interrupted Windows run snapshot retains committed history", async () =>
 {
     if (!OperatingSystem.IsWindows()) { TestCoverage.Omit("Windows ReplaceFile"); return; }

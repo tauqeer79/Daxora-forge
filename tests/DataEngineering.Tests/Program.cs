@@ -12033,6 +12033,7 @@ static async Task FencingRecoveryScenario(string master, WriteMode mode, string 
     if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is { Length: > 0 } releaseLab)
         stack.ReleaseLab = releaseLab;
     using var gate = scenario == "stale" ? new TcpGate(stack.Port) : null;
+    if (gate is not null) stack.UseFaultGate(gate);
     var release = Path.Combine(stack.Data, "release-" + Guid.NewGuid().ToString("N")[..6]);
     var label = $"{mode}/{scenario}";
     Guid pid = default;
@@ -16638,6 +16639,12 @@ public sealed class LabPallet { public string Depot {get;set;}=""; public int Un
 
 sealed class LiveStack : IDisposable
 {
+    private TcpGate? _faultGate;
+    public void UseFaultGate(TcpGate gate)
+    {
+        if (gate.TargetPort != Port) throw new InvalidOperationException("Gate must forward to this lab");
+        _faultGate = gate;
+    }
     public string? ReleaseLab { get; set; }
     public string? LabSql { get; set; }
     public bool ManagedGovAi { get; set; }
@@ -16727,7 +16734,7 @@ sealed class LiveStack : IDisposable
                         psi.Environment[field]=Environment.GetEnvironmentVariable(field) ?? throw new InvalidOperationException("Missing managed AI configuration");
             }
             else if(web) File.WriteAllText(env["BI_NEXTGEN_CONFIG"],System.Text.Json.JsonSerializer.Serialize(new { DataEngineering=new { DataPath=root,MetadataProvider="Files" }}));
-            else if(env["Agent__ControlPlaneUrl"]!=BaseUrl || !env["Agent__OutputRoot"].StartsWith(root+Path.DirectorySeparatorChar))
+            else if((env["Agent__ControlPlaneUrl"]!=BaseUrl && (_faultGate is null || env["Agent__ControlPlaneUrl"]!=_faultGate.Url)) || !env["Agent__OutputRoot"].StartsWith(root+Path.DirectorySeparatorChar))
                 throw new InvalidOperationException("Agent outside lab");
         }
         psi.ArgumentList.Add(dll);
@@ -16860,6 +16867,7 @@ sealed class TcpGate : IDisposable
     public int Port { get; }
     public string Url => $"http://127.0.0.1:{Port}";
 
+    public int TargetPort => _target;
     public TcpGate(int target)
     {
         _target = target;

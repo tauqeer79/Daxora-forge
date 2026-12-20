@@ -12029,6 +12029,9 @@ static async Task FencingRecoveryScenario(string master, WriteMode mode, string 
     var dbName = await NewSqlDb(master, "daxora_fr");
     var cs = SqlServerLive(dbName)!;
     using var stack = new LiveStack { Data = LiveStack.Create().Data, Port = LiveStack.Create().Port, LeaseSeconds = 20 };
+    // Use the same isolated, published binaries across all control-plane restarts.
+    if (Environment.GetEnvironmentVariable("DAXORA_RELEASE_LAB") is { Length: > 0 } releaseLab)
+        stack.ReleaseLab = releaseLab;
     using var gate = scenario == "stale" ? new TcpGate(stack.Port) : null;
     var release = Path.Combine(stack.Data, "release-" + Guid.NewGuid().ToString("N")[..6]);
     var label = $"{mode}/{scenario}";

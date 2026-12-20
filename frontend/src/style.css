@@ -131,3 +131,8 @@
 .ax-main .ax-show { color: #24643f; }
 .ax-main .btn.primary.ax-submit { color: #fff; background-color: #24643f; }
 [data-theme="dark"] .ax-main .ax-show { color: #a4e8ba; }
+
+/* Keep graph nodes reachable after the browser scrolls them into view. */
+.standalone-shell:has(.pipeline-studio) .app-top {
+  position: static;
+}

@@ -58,7 +58,8 @@ def axe_check(pg, axe, label):
     check(not found, f'{label}: {len(found)} accessibility problem(s): ' + ' | '.join(found[:6]))
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE') or None)
+    from browser_launch import launch_browser
+    browser = launch_browser(p)
     ctx = browser.new_context(bypass_csp=True, viewport={'width': 1440, 'height': 1000}, reduced_motion='reduce')
     pg = ctx.new_page()
     errors = []

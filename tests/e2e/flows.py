@@ -72,7 +72,8 @@ def run_status(pg, url, timeout=90):
 
 with sync_playwright() as p:
     # PLAYWRIGHT_CHROMIUM_EXECUTABLE: a Chromium installed outside Playwright's own folder (for example on build servers).
-    browser = p.chromium.launch(executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE') or None)
+    from browser_launch import launch_browser
+    browser = launch_browser(p)
     pg = browser.new_page(viewport={'width': 1440, 'height': 1000})
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))

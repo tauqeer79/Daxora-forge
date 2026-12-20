@@ -13,7 +13,7 @@ import { StepGroupsTool } from "./StepGroupsTool";
 import { OtherSourceEditor } from "./OtherSourceEditor";
 import { StepFields } from "./StepFields";
 import { VersionTools } from "./VersionTools";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { Canvas } from "./Canvas";
@@ -296,6 +296,8 @@ export function Editor({
     select(value);
     showPreview(undefined);
   };
+  const previewKey = useRef({design, selected});
+  useEffect(() => { previewKey.current = {design, selected}; showPreview(undefined); }, [design, selected]);
   const savedOnly = creating || dirty || busy;
   const save = () =>
     action(async () => {
@@ -806,10 +808,10 @@ export function Editor({
       <details className="panel pipeline-preview">
         <summary>{t("Data preview")}</summary>
         {dirty || creating
-          ? <p role="status">{t("Draft changes. Save to preview this version.")}</p>
+          ? <p role="status">{t("Draft sample only. No destination writes.")}</p>
           : <p>{t("Saved sample only. Check the run for final rejections and quarantine.")}</p>}
         <button
-          disabled={savedOnly}
+          disabled={creating || busy || (dirty && !doc.canEdit)}
           onClick={() =>
             action(async () => {
               const qs = new URLSearchParams();
@@ -817,11 +819,16 @@ export function Editor({
               if (stepInfo) qs.set("steps", String(stepInfo.index + 1));
               if (selected === "source" || selected.startsWith("lane:"))
                 qs.set("steps", "0");
-              showPreview(await api<Preview>(path + "/preview?" + qs, "POST"));
+              const key = previewKey.current;
+              showPreview(undefined);
+              const result = dirty
+                ? await api<Preview>(path + "/draft-preview?" + qs, "POST", { revision: base.updatedAt, design })
+                : await api<Preview>(path + "/preview?" + qs, "POST");
+              if (key === previewKey.current) showPreview(result);
             })
           }
         >
-          {t("Preview saved output")}{" "}
+          {dirty ? t("Preview draft") : t("Preview saved output")}{" "}
         </button>
         {selected === "source" && doc.canEdit && design.columns.some(c => c.trim) && <>
           <button disabled={savedOnly} onClick={() => action(async () => {
@@ -831,7 +838,7 @@ export function Editor({
           })}>{t("Compare saved trimming")}</button>
           {trimSample && !preview && <TrimComparison sample={trimSample} />}
         </>}
-        {!dirty && !creating && preview && (
+        {!creating && preview && (
           <>
             {selected === "source" && <p>{t("After column mapping")}</p>}
             <p>

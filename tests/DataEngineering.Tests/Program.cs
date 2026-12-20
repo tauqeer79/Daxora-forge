@@ -2125,6 +2125,18 @@ Test("review gate: only a unique semantic match with complete technical evidence
         cp.NonNull=23; Assert.False(Flow(),"missing observation"); cp.NonNull=24;
         measure.AiAggregation=AggregationKind.Avg; Assert.False(Flow(),"contradictory hint"); measure.AiAggregation=AggregationKind.None;
     }
+    cp.Distinct=24;
+    cp.Name=measure.SourceName="minutes_spent";
+    Assert.True(Flow(),"unique event durations");
+    cp.Name=measure.SourceName="amount_collected";
+    Assert.False(Flow(),"missing currency evidence");
+    var cashContext=new ColumnProfile{Name="currency_code",Type=new ColumnType(CanonicalType.String),NonNull=24,Distinct=1};
+    profiles[source.Id].Columns.Add(cashContext);
+    source.Columns.Add(new(){SourceName=cashContext.Name,MeasurementContext="Currency",Include=true});
+    Assert.True(Flow(),"single currency event amounts");
+    cashContext.Distinct=2; Assert.False(Flow(),"mixed currency");
+    profiles[source.Id].Columns.Remove(cashContext);source.Columns.RemoveAt(source.Columns.Count-1);
+    cp.Distinct=4;
     foreach(var field in new[]{"avg_hours_worked","hours_worked_ytd","unit_price","quantity_remaining","hours_per_unit"})
     { cp.Name=measure.SourceName=field; Assert.False(Flow(),field); }
     measure.Aggregation=AggregationKind.Sum;

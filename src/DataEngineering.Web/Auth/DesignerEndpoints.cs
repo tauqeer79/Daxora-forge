@@ -89,6 +89,37 @@ public static class DesignerEndpoints
             PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct) =>
         {
             var design = await pipelines.GetAsync(id, ct);
+            return await Sample(design, branch, steps, pipelines, sensitive, ct);
+        });
+        api.MapPost("/designer/pipelines/{id:guid}/draft-preview", async (Guid id, Guid? branch, int? steps,
+            SavePipeline draft, PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct) =>
+        {
+            if (!await pipelines.CanEditAsync(id, ct)) return Results.Forbid();
+            var saved = await pipelines.GetAsync(id, ct);
+            if (saved.UpdatedAt != draft.Revision) return Results.Conflict("Reload the pipeline before previewing.");
+            var design = draft.Design;
+            if (design.Id != id || saved.Source.IsQuery || design.Source.IsQuery ||
+                saved.Source.ConnectionId != design.Source.ConnectionId || saved.Source.ObjectPath != design.Source.ObjectPath)
+                return Results.BadRequest("Draft previews require the saved table source.");
+            if (design.Branches.Count > 16 || design.Steps.Count + design.Branches.Sum(b => b.Steps.Count) > 100 ||
+                design.Steps.Concat(design.Branches.SelectMany(b => b.Steps)).Any(s => s.Enabled &&
+                    s.Kind is not (StepKind.Filter or StepKind.Derive or StepKind.Rule or StepKind.Select or StepKind.Rename
+                        or StepKind.Convert or StepKind.Clean or StepKind.NullHandling or StepKind.Split or StepKind.Merge
+                        or StepKind.Deduplicate or StepKind.Sort or StepKind.Aggregate or StepKind.Window or StepKind.Limit)))
+                return Results.BadRequest("Use saved preview for external, scripted or expanding steps and larger graphs.");
+            if (design.Columns.Count != saved.Columns.Count || design.Columns.Where((c,i) =>
+                c.SourceName != saved.Columns[i].SourceName || (c.Include && !saved.Columns[i].Include)).Any())
+                return Results.BadRequest("Save source column changes before previewing.");
+            saved.Steps = design.Steps;
+            saved.Branches = design.Branches;
+            saved.Columns = design.Columns;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(20));
+            return await Sample(saved, branch, steps, pipelines, sensitive, timeout.Token);
+        });
+        static async Task<IResult> Sample(PipelineDefinition design, Guid? branch, int? steps,
+            PipelineAppService pipelines, SensitiveDataService sensitive, CancellationToken ct)
+        {
             var lane = branch.HasValue ? design.Branches.FirstOrDefault(b => b.Id == branch) : null;
             if (branch.HasValue && lane is null) return Results.NotFound();
             var count = lane?.Steps.Count ?? design.Steps.Count;
@@ -102,7 +133,7 @@ public static class DesignerEndpoints
             return Results.Ok(new { columns = result.Columns.Select(c => c.Name), result.Rows, result.SourceRowsRead,
                 rejected = result.Rejections.Count, masked,
                 stats = preview.Stats.Select(s=>new {s.Step, input=s.In, output=s.Out, s.Rejected}) });
-        });
+        }
         api.MapGet("/designer/pipelines/{id:guid}/versions/{version:int}/package", async (Guid id,int version,PipelineAppService pipelines,CancellationToken ct) =>
         {
             var design=await pipelines.GetAsync(id,ct);

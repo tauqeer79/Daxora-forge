@@ -474,12 +474,17 @@ public static class ModelAdvisor
 
     public static bool SupportedFlow(ModelEntity entity,ObjectProfile profile,ModelColumn column,ColumnProfile c)
     {
-        // Fractional event quantities need the same complete key, date and context
-        // evidence as integer flows. Do not generalize to prices or monetary labels.
+        // Unique event values are not identifiers when key and grain evidence is independent.
+        var tokens = FriendlyName(c.Name).ToLowerInvariant().Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        var contexts = profile.Columns.Where(x => MeasurementContext(x) != null).ToArray();
+        var money = tokens is ["amount", "paid" or "received" or "billed" or "collected" or "given" or "refunded"];
+        var physical = tokens is ["hours" or "minutes" or "seconds" or "units" or "quantity" or "weight" or "volume" or "duration" or "count",
+            "worked" or "billed" or "shipped" or "received" or "delivered" or "sold" or "processed" or "elapsed" or "spent"];
         var fractional = c.Type.Type==CanonicalType.Decimal && column.Semantic==ColumnSemantic.Measure &&
-            (column.AiAggregation==AggregationKind.Sum || column.AiConfidence>=.95) && c.Distinct>0 && c.Distinct<c.NonNull &&
-            FriendlyName(c.Name).ToLowerInvariant().Split(' ',StringSplitOptions.RemoveEmptyEntries)
-                is ["hours" or "units" or "quantity", "worked" or "billed" or "shipped" or "received" or "delivered" or "sold"];
+            (column.AiAggregation==AggregationKind.Sum || column.AiConfidence>=.95) && c.Distinct>0 &&
+            (physical || money) && contexts.All(x => x.NonNull==profile.RowsScanned && x.Distinct==1 &&
+                entity.Columns.Any(f => f.Include && f.SourceName==x.Name && f.MeasurementContext==MeasurementContext(x))) &&
+            (!money || contexts.Count(x => MeasurementContext(x)=="Currency")==1);
         // An omitted model aggregation is not a veto of a documented monetary flow.
         if(entity.Role!=EntityRole.Fact || entity.FactPattern!=null || column.SemanticReviewed ||
             column.AggregationReviewed || column.AiSemantic!=ColumnSemantic.Measure || column.AiConfidence is not >=.90 ||
@@ -504,7 +509,8 @@ public static class ModelAdvisor
             entity.Columns.Where(x=>x.MeasurementContext!=null).Any(x=>!x.Include ||
                 profile.Columns.SingleOrDefault(field=>field.Name==x.SourceName) is not {} context ||
                 context.NonNull!=profile.RowsScanned || MeasurementContext(context)!=x.MeasurementContext) ||
-            !entity.Columns.Any(x=>x.Include && x.Semantic==ColumnSemantic.ForeignKey)) return false;
+            !fractional && !entity.Columns.Any(x=>x.Include && x.Semantic==ColumnSemantic.ForeignKey)) return false;
+        if (fractional) return true;
         var terms=words.ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A counted event can be named for the thing sold rather than "units".
         // Require transaction evidence above and a repeated, non-key count.
